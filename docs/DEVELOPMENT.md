@@ -4544,7 +4544,10 @@ and H2).
    the bass, where it is used (George, 2026-11-23). *Met, Finding 159.*
 4. Every change to the design is kept only where sofapi's check - its
    positions placed again by eye, as a user would - shows them closer to
-   the target and none worse; recorded as a finding.
+   the target and none worse; recorded as a finding. *Open: in Finding 160
+   positions 2-4 came out about 2 dB further above the bass; the check now
+   takes out a correction that does that (ADR-0187 D11), first shown by
+   George's next run.*
 5. **Required before the phase closes** (George, 2026-11-21: kept open, not
    dropped), each recorded as a finding:
    - the level at the seat checked against a sound level meter, or a
