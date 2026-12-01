@@ -1,0 +1,166 @@
+# ADR-0190 — Spotify's own receiver, Soloist, as a plugin that takes Spotify over
+
+**Status:** **Accepted** 2026-12-01 (George approved C1-C10). D1-D5 decided
+by George the same day; C1-C10 are Claude's; P1-P4 to be proven before
+building. George asked for the build to be done in full without him, the
+choices made on the way collected for his validation at the end (see
+*Decided while building*). Phase 38 (`ph-soloist`).
+**Builds on:** [Finding 161](../findings/161-spotify-soloist-on-sofapi.md)
+(Soloist on sofapi). **Relates to:**
+[ADR-0093](0093-we-do-not-build-or-patch-the-renderers.md) (the
+renderers not built or patched here), [ADR-0054](0054-one-curve-and-the-renderers-own-number.md)
+(one volume curve, the renderer's own number),
+[ADR-0106](0106-plugins-you-install-and-update.md) (uploaded plugins and
+their sandbox), [ADR-0142](0142-the-player-announces-for-its-plugins.md)
+(the player announces for its plugins),
+[ADR-0174](0174-plexamp-and-beszel-from-the-catalogue.md) (a plugin that
+downloads its maker's software).
+
+## Context
+
+Spotify refuses, account by account, the key request that go-librespot and
+every other independent Connect receiver use (go-librespot #279, closed as
+Spotify-side). A refused account pairs with the player, then skips every
+track; nothing on the player can change that (ADR-0093). Spotify Soloist is
+Spotify's own Connect receiver for Linux: closed source, started with a key
+each user generates on Spotify's developer site with a Premium account,
+builds that expire 90 days after they are built, PipeWire or PulseAudio
+only.
+
+Finding 161 ran it on sofapi beside the player:
+- it runs (about 5 % of a core, 110 MB);
+- it pairs once avahi announces it, since its own mDNS is not heard beside
+  avahi;
+- it hands lossless 16- and 24-bit audio untouched to a private PipeWire,
+  with normalisation off through each account's prefs;
+- its control and events are enough for arbitration.
+
+It did not show that an account refused on go-librespot plays through it:
+none was at hand.
+
+## Decisions (George, 2026-12-01)
+
+- **D1, a plugin, added by the user.** Soloist comes as a plugin that users
+  add when Spotify through go-librespot stops working for them. It is not
+  part of the player as it ships.
+- **D2, it takes Spotify over while on.** Switching the plugin on switches
+  the player's own Spotify (go-librespot) off, and Soloist appears in the
+  Spotify app under the player's name. Switching it off brings the player's
+  own back. The app shows one device for the player, never two.
+- **D3, Soloist kept current by the plugin.** The plugin downloads Spotify's
+  newest build when it is added and checks for a newer one once a day. It
+  switches over only while nothing plays, and keeps the build before for a
+  step back. Spotify publishes builds several times a week at one address
+  with no versions or checksums, so a reviewed pin (ADR-0174's way) would be
+  gone within days.
+- **D4, the key in a masked settings row.** A *Spotify key* row in the
+  plugin's settings, with a link to Spotify's page and short steps (on a
+  phone). The plugin checks the key when it is saved, and the row says when
+  Spotify refuses it. With no key, the player does not appear in the
+  Spotify app as Soloist, and the row says why.
+- **D5, crash reports the user's choice.** Soloist's crash reporter uploads
+  memory dumps to Spotify and has no switch. The plugin gets one, *Send
+  crash reports to Spotify*, off as it comes; off, no dump leaves the
+  player.
+
+## Claude's choices (approved 2026-12-01)
+
+- **C1, the package.** A catalogue plugin, id `soloist`, kind `renderer`,
+  `software` "Spotify Soloist". The package holds the plugin's own code and
+  no Spotify software:
+  - the builds go into its data folder's `.cache`, so backups leave them
+    out;
+  - each build's version, build date and SHA-256 are recorded;
+  - a build past its 90 days is never started; the row says so and
+    *Retry* fetches again.
+- **C2, the sound.** A PipeWire and WirePlumber private to the plugin,
+  carried in its package (Debian trixie's aarch64 builds, run from the
+  package folder with their paths set by environment):
+  - one ALSA sink on the player's `output`, so room correction, the
+    equaliser and groups apply as to every source
+    ([ADR-0166](0166-multiroom-for-every-source.md));
+  - 44.1 and 48 kHz, no dither, the device suspended 1 s after a pause;
+  - the "Spotify" stream held at volume 1.0.
+
+  The image stays as it is. Proven first (P1); if it cannot run in the
+  sandbox, the alternative (PipeWire in the image, switched off) comes
+  back to George.
+- **C3, volume (ADR-0054).** The plugin reports Soloist's own number from
+  its `volume_changed` events, with `volume_mechanism: software_api` and
+  `volume_handed: true`. The core's `set_volume` becomes `soloist ctl
+  volume`. The app's slider then moves the player's level, and the samples
+  stay untouched.
+- **C4, arbitration.** A `playback_changed` to playing acquires.
+  `release_action: pause` (`ctl pause`; the device is free about 1.2 s
+  later). Controls: play, pause, next, previous, seek, shuffle, repeat,
+  activate. Pressing play on it in the app takes the device back, as with
+  the other receivers.
+- **C5, being found.** After each start the plugin reads Soloist's zeroconf
+  port and sends `announce` (ADR-0142): `_spotify-connect._tcp`, TXT
+  `VERSION=1.0` and `CPath=/zc`, under the device's own name. Port 5353 is
+  closed to plugins, so Soloist's own responder stays silent.
+- **C6, normalisation off, lossless on.** Written into Soloist's global
+  prefs before its first start. They are also written into each account's
+  prefs after that account's first login, with Soloist stopped and started
+  once while nothing plays. Soloist drops the global setting at a login.
+- **C7, metadata.** Title, artist, album, artwork and position from
+  `playback_state` go to the core as any renderer's do; the plugin logs no
+  names. The source rate and bit depth are not reported: `soloist ctl now`
+  shows neither.
+- **C8, D2 in the core.** A plugin cannot switch the player's own Spotify off
+  from its sandbox. A manifest field **`replaces`** (here `"spotify"`) is
+  added within contract version 1:
+  - while such a plugin is on, the core keeps that built-in off and names
+    it so on its row;
+  - when the plugin is switched off or removed, the core restores the
+    built-in's own switch as it was.
+
+  Only a built-in the plugin's kind can stand in for may be named; the
+  catalogue's review checks it.
+- **C9, the key (D4).** The row is `soloist.key`, text, `secret: true`,
+  reaching the unit as environment
+  ([ADR-0088](0088-a-plugins-settings-reach-its-unit-as-environment.md)). At start the plugin passes it
+  to `soloist setup-api-key` on standard input, so it is never on a command
+  line. What the row can say depends on how Soloist reports a missing,
+  wrong or revoked key (P3).
+- **C10, the documents.** The plugin manual and the FAQ entry on Spotify's
+  refusal name the plugin and keep the cause plain: it comes from Spotify,
+  and no player update can change it.
+  - Nothing public says Soloist plays an account that go-librespot is
+    refused for until P4 shows it.
+  - Settings for ADR-0022, proposed for George to confirm: *Spotify key*
+    [N] and *Send crash reports to Spotify* [N]; normalisation off and
+    lossless [H].
+
+## To prove before building
+
+- **P1, PipeWire in the sandbox.** PipeWire carried in the package runs
+  inside the uploaded-plugin sandbox (a temporary user, the system
+  read-only, the sound cards) and is bit-exact into `output` on sofapi.
+- **P2, crash reports stopped.** A way that holds inside the sandbox to
+  stop the dumps leaving the player, and to let them when the switch is on.
+- **P3, the key's failures.** What Soloist does with no key, a wrong key and
+  a revoked one, so the row can say which.
+- **P4, a refused account.** An account Spotify refuses on go-librespot
+  plays through Soloist, when one is at hand. Until then, what the plugin
+  is known to give is lossless Spotify where go-librespot plays at 320
+  kbit/s.
+
+## Consequences
+
+- Users need a Premium account and a key from Spotify's developer site, a
+  step outside the player that the row has to make plain.
+- The player runs Spotify's builds as Spotify publishes them, unreviewed
+  here (D3). A build Spotify breaks reaches players within a day; the
+  build kept for a step back is the remedy.
+- The core gains `replaces` (C8), the plugin contract a field within
+  version 1, and the catalogue a check for it.
+- The first plugin to carry its own sound server; its cost (Finding 161:
+  about 1 % of a core, 23 MB) comes on top of Soloist's.
+- Untested so far: groups (through `output` they should follow ADR-0166),
+  48 kHz podcasts, the hand-over to a phone, a second account, a build
+  expiring while it plays.
+
+## Decided while building (Claude, for George's validation)
+
+Filled in as the build goes; each with its reason.
