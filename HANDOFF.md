@@ -46,6 +46,19 @@ on `main` through docs-only PR #111 (merged by George 2026-12-01, branch
 deleted, `main` into `docs` and `next`); the release-notes line in the next release's
 draft (`~/projects/scratch/ph37/release/notes-1.19.0-draft.md`). sofapi: 299 tracks
 loaded 23 Nov - 1 Dec, none refused (counts only, George's word).
+**The check is under way on sofapi** (George's go-ahead 1 Dec; results as
+they come in `~/projects/scratch/spotify-keys/RESULTS.md`, plan in
+`CHECK-PLAN.md`). Test setup to remove afterwards: pipewire, pipewire-bin,
+wireplumber (global user units masked), user `soloist-test`,
+`/etc/soloist-test`, `/opt/soloist-test`, `/var/lib|cache/soloist-test`,
+`soloist-test.service` (static), the crash-dump host in `/etc/hosts`,
+`/etc/avahi/services/soloist-test.service`, `/tmp/pv/soloist`. So far:
+PipeWire's leg and Soloist's output bit-exact (16-bit content; 24-bit not yet
+seen), lossless on George's account, normalisation off only through the
+per-user prefs, the app's volume pinned by the test, its own mDNS unheard
+beside avahi (announced through avahi instead), George listened without
+clicks or gaps. Left: 24-bit, WebSocket control, a second account, then the
+finding and the ADR's decisions.
 
 **Phase 37, room measurement reworked - paused 2026-12-01 for Phase 38**
 (George). Pick up from **Next** below. (`ph-room-measurement`, worktree
