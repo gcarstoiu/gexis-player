@@ -4605,7 +4605,13 @@ second account and moving playback to the phone (George, later).
 
 **Decided by George, 2026-12-01:** Soloist comes as a plugin that users
 install themselves when Spotify through librespot stops working for them,
-beside go-librespot rather than instead of it.
+beside go-librespot rather than instead of it. Then, the same day
+(**ADR-0190**, proposed): while on, it switches the player's own Spotify off
+and takes the player's name; it keeps Soloist current itself; the key goes
+in a masked settings row; crash reports to Spotify are a switch, off as it
+comes. Claude's C1-C10 wait for George's approval; P1-P4 (PipeWire in the
+sandbox, crash dumps stopped there, the key's failures, a refused account)
+are proven before building.
 
 
 ## Test tiers

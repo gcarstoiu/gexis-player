@@ -54,10 +54,12 @@ wireplumber (global user units masked), user `soloist-test`,
 `soloist-test.service` (static), the crash-dump host in `/etc/hosts`,
 `/etc/avahi/services/soloist-test.service` (removed while stopped; a start
 writes it), `/tmp/pv/soloist`. Soloist is stopped, its device set to the
-silent loopback. Results so far: **Finding 161**. **George, 2026-12-01:**
-Soloist comes as a plugin users install when librespot stops working for
-them, beside go-librespot. Left: a second account and the hand-over to the
-phone (George, later); the ADR, its decisions put to George one at a time.
+silent loopback. Results so far: **Finding 161**. **ADR-0190 proposed**
+(George's D1-D5, 2026-12-01: an opt-in plugin that switches the player's own
+Spotify off while on, keeps Soloist current itself, the key in a masked
+row, crash reports a switch off as it comes). Next: George's approval of
+C1-C10 and of the two settings for ADR-0022; then P1-P4 on sofapi. Later
+(George): a second account and the hand-over to the phone.
 
 **Phase 37, room measurement reworked - paused 2026-12-01 for Phase 38**
 (George). Pick up from **Next** below. (`ph-room-measurement`, worktree
