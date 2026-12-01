@@ -1880,3 +1880,18 @@ so it is a lead, not the cause. A USB isolator sits on that cable.
 **Rule:** the Pi's state proves what it sends, not what the DAC plays. Sound
 is confirmed by a listener or the microphone, and a check that reads only
 the Pi says *sent*.
+
+**99. A silent test moved a real control** (2026-12-02, Phase 38, sofapi).
+The Spotify Soloist plugin's first run sent its sound to the spare loopback
+on purpose, so nothing could be heard, and the activation was checked by
+what reached that loopback: 16-bit, untouched. The core's log said more. It
+handed Soloist 29/100 at the acquisition; Spotify's servers then set the
+device to the level they had stored for it, 100, left there by an earlier
+test; the plugin reported it, and the core put the DAC's own level at
+360/360. Nothing played through the DAC, so nothing was heard; at a phone's
+first play on a real output it would have been full volume. Found by
+reading the core's volume lines after the activation, not by the capture.
+**Rule:** a test whose sound goes somewhere silent still drives the
+player's controls - level, mute, the active source - for real. Read them
+before and after, and look for what moved them, not only at where the sound
+went.

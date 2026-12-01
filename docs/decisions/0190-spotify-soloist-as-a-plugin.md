@@ -161,6 +161,57 @@ none was at hand.
   48 kHz podcasts, the hand-over to a phone, a second account, a build
   expiring while it plays.
 
+## Proven (2026-12-02, Finding 162)
+
+P1, P2 and P3 hold on sofapi under the uploaded-plugin sandbox. P4 is still
+open: no refused account was at hand.
+
 ## Decided while building (Claude, for George's validation)
 
-Filled in as the build goes; each with its reason.
+- **B1, the check's system PipeWire removed from sofapi** before P1 (the 14
+  packages its install added, nothing else), so the bundle was proven on a
+  player without one. The base's libpipewire, -common and
+  libspa-0.2-modules stay at the rpt5 that install brought.
+- **B2, the bundle's sources** (C2): Raspberry Pi OS trixie's PipeWire
+  1.4.2-1+rpt5, what the base would install, and Debian's WirePlumber
+  0.5.8-2 and Lua 5.4.7, pinned by the archives' own checksums. Only 5 SPA
+  plugin folders and 10 modules; the plugin's own `pipewire.conf` (no
+  udev, no D-Bus, no realtime module, one sink); 7.5 MB, no links.
+- **B3, crash reports off** (D5) is `<data>/crashpad` as a plain read-only
+  file, any dumps already written deleted; on, the file removed (P2).
+- **B4, the key** (D4): its shape is checked when saved - one line, no
+  spaces, at most 4,096 characters, Soloist's own rule, as the row's
+  `pattern`. What Spotify thinks of it is only known at the first login
+  (P3), and the row then says *Accepted by Spotify* or *Spotify refused
+  this key*. "Checked when saved" in D4 can be the shape only.
+- **B5, two test-only variables**, set by hand in the plugin's unit and
+  never settings: `SOLOIST_OUTPUT` (the sink on a loopback, for silent
+  tests) and `SOLOIST_TEST_HELD_KEY` (run on a key Soloist already holds),
+  so George's key was never typed by anyone but him.
+- **B6, `replaces`** takes any of the four built-in sources (lms, spotify,
+  bluetooth, radio), for an added renderer only; tried with Spotify only.
+  The built-in's switch is held by the registry's existing `restrict`
+  (ADR-0155's mechanism), so its stored value is never written.
+- **B7, the plugin's face:** id `soloist`, name *Spotify Soloist*, the
+  Spotify icon the player's own Spotify source already uses
+  (THIRD-PARTY.md), and the built-in's label, accent and waiting line.
+- **B8, a handed level held for 5 s** against the level Spotify's servers
+  restore for the device (found on sofapi: without it the DAC went to full
+  at an acquisition; Finding 162).
+- **B9, nothing of Soloist's own output is logged**; the plugin logs fixed
+  phrases for the lines it acts on (zeroconf port, login, a refused key,
+  expiry), since everything else can carry an account or a track.
+- **B10, an account's prefs** are looked at 5 s and 60 s after its login,
+  and Soloist is restarted for them only once nothing has played for 30 s.
+  An account's first session may therefore be normalised until a pause,
+  rather than interrupted.
+- **B11, where things live:** Soloist's data (key, sign-in, prefs) in the
+  plugin's folder, so in backups; its audio cache (at most 200 MB) and
+  Spotify's builds in `.cache`, left out.
+- **B12, the daily check** starts an hour after the plugin, and also fetches
+  when the current build has 7 days or fewer left. A new build that ends
+  within 60 s of its start is replaced by the one before.
+- **B13, sofapi left for George:** the plugin installed and off (his
+  Spotify as before), its key row empty and its folder fresh; the check's
+  test install (user, folders, unit, hosts entry, its copy of the key)
+  removed; the core on the C8 preview.
