@@ -4613,6 +4613,18 @@ comes. Claude's C1-C10 wait for George's approval; P1-P4 (PipeWire in the
 sandbox, crash dumps stopped there, the key's failures, a refused account)
 are proven before building.
 
+**Built 2026-12-02** (George approved C1-C10 and asked for the build in full
+without him, the choices brought to him at the end). P1-P3 proven on sofapi
+(Finding 162; P4 open, no refused account at hand). The core's `replaces`
+(C8) on branch `ph-soloist` with tests and the user documents; the plugin in
+`~/projects/gexis-soloist` (local, not yet published), 0.1.1, run end to end
+on sofapi through a preview of Phase 37 with C8. Found on the way: a handed
+level has to be held against the level Spotify's servers restore (B8,
+Lesson 99). **Waiting on George:** the choices made while building
+(ADR-0190 B1-B13); trying it from his phone with his own key; then the
+plugin's public repository and catalogue listing, and the core's release
+(its number against Phase 37's 1.19.0).
+
 
 ## Test tiers
 

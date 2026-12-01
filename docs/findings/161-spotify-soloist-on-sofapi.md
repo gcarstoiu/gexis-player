@@ -129,7 +129,9 @@ once Phase 38's checks end.
 **Heard:** George listened for about 35 minutes with no clicks or gaps.
 - Each track start logged one "underrun" while buffering.
 - His first play after a restart was silent, though audio reached the DAC
-  and its pointer moved; the next play was heard. Not explained.
+  and its pointer moved; the next play was heard. Not explained. No
+  `xhci_hcd` transfer error was logged then (Lesson 98's lead: one on
+  1 December, at another time).
 
 ## What it means
 

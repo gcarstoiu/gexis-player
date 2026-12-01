@@ -513,6 +513,12 @@ CamillaDSP's output near -20 dBFS, yet it played nothing until its cable was
 plugged in again. The Pi's state proves what was sent; sound is confirmed by
 a listener or the microphone.
 
+**99. A silent test moved a real control** (2026-12-02, Finding 162). A test
+that sent the sound to a loopback still ran the player's volume for real:
+Spotify's servers restored a stored level, the plugin passed it on and the
+core put the DAC at full. Read the controls a test can reach (level, mute,
+the active source) before and after it, not only where its sound went.
+
 ## Common shape
 
 Every case had a *plausible* substitute for the real target, the check quietly
