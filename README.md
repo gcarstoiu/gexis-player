@@ -52,7 +52,7 @@ Spotify Premium, and Plexamp a Plex account, on Plex's terms.
 
 ## 💾 Download and install
 
-**Gexis Player 1.17.0** is the current release. You need a Raspberry Pi 4 and a
+**Gexis Player 1.18.2** is the current release. You need a Raspberry Pi 4 and a
 microSD card of 32 GB or more. A DAC gives the best sound (the
 [hardware list](docs/HARDWARE.md) says which are tested), but the Pi's own
 HDMI (to a sound bar or AV receiver) or headphone jack works too; an HDMI
@@ -289,9 +289,13 @@ Rough, and subject to change:
   range. A page from Home Assistant on the screen for a while, such as
   cameras when the doorbell rings. Internet radio, with or without a Lyrion
   server: a public directory and favourites, on the screen and the phone.
-- 🔜 **Next:** with Plex switched on, your own Plex server fills in the
-  artist and album information other sources leave out.
-- 🎨 **Later:** a fresh look for Lyrion's own menus.
+  Artist and album information, covers and lyrics from your own Plex server
+  first.
+- 🔜 **Next:** room correction's measurement reworked: a check of the
+  speakers before measuring, five microphone positions around the seat, and
+  a check afterwards that takes out what does not help.
+- 🎨 **Later:** a fresh look for Lyrion's own menus, then a new engine for
+  the visualiser.
 - 💭 **Maybe:** the DAC's own filter and polarity options.
 
 ## 📜 Legal

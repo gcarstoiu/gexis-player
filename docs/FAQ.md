@@ -330,7 +330,7 @@ quieter than a stereo one. A multichannel DSD file is converted to PCM for
 this, even where DSD otherwise plays natively; Opus is folded by its own
 decoder. Ogg Vorbis and ALAC files with more than two channels are not
 folded and may not play. Surround playback, all channels to an AV receiver,
-is planned.
+is on the Roadmap as an idea, not yet planned.
 
 **Which screens work?**
 HDMI screens, and DSI screens on the Pi's own display connector. Tested on
