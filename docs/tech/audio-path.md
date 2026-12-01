@@ -153,7 +153,13 @@ Notes per renderer:
   stream itself) and `normalisation_disabled: true`, so Spotify reaches the
   DAC at full scale like the other renderers (ADR-0052 §6). Its API listens
   on a fixed port so the adapter can find it. The device name in that file is
-  rewritten by `core/src/gexis_core/device_name.py`.
+  rewritten by `core/src/gexis_core/device_name.py`. It gets each track's
+  key from Spotify's access point with the same request as librespot.
+  Since late 2025 Spotify refuses that request for some accounts, a
+  decision on Spotify's side (`failed retrieving aes key with code 1` in
+  go-librespot's log), and go-librespot then skips the track. Upstream
+  closed it as Spotify-side, not planned (go-librespot #279), and ADR-0093
+  rules out patching it here: nothing on the player can change it.
 - **Bluetooth** is A2DP sink only (`bluealsa -S -p a2dp-sink`).
   `bluealsa-aplay --pcm=output --volume=none` keeps bluealsa in pass-through
   mode: no software volume, and no mixer for it to write. The core reads and
