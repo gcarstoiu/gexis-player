@@ -952,9 +952,16 @@ they skip, play the same tracks in the Spotify app: if they play there,
 Spotify is refusing the account on the player. Each account in a household
 can differ, and one that passes today may not later. Meanwhile, play from
 the Spotify app to the player over AirPlay or Bluetooth (Bluetooth is not
-lossless). Spotify's own receiver for players like this one, Soloist, is
-being checked as a second way in (see the Roadmap). Other sources are not
-affected.
+lossless). Other sources are not affected.
+
+Spotify's own receiver for players like this one, **Spotify Soloist**, can
+be added as a plugin: Settings → Plugins → Add plugins. It needs Spotify
+Premium and a key of your own, generated on Spotify's developer site (the
+plugin's *Spotify key* row links to it), and plays lossless where your
+account has it. While it is on, it is the player's Spotify: the player's own
+receiver is off, and comes back when the plugin is switched off. Whether
+Spotify lets an account it refuses on the player's own receiver play through
+Soloist is not known yet.
 
 **How do I pair a phone over Bluetooth?**
 While the player is discoverable, pair from the phone's Bluetooth settings.

@@ -355,6 +355,22 @@ where the music plays and choose it. Spotify Connect needs Spotify Premium.
   independent Spotify Connect receivers like the player's. The FAQ has a
   test for an account; meanwhile AirPlay or Bluetooth from the Spotify app
   play.
+- **Spotify's own receiver, as a plugin.** *Spotify Soloist*, in Settings →
+  Plugins → Add plugins, is Spotify's own receiver for players like this
+  one. It needs Spotify Premium and a key of your own: open
+  developer.spotify.com/dashboard/soloist (the *Get a key* link under the
+  *Spotify key* row), sign in, generate an API key and paste it into that
+  row, then switch the plugin on. The player downloads Spotify Soloist from
+  Spotify and appears in the Spotify app under its own name, lossless where
+  your account has it. While the plugin is on, the player's own Spotify is
+  off and its switch says so; switching the plugin off brings it back.
+  - The *Spotify key* row says whether Spotify accepted the key, once a
+    phone has connected - Spotify only judges it then.
+  - The Spotify app's volume moves the player's volume; the music reaches
+    the player untouched, with Spotify's loudness levelling off.
+  - *Send crash reports to Spotify* is off as it comes. Spotify Soloist's
+    crash reports hold a copy of its memory, which may include your sign-in
+    and what was playing.
 
 ### AirPlay, from an iPhone, iPad or Mac
 
