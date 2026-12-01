@@ -343,7 +343,7 @@ quieter than a stereo one. A multichannel DSD file is converted to PCM for
 this, even where DSD otherwise plays natively; Opus is folded by its own
 decoder. Ogg Vorbis and ALAC files with more than two channels are not
 folded and may not play. Surround playback, all channels to an AV receiver,
-is planned.
+is on the Roadmap as an idea, not yet planned.
 
 **Which screens work?**
 HDMI screens, and DSI screens on the Pi's own display connector. Tested on
@@ -948,6 +948,26 @@ it. With Lyrion on, Lyrion's own radio is inside Radio as *Lyrion's radio*.
 **The player does not appear in Spotify.**
 Check *Settings → Sources → Spotify Connect → Enabled*. The player appears
 under its device name. The phone and the player must be on the same network.
+
+**Spotify connects, then skips every track without sound.**
+This comes from Spotify, not Gexis, and Gexis cannot change it. Spotify has
+started refusing, account by account, the key that independent Spotify
+Connect receivers need to play each track. go-librespot, which Gexis uses,
+is one of them, and every player built on one is affected the same way; no
+update to the player can bring the key back. New accounts, new members of a
+family plan and accounts not used on such a receiver for a while are the
+most likely to be refused; accounts in regular use have mostly kept working,
+though some were refused later. Spotify has not said whether, or when, this
+will reach every account.
+
+To test an account, play an album, then a few tracks from a playlist. If
+they skip, play the same tracks in the Spotify app: if they play there,
+Spotify is refusing the account on the player. Each account in a household
+can differ, and one that passes today may not later. Meanwhile, play from
+the Spotify app to the player over AirPlay or Bluetooth (Bluetooth is not
+lossless). Spotify's own receiver for players like this one, Soloist, is
+being checked as a second way in (see the Roadmap). Other sources are not
+affected.
 
 **How do I pair a phone over Bluetooth?**
 While the player is discoverable, pair from the phone's Bluetooth settings.

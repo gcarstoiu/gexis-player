@@ -342,6 +342,20 @@ you can start Lyrion again from the panel.
 Spotify and AirPlay start at the **Starting volume** you set, however loud
 the app was last time, so a takeover never starts at full volume.
 
+### Spotify
+
+The player is a speaker in the Spotify app on every phone, tablet and
+computer on the same network, under its own name: tap the devices button
+where the music plays and choose it. Spotify Connect needs Spotify Premium.
+
+- **Spotify refuses some accounts.** The player connects, then skips every
+  track without sound. This comes from Spotify, not the player, and no
+  update can change it: Spotify has started refusing some accounts - most
+  often new ones, or ones not used on such a player for a while - on
+  independent Spotify Connect receivers like the player's. The FAQ has a
+  test for an account; meanwhile AirPlay or Bluetooth from the Spotify app
+  play.
+
 ### AirPlay, from an iPhone, iPad or Mac
 
 The player is in the AirPlay list of every iPhone, iPad and Mac (macOS 10.15

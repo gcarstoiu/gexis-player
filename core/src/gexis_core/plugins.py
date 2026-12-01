@@ -55,6 +55,11 @@ def default_area(kind: str) -> str:
 #: write a file.
 ENV_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
+#: **The built-in sources a plugin may stand in for** (ADR-0190 C8): the
+#: renderers the player ships, by id. Spotify Soloist's plugin names
+#: `spotify`.
+REPLACEABLE = ("lms", "spotify", "bluetooth", "radio")
+
 
 @dataclass(frozen=True)
 class Plugin:
@@ -139,6 +144,11 @@ class Plugin:
     #: `plugin_permissions.KNOWN`, granted only once the person adding it
     #: agreed.
     permissions: tuple[str, ...] = ()
+    #: **ADR-0190 C8: the built-in source it stands in for** while switched
+    #: on - one of `REPLACEABLE`, and only for an added renderer. That
+    #: source's switch then reads off, greyed, its own value kept for when
+    #: the plugin is off again.
+    replaces: str | None = None
 
     def version_line(self) -> str | None:
         """"Version 0.4.7" - the plugin's own only. The program it downloads
@@ -210,6 +220,16 @@ def parse(raw: dict, *, directory: Path | None = None, built_in: bool = False) -
         permissions = plugin_permissions.parse(raw.get("permissions"))
     except plugin_permissions.Unknown as exc:
         raise BadManifest(str(exc)) from None
+    replaces = raw.get("replaces")
+    if replaces is not None:
+        # Refused rather than ignored: a stand-in that silently did not stand
+        # in would leave two of the same source on the phone's list.
+        if built_in:
+            raise BadManifest("a built-in source does not replace another")
+        if raw["kind"] != "renderer":
+            raise BadManifest("only a renderer may replace a built-in source")
+        if replaces not in REPLACEABLE:
+            raise BadManifest(f"{replaces!r} is not one of {REPLACEABLE}")
     mark = None
     if directory is not None:
         candidate = directory / "mark.png"
@@ -238,6 +258,7 @@ def parse(raw: dict, *, directory: Path | None = None, built_in: bool = False) -
         downloads=(raw["software"].strip() if isinstance(raw.get("software"), str)
                    and 0 < len(raw["software"].strip()) <= 40 else None),
         permissions=permissions,
+        replaces=replaces,
     )
 
 
