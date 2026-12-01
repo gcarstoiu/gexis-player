@@ -42,8 +42,8 @@ stops it. Research in `~/projects/scratch/room-research/` (reports
 working files in `~/projects/scratch/spotify-keys/`. **Users told**
 (George, 2026-12-01, approved with the cause made plain: Spotify's, out of
 our hands): README, FAQ, manual and technical guide on `docs` (a7bc5b3f);
-to `main` in docs-only **PR #111**, George's to merge (delete
-`docs-spotify-refusal` after); the release-notes line in the next release's
+on `main` through docs-only PR #111 (merged by George 2026-12-01, branch
+deleted, `main` into `docs` and `next`); the release-notes line in the next release's
 draft (`~/projects/scratch/ph37/release/notes-1.19.0-draft.md`). sofapi: 299 tracks
 loaded 23 Nov - 1 Dec, none refused (counts only, George's word).
 
