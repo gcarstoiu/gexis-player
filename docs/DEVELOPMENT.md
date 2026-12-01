@@ -4421,6 +4421,14 @@ database (`database { plugin "proxy" }`, the music on a share).
 
 **ID:** `ph-room-measurement` · added 2026-11-20 as 37 (George).
 
+**Paused 2026-12-01** (George: Phase 38 first, at the highest priority).
+Where it stopped: everything below built on `ph-room-measurement` and on
+sofapi as a preview; acceptance 3 met, 1 in part, 2 noted, 4 and 5 open.
+To pick it up: George's fourth run (acceptance 4, the first with D11), then
+acceptance 5's two sessions (prepared in `~/projects/scratch/ph37/acc5/`),
+then the release (drafts in `~/projects/scratch/ph37/release/`). The branch
+and its worktree stay as they are.
+
 **Started 2026-11-20** (George, after desk research on how room correction
 is done, and a strategy marked point by point as decided, measured or new):
 [ADR-0187](decisions/0187-room-measurement-reworked-setup-check-five-positions-timing-mark.md)
@@ -4558,6 +4566,33 @@ and H2).
      Phase 20 (to-do `eq-measure`);
    - the multiroom measurement through the amplifiers, left from Phase 22
      (to-do `ph22-measure`).
+
+### Phase 38 — Spotify's own receiver
+
+**ID:** `ph-soloist` · added 2026-12-01 as 38 (George).
+
+**Started 2026-12-01** (George, at the highest priority, Phase 37 paused),
+after desk research on why moOde removed librespot: Spotify refuses, per
+account, the old key request that librespot and go-librespot both use
+("failed retrieving aes key with code 1"; go-librespot #279 closed as
+Spotify-side, not planned, 2026-11-18). A refused account pairs, then skips
+every track. New, long-unused and new family-plan accounts are refused now;
+Spotify has named no date for the rest. Spotify Soloist (2026-08-13) is
+Spotify's own Connect receiver for Linux: closed source, a per-user
+developer key, builds that expire after 90 days, PipeWire or PulseAudio
+only. George decided the same day to tell users now (README, FAQ, manual,
+technical guide, the next release notes).
+
+**Order:** a check on a Pi 4 first, recorded as a finding, before any ADR
+or build: does the AArch64 build run and pair on Gexis's base; does a
+private PipeWire pass 16- and 24-bit 44.1 kHz unchanged to the DAC; does an
+account refused on go-librespot play through it; how the core would know it
+plays and stop it. Then the ADR, with George's decisions on offering it
+(beside go-librespot or instead), its 90-day update, a sound server in the
+chain for this one source, and downloading it at install.
+
+**sofapi, 2026-12-01:** 299 tracks loaded through go-librespot from 23
+November to 1 December, none refused (counts only, at George's word).
 
 
 ## Test tiers

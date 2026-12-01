@@ -31,7 +31,22 @@ testing*. The
 integration's **0.7.1** (the card's transport under the cover at 345 px and
 under) released 2026-11-21 as Latest. Plugin catalogue serial 9.
 
-**Phase 37, room measurement reworked** (`ph-room-measurement`, worktree
+**Phase 38, Spotify's own receiver** (`ph-soloist`; started 2026-12-01 at
+the highest priority, George): Spotify refuses go-librespot's key request
+for some accounts, which then pair and skip every track (go-librespot #279,
+Spotify-side, not planned). The check of Spotify Soloist on a Pi 4 comes
+first, as a finding: runs and pairs on our base, a private PipeWire
+bit-perfect to the DAC, a refused account playing, how the core sees and
+stops it. Research in `~/projects/scratch/room-research/` (reports
+*Librespot upstream breaking changes*, notes *Spotify Soloist on a Pi 4*);
+working files in `~/projects/scratch/spotify-keys/`. **Telling users now**
+(George, 2026-12-01): README, FAQ, manual, technical guide drafted in
+`notes-draft.md` there, for George to see; then a docs-only PR to `main`
+(as #105), the release-notes line in the next release. sofapi: 299 tracks
+loaded 23 Nov - 1 Dec, none refused (counts only, George's word).
+
+**Phase 37, room measurement reworked - paused 2026-12-01 for Phase 38**
+(George). Pick up from **Next** below. (`ph-room-measurement`, worktree
 `~/projects/gexis-player-room`;
 [ADR-0187](docs/decisions/0187-room-measurement-reworked-setup-check-five-positions-timing-mark.md)
 accepted 2026-11-20, amended to D12 on 2026-11-25;
@@ -72,7 +87,7 @@ prepared in `~/projects/scratch/ph37/acc5/` (`PLAN.md`; `lag.py`,
 `rates.py`, `clip_check.py`, `meter_check.py` kept for later; checked on
 synthetic signals only). Release drafts, not committed:
 `~/projects/scratch/ph37/release/`.
-**Next:** George's fourth run (acceptance 4), acceptance 5's two sessions,
+**Next, when Phase 38 allows:** George's fourth run (acceptance 4), acceptance 5's two sessions,
 then the release. The story to 2026-11-26 is in the archive (2026-11-29 block).
 
 **Merged into `ph-room-measurement`**: `room-checks` and `room-chart`. The
