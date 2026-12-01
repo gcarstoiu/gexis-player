@@ -387,7 +387,7 @@ ladder of sizes matched to what is drawn (ADR-0070). A queue the daemon itself
 changed is re-read at once rather than waiting for LMS's push (ADR-0071). A
 queue row's picture (`adapters/lms.py:_row_artwork`) is a stream's own
 `artwork_url` when it has one, through LMS's image proxy at the row's size:
-a Spotty or Qobuz track not yet played has a `coverid` whose cover is LMS's
+a track from Spotty or another streaming app, not yet played, has a `coverid` whose cover is LMS's
 generic placeholder (`coverart: 0`). A library track keeps its `coverid`
 cover.
 
