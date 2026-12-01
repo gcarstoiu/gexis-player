@@ -39,10 +39,12 @@ first, as a finding: runs and pairs on our base, a private PipeWire
 bit-perfect to the DAC, a refused account playing, how the core sees and
 stops it. Research in `~/projects/scratch/room-research/` (reports
 *Librespot upstream breaking changes*, notes *Spotify Soloist on a Pi 4*);
-working files in `~/projects/scratch/spotify-keys/`. **Telling users now**
-(George, 2026-12-01): README, FAQ, manual, technical guide drafted in
-`notes-draft.md` there, for George to see; then a docs-only PR to `main`
-(as #105), the release-notes line in the next release. sofapi: 299 tracks
+working files in `~/projects/scratch/spotify-keys/`. **Users told**
+(George, 2026-12-01, approved with the cause made plain: Spotify's, out of
+our hands): README, FAQ, manual and technical guide on `docs` (a7bc5b3f);
+to `main` in docs-only **PR #111**, George's to merge (delete
+`docs-spotify-refusal` after); the release-notes line in the next release's
+draft (`~/projects/scratch/ph37/release/notes-1.19.0-draft.md`). sofapi: 299 tracks
 loaded 23 Nov - 1 Dec, none refused (counts only, George's word).
 
 **Phase 37, room measurement reworked - paused 2026-12-01 for Phase 38**
