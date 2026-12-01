@@ -1,8 +1,10 @@
 # ADR-0190 — Spotify's own receiver, Soloist, as a plugin that takes Spotify over
 
-**Status:** **Proposed** 2026-12-01. D1-D5 decided by George the same day;
-C1-C10 are Claude's, for George's approval; P1-P4 to be proven before
-building. Phase 38 (`ph-soloist`).
+**Status:** **Accepted** 2026-12-01 (George approved C1-C10). D1-D5 decided
+by George the same day; C1-C10 are Claude's; P1-P4 to be proven before
+building. George asked for the build to be done in full without him, the
+choices made on the way collected for his validation at the end (see
+*Decided while building*). Phase 38 (`ph-soloist`).
 **Builds on:** [Finding 161](../findings/161-spotify-soloist-on-sofapi.md)
 (Soloist on sofapi). **Relates to:**
 [ADR-0093](0093-we-do-not-build-or-patch-the-renderers.md) (the
@@ -61,7 +63,7 @@ none was at hand.
   crash reports to Spotify*, off as it comes; off, no dump leaves the
   player.
 
-## Claude's choices (proposed)
+## Claude's choices (approved 2026-12-01)
 
 - **C1, the package.** A catalogue plugin, id `soloist`, kind `renderer`,
   `software` "Spotify Soloist". The package holds the plugin's own code and
@@ -158,3 +160,7 @@ none was at hand.
 - Untested so far: groups (through `output` they should follow ADR-0166),
   48 kHz podcasts, the hand-over to a phone, a second account, a build
   expiring while it plays.
+
+## Decided while building (Claude, for George's validation)
+
+Filled in as the build goes; each with its reason.
