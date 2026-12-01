@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-11-29 (on R2D2).
+Last updated: 2026-12-01 (on R2D2).
 
 ## Start here
 
@@ -64,13 +64,16 @@ no warnings); the 25 Nov measurement is its history's first entry.
 **Acceptance** (`docs/DEVELOPMENT.md`): 3 met (Finding 159); 1 in part - a
 swapped pair and a reversed speaker not tried on sofapi (rewiring; George's
 call); 2 noted (Finding 160); **4 open** - George's next run is the first
-with D11; **5 required, George present** - the meter, and the equaliser and
-multiroom through the amplifiers. Its sessions prepared in
-`~/projects/scratch/ph37/acc5/` (`PLAN.md`; `meter_check.py`, `lag.py`,
-`rates.py`, `clip_check.py`, checked on synthetic signals only). Release
-drafts, not committed: `~/projects/scratch/ph37/release/`.
-**Next:** George's fourth run (acceptance 4), acceptance 5's sessions, then
-the release. The story to 2026-11-26 is in the archive (2026-11-29 block).
+with D11; **5 required, George present** - the equaliser and multiroom
+through the amplifiers (shelvespi the second player, the radio for the
+hour: George, 2026-12-01); the meter postponed (George, 2026-12-01: no
+meter at hand), a Should among the wiki Roadmap's ideas. Its sessions
+prepared in `~/projects/scratch/ph37/acc5/` (`PLAN.md`; `lag.py`,
+`rates.py`, `clip_check.py`, `meter_check.py` kept for later; checked on
+synthetic signals only). Release drafts, not committed:
+`~/projects/scratch/ph37/release/`.
+**Next:** George's fourth run (acceptance 4), acceptance 5's two sessions,
+then the release. The story to 2026-11-26 is in the archive (2026-11-29 block).
 
 **Merged into `ph-room-measurement`**: `room-checks` and `room-chart`. The
 research builds' branches `ph37-research` and `ph37-research-2` (one commit

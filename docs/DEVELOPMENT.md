@@ -4550,8 +4550,10 @@ and H2).
    George's next run.*
 5. **Required before the phase closes** (George, 2026-11-21: kept open, not
    dropped), each recorded as a finding:
-   - the level at the seat checked against a sound level meter, or a
-     calibrator on the microphone (ADR-0175's open sensitivity reading);
+   - *postponed (George, 2026-12-01: no meter at hand), now a Should among
+     the Roadmap's ideas:* the level at the seat checked against a sound
+     level meter, or a calibrator on the microphone (ADR-0175's open
+     sensitivity reading);
    - the equaliser's measurement through sofapi's amplifier, left from
      Phase 20 (to-do `eq-measure`);
    - the multiroom measurement through the amplifiers, left from Phase 22
