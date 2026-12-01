@@ -52,13 +52,12 @@ they come in `~/projects/scratch/spotify-keys/RESULTS.md`, plan in
 wireplumber (global user units masked), user `soloist-test`,
 `/etc/soloist-test`, `/opt/soloist-test`, `/var/lib|cache/soloist-test`,
 `soloist-test.service` (static), the crash-dump host in `/etc/hosts`,
-`/etc/avahi/services/soloist-test.service`, `/tmp/pv/soloist`. So far:
-PipeWire's leg and Soloist's output bit-exact (16-bit content; 24-bit not yet
-seen), lossless on George's account, normalisation off only through the
-per-user prefs, the app's volume pinned by the test, its own mDNS unheard
-beside avahi (announced through avahi instead), George listened without
-clicks or gaps. Left: 24-bit, WebSocket control, a second account, then the
-finding and the ADR's decisions.
+`/etc/avahi/services/soloist-test.service` (removed while stopped; a start
+writes it), `/tmp/pv/soloist`. Soloist is stopped, its device set to the
+silent loopback. Results so far: **Finding 161**. **George, 2026-12-01:**
+Soloist comes as a plugin users install when librespot stops working for
+them, beside go-librespot. Left: a second account and the hand-over to the
+phone (George, later); the ADR, its decisions put to George one at a time.
 
 **Phase 37, room measurement reworked - paused 2026-12-01 for Phase 38**
 (George). Pick up from **Next** below. (`ph-room-measurement`, worktree

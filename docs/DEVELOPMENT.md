@@ -4594,6 +4594,19 @@ chain for this one source, and downloading it at install.
 **sofapi, 2026-12-01:** 299 tracks loaded through go-librespot from 23
 November to 1 December, none refused (counts only, at George's word).
 
+**The check, 2026-12-01 (Finding 161):** Soloist 1.4.0.30 runs on sofapi
+(about 5 % of a core, 110 MB), pairs once avahi announces it (its own mDNS
+is not heard beside avahi), and hands lossless 16- and 24-bit audio
+untouched to a private PipeWire. Normalisation is off only through each
+account's prefs, and the app's volume has to reach the player's own
+control. Its control and events are enough for the core. Not shown: an
+account refused on go-librespot playing (none at hand). Still to do: a
+second account and moving playback to the phone (George, later).
+
+**Decided by George, 2026-12-01:** Soloist comes as a plugin that users
+install themselves when Spotify through librespot stops working for them,
+beside go-librespot rather than instead of it.
+
 
 ## Test tiers
 
