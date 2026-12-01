@@ -23,6 +23,9 @@ every source on one screen, set up from your phone in minutes.
 Free and open source: Gexis itself has no ads and needs no account or
 subscription. Some streaming services bring their own: Spotify Connect needs
 Spotify Premium, and Plexamp a Plex account, on Plex's terms.
+Spotify now refuses some accounts on independent Spotify Connect receivers,
+the one Gexis uses among them. This comes from Spotify, not Gexis, and Gexis
+cannot change it: see the [FAQ](docs/FAQ.md#streaming-sources).
 
 <p align="center">
   <img src="docs/manual/images/panel-nowplaying-track.webp" alt="Now playing on the 10.1-inch panel: artwork, title, artist and the current lyric line" width="720">
@@ -291,7 +294,9 @@ Rough, and subject to change:
   server: a public directory and favourites, on the screen and the phone.
   Artist and album information, covers and lyrics from your own Plex server
   first.
-- 🔜 **Next:** room correction's measurement reworked: a check of the
+- 🔜 **Next:** Spotify's own receiver, Soloist, checked as a second way into
+  Spotify Connect for the accounts Spotify refuses; then room correction's
+  measurement reworked: a check of the
   speakers before measuring, five microphone positions around the seat, and
   a check afterwards that takes out what does not help.
 - 🎨 **Later:** a fresh look for Lyrion's own menus, then a new engine for
