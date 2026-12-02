@@ -498,3 +498,28 @@ def test_the_lyrion_server_is_switched_in_the_library_too(tmp_path):
     # The server's stage changes the Plugins row's note, not the mirror's.
     assert original["note"].startswith("Starting") and library[1]["note"].startswith("Off, Lyrion Server stops")
     assert next(r for r in library if r.get("key") == "lyrion-server.music_folder")["visible"]
+
+
+# --- ADR-0190 C8: a plugin that stands in for a built-in source -------------
+
+def test_a_renderer_may_name_the_built_in_it_replaces():
+    plugin = parse({**GOOD, "replaces": "spotify"})
+    assert plugin.replaces == "spotify"
+    assert parse(GOOD).replaces is None
+
+
+@pytest.mark.parametrize("bad, why", [
+    ({**GOOD, "replaces": "tidal"}, "not one of"),
+    ({**GOOD, "replaces": "plexamp"}, "not one of"),
+    ({**GOOD, "kind": "service", "replaces": "spotify"}, "only a renderer"),
+])
+def test_what_a_stand_in_may_not_name(bad, why):
+    """Refused, not ignored: a stand-in that did not stand in would leave two
+    of the same source in the phone's list."""
+    with pytest.raises(BadManifest, match=why):
+        parse(bad)
+
+
+def test_a_built_in_does_not_replace_another():
+    with pytest.raises(BadManifest, match="built-in"):
+        parse({**GOOD, "replaces": "spotify"}, built_in=True)

@@ -132,6 +132,141 @@ async def test_a_stream_into_the_loopback_is_fed_to_its_rates_pipe_and_the_clien
     os.close(reader)
 
 
+class _Feeders:
+    """`arecord`s started and ended, for the feeder tests."""
+
+    def __init__(self, monkeypatch):
+        self.started = []
+        self.ended = 0
+        feeders = self
+
+        class Proc:
+            returncode = None
+
+            def terminate(self):
+                self.returncode = 0
+                feeders.ended += 1
+
+            async def wait(self):
+                return 0
+
+        async def spawn(*args, **kwargs):
+            self.started.append(args)
+            return Proc()
+        monkeypatch.setattr(asyncio, "create_subprocess_exec", spawn)
+
+
+def _held_snapcast(pipes, contents, changes):
+    async def run(*args, timeout=20):
+        return 0, contents["text"] if args[:1] == ("amixer",) else ""
+    playback = pipes / "hw_params"
+    playback.write_text("closed\n")
+    snap = snapcast.Snapcast(lambda: changes.append(1), run=run, control=FakeControl([]),
+                             playback=playback)
+    return snap, playback
+
+
+async def _until(condition, seconds=1.0):
+    for _ in range(int(seconds / 0.01)):
+        if condition():
+            return True
+        await asyncio.sleep(0.01)
+    return condition()
+
+
+async def test_a_stop_that_keeps_its_setup_is_held_and_the_stream_goes_on_with_the_same_feeder(pipes, monkeypatch):
+    """Finding 163: a seek or a skip stops the playback side with its setup
+    kept; ending the feeder there made every client play the gap late."""
+    import os
+    reader = os.open(pipes / "44100", os.O_RDONLY | os.O_NONBLOCK)
+    feeders = _Feeders(monkeypatch)
+    contents, changes = {"text": PLAYING_44}, []
+    snap, playback = _held_snapcast(pipes, contents, changes)
+    await snap._look()
+    assert snap.rate == 44100 and len(feeders.started) == 1
+    playback.write_text("access: MMAP_INTERLEAVED\nformat: S32_LE\n")
+    contents["text"] = IDLE
+    await snap._look()
+    await asyncio.sleep(0.1)
+    assert snap.rate == 44100 and snap._feeding() and feeders.ended == 0
+    # The stream runs again: the same feeder, no second arecord, the hold over.
+    contents["text"] = PLAYING_44
+    await snap._look()
+    assert len(feeders.started) == 1 and feeders.ended == 0 and snap._hold is None
+    os.close(reader)
+
+
+@pytest.mark.parametrize("released", ["closed\n", "no setup\n"])
+async def test_a_held_feeder_ends_once_the_stream_lets_its_setup_go(pipes, monkeypatch, released):
+    """A held capture refuses any other rate, so the next stream could not
+    open at its own: the feeder ends as soon as the setup is gone."""
+    import os
+    reader = os.open(pipes / "44100", os.O_RDONLY | os.O_NONBLOCK)
+    feeders = _Feeders(monkeypatch)
+    contents, changes = {"text": PLAYING_44}, []
+    snap, playback = _held_snapcast(pipes, contents, changes)
+    await snap._look()
+    playback.write_text("access: MMAP_INTERLEAVED\n")
+    contents["text"] = IDLE
+    await snap._look()
+    assert snap.rate == 44100
+    before = len(changes)
+    playback.write_text(released)
+    assert await _until(lambda: snap.rate is None)
+    assert feeders.ended == 1 and snap._feeder is None and snap._hold is None
+    assert len(changes) == before + 1
+    os.close(reader)
+
+
+async def test_a_stop_without_its_setup_ends_the_feeder_at_once(pipes, monkeypatch):
+    import os
+    reader = os.open(pipes / "44100", os.O_RDONLY | os.O_NONBLOCK)
+    feeders = _Feeders(monkeypatch)
+    contents, changes = {"text": PLAYING_44}, []
+    snap, playback = _held_snapcast(pipes, contents, changes)
+    await snap._look()
+    contents["text"] = IDLE
+    await snap._look()
+    assert snap.rate is None and feeders.ended == 1 and snap._hold is None
+    os.close(reader)
+
+
+async def test_a_stop_held_too_long_ends_the_feeder(pipes, monkeypatch):
+    import os
+    reader = os.open(pipes / "44100", os.O_RDONLY | os.O_NONBLOCK)
+    monkeypatch.setattr(snapcast, "HOLD_S", 0.1)
+    feeders = _Feeders(monkeypatch)
+    contents, changes = {"text": PLAYING_44}, []
+    snap, playback = _held_snapcast(pipes, contents, changes)
+    await snap._look()
+    playback.write_text("access: MMAP_INTERLEAVED\n")
+    contents["text"] = IDLE
+    await snap._look()
+    assert snap.rate == 44100
+    assert await _until(lambda: snap.rate is None)
+    assert feeders.ended == 1
+    os.close(reader)
+
+
+async def test_the_server_going_down_ends_a_hold(pipes, monkeypatch):
+    import os
+    reader = os.open(pipes / "44100", os.O_RDONLY | os.O_NONBLOCK)
+    feeders = _Feeders(monkeypatch)
+    contents, changes = {"text": PLAYING_44}, []
+    snap, playback = _held_snapcast(pipes, contents, changes)
+    await snap._look()
+    playback.write_text("access: MMAP_INTERLEAVED\n")
+    contents["text"] = IDLE
+    await snap._look()
+    hold = snap._hold
+    assert hold is not None
+    await snap._stop_feeder()
+    await asyncio.sleep(0)
+    assert hold.cancelled() or hold.done()
+    assert snap._hold is None and snap.rate is None and feeders.ended == 1
+    os.close(reader)
+
+
 async def test_a_stream_the_group_cannot_carry_is_not_fed(pipes):
     async def run(*args, timeout=20):
         return 0, PLAYING_44.replace(": values=44100", ": values=22050")

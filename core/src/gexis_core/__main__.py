@@ -2439,7 +2439,31 @@ async def main() -> None:
                 # ADR-0168 decision 5: blocked stays off.
                 logger.warning("catalogue: %s is blocked; not switched on", plugin.id)
                 on = False
+            if plugin.replaces and on:
+                # ADR-0190 C8: the built-in it stands in for goes first, so
+                # its name and the device are free when the plugin starts.
+                _stand_in(plugin, True)
+                await _apply_renderer(plugin.replaces)
             await _apply_plugin_unit_now(plugin, on)
+            if plugin.replaces and not on:
+                # ... and comes back after the plugin has gone, as its own
+                # switch says.
+                _stand_in(plugin, False)
+                await _apply_renderer(plugin.replaces)
+
+    def _stand_in(plugin, on: bool) -> None:
+        """**ADR-0190 C8.** While a plugin that replaces a built-in source is
+        on, that source's switch reads off, greyed, with the reason under it;
+        what it stores is not touched, so switching the plugin off or removing
+        it puts the source back as it was."""
+        row = RENDERER_ROWS.get(plugin.replaces)
+        if row is None:
+            return
+        if on:
+            settings.restrict(row, {True: f"Off while {plugin.name} is on"}, instead=False)
+        else:
+            settings.restrict(row, {})
+        state_store.bump_settings_revision()
 
     async def _apply_plugin_unit_now(plugin, on: bool) -> None:
         """**A plugin switched on or off** (ADR-0086 as amended).
@@ -3281,6 +3305,15 @@ async def main() -> None:
         lists={"wifi", "bt_trusted", "lyrion-server.shares", "lyrion-server.usb_folders"},
         on_change=state_store.bump_settings_revision,
     )
+    # ADR-0190 C8: a plugin that stands in for a built-in source, switched
+    # on, keeps that source off from the start - before any renderer runs.
+    for stand_in in installed_plugins:
+        if (stand_in.replaces and not stand_in.built_in
+                and settings.value(f"{stand_in.id}.enabled") is True
+                and stand_in.id not in blocked_at_start):
+            _stand_in(stand_in, True)
+            logger.info("plugins: %s stands in for %s", stand_in.id, stand_in.replaces)
+
     # ADR-0115 decision 18: a 1 GB player is not offered the Lyrion server.
     lyrion_too_small = lyrion_memory.too_small(lyrion_memory.total_mb())
     if lyrion_too_small and any(p.id == "lyrion-server" for p in installed_plugins):

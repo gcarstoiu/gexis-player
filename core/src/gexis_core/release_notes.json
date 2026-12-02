@@ -1,6 +1,14 @@
 {
  "_about": "Every release's notes, newest first, exactly as published and signed (ADR-0116). publish.sh reads a release's notes from here; Settings -> Change logs shows the last 10.",
  "releases": {
+  "1.19.0": {
+   "date": "2026-12-02",
+   "notes": "New\n• Spotify's own receiver, Spotify Soloist, can be added as a plugin: Settings → Plugins → Add plugins. While it is on, the player's own Spotify receiver is off; switching the plugin off brings it back.\n\nGood to know\n• Spotify Soloist needs Spotify Premium and a personal key from Spotify's developer site; the plugin's Spotify key row links to it."
+  },
+  "1.18.3": {
+   "date": "2026-12-02",
+   "notes": "Fixed\n• In a group playing Spotify, skipping a track or jumping within one no longer stutters for a moment.\n\nGood to know\n• Spotify now refuses some accounts on independent Spotify Connect receivers such as the player's: they connect, then skip every track. This comes from Spotify and no update can change it; the FAQ has a test, and AirPlay and Bluetooth play meanwhile."
+  },
   "1.18.2": {
    "date": "2026-11-21",
    "notes": "Fixed\n• Timed lyrics come first: the first time a track's lyrics are shown, the player waits up to 10 seconds for the Plex library's timed lyrics before showing plain ones, rather than swapping plain lyrics for timed ones a few seconds later.\n• Room correction can be measured on a player whose group was undone, instead of being refused as in a group.\n• While room correction checks its result, each speaker is shown as during the measurement; on a phone the bass chart and the one above it sit one under the other.\n• In first use on a narrow phone, AirPlay's Limited testing tag no longer covers its name."

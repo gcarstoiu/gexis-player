@@ -15,7 +15,8 @@ While a player is in a group its renderers play into a second loopback,
   the loopback's capture into the pipe of that stream's rate, and the
   server's clients are moved to that pipe's stream. When the stream ends
   `arecord` stops, the capture is let go, and the next stream opens at its
-  own rate - as CamillaDSP's `stop_on_inactive` does for the equaliser.
+  own rate - as CamillaDSP's `stop_on_inactive` does for the equaliser. A
+  stop that keeps its setup (a seek, a skip) is held through (`HOLD_S`).
 - **snapclient** (`gexis-snapclient.service`), pointed at the leader -
   the leader's own included, so every player is equally late - and playing
   into `gexis_group_in`: this player's own chain, its meter, equaliser,
@@ -67,6 +68,20 @@ CLIENT_ENV = Path("/run/gexis/snapclient.env")
 LOOPBACK = f"hw:{outputs.GROUP_CARD}"
 #: The client closes its card after this long without audio (Finding 139 #6).
 CLIENT_IDLE_S = 5.0
+#: **A stop is held** (ADR-0166 fixed 2026-12-02, Finding 163). A seek or a
+#: skip stops the loopback's playback side for a moment with its setup kept:
+#: go-librespot drops and prepares, PipeWire stops an idle sink. Ending the
+#: feeder there broke the server's stream, and every client played the gap
+#: a quarter of a second late, in the new music. So the feeder runs on while
+#: the stream keeps its setup - the capture carries the gap as silence - and
+#: ends at once when the setup is released or the device closed, since a
+#: held capture refuses any other rate. Never longer than this, stopped.
+HOLD_S = 3.0
+#: How often the playback side is read while held: the loopback signals a
+#: start and a stop, never a released setup or a close.
+HOLD_POLL_S = 0.02
+#: Where the playback side's setup reads (`closed` or `no setup` without one).
+PLAYBACK_PARAMS = Path(f"/proc/asound/{outputs.GROUP_CARD}/pcm0p/sub0/hw_params")
 
 
 def stream_id(rate: int) -> str:
@@ -254,15 +269,21 @@ class Snapcast:
     """
 
     def __init__(self, on_change: Callable[[], None] = lambda: None, *, run=_run,
-                 control: Control | None = None, cards: Path = Path("/proc/asound/cards")) -> None:
+                 control: Control | None = None, cards: Path = Path("/proc/asound/cards"),
+                 playback: Path = PLAYBACK_PARAMS) -> None:
         #: Told when the stream fed or the clients connected change.
         self.on_change = on_change
         self._run = run
         self._control = control or Control()
         self._cards = cards
+        self._playback = playback
         self._serving = False
         self._watch: asyncio.Task | None = None
         self._feeder: asyncio.subprocess.Process | None = None
+        #: The feeder held through a stop (`HOLD_S`), or None.
+        self._hold: asyncio.Task | None = None
+        #: One look at a time: the monitor's and the hold's.
+        self._looking_lock = asyncio.Lock()
         #: The rate being fed now, or None.
         self.rate: int | None = None
         #: What the client was last started with, or None while stopped.
@@ -384,6 +405,10 @@ class Snapcast:
             await asyncio.sleep(2)
 
     async def _look(self) -> None:
+        async with self._looking_lock:
+            await self._look_now()
+
+    async def _look_now(self, held_out: bool = False) -> None:
         _, out = await self._run("amixer", "-D", LOOPBACK, "contents", timeout=5)
         stream = parse_contents(out)
         rate = stream.rate if stream is not None else None
@@ -395,11 +420,43 @@ class Snapcast:
             logger.warning("multiroom: %d Hz is not a rate the group carries", rate)
             rate = None
         if rate == self.rate and (rate is None or self._feeding()):
+            self._end_hold()
+            return
+        if rate is None and not held_out and self._feeding() and self._keeps_setup():
+            # Stopped with its setup kept: a seek or a skip. Held (HOLD_S).
+            if self._hold is None:
+                self._hold = asyncio.get_running_loop().create_task(self._holding())
             return
         await self._stop_feeder()
         if rate is not None:
             await self._feed(rate)
         self.on_change()
+
+    def _keeps_setup(self) -> bool:
+        """Whether the loopback's playback side is open with its setup kept."""
+        try:
+            with open(self._playback) as f:
+                first = f.readline().strip()
+        except OSError:
+            return False
+        return bool(first) and first not in ("closed", "no setup")
+
+    async def _holding(self) -> None:
+        """The feeder runs on until the stopped stream lets its setup go, or
+        `HOLD_S`; then it is looked at again (a stream running again ends
+        the hold through `_look`)."""
+        loop = asyncio.get_running_loop()
+        until = loop.time() + HOLD_S
+        while loop.time() < until and self._keeps_setup():
+            await asyncio.sleep(HOLD_POLL_S)
+        async with self._looking_lock:
+            if self._hold is asyncio.current_task():
+                await self._look_now(held_out=True)
+
+    def _end_hold(self) -> None:
+        if self._hold is not None and self._hold is not asyncio.current_task():
+            self._hold.cancel()
+        self._hold = None
 
     def _feeding(self) -> bool:
         return self._feeder is not None and self._feeder.returncode is None
@@ -430,6 +487,7 @@ class Snapcast:
         logger.info("multiroom: the group plays %d Hz", rate)
 
     async def _stop_feeder(self) -> None:
+        self._end_hold()
         self.rate = None
         if self._feeder is not None:
             if self._feeder.returncode is None:

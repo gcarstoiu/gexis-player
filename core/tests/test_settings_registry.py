@@ -1970,3 +1970,27 @@ def test_navigation_is_one_choice_over_the_two_switches(tmp_path):
         assert settings.value("library_navigation") == value
     settings.set("lms_extended_nav", True)   # part 2, directly
     assert settings.value("library_navigation") == "Extended"
+
+
+def test_a_switch_a_plugin_stands_in_for_reads_off_and_keeps_its_value(store):
+    """**ADR-0190 C8.** While a plugin that replaces Spotify is on, Spotify's
+    switch reads off, greyed with the reason - the panel draws a blocked
+    toggle from `unavailable.true` - and cannot be turned on; its stored value
+    is untouched and in force again once the plugin is off."""
+    settings = Settings(store, wired={"spotify_enabled": None})
+    settings.set("spotify_enabled", True)
+
+    settings.restrict("spotify_enabled", {True: "Off while Spotify Soloist is on"}, instead=False)
+
+    assert settings.value("spotify_enabled") is False
+    row = _row(settings, "spotify_enabled")
+    assert row["value"] is False
+    assert json.loads(json.dumps(row["unavailable"])) == {"true": "Off while Spotify Soloist is on"}
+    with pytest.raises(Locked):
+        settings.set("spotify_enabled", True)
+    assert store.get("spotify_enabled") is True
+
+    settings.restrict("spotify_enabled", {})
+
+    assert settings.value("spotify_enabled") is True
+    assert "unavailable" not in _row(settings, "spotify_enabled")

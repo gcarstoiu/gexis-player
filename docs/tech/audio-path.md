@@ -19,6 +19,7 @@ flowchart LR
         PX["Plexamp<br/>(plugin renderer)"]
         AP["Shairport Sync<br/>(AirPlay 2, plugin renderer)"]
         RN["Roon Bridge → hw:Roon,0<br/>(plugin renderer)"]
+        SS["Spotify Soloist + its own PipeWire<br/>(plugin renderer, in place of go-librespot)"]
         RD["mpv<br/>(internet radio)"]
     end
 
@@ -36,6 +37,7 @@ flowchart LR
     PX -- "ALSA default" --> DEF --> OUT
     AP -- "output_device output" --> OUT
     RN -- "gexis-roon copies hw:Roon,1" --> OUT
+    SS -- "pcm.output" --> OUT
     RD -- "--audio-device=alsa/output" --> OUT
     OW --> HW
     OUT --> HW
@@ -108,6 +110,7 @@ account at every start, since a restore puts the Spotify sign-in back as
 | Bluetooth | `bluealsa-aplay.service` (with `bluealsa` and BlueZ) | BlueZ over D-Bus (`adapters/bluetooth.py`) | `MediaTransport1` or `MediaPlayer1` appearing | `Device1.Disconnect()` |
 | AirPlay (plugin, ADR-0167) | `gexis-shairport-sync.service`, with `gexis-nqptp` and the `gexis-airplay` plugin | the plugin over the socket; it reads Shairport Sync's metadata pipe and calls its D-Bus | the active-state hook asks the plugin, which sends `acquire` and lets Shairport Sync open the device on `device_freed` | `release`: D-Bus `DropSession`, then the ladder |
 | Roon (plugin, ADR-0172) | `gexis-roonbridge.service` (Roon Bridge, user `roonbridge`), with the `gexis-roon` plugin | the plugin over the socket; it reads the `Roon` loopback's state in `/proc/asound` and Roon's extension API (`python3-roonapi`) | the loopback's device 0 running: the plugin sends `acquire` and copies on `device_freed` | `release`: the copy stops, and Roon's zone is paused through the extension |
+| Spotify Soloist (plugin, ADR-0190) | the sandbox's `gexis-uploaded-renderer@soloist.service` (a catalogue plugin), with its own PipeWire and WirePlumber and Spotify Soloist as the plugin's children; its manifest `replaces` Spotify, so go-librespot is off while it is on | the plugin over the socket; it runs `soloist ctl` and reads `soloist ctl trace` (Soloist's local WebSocket) | the plugin sends `acquire` when Soloist starts playing | `release`: `soloist ctl pause`; its PipeWire lets the device go 1 s after the music stops |
 | Plugin renderer (Plexamp) | the sandbox's `gexis-uploaded-renderer@plexamp.service` (a catalogue plugin, ADR-0174), with Plexamp as the plugin's child | JSON lines over a Unix socket (`adapters/plugin.py`, ADR-0084/0089) | the plugin sends `acquire` | the plugin is sent `release`, then the core kills the unit (ADR-0091) |
 | Internet radio (ADR-0180) | `gexis-radio.service` (mpv), started by the core for a station and never enabled | mpv's JSON socket, `/run/gexis-radio/mpv.sock` (`adapters/radio.py`, `mpv_ipc.py`) | a station played through `POST /stations/play` (`station_played`): the route acquires for `radio`, then the station is loaded | `disconnect`: the stream and the unit stopped |
 
@@ -160,6 +163,12 @@ Notes per renderer:
   go-librespot's log), and go-librespot then skips the track. Upstream
   closed it as Spotify-side, not planned (go-librespot #279), and ADR-0093
   rules out patching it here: nothing on the player can change it.
+  Spotify's own receiver, Spotify Soloist, is a catalogue plugin instead
+  (ADR-0190, Finding 161): it carries a private PipeWire (Soloist plays
+  only into PipeWire or PulseAudio) with one sink on `output`, 32-bit, no
+  dither, the "Spotify" stream held at full level so the app's volume
+  reaches the player's own control. Its manifest's `replaces` keeps
+  go-librespot off while it is on (ADR-0190 C8).
 - **Bluetooth** is A2DP sink only (`bluealsa -S -p a2dp-sink`).
   `bluealsa-aplay --pcm=output --volume=none` keeps bluealsa in pass-through
   mode: no software volume, and no mixer for it to write. The core reads and
@@ -919,6 +928,16 @@ leader's snapserver → network (FLAC, 32 bits) → each member's snapclient →
   reads) and moves the server's clients to that stream (`Group.SetStream`
   over one kept control connection); when the stream ends `arecord` stops
   and the capture is let go, so the next stream opens at its own rate.
+  **A stop that keeps its setup is held through** (ADR-0166, fixed
+  2026-12-02; Finding 163). A seek or a skip stops the playback side for a
+  moment with its setup kept: go-librespot drops and prepares, and PipeWire
+  stops an idle sink. Ending `arecord` there broke the server's stream, and
+  every client played the gap a quarter of a second late, in the new music.
+  So `arecord` runs on and carries the gap as silence while the loopback's
+  `hw_params` still holds a setup. That is read every 20 ms, because the
+  loopback signals neither a released setup nor a close. `arecord` ends
+  once the setup is released or the device closed, or after 3 s stopped: a
+  held capture refuses any other rate.
 - **The client** (`gexis-snapclient.service`, Debian's `snapclient`) plays
   from the leader's address (the leader's own from `127.0.0.1`), as
   `--hostID` the player's lasting id, into `gexis_group_in`, with `--mixer
