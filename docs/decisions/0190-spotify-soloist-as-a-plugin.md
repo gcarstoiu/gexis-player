@@ -9,7 +9,8 @@ tried it*: B14, plugin 0.1.2) and confirmed both fixes the same day. He
 validated B1-B14 and confirmed the two settings for ADR-0022 the same day.
 The core's part goes out as 1.19.0, ahead of Phase 37, which moves to
 1.20.0 (Claude's recommendation, George's word). B15 (plugin 0.1.3) the
-same day, for a stutter left with room correction on. Phase 38 (`ph-soloist`).
+same day, for a stutter left with room correction on; D6-D7 the same day
+(*Decided after George's try*). Phase 38 (`ph-soloist`).
 **Builds on:** [Finding 161](../findings/161-spotify-soloist-on-sofapi.md)
 (Soloist on sofapi). **Relates to:**
 [ADR-0093](0093-we-do-not-build-or-patch-the-renderers.md) (the
@@ -259,3 +260,23 @@ George confirmed both fixes on sofapi the same day.
   rate). **B15, plugin 0.1.3:** the sink runs on through a gap
   (`node.pause-on-idle = false`), so the loopback never stops at a skip or
   a seek; it is still let go 1 s after the music.
+
+## Decided after George's try (George, 2026-12-02)
+
+- **D6, the starting volume at any new phone connection.** Spotify Soloist
+  kept sofapi's output from 10:41 to 13:52, through a pause of two and a
+  half hours; play at 13:17 was no take-over, so the starting volume
+  (ADR-0054 §5, 60 %) was not applied and Spotify's 100 % reached the DAC.
+  The player's own Spotify loses its session when listening ends
+  (`inactive`), so its next play starts at the starting volume. George
+  chose: the starting volume applies whenever a phone connects to the
+  player anew, however long the pause; otherwise as today. What Soloist
+  reports at such a connection is to be seen first: today's logs show no
+  release and no new take-over across that pause.
+- **D7, where the starting volume shows.** It stays under Sources >
+  Spotify, beside Spotify's switch, as George placed it on 2026-10-05, and
+  the same setting (one value) shows in Spotify Soloist's own settings too:
+  while the plugin is on, Spotify's switch reads off and the row under it
+  is hidden. Claude had first recommended Settings > Audio, not seeing that
+  George had moved it from there because it confused; George chose this
+  once told.
