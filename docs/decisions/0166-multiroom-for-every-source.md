@@ -1,7 +1,9 @@
 # ADR-0166 — Multiroom for every source
 
 **Status:** **Accepted** 2026-10-27 (George: his answers, and C1-C6
-confirmed the same day; C3 he called an edge case). Amended 2026-11-14
+confirmed the same day; C3 he called an edge case). Fixed 2026-12-02
+(Claude, Finding 163): the feeder outlasts a stop while the stream keeps its
+setup, so a skip no longer stutters. Amended 2026-11-14
 (George, ADR-0136's amendment): the lists of players alphabetical, another
 group where its first player falls, its players alphabetical. Amended 2026-11-12
 (George): D7's buffer is a second, and decision 8 holds for a member on
@@ -331,6 +333,30 @@ players were never started, and starting is what ties a change of state to
 that look (lesson 87). The fix (`fix-group-lead`): a source started on a member has ten
 seconds to play and lead before C1 stops it, and Lyrion playing in the
 leader's own sync is never stopped there - its leader plays it too.
+
+## Fixed 2026-12-02: a skip or a seek stuttered in a group
+
+George heard a very short stutter at every skip and every jump within a
+track on sofapi, leading a group ([Finding 163](../findings/163-a-skip-in-a-group-breaks-the-snapcast-stream.md)).
+A seek or a skip stops the loopback's playback side for a moment: go-librespot
+drops and prepares its device, and PipeWire stops an idle sink. The feeder
+ended with the stop and started again with the stream. snapserver's stream
+broke, and each client then played the gap a quarter of a second late, in
+the middle of the new music. go-librespot had done it since the group began.
+
+**The feeder now outlasts a stop while the stream keeps its setup** (the
+loopback's `hw_params` still set; Claude's technical call):
+- while it is held, the capture carries the gap as silence, and Snapcast's
+  stream runs on unbroken;
+- it is ended as soon as the playback side releases its setup or closes,
+  read every 20 ms while held, since the loopback signals neither; the
+  next stream still opens at its own rate (a held capture refuses another);
+- it is ended in any case after 3 s stopped, as before.
+
+Holding it costs nothing: while the playback side keeps its setup, no other
+stream can open the loopback (one substream), and that stream cannot change
+its rate without releasing its setup first. A gap longer than the plugin
+sink's one-second suspend closes the device and ends the feeder as before.
 
 ## Not in this record
 
