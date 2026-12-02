@@ -97,9 +97,18 @@ plugin's sink at each skip (Finding 164; ADR-0162 amended). Holding the
 stage in the core was tried in a replica and dropped (Squeezelite's change
 of rate at once refused every time; never pushed). **B15, plugin 0.1.3**
 (local commit f53e7be, `dist/` built, sha256 a5061cf5...): the sink runs on
-through a gap (`node.pause-on-idle = false`); **next: on sofapi at George's
-word, for him to hear with room correction on**; then the repository's
-v0.1.3 release and a catalogue PR. Recorded, not fixed: Squeezelite's change
+through a gap (`node.pause-on-idle = false`); on sofapi since 14:25 at
+George's word; **George confirmed it** (stutter gone with room correction
+on). Published: the repository's v0.1.3 release; **catalogue PR
+gexis-plugins#20 waits on George's merge**, then `tools/publish.sh` (serial
+11). **D6-D7 (George, 2026-12-02, ADR-0190):** the starting volume at any
+new phone connection to Soloist (today it held the output 10:41-13:52, and
+play at 13:17 reached 100 %); what Soloist reports at a new connection is
+to be recorded first (a log of event kinds, flags and volume numbers only,
+then George's tries). The starting volume also in Soloist's own settings
+(one value; it stays under Spotify): a core change, an ADR item first.
+George's other players (guestpi, shelvespi, bedroompi) are on Testing but
+still 1.18.2: the plugin is offered from 1.19.0. Recorded, not fixed: Squeezelite's change
 of rate at once refused 2 in 10 with the stage on as shipped (a 5 s
 silence), the stage's restart at go-librespot's seeks. Later: a second
 account, the hand-over to the phone, P4 when a refused account is at hand.
