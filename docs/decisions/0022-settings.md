@@ -748,3 +748,14 @@ Confirmed by George, 2026-11-25, [ADR-0187](0187-room-measurement-reworked-setup
 | The check's level | [H] | Lower than the run's only by what the sweeps lack in room for the corrections' raise |
 | The positions' drawing | [H] | The moves in turn on a loop; still, side by side, with the phone set to reduce motion |
 | A level short of the aim | [H] | More than 1.5 dB under 60 dB: the run stops before any sweep, *Try again* or *Carry on anyway* (from 45 dB and 15 dB over the noise; under that *Try again* only); the speaker check on its own too |
+
+### Appended 2026-12-02 — Spotify Soloist as a plugin
+
+Confirmed by George, 2026-12-02, [ADR-0190](0190-spotify-soloist-as-a-plugin.md) D4-D5 and C10 (the plugin's own settings):
+
+| Setting | Mark | Notes |
+|---|---|---|
+| Spotify key | [R] | A masked row in the plugin's settings, with a link to Spotify's page and short steps; checked when saved, and the row says when Spotify refuses it; with none, the player does not appear as Soloist |
+| Send crash reports to Spotify | [R] | Off as it comes; off, no crash dump leaves the player |
+| Normalisation | [H] | Off, written into Soloist's prefs and each account's after its first login (an account's first session may be normalised until a pause) |
+| Lossless | [H] | On, written the same way |
