@@ -8,7 +8,8 @@ choices made on the way collected for his validation at the end (see
 tried it*: B14, plugin 0.1.2) and confirmed both fixes the same day. He
 validated B1-B14 and confirmed the two settings for ADR-0022 the same day.
 The core's part goes out as 1.19.0, ahead of Phase 37, which moves to
-1.20.0 (Claude's recommendation, George's word). Phase 38 (`ph-soloist`).
+1.20.0 (Claude's recommendation, George's word). B15 (plugin 0.1.3) the
+same day, for a stutter left with room correction on. Phase 38 (`ph-soloist`).
 **Builds on:** [Finding 161](../findings/161-spotify-soloist-on-sofapi.md)
 (Soloist on sofapi). **Relates to:**
 [ADR-0093](0093-we-do-not-build-or-patch-the-renderers.md) (the
@@ -248,3 +249,13 @@ George set his key on sofapi and played. It works. He reported two things:
   with guestpi still playing, sofapi showed nothing and took nothing.
 
 George confirmed both fixes on sofapi the same day.
+
+- **Still a short stutter at some skips, with room correction on**
+  (George, the same day, once the group's was fixed; gone with room
+  correction off). The plugin's sink paused at each skip and the
+  equaliser's stage stopped with the loopback
+  ([Finding 164](../findings/164-a-skip-stutters-through-the-equalisers-stage.md);
+  holding the stage in the core would have refused Squeezelite's change of
+  rate). **B15, plugin 0.1.3:** the sink runs on through a gap
+  (`node.pause-on-idle = false`), so the loopback never stops at a skip or
+  a seek; it is still let go 1 s after the music.

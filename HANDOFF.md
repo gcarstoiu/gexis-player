@@ -25,10 +25,11 @@ signature; notes approved by George): Phase 38, a plugin may stand in for a
 built-in source (`replaces`), so Spotify Soloist can be added as a plugin.
 Built on **1.18.3** (serial 77 the same day): a skip or a seek in a group no
 longer stutters (`fix-group-seek`, ADR-0166, Finding 163), and the note on
-Spotify's refusals. **PRs #112 (1.18.3) then #113 (1.19.0) wait on George's
-merge**; after each, `main` into `docs` and `next`, its `release-X` branch
-deleted (and `fix-group-seek`, `ph-soloist` with them), the routine
-clean-up; `next` is pushed again only once #113's checks have finished.
+Spotify's refusals. PRs #112 and #113 merged by George 2026-12-02; `main`
+into `docs` and `next`; `release-*`, `fix-group-seek` and `ph-soloist`
+deleted. **The routine clean-up is still owed** for these two releases.
+Plugin catalogue **serial 10** (Spotify Soloist 0.1.2, gexis-plugins#19
+merged by George).
 
 **Stable: 1.18.2** (2026-11-21; Testing serial 76, Stable
 serial 19, both read back with a good signature; released without a preview
@@ -90,15 +91,17 @@ release (the archive rebuilt from a fresh clone and downloaded back, same
 sha256); the catalogue PR gcarstoiu/gexis-plugins#19 (`player` 1.19.0; its
 check passes) - after George's merge, `tools/publish.sh` (serial 10); the
 wiki Roadmap (38 on Testing in 1.19.0, approved). **The stutter again**
-(George, 2026-12-02, after his confirmation: still there, not every time):
-not the group's - from 10:41 the group's stream ran unbroken. sofapi played
-alone 09:55-10:40 (Soloist, the equaliser on), and CamillaDSP stopped under
-the stream 7 times (*had stopped under the 44100 Hz stream*): its capture
-stops whenever the loopback's playback side stops (`stop_on_inactive`), as
-at every skip or seek; restarted by the core either at once (12-24 ms, a
-look in time) or, when stop and start fell between two looks, at the next
-2 s check. The same shape as Finding 163, in the equaliser's stage; a
-replica on the spare loopback next, then a fix of its own. Later: a second
+(George, 2026-12-02, after his confirmation: still there at some skips;
+gone with room correction off): the equaliser's stage stopped with the
+plugin's sink at each skip (Finding 164; ADR-0162 amended). Holding the
+stage in the core was tried in a replica and dropped (Squeezelite's change
+of rate at once refused every time; never pushed). **B15, plugin 0.1.3**
+(local commit f53e7be, `dist/` built, sha256 a5061cf5...): the sink runs on
+through a gap (`node.pause-on-idle = false`); **next: on sofapi at George's
+word, for him to hear with room correction on**; then the repository's
+v0.1.3 release and a catalogue PR. Recorded, not fixed: Squeezelite's change
+of rate at once refused 2 in 10 with the stage on as shipped (a 5 s
+silence), the stage's restart at go-librespot's seeks. Later: a second
 account, the hand-over to the phone, P4 when a refused account is at hand.
 
 **Phase 37, room measurement reworked - paused 2026-12-01 for Phase 38**

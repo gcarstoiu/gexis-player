@@ -1,6 +1,9 @@
 # ADR-0162 — A simple equaliser
 
 **Status:** **Built** — 2026-10-26, on `ph-equaliser`, in 1.7.0 (Stable, 2026-10-27; Phase 20 closed by George the same day), not yet measured
+(Amended 2026-12-02, Claude, Finding 164: the stage stops at every stop of
+the loopback, a skip's too; held in the engine it refused Squeezelite's
+change of rate, so it was not kept; the Soloist plugin's sink runs on instead)
 through a card (below, *Built*). C1-C18 confirmed by George on 2026-10-26;
 D3 amended the same day (the volume gives the headroom back), after his
 question on it. The settings confirmed by
@@ -301,3 +304,29 @@ private `/tmp`), opens only the sound devices (`DevicePolicy=closed`,
 any configuration, and one naming a file as its playback device wrote
 wherever `pi` could. The websocket listens on `127.0.0.2`, denied to plugins
 (ADR-0170 as amended the same day).
+
+## Amended 2026-12-02: a skip or a seek stutters through the stage
+
+George still heard a short stutter at some skips and seeks on sofapi,
+playing on its own with room correction on, once the group's was fixed
+(ADR-0166); with room correction off it was gone
+([Finding 164](../findings/164-a-skip-stutters-through-the-equalisers-stage.md)).
+D6's `stop_on_inactive` stops CamillaDSP at every stop of the loopback's
+playback side, a seek's or a skip's too, and the core starts it again when
+it sees the stream back: some 60 ms of music lost each time, and about 2 s
+when the stop is too short (3 ms or less) for the core to see, until its
+check.
+
+- **Holding CamillaDSP in the engine was tried and not kept** (Claude's
+  technical call): a skip then passed as its own gap, but the engine let
+  the capture go 16-61 ms after a close, where CamillaDSP itself lets go
+  within 3 ms, and Squeezelite, which changes rate by closing and opening
+  at once, was refused every time - then silent 5 s.
+- **The stop is removed at its source for Spotify Soloist**: the plugin's
+  sink runs on through a gap instead of pausing (ADR-0190 B15, plugin
+  0.1.3), so the loopback never stops at a skip; it is still let go 1 s
+  after the music.
+- **Left as they are:** the restart at a stop of any other source
+  (go-librespot's seeks); and, as shipped since D6, Squeezelite's change
+  of rate at once refused 2 times in 10 while the stage is on (Finding
+  164), not yet seen in a player's log.
