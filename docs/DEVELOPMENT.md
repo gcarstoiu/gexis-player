@@ -3771,6 +3771,8 @@ sweeps' agreement at 60 dB. Measured 2026-11-21
 the stage's cost, the cuts read back from the live CamillaDSP (all matching),
 and the A/B - bit-exact with the filters at 0 dB, level-matched (not
 bit-exact) where a *Full range* correction boosts.
+Two sweeps' agreement measured 2026-11-23 at 48 dB, the noisier case:
+0.1-0.5 dB where judged ([Finding 158](findings/158-room-measurement-five-positions-on-sofapi.md)).
 
 **Started 2026-11-03** (George), on `ph-room-correction`;
 [ADR-0175](decisions/0175-room-correction-for-the-bass.md) accepted the same
@@ -3853,6 +3855,12 @@ testing*. Left: George's run at the full range; acceptance 2 as a finding
 from a run checked at Full range. The stage's cost at 44.1/96/192 kHz:
 [Finding 156](findings/156-room-correction-stage-cost-bit-exact-and-read-back.md)
 (2026-11-21). Phase 34 next for room correction.
+Acceptance 2 measured 2026-11-23 on a five-position run checked at Full
+range ([Finding 158](findings/158-room-measurement-five-positions-on-sofapi.md)):
+each speaker's average closer (rms 1.57 to 0.77 and 1.47 to 0.84 dB), every
+place closer in rms; not every place point by point, at 906 Hz for the head
+and at 7.8-7.9 kHz where a placement by eye moves the reading by about
+1 dB - carried into Phase 37.
 
 **Added 2026-10-20** (George, splitting room correction in two). After the
 bass (Phase 29, `ph-room-correction`): correction above the Schroeder
@@ -4413,6 +4421,14 @@ database (`database { plugin "proxy" }`, the music on a share).
 
 **ID:** `ph-room-measurement` · added 2026-11-20 as 37 (George).
 
+**Paused 2026-12-01** (George: Phase 38 first, at the highest priority).
+Where it stopped: everything below built on `ph-room-measurement` and on
+sofapi as a preview; acceptance 3 met, 1 in part, 2 noted, 4 and 5 open.
+To pick it up: George's fourth run (acceptance 4, the first with D11), then
+acceptance 5's two sessions (prepared in `~/projects/scratch/ph37/acc5/`),
+then the release (drafts in `~/projects/scratch/ph37/release/`). The branch
+and its worktree stay as they are.
+
 **Started 2026-11-20** (George, after desk research on how room correction
 is done, and a strategy marked point by point as decided, measured or new):
 [ADR-0187](decisions/0187-room-measurement-reworked-setup-check-five-positions-timing-mark.md)
@@ -4435,17 +4451,189 @@ in the bass, the head's weight, the ringing - then the setup check, then the
 timing mark proven, then five positions with it. Each with a preview on
 sofapi before release.
 
+**Measured 2026-11-23** ([Finding 158](findings/158-room-measurement-five-positions-on-sofapi.md),
+George's run on the research build, 48 dB at the seat, positions 2 and 3
+at ear height rather than 15 cm up and down): the head's weight
+kept at half, the finer bass detail kept with it; the ringing quieter with
+every design, the level at fixed times to be shown rather than the decay
+time alone; the level read in 6 ms; ADR-0185's limits kept, C8 not needed.
+Above the bass, every place closer on average, but at 7.8-7.9 kHz a
+microphone placed again by eye reads about 1 dB differently: open for the
+next run, at 60 dB.
+
+**George's notes from the run** (2026-11-23), for the build:
+- the distance step's short sweeps light the speaker they come from, as the
+  measuring sweeps do;
+- the check said *sweep 3 of 2* and *4 of 2*: it takes four (ADR-0185 C3,
+  3 dB lower), so the count says four;
+- the drawing of where the microphone goes is redone for five positions
+  with height - three mock-ups first; George chose C (2026-11-23): the
+  view from above, each position's height on it, a height scale beside;
+- each position's curve on the charts behind a switch, off by default: with
+  all of them the charts are too busy.
+
+**Built on `ph-room-measurement`** (2026-11-23): five positions, the head's
+weight and the finer bass detail, George's four notes (the drawing as C), the timing mark
+before every sweep (C4) and the distance step's lead of silence (C2). **D4's
+proof** runs on a second research build (`ph37-research-2`: that branch with
+the keeper, each sweep's mark kept); in the made-up room the pair added by
+its marks matches the pair played to 0.00 dB, and by the playbacks' own
+starts misses by up to 18 dB.
+
+**Measured again 2026-11-23** ([Finding 159](findings/159-room-measurement-timing-marks-on-sofapi.md),
+George's run on research build 2, D3's heights, 52 dB at the seat): the
+pair added by its marks matches the pair played from 30 Hz to 1.6 kHz as
+closely as its repeats, and cuts the bass the same within 0.2 dB; from
+2 kHz the pair played reads 1-3 dB under the added at every position, not
+explained. **George decided** (2026-11-23) that D4's test counts in the
+bass, where the pair is used: **the together sweeps go**, the check's head
+keeping a played pair that logs the gap. Built on `ph-room-measurement`
+the same day. The head's weight and the finer detail confirmed in the bass.
+Above the bass, the check named places 3-5 worse: corrections at
+0.7-1.9 kHz that follow the microphone's place, with or without the head's
+weight. The level reading moved 0.9 dB with the head placed again.
+
+**The chart and the speaker check, decided from mock-ups and built**
+(2026-11-23, `ph-room-measurement`):
+- **The chart:** each speaker's tab shows that speaker alone, in the bass
+  too, with a line saying the bass is cut for both (ADR-0186 D5, George
+  chose A); the *Both* tab is gone (D4).
+- **The speaker check:** its own step, 3 of 5.
+  - At the head, one set of whistles reads the distance, the wiring and the
+    level.
+  - At position 2, left and right.
+  - *Your speakers are ready* lists what was found and set (George chose
+    A), with *Check again* or *Measure*.
+  - A swap or a crossed wire waits for *Check again*.
+- **The level match:** the louder speaker is turned down in full by a
+  CamillaDSP `Gain` beside the delay (ADR-0187 D2, C2). In the made-up room
+  only; not yet run on sofapi.
+
+**The check on its own, the ringing and the dips, decided from mock-ups**
+(George, 2026-11-23, a canvas of three ways each):
+- **The speakers aligned on their own**
+  ([ADR-0188](decisions/0188-speakers-aligned-on-their-own.md), A): a
+  *Speakers* card with its own switch and *Check the speakers*, the delay
+  and the level heard with room correction on or off; a check that moves
+  them after a measurement says the correction no longer fits exactly.
+- **The ringing as a small card** after the check (ADR-0187 D7, B).
+- **A card per dip** on the correction, its cause and what may help
+  (ADR-0187 D8, B).
+
+Built the same day (`ph-room-measurement` d71d7110; tested in the made-up
+room); the panel's and the bars' screens for the switch drawn for George
+(ADR-0188 C6).
+
+**Measured a third time 2026-11-25** ([Finding 160](findings/160-room-measurement-as-shipped-at-60-db-on-sofapi.md),
+George's run on the preview, 60 dB at the seat, kept): the bass's cuts as
+before; 80-85 of 88 points judged; the check 12 min 50 s of 22 minutes;
+the check found positions 2-4 about 2 dB further from the target.
+**George decided the same day:** the check's results always kept, and the
+check lower only where it must (ADR-0187, amended; built 01b0c582); the
+check takes out a correction that makes the listening area worse (D11);
+the positions drawn one move at a time (D10, F over C); a run short of
+60 dB stops and asks (D12); the room page as three steps with a history to
+go back to ([ADR-0189](decisions/0189-room-page-three-steps-history.md), B
+and H2).
+
 **Acceptance (draft):**
 
 1. The setup check finds a swapped pair, a reversed speaker, the distance's
    and the level's difference, and the measurement starts with the delay
-   and the level set.
+   and the level set. *Built and tested in the made-up room. On sofapi
+   (Finding 160) the distance's and the level's difference found and set,
+   left and right found the right way round; a swapped pair and a reversed
+   speaker not yet tried there.*
 2. Five positions take about as long to sweep as three do today.
+   *Finding 160: five positions 7 min 37 s, 20 sweeps; three not timed
+   alongside.*
 3. The pair added up by the player matches the pair played together at
-   every position on sofapi, as closely as two repeated sweeps agree.
+   every position on sofapi, as closely as two repeated sweeps agree - in
+   the bass, where it is used (George, 2026-11-23). *Met, Finding 159.*
 4. Every change to the design is kept only where sofapi's check - its
    positions placed again by eye, as a user would - shows them closer to
-   the target and none worse; recorded as a finding.
+   the target and none worse; recorded as a finding. *Open: in Finding 160
+   positions 2-4 came out about 2 dB further above the bass; the check now
+   takes out a correction that does that (ADR-0187 D11), first shown by
+   George's next run.*
+5. **Required before the phase closes** (George, 2026-11-21: kept open, not
+   dropped), each recorded as a finding:
+   - *postponed (George, 2026-12-01: no meter at hand), now a Should among
+     the Roadmap's ideas:* the level at the seat checked against a sound
+     level meter, or a calibrator on the microphone (ADR-0175's open
+     sensitivity reading);
+   - the equaliser's measurement through sofapi's amplifier, left from
+     Phase 20 (to-do `eq-measure`);
+   - the multiroom measurement through the amplifiers, left from Phase 22
+     (to-do `ph22-measure`).
+
+### Phase 38 — Spotify's own receiver
+
+**ID:** `ph-soloist` · added 2026-12-01 as 38 (George).
+
+**Started 2026-12-01** (George, at the highest priority, Phase 37 paused),
+after desk research on why moOde removed librespot: Spotify refuses, per
+account, the old key request that librespot and go-librespot both use
+("failed retrieving aes key with code 1"; go-librespot #279 closed as
+Spotify-side, not planned, 2026-11-18). A refused account pairs, then skips
+every track. New, long-unused and new family-plan accounts are refused now;
+Spotify has named no date for the rest. Spotify Soloist (2026-08-13) is
+Spotify's own Connect receiver for Linux: closed source, a per-user
+developer key, builds that expire after 90 days, PipeWire or PulseAudio
+only. George decided the same day to tell users now (README, FAQ, manual,
+technical guide, the next release notes).
+
+**Order:** a check on a Pi 4 first, recorded as a finding, before any ADR
+or build: does the AArch64 build run and pair on Gexis's base; does a
+private PipeWire pass 16- and 24-bit 44.1 kHz unchanged to the DAC; does an
+account refused on go-librespot play through it; how the core would know it
+plays and stop it. Then the ADR, with George's decisions on offering it
+(beside go-librespot or instead), its 90-day update, a sound server in the
+chain for this one source, and downloading it at install.
+
+**sofapi, 2026-12-01:** 299 tracks loaded through go-librespot from 23
+November to 1 December, none refused (counts only, at George's word).
+
+**The check, 2026-12-01 (Finding 161):** Soloist 1.4.0.30 runs on sofapi
+(about 5 % of a core, 110 MB), pairs once avahi announces it (its own mDNS
+is not heard beside avahi), and hands lossless 16- and 24-bit audio
+untouched to a private PipeWire. Normalisation is off only through each
+account's prefs, and the app's volume has to reach the player's own
+control. Its control and events are enough for the core. Not shown: an
+account refused on go-librespot playing (none at hand). Still to do: a
+second account and moving playback to the phone (George, later).
+
+**Decided by George, 2026-12-01:** Soloist comes as a plugin that users
+install themselves when Spotify through librespot stops working for them,
+beside go-librespot rather than instead of it. Then, the same day
+(**ADR-0190**, proposed): while on, it switches the player's own Spotify off
+and takes the player's name; it keeps Soloist current itself; the key goes
+in a masked settings row; crash reports to Spotify are a switch, off as it
+comes. Claude's C1-C10 wait for George's approval; P1-P4 (PipeWire in the
+sandbox, crash dumps stopped there, the key's failures, a refused account)
+are proven before building.
+
+**Built 2026-12-02** (George approved C1-C10 and asked for the build in full
+without him, the choices brought to him at the end). P1-P3 proven on sofapi
+(Finding 162; P4 open, no refused account at hand). The core's `replaces`
+(C8) on branch `ph-soloist` with tests and the user documents; the plugin in
+`~/projects/gexis-soloist` (local, not yet published), 0.1.1, run end to end
+on sofapi through a preview of Phase 37 with C8. Found on the way: a handed
+level has to be held against the level Spotify's servers restore (B8,
+Lesson 99). **Waiting on George:** the choices made while building
+(ADR-0190 B1-B13); trying it from his phone with his own key; then the
+plugin's public repository and catalogue listing, and the core's release
+(its number against Phase 37's 1.19.0).
+
+**Tried by George 2026-12-02:** it works, but he heard a very short stutter
+at every skip and seek. It was the group's (sofapi leads one), not the
+plugin's, and go-librespot did it too: the feeder ended at every stop and
+Snapcast's clients played the gap late (Finding 163, Lesson 100). Fixed on
+`fix-group-seek` (ADR-0166 fixed 2026-12-02), a fix of its own for the next
+release, and on sofapi in the preview for him to hear. He also saw sofapi
+show the account's playback on another player, in silence: the plugin took
+it for its own (ADR-0190 B14, fixed in plugin 0.1.2). George confirmed both
+fixes on sofapi the same day.
 
 
 ## Test tiers

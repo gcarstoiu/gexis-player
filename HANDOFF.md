@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-11-21 (on R2D2).
+Last updated: 2026-12-02 (on R2D2).
 
 ## Start here
 
@@ -20,44 +20,113 @@ and the ideas as Must / Should / Could. It follows `docs/DEVELOPMENT.md`'s
 phases; change it when a phase opens, closes or moves, and show George first. History: `docs/HANDOFF-ARCHIVE.md`
 (search it; never read it whole).
 
-**Testing and Stable: 1.18.1** (Testing serial 75, Stable serial 18,
-promoted 2026-11-21 at George's word; both read back with a good signature).
-AirPlay stays *Limited testing* (no Apple device's play; closed by George).
-Plugin catalogue serial 9 (gexis-plexamp 0.6.0, gexis-beszel 0.21.2-1).
+**Testing and Stable: 1.18.2** (2026-11-21; Testing serial 76, Stable
+serial 19, both read back with a good signature; released without a preview
+at George's word): timed lyrics first (ADR-0184 items 7-10), the room's two
+held fixes (`fix-room-grouped-after-undo`, `fix-room-screens`), first use's
+AirPlay tag, the upstream watch of Shairport Sync and NQPTP. Squeezelite is
+-4 (BUILD-TRAPS; `packaging/revisions.json` with it). PR #110 merged by
+George 2026-11-21; `main` into `docs` and `next`. AirPlay stays *Limited
+testing*. The
+integration's **0.7.1** (the card's transport under the cover at 345 px and
+under) released 2026-11-21 as Latest. Plugin catalogue serial 9.
 
-**Waiting for the next release** (branches from `next`, pushed, no
-worktree): `fix-lyrics-timed-first` (ADR-0184 items 7-10; preview on sofapi
-after George's room run), `fix-first-use-tag` (AirPlay's tag over its name
-at 390 px), `upstream-shairport-nqptp`, and Phase 37's room work below. The
-integration's `fix-card-narrow` (the transport under the cover at 345 px and
-under) is for a 0.7.1 at George's word.
+**Phase 38, Spotify's own receiver** (`ph-soloist`; started 2026-12-01 at
+the highest priority, George): Spotify refuses go-librespot's key request
+for some accounts, which then pair and skip every track (go-librespot #279,
+Spotify-side, not planned). The check of Spotify Soloist on a Pi 4 comes
+first, as a finding: runs and pairs on our base, a private PipeWire
+bit-perfect to the DAC, a refused account playing, how the core sees and
+stops it. Research in `~/projects/scratch/room-research/` (reports
+*Librespot upstream breaking changes*, notes *Spotify Soloist on a Pi 4*);
+working files in `~/projects/scratch/spotify-keys/`. **Users told**
+(George, 2026-12-01, approved with the cause made plain: Spotify's, out of
+our hands): README, FAQ, manual and technical guide on `docs` (a7bc5b3f);
+on `main` through docs-only PR #111 (merged by George 2026-12-01, branch
+deleted, `main` into `docs` and `next`); the release-notes line in the next release's
+draft (`~/projects/scratch/ph37/release/notes-1.19.0-draft.md`). sofapi: 299 tracks
+loaded 23 Nov - 1 Dec, none refused (counts only, George's word).
+**Built 2026-12-02, waiting on George's validation** (he asked for the build
+in full without him, its choices brought to him at the end). Records:
+Finding 161 (the check), Finding 162 (P1-P3 and the first run), ADR-0190
+(D1-D5 George's, C1-C10 approved, B1-B13 decided while building, for his
+validation), Lesson 99. Code: the core's `replaces` on branch `ph-soloist`
+(pushed; `docs` merged in; user documents updated), the plugin in
+`~/projects/gexis-soloist` (local git, 0.1.1, `dist/`; not published - no
+GitHub repository, no catalogue entry yet). **sofapi:** core on the preview
+`preview-soloist` (Phase 37 + C8 + `fix-group-seek`; the branch
+is for that preview only, delete it once Phase 37 and 38 are released); the
+plugin **0.1.2** installed and **on** with George's key in its row (the
+built-in Spotify off while it is; 0.1.2 is B14: with the account playing
+on guestpi, 0.1.1 took it for sofapi's own and showed it in silence); the check's test install removed (user,
+folders, unit, hosts entry); the base's libpipewire at rpt5. **George tried
+it 2026-12-02:** works; one thing heard, a very short stutter at every skip
+and seek. **Not Soloist's: the group's** (Finding 163; sofapi leads a group
+of two). A stop at a seek or a skip ended the multiroom feeder and
+Snapcast's clients played the gap late, in the new music; go-librespot did
+it too since the group began. Fixed on **`fix-group-seek`** (from `main`;
+ADR-0166 fixed 2026-12-02: the feeder outlasts a stop that keeps its setup;
+pushed, `docs` merged in), merged into `preview-soloist` and on sofapi
+since 08:58 (gexis-core 1.18.2+git89.e83f571, dry run read first). A read-only
+watch of the group loopback (08:40-09:10) saw nothing play; test files
+removed from sofapi. **George confirmed both fixes on sofapi** (2026-12-02),
+so in his use Soloist's gap at a skip stays under the sink's 1 s suspend.
+**Next:** 1.18.3, `fix-group-seek` alone, its notes drafted for George's
+approval (`~/projects/scratch/release-1.18.3/notes-draft.md`; 1.19.0's
+Spotify line moves into it if he agrees, and out of 1.19.0's draft); from
+George, B1-B14 and the two ADR-0022 settings; then publish the plugin (its
+own repository, a release, the catalogue PR) and the core's release, its
+number to settle with Phase 37's 1.19.0. Later: a second account, the
+hand-over to the phone, P4 when a refused account is at hand.
 
-**Phase 37, room measurement reworked** (`ph-room-measurement`;
+**Phase 37, room measurement reworked - paused 2026-12-01 for Phase 38**
+(George). Pick up from **Next** below. (`ph-room-measurement`, worktree
+`~/projects/gexis-player-room`;
 [ADR-0187](docs/decisions/0187-room-measurement-reworked-setup-check-five-positions-timing-mark.md)
-accepted 2026-11-20): a setup check, five positions around the head (placed
-by eye), a timing mark on every sweep; the head's weight and finer bass
-detail kept only if the data shows them better. **First step, on sofapi**:
-the research build `ph37-research` (af7d1134, never released), installed
-2026-11-20 at George's word; it keeps each sweep's deconvolved response in
-`/var/lib/gexis/room-research/` (never a recording), copied with George's
-consent to `~/projects/scratch/ph37/`, both copies deleted after the
-analysis. **Waiting: George's run at five positions** (the speaker cables
-back the right way if still swapped from 19 Nov). **Do not update sofapi to
-1.18.1 before it**: that replaces the research build (its *Updates* is not
-Automatic, so the night only checks). Then `~/projects/scratch/ph37/check/analyse.py
-<run>.json` (`PYTHONPATH=<worktree>/core/src`): C5 and D5 judged on the
-check's re-placed positions, the ringing (C6), the joint over-cut (C7), the
-level readings (C2); a finding; the run's logs for ADR-0185 C4 and C8.
+accepted 2026-11-20, amended to D12 on 2026-11-25;
+[ADR-0188](docs/decisions/0188-speakers-aligned-on-their-own.md),
+[ADR-0189](docs/decisions/0189-room-page-three-steps-history.md), ADR-0186
+D4-D5). **Built on the branch**: the speaker check as step 3 of 5 (wiring,
+distance and level, a CamillaDSP `Gain`); five positions drawn one move at
+a time (D10); a timing mark on every sweep, the together sweeps gone (D4);
+the check after the correction playing lower only where it must and taking
+out a correction that leaves the places further (D11); a run short of 60 dB
+stopping to ask (D12); the ringing and dips cards (D7-D8); the speakers
+aligned on their own (ADR-0188); the room page as three steps with a
+history (ADR-0189); the panel's corrections list scrolling (59c95db2). The
+manual, technical guide and API follow it; 3686 core tests and 127 UI tests
+pass; screens checked in mocked renders only.
+**Measured on sofapi** (George's runs):
+[Finding 158](docs/findings/158-room-measurement-five-positions-on-sofapi.md) and
+[Finding 159](docs/findings/159-room-measurement-timing-marks-on-sofapi.md)
+(2026-11-23, research builds: D4 proven in the bass),
+[Finding 160](docs/findings/160-room-measurement-as-shipped-at-60-db-on-sofapi.md)
+(2026-11-25, the preview at 60 dB: the bass as on 23 Nov, the check 12 min
+50 s of 22, positions 2-4 about 2 dB further above the bass, which filter
+not logged). Text results and scripts in `~/projects/scratch/ph37/run/`,
+`check/`, `d4/`; mock-ups in `variants/sheet/`; the manual's picture from
+`variants/gen_manual_fixture.py`.
+**sofapi** on the preview from 2026-11-29 21:12 (UI 1.18.2+git37.59c95db,
+player git38.8308f58, run 46302733848, at George's word; the core
+unchanged at git36.24f4d1c, byte for byte, restarted; idle first, dry run,
+no warnings); the 25 Nov measurement is its history's first entry.
+**Acceptance** (`docs/DEVELOPMENT.md`): 3 met (Finding 159); 1 in part - a
+swapped pair and a reversed speaker not tried on sofapi (rewiring; George's
+call); 2 noted (Finding 160); **4 open** - George's next run is the first
+with D11; **5 required, George present** - the equaliser and multiroom
+through the amplifiers (shelvespi the second player, the radio for the
+hour: George, 2026-12-01); the meter postponed (George, 2026-12-01: no
+meter at hand), a Should among the wiki Roadmap's ideas. Its sessions
+prepared in `~/projects/scratch/ph37/acc5/` (`PLAN.md`; `lag.py`,
+`rates.py`, `clip_check.py`, `meter_check.py` kept for later; checked on
+synthetic signals only). Release drafts, not committed:
+`~/projects/scratch/ph37/release/`.
+**Next, when Phase 38 allows:** George's fourth run (acceptance 4), acceptance 5's two sessions,
+then the release. The story to 2026-11-26 is in the archive (2026-11-29 block).
 
-**Room work held for Phase 37's release** (George, 2026-11-21):
-`fix-room-grouped-after-undo` (f175b600: the room asks for a group, not its
-chain) and `fix-room-screens` (c2059ac6, ADR-0185 D4), not yet seen live; `room-checks` (0aee0318, ADR-0185
-D1-D3, amended by ADR-0187: D1's check moves into the setup check);
-`room-chart` (ADR-0186; D4's edits uncommitted in its worktree, on hold; its
-full-Both preview, run 44606811416, never to be installed).
-`preview-1.18.1-room` holds them all. `upstream-shairport-nqptp` (Shairport
-Sync and NQPTP watched) was on the 1.18.1 preview, not released: it goes
-with the next release PR.
+**Merged into `ph-room-measurement`**: `room-checks` and `room-chart`. The
+research builds' branches `ph37-research` and `ph37-research-2` (one commit
+each, never released) stay until the phase closes.
 
 **ADR-0182 in `main`**: `.github/workflows/upstream.yml` runs
 `packaging/upstream-daily.sh` daily (a bump branch for a part packaged here,
@@ -84,14 +153,18 @@ a group, the plugin off and on, Roon Bridge's own update.
 **Open, small:** a preview's download still holds the skin packs (1.1 of
 1.2 GB) though `release.yml` excludes them.
 
-**The players** (2026-11-21): **sofapi** on Phase 37's research build (core,
-player and UI 1.18.0+git22.af7d113, which carries all of the 1.18.1 preview;
+**sofapi runs hot** (2026-11-21): 78 °C with no page; a Home Assistant page with one camera was closed for the heat twice (Finding 157). ADR-0176 P8 kept as it is; George is bringing the temperature down.
+
+**The players** (2026-11-29): **sofapi** on Phase 37's preview (above;
 go-librespot 0.10.7-4, Shairport Sync 5.6.3-1), room correction on, a USB
-isolator on its DAC's cable, in no group since the group test of 21 Nov. **shelvespi** on
-1.18.0. **guestpi** and **bedroompi** not read since 18 Nov. All on Testing,
-which offers 1.18.1. AirPlay on at guestpi only; sofapi's Plexamp library
-lent, its Beszel agent 0.21.2-1. Each has its own Lyrion server. Lyrion
-stops on a player that leaves its sync (Lyrion's own).
+isolator on its DAC's cable, in no group since the group test of 21 Nov; its
+DAC's PCM filter *Sharp roll-off* since 24 Nov (*Filter off* through the
+23 Nov measurements). On 23 Nov its DAC fell silent after an install while
+the stream ran; a USB replug brought it back (Lesson 98, cause open).
+**shelvespi** on 1.18.0. **guestpi** and **bedroompi** not read since
+18 Nov. All on Testing, which offers 1.18.2. AirPlay on at guestpi only;
+sofapi's Plexamp library lent, its Beszel agent 0.21.2-1. Each has its own
+Lyrion server. Lyrion stops on a player that leaves its sync (Lyrion's own).
 
 **The test venv imports the core from `~/projects/gexis-player-next`** (an
 editable install): in another worktree run the suite with `PYTHONPATH=src`
@@ -128,10 +201,12 @@ in Claude's memory, not here) holds the open items with their detail.
 
 **Routine clean-up** (`docs/ROUTINE-CLEANUP.md`, George 2026-10-12): after
 every merged release PR, otherwise weekly on Sunday evening. **Last run:
-2026-11-21, after 1.18.1**; the same evening at George's word: LESSONS.md
-cut to 4,948 words (eight rules shortened, their cases already in the
-archive), HANDOFF trimmed, seven clean worktrees removed (`ph37` and
-`roomchart` kept).
+2026-11-29, weekly**: no merged branch or worktree to remove (the room's and
+the research builds' branches wait for Phase 37); nothing in `image/deploy/`
+or `packaging/out/`; the one dangling image is held by a container; HANDOFF
+cut to current state (Phase 37's story to 26 Nov archived verbatim); four
+long rows of the ADR index shortened (0175, 0184, 0186, 0187; the detail is
+in `INDEX-FULL.md`); the repository scan clean since the last run.
 
 ## Phases
 
