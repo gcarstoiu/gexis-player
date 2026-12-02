@@ -107,9 +107,10 @@ to Soloist - seen the same evening with a diagnostic build (0.1.3+trace1,
 it already; a resume with sofapi still the account's device shows nothing
 (as at 13:17); George closed it, nothing changed. The starting volume also
 in Soloist's own settings (one value; it stays under Spotify): a core
-change, an ADR item first. **B16, plugin 0.1.4** (local, not pushed): the
+change, an ADR item first, not built yet. **B16, plugin 0.1.4:** the
 handed level's hold 5 s -> 1 s, since it undid George's raise right after
-play; sofapi still runs the diagnostic build until 0.1.4 goes on.
+play; on sofapi, confirmed by George; v0.1.4 released, catalogue PR
+gexis-plugins#21 merged, catalogue serial 12 published.
 George's other players (guestpi, shelvespi, bedroompi) are on Testing but
 still 1.18.2: the plugin is offered from 1.19.0. Recorded, not fixed: Squeezelite's change
 of rate at once refused 2 in 10 with the stage on as shipped (a 5 s

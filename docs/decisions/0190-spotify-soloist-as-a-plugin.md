@@ -269,7 +269,9 @@ George confirmed both fixes on sofapi the same day.
   December, times only: Spotify's level came 0.08-0.20 s after the
   hand-over (5 hand-overs, once twice); set-backs from 1.4 s on (09:55,
   14:26 and 19:33, three or four each) were the phone's slider.
-  **B16, plugin 0.1.4:** the hold is 1 s.
+  **B16, plugin 0.1.4:** the hold is 1 s. George confirmed it on sofapi the
+  same evening (a raise 2 s after the hand-over followed); published, catalogue
+  serial 12.
 
 ## Decided after George's try (George, 2026-12-02)
 
