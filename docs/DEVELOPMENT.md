@@ -4625,6 +4625,13 @@ Lesson 99). **Waiting on George:** the choices made while building
 plugin's public repository and catalogue listing, and the core's release
 (its number against Phase 37's 1.19.0).
 
+**Tried by George 2026-12-02:** it works, but he heard a very short stutter
+at every skip and seek. It was the group's (sofapi leads one), not the
+plugin's, and go-librespot did it too: the feeder ended at every stop and
+Snapcast's clients played the gap late (Finding 163, Lesson 100). Fixed on
+`fix-group-seek` (ADR-0166 fixed 2026-12-02), a fix of its own for the next
+release, and on sofapi in the preview for him to hear.
+
 
 ## Test tiers
 

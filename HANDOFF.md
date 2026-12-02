@@ -54,15 +54,27 @@ validation), Lesson 99. Code: the core's `replaces` on branch `ph-soloist`
 (pushed; `docs` merged in; user documents updated), the plugin in
 `~/projects/gexis-soloist` (local git, 0.1.1, `dist/`; not published - no
 GitHub repository, no catalogue entry yet). **sofapi:** core on the preview
-`preview-soloist` (Phase 37 + C8, gexis-core 1.18.2+git42.7cb672d; the branch
+`preview-soloist` (Phase 37 + C8 + `fix-group-seek`; the branch
 is for that preview only, delete it once Phase 37 and 38 are released); the
-plugin installed and **off** (George's Spotify as before), its key row empty,
-its folder fresh; the check's test install removed (user, folders, unit,
-hosts entry); the base's libpipewire at rpt5. **Next, with George:** B1-B13;
-he tries it (key in the row, the Spotify app); then publish the plugin
-(its own repository, a release, the catalogue PR), and the core's release PR
-- its number to settle with Phase 37's 1.19.0. Later: a second account,
-the hand-over to the phone, P4 when a refused account is at hand.
+plugin installed and **on** with George's key in its row (the built-in
+Spotify off while it is); the check's test install removed (user,
+folders, unit, hosts entry); the base's libpipewire at rpt5. **George tried
+it 2026-12-02:** works; one thing heard, a very short stutter at every skip
+and seek. **Not Soloist's: the group's** (Finding 163; sofapi leads a group
+of two). A stop at a seek or a skip ended the multiroom feeder and
+Snapcast's clients played the gap late, in the new music; go-librespot did
+it too since the group began. Fixed on **`fix-group-seek`** (from `main`;
+ADR-0166 fixed 2026-12-02: the feeder outlasts a stop that keeps its setup;
+pushed, `docs` merged in), merged into `preview-soloist` and on sofapi
+since 08:58 (gexis-core 1.18.2+git89.e83f571, dry run read first). A
+read-only watch of the group loopback's states runs on sofapi until about
+09:10 (`/tmp/snaptest/`, with the replica's scripts; delete after) for
+Soloist's real gap at a skip: over the sink's 1 s suspend it still breaks.
+**Next, with George:** he hears the fix; B1-B13; then publish the plugin
+(its own repository, a release, the catalogue PR), and the release PRs -
+`fix-group-seek` a fix of its own, the core's number to settle with Phase
+37's 1.19.0. Later: a second account, the hand-over to the phone, P4 when a
+refused account is at hand.
 
 **Phase 37, room measurement reworked - paused 2026-12-01 for Phase 38**
 (George). Pick up from **Next** below. (`ph-room-measurement`, worktree

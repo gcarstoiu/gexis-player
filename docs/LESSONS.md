@@ -519,6 +519,13 @@ Spotify's servers restored a stored level, the plugin passed it on and the
 core put the DAC at full. Read the controls a test can reach (level, mute,
 the active source) before and after it, not only where its sound went.
 
+**100. A group checked only while it played on** (2026-12-02, Finding 163).
+Multiroom shipped measured for its delay, an hour without a dropout, the
+players' sync, its cost and the gap at a change of rate or leader - never
+across a skip or a seek. Each one broke Snapcast's stream and the clients
+played the gap late, a stutter first reported on 2 December. Check a chain
+through every way its stream can pause and resume, not only through a play.
+
 ## Common shape
 
 Every case had a *plausible* substitute for the real target, the check quietly
