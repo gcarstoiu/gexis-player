@@ -20,7 +20,14 @@ and the ideas as Must / Should / Could. It follows `docs/DEVELOPMENT.md`'s
 phases; change it when a phase opens, closes or moves, and show George first. History: `docs/HANDOFF-ARCHIVE.md`
 (search it; never read it whole).
 
-**Testing and Stable: 1.18.2** (2026-11-21; Testing serial 76, Stable
+**Testing: 1.18.3** (2026-12-02, serial 77, read back with a good
+signature; notes approved by George): a skip or a seek in a group no longer
+stutters (`fix-group-seek`, ADR-0166, Finding 163), and the note on
+Spotify's refusals, moved out of 1.19.0's draft. **PR #112 waits on George's
+merge** (all checks pass); then `main` into `docs` and `next`, delete
+`release-1.18.3` and `fix-group-seek`, the routine clean-up.
+
+**Stable: 1.18.2** (2026-11-21; Testing serial 76, Stable
 serial 19, both read back with a good signature; released without a preview
 at George's word): timed lyrics first (ADR-0184 items 7-10), the room's two
 held fixes (`fix-room-grouped-after-undo`, `fix-room-screens`), first use's
@@ -43,10 +50,9 @@ working files in `~/projects/scratch/spotify-keys/`. **Users told**
 (George, 2026-12-01, approved with the cause made plain: Spotify's, out of
 our hands): README, FAQ, manual and technical guide on `docs` (a7bc5b3f);
 on `main` through docs-only PR #111 (merged by George 2026-12-01, branch
-deleted, `main` into `docs` and `next`); the release-notes line in the next release's
-draft (`~/projects/scratch/ph37/release/notes-1.19.0-draft.md`). sofapi: 299 tracks
+deleted, `main` into `docs` and `next`); the release-notes line released in 1.18.3. sofapi: 299 tracks
 loaded 23 Nov - 1 Dec, none refused (counts only, George's word).
-**Built 2026-12-02, waiting on George's validation** (he asked for the build
+**Built 2026-12-02, validated by George the same day** (he asked for the build
 in full without him, its choices brought to him at the end). Records:
 Finding 161 (the check), Finding 162 (P1-P3 and the first run), ADR-0190
 (D1-D5 George's, C1-C10 approved, B1-B13 decided while building, for his
@@ -71,13 +77,15 @@ since 08:58 (gexis-core 1.18.2+git89.e83f571, dry run read first). A read-only
 watch of the group loopback (08:40-09:10) saw nothing play; test files
 removed from sofapi. **George confirmed both fixes on sofapi** (2026-12-02),
 so in his use Soloist's gap at a skip stays under the sink's 1 s suspend.
-**Next:** 1.18.3, `fix-group-seek` alone, its notes drafted for George's
-approval (`~/projects/scratch/release-1.18.3/notes-draft.md`; 1.19.0's
-Spotify line moves into it if he agrees, and out of 1.19.0's draft); from
-George, B1-B14 and the two ADR-0022 settings; then publish the plugin (its
-own repository, a release, the catalogue PR) and the core's release, its
-number to settle with Phase 37's 1.19.0. Later: a second account, the
-hand-over to the phone, P4 when a refused account is at hand.
+The fix is released in 1.18.3 (Testing, PR #112).
+**Validated by George 2026-12-02:** B1-B14, and the plugin's two settings
+(appended to ADR-0022). **Release number:** the core's part is 1.19.0, ahead
+of Phase 37, now 1.20.0 (Claude's recommendation, George's word; Phase 37's
+drafts renamed). **Next:** 1.19.0 from `ph-soloist`, its notes for George's
+approval; the plugin's public repository, its 0.1.2 release and the
+catalogue PR (`player` 1.19.0); the wiki Roadmap shown to George first
+(`~/projects/scratch/spotify-keys/publish/PLAN.md`). Later: a second
+account, the hand-over to the phone, P4 when a refused account is at hand.
 
 **Phase 37, room measurement reworked - paused 2026-12-01 for Phase 38**
 (George). Pick up from **Next** below. (`ph-room-measurement`, worktree
@@ -122,7 +130,7 @@ prepared in `~/projects/scratch/ph37/acc5/` (`PLAN.md`; `lag.py`,
 synthetic signals only). Release drafts, not committed:
 `~/projects/scratch/ph37/release/`.
 **Next, when Phase 38 allows:** George's fourth run (acceptance 4), acceptance 5's two sessions,
-then the release. The story to 2026-11-26 is in the archive (2026-11-29 block).
+then the release, now 1.20.0 (drafts in `~/projects/scratch/ph37/release/`). The story to 2026-11-26 is in the archive (2026-11-29 block).
 
 **Merged into `ph-room-measurement`**: `room-checks` and `room-chart`. The
 research builds' branches `ph37-research` and `ph37-research-2` (one commit

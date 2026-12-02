@@ -5,8 +5,10 @@ by George the same day; C1-C10 are Claude's; P1-P4 to be proven before
 building. George asked for the build to be done in full without him, the
 choices made on the way collected for his validation at the end (see
 *Decided while building*). George tried it on 2026-12-02 (*Found when George
-tried it*: B14, plugin 0.1.2) and confirmed both fixes the same day.
-Phase 38 (`ph-soloist`).
+tried it*: B14, plugin 0.1.2) and confirmed both fixes the same day. He
+validated B1-B14 and confirmed the two settings for ADR-0022 the same day.
+The core's part goes out as 1.19.0, ahead of Phase 37, which moves to
+1.20.0 (Claude's recommendation, George's word). Phase 38 (`ph-soloist`).
 **Builds on:** [Finding 161](../findings/161-spotify-soloist-on-sofapi.md)
 (Soloist on sofapi). **Relates to:**
 [ADR-0093](0093-we-do-not-build-or-patch-the-renderers.md) (the
@@ -132,7 +134,7 @@ none was at hand.
     refused for until P4 shows it.
   - Settings for ADR-0022, proposed for George to confirm: *Spotify key*
     [N] and *Send crash reports to Spotify* [N]; normalisation off and
-    lossless [H].
+    lossless [H]. Confirmed by George on 2026-12-02 and appended there.
 
 ## To prove before building
 
@@ -168,7 +170,7 @@ none was at hand.
 P1, P2 and P3 hold on sofapi under the uploaded-plugin sandbox. P4 is still
 open: no refused account was at hand.
 
-## Decided while building (Claude, for George's validation)
+## Decided while building (Claude; validated by George 2026-12-02)
 
 - **B1, the check's system PipeWire removed from sofapi** before P1 (the 14
   packages its install added, nothing else), so the bundle was proven on a
