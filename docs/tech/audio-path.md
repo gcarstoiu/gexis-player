@@ -1063,6 +1063,16 @@ leader's snapserver → network (FLAC, 32 bits) → each member's snapclient →
   reads) and moves the server's clients to that stream (`Group.SetStream`
   over one kept control connection); when the stream ends `arecord` stops
   and the capture is let go, so the next stream opens at its own rate.
+  **A stop that keeps its setup is held through** (ADR-0166, fixed
+  2026-12-02; Finding 163). A seek or a skip stops the playback side for a
+  moment with its setup kept: go-librespot drops and prepares, and PipeWire
+  stops an idle sink. Ending `arecord` there broke the server's stream, and
+  every client played the gap a quarter of a second late, in the new music.
+  So `arecord` runs on and carries the gap as silence while the loopback's
+  `hw_params` still holds a setup. That is read every 20 ms, because the
+  loopback signals neither a released setup nor a close. `arecord` ends
+  once the setup is released or the device closed, or after 3 s stopped: a
+  held capture refuses any other rate.
 - **The client** (`gexis-snapclient.service`, Debian's `snapclient`) plays
   from the leader's address (the leader's own from `127.0.0.1`), as
   `--hostID` the player's lasting id, into `gexis_group_in`, with `--mixer

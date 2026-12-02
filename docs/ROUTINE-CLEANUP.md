@@ -62,11 +62,16 @@ Scan every tracked file (`git grep -I`) for: LAN addresses
 (`192.168.`, `10.`, `172.16-31.` as used at home), MAC addresses, the home
 network's names, `claude.ai` links, session ids, paths into a session's
 scratchpad (`/tmp/claude-`), and real artists, albums or places from
-George's library. Replace with named placeholders or the documentation range
+George's library; in the public documents (README, manual, FAQ, technical
+guide, plugin manual), the services the private rules keep out of public
+text. Replace with named placeholders or the documentation range
 (192.0.2.x); a test that needs a real file reads it from an environment
 variable and skips without it. History is not rewritten without George
 (2026-10-19: the home network's name in commits back to 2026-09-29 - George,
 *"Leave it"*; do not ask again for what is already in history).
+
+Check too that the README's *current release* is the latest release and its
+Roadmap section matches the wiki's (both had fallen behind by 2026-12-01).
 
 ## 4. The report
 
