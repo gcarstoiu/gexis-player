@@ -5,7 +5,8 @@ by George the same day; C1-C10 are Claude's; P1-P4 to be proven before
 building. George asked for the build to be done in full without him, the
 choices made on the way collected for his validation at the end (see
 *Decided while building*). George tried it on 2026-12-02 (*Found when George
-tried it*: B14, plugin 0.1.2). Phase 38 (`ph-soloist`).
+tried it*: B14, plugin 0.1.2) and confirmed both fixes the same day.
+Phase 38 (`ph-soloist`).
 **Builds on:** [Finding 161](../findings/161-spotify-soloist-on-sofapi.md)
 (Soloist on sofapi). **Relates to:**
 [ADR-0093](0093-we-do-not-build-or-patch-the-renderers.md) (the
@@ -243,3 +244,5 @@ George set his key on sofapi and played. It works. He reported two things:
   releases and clears what plays. A release from the core never pauses the
   account while it plays elsewhere. Installed on sofapi the same morning:
   with guestpi still playing, sofapi showed nothing and took nothing.
+
+George confirmed both fixes on sofapi the same day.

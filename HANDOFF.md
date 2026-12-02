@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-01 (on R2D2).
+Last updated: 2026-12-02 (on R2D2).
 
 ## Start here
 
@@ -68,14 +68,16 @@ it too since the group began. Fixed on **`fix-group-seek`** (from `main`;
 ADR-0166 fixed 2026-12-02: the feeder outlasts a stop that keeps its setup;
 pushed, `docs` merged in), merged into `preview-soloist` and on sofapi
 since 08:58 (gexis-core 1.18.2+git89.e83f571, dry run read first). A read-only
-watch of the group loopback (08:40-09:10) saw nothing play, so Soloist's
-real gap at a skip is still unknown: over the sink's 1 s suspend it would
-still break (then a plugin-side change). Test files removed from sofapi.
-**Next, with George:** he hears the fix; B1-B13; then publish the plugin
-(its own repository, a release, the catalogue PR), and the release PRs -
-`fix-group-seek` a fix of its own, the core's number to settle with Phase
-37's 1.19.0. Later: a second account, the hand-over to the phone, P4 when a
-refused account is at hand.
+watch of the group loopback (08:40-09:10) saw nothing play; test files
+removed from sofapi. **George confirmed both fixes on sofapi** (2026-12-02),
+so in his use Soloist's gap at a skip stays under the sink's 1 s suspend.
+**Next:** 1.18.3, `fix-group-seek` alone, its notes drafted for George's
+approval (`~/projects/scratch/release-1.18.3/notes-draft.md`; 1.19.0's
+Spotify line moves into it if he agrees, and out of 1.19.0's draft); from
+George, B1-B14 and the two ADR-0022 settings; then publish the plugin (its
+own repository, a release, the catalogue PR) and the core's release, its
+number to settle with Phase 37's 1.19.0. Later: a second account, the
+hand-over to the phone, P4 when a refused account is at hand.
 
 **Phase 37, room measurement reworked - paused 2026-12-01 for Phase 38**
 (George). Pick up from **Next** below. (`ph-room-measurement`, worktree

@@ -4630,7 +4630,10 @@ at every skip and seek. It was the group's (sofapi leads one), not the
 plugin's, and go-librespot did it too: the feeder ended at every stop and
 Snapcast's clients played the gap late (Finding 163, Lesson 100). Fixed on
 `fix-group-seek` (ADR-0166 fixed 2026-12-02), a fix of its own for the next
-release, and on sofapi in the preview for him to hear.
+release, and on sofapi in the preview for him to hear. He also saw sofapi
+show the account's playback on another player, in silence: the plugin took
+it for its own (ADR-0190 B14, fixed in plugin 0.1.2). George confirmed both
+fixes on sofapi the same day.
 
 
 ## Test tiers
