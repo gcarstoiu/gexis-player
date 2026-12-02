@@ -355,6 +355,25 @@ where the music plays and choose it. Spotify Connect needs Spotify Premium.
   independent Spotify Connect receivers like the player's. The FAQ has a
   test for an account; meanwhile AirPlay or Bluetooth from the Spotify app
   play.
+- **Spotify's own receiver, as a plugin.** *Spotify Soloist*, in Settings →
+  Plugins → Add plugins, is Spotify's own receiver for players like this
+  one. It needs Spotify Premium and a key of your own: open
+  developer.spotify.com/dashboard/soloist (the *Get a key* link under the
+  *Spotify key* row), sign in, generate an API key and paste it into that
+  row, then switch the plugin on. The player downloads Spotify Soloist from
+  Spotify and appears in the Spotify app under its own name, lossless where
+  your account has it. While the plugin is on, the player's own Spotify is
+  off and its switch says so; switching the plugin off brings it back.
+  - The *Spotify key* row says whether Spotify accepted the key, once a
+    phone has connected - Spotify only judges it then.
+  - The Spotify app's volume moves the player's volume; the music reaches
+    the player untouched, with Spotify's loudness levelling off.
+  - *Starting volume* shows under Spotify Soloist too while it is on: the
+    same setting as under Spotify Connect, the loudest a phone starts at
+    when it takes the player over.
+  - *Send crash reports to Spotify* is off as it comes. Spotify Soloist's
+    crash reports hold a copy of its memory, which may include your sign-in
+    and what was playing.
 
 ### AirPlay, from an iPhone, iPad or Mac
 
@@ -924,7 +943,7 @@ still mounted.
 | Lyrion Client: Server | Which Lyrion server. Servers announce themselves on the network, each shown by its machine's name, else the library name set in Lyrion, else its address; typing an address is the fallback. Choosing another one restarts the player's software, so it is used at once. |
 | Lyrion Client: Navigation | How you move around your library on the screen, one choice: **Simple** - the home tiles, albums, artists, playlists and radio; **Extended** - Lyrion's own menus as well: My Music, Favourites, Apps (section 4); **Off** - only what is playing, the sources and internet radio, with no library to browse; Lyrion's apps on your phone still play to the player. |
 | Spotify Connect: Enabled | The player appears as a Spotify Connect device. |
-| Spotify Connect: Starting volume | The loudest Spotify starts at when it takes over. Hidden with Volume on *Fixed*. |
+| Spotify Connect: Starting volume | The loudest Spotify starts at when it takes over. Hidden with Volume on *Fixed*. With Spotify Soloist on, shown under Spotify Soloist instead (the same setting). |
 | Bluetooth: Enabled | The player accepts Bluetooth audio. |
 | Bluetooth: Pairing | *Confirmation required* shows a six-digit code on the panel to accept; *PIN-free* pairs anything in range. |
 | Bluetooth: Discoverable | Whether phones can find the player: *Always* (the default), *3 min after boot* or *Off*. With *Pairing* on *Confirmation required*, a new phone still has to be accepted on the screen. |

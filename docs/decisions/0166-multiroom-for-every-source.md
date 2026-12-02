@@ -3,7 +3,8 @@
 **Status:** **Accepted** 2026-10-27 (George: his answers, and C1-C6
 confirmed the same day; C3 he called an edge case). Fixed 2026-12-02
 (Claude, Finding 163): the feeder outlasts a stop while the stream keeps its
-setup, so a skip no longer stutters. Amended 2026-11-14
+setup, so a skip no longer stutters; George confirmed it on sofapi the same
+day. Amended 2026-11-14
 (George, ADR-0136's amendment): the lists of players alphabetical, another
 group where its first player falls, its players alphabetical. Amended 2026-11-12
 (George): D7's buffer is a second, and decision 8 holds for a member on
@@ -357,6 +358,8 @@ Holding it costs nothing: while the playback side keeps its setup, no other
 stream can open the loopback (one substream), and that stream cannot change
 its rate without releasing its setup first. A gap longer than the plugin
 sink's one-second suspend closes the device and ends the feeder as before.
+
+George confirmed the fix on sofapi, in its group, the same day.
 
 ## Not in this record
 

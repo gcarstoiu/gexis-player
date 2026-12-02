@@ -1895,3 +1895,21 @@ reading the core's volume lines after the activation, not by the capture.
 player's controls - level, mute, the active source - for real. Read them
 before and after, and look for what moved them, not only at where the sound
 went.
+
+**100. A group checked only while it played on** (2026-12-02, Phase 38,
+sofapi). George, trying the Spotify Soloist plugin on sofapi, heard a very
+short stutter at every skip and every jump within a track, as if the
+singing went back and forth. sofapi led a group of two. The cause was not
+the plugin but the group, as released. A seek or a skip stops the group
+loopback's playback side for a moment; the core ended its feeder at every
+stop and started it again with the stream; snapserver's stream broke, and
+each client played the gap a quarter of a second late, in the middle of
+the new music. go-librespot had done it at every quick skip since the group
+began (16 restarts on 29 November alone). ADR-0166's measurements covered
+the delay from a command, an hour without a dropout, the players' sync, the
+cost and the gap at a change of rate or of leader - never a skip or a seek. Found from the core's
+log once George reported it, and shown with a silent replica of the chain
+on the spare loopback, a frame counter as its signal (Finding 163).
+**Rule:** a chain is checked through every way its stream can pause and
+resume - a seek, a skip, a pause, a change of track - not only through a
+play, and with a signal whose every frame can be traced.

@@ -4,7 +4,13 @@
 by George the same day; C1-C10 are Claude's; P1-P4 to be proven before
 building. George asked for the build to be done in full without him, the
 choices made on the way collected for his validation at the end (see
-*Decided while building*). Phase 38 (`ph-soloist`).
+*Decided while building*). George tried it on 2026-12-02 (*Found when George
+tried it*: B14, plugin 0.1.2) and confirmed both fixes the same day. He
+validated B1-B14 and confirmed the two settings for ADR-0022 the same day.
+The core's part goes out as 1.19.0, ahead of Phase 37, which moves to
+1.20.0 (Claude's recommendation, George's word). B15 (plugin 0.1.3) the
+same day, for a stutter left with room correction on; D6-D7 the same day
+(*Decided after George's try*). Phase 38 (`ph-soloist`).
 **Builds on:** [Finding 161](../findings/161-spotify-soloist-on-sofapi.md)
 (Soloist on sofapi). **Relates to:**
 [ADR-0093](0093-we-do-not-build-or-patch-the-renderers.md) (the
@@ -130,7 +136,7 @@ none was at hand.
     refused for until P4 shows it.
   - Settings for ADR-0022, proposed for George to confirm: *Spotify key*
     [N] and *Send crash reports to Spotify* [N]; normalisation off and
-    lossless [H].
+    lossless [H]. Confirmed by George on 2026-12-02 and appended there.
 
 ## To prove before building
 
@@ -166,7 +172,7 @@ none was at hand.
 P1, P2 and P3 hold on sofapi under the uploaded-plugin sandbox. P4 is still
 open: no refused account was at hand.
 
-## Decided while building (Claude, for George's validation)
+## Decided while building (Claude; validated by George 2026-12-02)
 
 - **B1, the check's system PipeWire removed from sofapi** before P1 (the 14
   packages its install added, nothing else), so the bundle was proven on a
@@ -215,3 +221,62 @@ open: no refused account was at hand.
   Spotify as before), its key row empty and its folder fresh; the check's
   test install (user, folders, unit, hosts entry, its copy of the key)
   removed; the core on the C8 preview.
+
+## Found when George tried it (2026-12-02)
+
+George set his key on sofapi and played. It works. He reported two things:
+
+- **A very short stutter at every skip and seek.** This was not the plugin.
+  sofapi leads a group, and every stop at a skip or a seek broke the
+  group's Snapcast stream; go-librespot did it too. Fixed in the core
+  ([ADR-0166](0166-multiroom-for-every-source.md), fixed 2026-12-02;
+  [Finding 163](../findings/163-a-skip-in-a-group-breaks-the-snapcast-stream.md)).
+- **sofapi showing another player's music, in silence.** The account played
+  on guestpi through its own go-librespot. Soloist on sofapi reported the
+  account's playback as `playing` with `is_active` false: at the trace's
+  start in `auth_state` and `playback_state`, and in `now --json`. The
+  plugin took any `playing` for its own. It acquired (*soloist takes the
+  device* at 09:10:32, three seconds before guestpi's own), the core
+  lowered sofapi's DAC to its start level (326 to 313 of 360), and sofapi
+  showed guestpi's track while its DAC stayed idle. With something else
+  playing on sofapi, that acquisition would have stopped it. Finding 162's
+  run had only one player on the account, so it never met this.
+  **B14, plugin 0.1.2:** status, metadata and volume count only while
+  Soloist says this device is the active one (`is_active` from
+  `auth_state`, `playback_state` and `device_changed`). A `playing` that
+  comes before that is checked once with `now --json`. Going inactive
+  releases and clears what plays. A release from the core never pauses the
+  account while it plays elsewhere. Installed on sofapi the same morning:
+  with guestpi still playing, sofapi showed nothing and took nothing.
+
+George confirmed both fixes on sofapi the same day.
+
+- **Still a short stutter at some skips, with room correction on**
+  (George, the same day, once the group's was fixed; gone with room
+  correction off). The plugin's sink paused at each skip and the
+  equaliser's stage stopped with the loopback
+  ([Finding 164](../findings/164-a-skip-stutters-through-the-equalisers-stage.md);
+  holding the stage in the core would have refused Squeezelite's change of
+  rate). **B15, plugin 0.1.3:** the sink runs on through a gap
+  (`node.pause-on-idle = false`), so the loopback never stops at a skip or
+  a seek; it is still let go 1 s after the music.
+
+## Decided after George's try (George, 2026-12-02)
+
+- **D6, the starting volume at any new phone connection.** Spotify Soloist
+  kept sofapi's output from 10:41 to 13:52, through a pause of two and a
+  half hours; play at 13:17 was no take-over, so the starting volume
+  (ADR-0054 §5, 60 %) was not applied and Spotify's 100 % reached the DAC.
+  The player's own Spotify loses its session when listening ends
+  (`inactive`), so its next play starts at the starting volume. George
+  chose: the starting volume applies whenever a phone connects to the
+  player anew, however long the pause; otherwise as today. What Soloist
+  reports at such a connection is to be seen first: today's logs show no
+  release and no new take-over across that pause.
+- **D7, where the starting volume shows.** It stays under Sources >
+  Spotify, beside Spotify's switch, as George placed it on 2026-10-05, and
+  the same setting (one value) shows in Spotify Soloist's own settings too:
+  while the plugin is on, Spotify's switch reads off and the row under it
+  is hidden. Claude had first recommended Settings > Audio, not seeing that
+  George had moved it from there because it confused; George chose this
+  once told.
