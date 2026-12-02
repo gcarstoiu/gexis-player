@@ -6,6 +6,16 @@
 Every release of Gexis Player and its notes, newest first. The player
 shows the last 10 under Settings → System → Change logs.
 
+## 1.18.3 — 2 December 2026
+
+### Fixed
+
+- In a group playing Spotify, skipping a track or jumping within one no longer stutters for a moment.
+
+### Good to know
+
+- Spotify now refuses some accounts on independent Spotify Connect receivers such as the player's: they connect, then skip every track. This comes from Spotify and no update can change it; the FAQ has a test, and AirPlay and Bluetooth play meanwhile.
+
 ## 1.18.2 — 21 November 2026
 
 ### Fixed
