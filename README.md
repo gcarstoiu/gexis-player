@@ -25,7 +25,8 @@ subscription. Some streaming services bring their own: Spotify Connect needs
 Spotify Premium, and Plexamp a Plex account, on Plex's terms.
 Spotify now refuses some accounts on independent Spotify Connect receivers,
 the one Gexis uses among them. This comes from Spotify, not Gexis, and Gexis
-cannot change it: see the [FAQ](docs/FAQ.md#streaming-sources).
+cannot change it: see the [FAQ](docs/FAQ.md#streaming-sources). Spotify's own
+receiver, Spotify Soloist, can be added as a plugin.
 
 <p align="center">
   <img src="docs/manual/images/panel-nowplaying-track.webp" alt="Now playing on the 10.1-inch panel: artwork, title, artist and the current lyric line" width="720">
