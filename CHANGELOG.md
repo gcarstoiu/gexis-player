@@ -6,6 +6,16 @@
 Every release of Gexis Player and its notes, newest first. The player
 shows the last 10 under Settings → System → Change logs.
 
+## 1.19.0 — 2 December 2026
+
+### New
+
+- Spotify's own receiver, Spotify Soloist, can be added as a plugin: Settings → Plugins → Add plugins. While it is on, the player's own Spotify receiver is off; switching the plugin off brings it back.
+
+### Good to know
+
+- Spotify Soloist needs Spotify Premium and a personal key from Spotify's developer site; the plugin's Spotify key row links to it.
+
 ## 1.18.3 — 2 December 2026
 
 ### Fixed

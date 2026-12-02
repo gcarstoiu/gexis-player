@@ -1,6 +1,10 @@
 {
  "_about": "Every release's notes, newest first, exactly as published and signed (ADR-0116). publish.sh reads a release's notes from here; Settings -> Change logs shows the last 10.",
  "releases": {
+  "1.19.0": {
+   "date": "2026-12-02",
+   "notes": "New\n• Spotify's own receiver, Spotify Soloist, can be added as a plugin: Settings → Plugins → Add plugins. While it is on, the player's own Spotify receiver is off; switching the plugin off brings it back.\n\nGood to know\n• Spotify Soloist needs Spotify Premium and a personal key from Spotify's developer site; the plugin's Spotify key row links to it."
+  },
   "1.18.3": {
    "date": "2026-12-02",
    "notes": "Fixed\n• In a group playing Spotify, skipping a track or jumping within one no longer stutters for a moment.\n\nGood to know\n• Spotify now refuses some accounts on independent Spotify Connect receivers such as the player's: they connect, then skip every track. This comes from Spotify and no update can change it; the FAQ has a test, and AirPlay and Bluetooth play meanwhile."
