@@ -29,6 +29,13 @@ SEED_PATH = Path("/etc/gexis/settings-seed.json")
 #: - except for `kind: "server"`, which `validate` admits on its own; see
 #: there for why one shape of list stores a value and the others do not.
 SETTABLE = {"toggle", "choice", "number", "text", "multi", "intervals"}
+
+#: **ADR-0190 D7: a built-in's rows that still apply to what stands in for
+#: it** - shown again under the stand-in plugin's own heading, mirrored (the
+#: same key and the one stored value), while the built-in's switch reads off
+#: there. Per built-in: its switch, then those rows. The core's list; a
+#: manifest cannot add to it.
+STAND_IN_ROWS = {"spotify": ("spotify_enabled", ("start_max",))}
 #: `document` opens a page to read and holds no value (ADR-0099): Legal and
 #: Credits, whose text the core serves at `/notices/<document>`.
 TYPES = SETTABLE | {"readonly", "action", "group", "list", "document"}
@@ -349,6 +356,31 @@ def _intervals(row: dict, value: Any) -> list[dict]:
         if not isinstance(days, list) or not days or any(d not in DAYS for d in days):
             raise InvalidValue("choose at least one day")
         out.append({"from": start, "until": end, "days": [d for d in DAYS if d in days]})
+    return out
+
+
+def _stand_in_rows(plugin, switch: str, registry: list[dict]) -> list[dict]:
+    """**ADR-0190 D7: the built-in's rows that still apply, under the plugin
+    that stands in for it** - Spotify's *Starting volume* under Spotify
+    Soloist's heading. A mirror: the same key, so `set` and `value` are the
+    core row's and nothing new is stored. Shown while the plugin is on and
+    the built-in's switch reads off (C8), with the core row's other
+    conditions; the core row needs that switch on, so the two are never on
+    the screen together."""
+    stand_in = STAND_IN_ROWS.get(getattr(plugin, "replaces", None) or "")
+    if stand_in is None:
+        return []
+    replaced_switch, keys = stand_in
+    out = []
+    for key in keys:
+        original = next((r for g in registry for r in g["rows"]
+                         if r.get("key") == key and not r.get("mirror")), None)
+        if original is None:
+            continue
+        only = original.get("onlyWhen")
+        others = [c for c in (_conditions(only) if only is not None else []) if c[0] != replaced_switch]
+        out.append({**original, "mirror": True,
+                    "onlyWhen": [[switch, True], [replaced_switch, False], *others]})
     return out
 
 
@@ -711,8 +743,9 @@ class Settings:
                 continue
             # ADR-0129 as amended: a service's connection is said on the
             # heading above its own rows, where its keys are entered.
-            rows = [{"type": "group", "label": plugin.name, "accent": plugin.accent,
-                     "onlyWhen": [switch, True], "indicatorOf": switch}]
+            heading = {"type": "group", "label": plugin.name, "accent": plugin.accent,
+                       "onlyWhen": [switch, True], "indicatorOf": switch}
+            rows = [heading]
             reserved = {"enabled"} if plugin.enabled_row is None else set()
             for row in plugin.settings:
                 row = dict(row)
@@ -780,6 +813,11 @@ class Settings:
                 if problems is not None:
                     problems[plugin.id] = str(exc)
                 continue
+            mirrors = _stand_in_rows(plugin, switch, merged)
+            if mirrors:
+                # After the check: theirs is of the plugin's own rows, and
+                # these name the core's.
+                rows = (rows or [heading]) + mirrors
             if switch_group is not None:
                 by_area.setdefault(area, []).extend(switches)
             if getattr(plugin, "first", False):
