@@ -56,8 +56,9 @@ validation), Lesson 99. Code: the core's `replaces` on branch `ph-soloist`
 GitHub repository, no catalogue entry yet). **sofapi:** core on the preview
 `preview-soloist` (Phase 37 + C8 + `fix-group-seek`; the branch
 is for that preview only, delete it once Phase 37 and 38 are released); the
-plugin installed and **on** with George's key in its row (the built-in
-Spotify off while it is); the check's test install removed (user,
+plugin **0.1.2** installed and **on** with George's key in its row (the
+built-in Spotify off while it is; 0.1.2 is B14: with the account playing
+on guestpi, 0.1.1 took it for sofapi's own and showed it in silence); the check's test install removed (user,
 folders, unit, hosts entry); the base's libpipewire at rpt5. **George tried
 it 2026-12-02:** works; one thing heard, a very short stutter at every skip
 and seek. **Not Soloist's: the group's** (Finding 163; sofapi leads a group

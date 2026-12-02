@@ -4,7 +4,8 @@
 by George the same day; C1-C10 are Claude's; P1-P4 to be proven before
 building. George asked for the build to be done in full without him, the
 choices made on the way collected for his validation at the end (see
-*Decided while building*). Phase 38 (`ph-soloist`).
+*Decided while building*). George tried it on 2026-12-02 (*Found when George
+tried it*: B14, plugin 0.1.2). Phase 38 (`ph-soloist`).
 **Builds on:** [Finding 161](../findings/161-spotify-soloist-on-sofapi.md)
 (Soloist on sofapi). **Relates to:**
 [ADR-0093](0093-we-do-not-build-or-patch-the-renderers.md) (the
@@ -215,3 +216,30 @@ open: no refused account was at hand.
   Spotify as before), its key row empty and its folder fresh; the check's
   test install (user, folders, unit, hosts entry, its copy of the key)
   removed; the core on the C8 preview.
+
+## Found when George tried it (2026-12-02)
+
+George set his key on sofapi and played. It works. He reported two things:
+
+- **A very short stutter at every skip and seek.** This was not the plugin.
+  sofapi leads a group, and every stop at a skip or a seek broke the
+  group's Snapcast stream; go-librespot did it too. Fixed in the core
+  ([ADR-0166](0166-multiroom-for-every-source.md), fixed 2026-12-02;
+  [Finding 163](../findings/163-a-skip-in-a-group-breaks-the-snapcast-stream.md)).
+- **sofapi showing another player's music, in silence.** The account played
+  on guestpi through its own go-librespot. Soloist on sofapi reported the
+  account's playback as `playing` with `is_active` false: at the trace's
+  start in `auth_state` and `playback_state`, and in `now --json`. The
+  plugin took any `playing` for its own. It acquired (*soloist takes the
+  device* at 09:10:32, three seconds before guestpi's own), the core
+  lowered sofapi's DAC to its start level (326 to 313 of 360), and sofapi
+  showed guestpi's track while its DAC stayed idle. With something else
+  playing on sofapi, that acquisition would have stopped it. Finding 162's
+  run had only one player on the account, so it never met this.
+  **B14, plugin 0.1.2:** status, metadata and volume count only while
+  Soloist says this device is the active one (`is_active` from
+  `auth_state`, `playback_state` and `device_changed`). A `playing` that
+  comes before that is checked once with `now --json`. Going inactive
+  releases and clears what plays. A release from the core never pauses the
+  account while it plays elsewhere. Installed on sofapi the same morning:
+  with guestpi still playing, sofapi showed nothing and took nothing.
