@@ -301,3 +301,14 @@ George confirmed both fixes on sofapi the same day.
   is hidden. Claude had first recommended Settings > Audio, not seeing that
   George had moved it from there because it confused; George chose this
   once told.
+  **How it is built (Claude, 2026-12-02, before building):** a plugin that
+  stands in for a built-in source (C8) shows, under its own heading, the
+  built-in's rows that still apply to it: for Spotify, *Starting volume*.
+  The row there is a second view of the same setting, not a copy: its key
+  is the plugin's (`soloist.start_max`), it names the core's row it stands
+  for, and the settings read and write that row's one stored value, with
+  its limits, its wiring and its other conditions (hidden with Volume on
+  *Fixed*). Nothing new is stored, so a backup, a restore and switching the
+  plugin off all leave the one value as it was. The core keeps the list of
+  such rows per built-in; a plugin's manifest cannot add to it. A core
+  change: its own branch, a preview on sofapi, then a patch release.
