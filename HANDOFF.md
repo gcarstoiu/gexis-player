@@ -20,7 +20,14 @@ and the ideas as Must / Should / Could. It follows `docs/DEVELOPMENT.md`'s
 phases; change it when a phase opens, closes or moves, and show George first. History: `docs/HANDOFF-ARCHIVE.md`
 (search it; never read it whole).
 
-**Testing and Stable: 1.18.2** (2026-11-21; Testing serial 76, Stable
+**Testing: 1.18.3** (2026-12-02, serial 77, read back with a good
+signature; notes approved by George): a skip or a seek in a group no longer
+stutters (`fix-group-seek`, ADR-0166, Finding 163), and the note on
+Spotify's refusals, moved out of 1.19.0's draft. **PR #112 waits on George's
+merge** (all checks pass); then `main` into `docs` and `next`, delete
+`release-1.18.3` and `fix-group-seek`, the routine clean-up.
+
+**Stable: 1.18.2** (2026-11-21; Testing serial 76, Stable
 serial 19, both read back with a good signature; released without a preview
 at George's word): timed lyrics first (ADR-0184 items 7-10), the room's two
 held fixes (`fix-room-grouped-after-undo`, `fix-room-screens`), first use's
@@ -71,10 +78,8 @@ since 08:58 (gexis-core 1.18.2+git89.e83f571, dry run read first). A read-only
 watch of the group loopback (08:40-09:10) saw nothing play; test files
 removed from sofapi. **George confirmed both fixes on sofapi** (2026-12-02),
 so in his use Soloist's gap at a skip stays under the sink's 1 s suspend.
-**Next:** 1.18.3, `fix-group-seek` alone, its notes drafted for George's
-approval (`~/projects/scratch/release-1.18.3/notes-draft.md`; 1.19.0's
-Spotify line moves into it if he agrees, and out of 1.19.0's draft); from
-George, B1-B14 and the two ADR-0022 settings; then publish the plugin (its
+The fix is released in 1.18.3 (Testing, PR #112).
+**Next:** from George, B1-B14 and the two ADR-0022 settings; then publish the plugin (its
 own repository, a release, the catalogue PR) and the core's release, its
 number to settle with Phase 37's 1.19.0. Later: a second account, the
 hand-over to the phone, P4 when a refused account is at hand.

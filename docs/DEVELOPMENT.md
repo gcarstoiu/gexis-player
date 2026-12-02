@@ -4633,7 +4633,8 @@ Snapcast's clients played the gap late (Finding 163, Lesson 100). Fixed on
 release, and on sofapi in the preview for him to hear. He also saw sofapi
 show the account's playback on another player, in silence: the plugin took
 it for its own (ADR-0190 B14, fixed in plugin 0.1.2). George confirmed both
-fixes on sofapi the same day.
+fixes on sofapi the same day; the group's is released in 1.18.3 (Testing,
+2026-12-02).
 
 
 ## Test tiers
