@@ -10,7 +10,9 @@ validated B1-B14 and confirmed the two settings for ADR-0022 the same day.
 The core's part goes out as 1.19.0, ahead of Phase 37, which moves to
 1.20.0 (Claude's recommendation, George's word). B15 (plugin 0.1.3) the
 same day, for a stutter left with room correction on; D6-D7 the same day
-(*Decided after George's try*). Phase 38 (`ph-soloist`).
+(*Decided after George's try*); D6 seen and closed, and B16 (plugin
+0.1.4, a raise at the start undone), the same evening. Phase 38
+(`ph-soloist`).
 **Builds on:** [Finding 161](../findings/161-spotify-soloist-on-sofapi.md)
 (Soloist on sofapi). **Relates to:**
 [ADR-0093](0093-we-do-not-build-or-patch-the-renderers.md) (the
@@ -203,7 +205,7 @@ open: no refused account was at hand.
   (THIRD-PARTY.md), and the built-in's label, accent and waiting line.
 - **B8, a handed level held for 5 s** against the level Spotify's servers
   restore for the device (found on sofapi: without it the DAC went to full
-  at an acquisition; Finding 162).
+  at an acquisition; Finding 162). 1 s since B16.
 - **B9, nothing of Soloist's own output is logged**; the plugin logs fixed
   phrases for the lines it acts on (zeroconf port, login, a refused key,
   expiry), since everything else can carry an account or a track.
@@ -259,7 +261,15 @@ George confirmed both fixes on sofapi the same day.
   holding the stage in the core would have refused Squeezelite's change of
   rate). **B15, plugin 0.1.3:** the sink runs on through a gap
   (`node.pause-on-idle = false`), so the loopback never stops at a skip or
-  a seek; it is still let go 1 s after the music.
+  a seek; it is still let go 1 s after the music. George confirmed it the
+  same day.
+- **A raise on the phone right after play was undone** (George, the same
+  evening, raising it on purpose in D6's first try): B8's 5 s hold took
+  every other level inside it for Spotify's stored one. sofapi's logs, 1-2
+  December, times only: Spotify's level came 0.08-0.20 s after the
+  hand-over (5 hand-overs, once twice); set-backs from 1.4 s on (09:55,
+  14:26 and 19:33, three or four each) were the phone's slider.
+  **B16, plugin 0.1.4:** the hold is 1 s.
 
 ## Decided after George's try (George, 2026-12-02)
 
@@ -272,7 +282,16 @@ George confirmed both fixes on sofapi the same day.
   chose: the starting volume applies whenever a phone connects to the
   player anew, however long the pause; otherwise as today. What Soloist
   reports at such a connection is to be seen first: today's logs show no
-  release and no new take-over across that pause.
+  release and no new take-over across that pause. **Seen the same
+  evening** (0.1.3 with a log of Soloist's event kinds, flags and volumes
+  only; George's tries): the app opened with sofapi not the account's
+  device, and playback moved to the phone and back, each came as
+  `device_changed` active, a take-over, and the starting volume was
+  applied (44 % and 38 %, under 60, so left). A pause and play while sofapi
+  stays the account's device brings only `paused` and `playing`: no
+  connection to see, as at 13:17. George closed it there; the app closed
+  for hours with sofapi still the account's device stays untried, and
+  nothing was changed.
 - **D7, where the starting volume shows.** It stays under Sources >
   Spotify, beside Spotify's switch, as George placed it on 2026-10-05, and
   the same setting (one value) shows in Spotify Soloist's own settings too:
