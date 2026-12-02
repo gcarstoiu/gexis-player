@@ -20,12 +20,15 @@ and the ideas as Must / Should / Could. It follows `docs/DEVELOPMENT.md`'s
 phases; change it when a phase opens, closes or moves, and show George first. History: `docs/HANDOFF-ARCHIVE.md`
 (search it; never read it whole).
 
-**Testing: 1.18.3** (2026-12-02, serial 77, read back with a good
-signature; notes approved by George): a skip or a seek in a group no longer
-stutters (`fix-group-seek`, ADR-0166, Finding 163), and the note on
-Spotify's refusals, moved out of 1.19.0's draft. **PR #112 waits on George's
-merge** (all checks pass); then `main` into `docs` and `next`, delete
-`release-1.18.3` and `fix-group-seek`, the routine clean-up.
+**Testing: 1.19.0** (2026-12-02, serial 78, read back with a good
+signature; notes approved by George): Phase 38, a plugin may stand in for a
+built-in source (`replaces`), so Spotify Soloist can be added as a plugin.
+Built on **1.18.3** (serial 77 the same day): a skip or a seek in a group no
+longer stutters (`fix-group-seek`, ADR-0166, Finding 163), and the note on
+Spotify's refusals. **PRs #112 (1.18.3) then #113 (1.19.0) wait on George's
+merge**; after each, `main` into `docs` and `next`, its `release-X` branch
+deleted (and `fix-group-seek`, `ph-soloist` with them), the routine
+clean-up; `next` is pushed again only once #113's checks have finished.
 
 **Stable: 1.18.2** (2026-11-21; Testing serial 76, Stable
 serial 19, both read back with a good signature; released without a preview
@@ -81,10 +84,21 @@ The fix is released in 1.18.3 (Testing, PR #112).
 **Validated by George 2026-12-02:** B1-B14, and the plugin's two settings
 (appended to ADR-0022). **Release number:** the core's part is 1.19.0, ahead
 of Phase 37, now 1.20.0 (Claude's recommendation, George's word; Phase 37's
-drafts renamed). **Next:** 1.19.0 from `ph-soloist`, its notes for George's
-approval; the plugin's public repository, its 0.1.2 release and the
-catalogue PR (`player` 1.19.0); the wiki Roadmap shown to George first
-(`~/projects/scratch/spotify-keys/publish/PLAN.md`). Later: a second
+drafts renamed). **Published 2026-12-02:** 1.19.0 on Testing (PR #113);
+the plugin's public repository `gcarstoiu/gexis-soloist` with its v0.1.2
+release (the archive rebuilt from a fresh clone and downloaded back, same
+sha256); the catalogue PR gcarstoiu/gexis-plugins#19 (`player` 1.19.0; its
+check passes) - after George's merge, `tools/publish.sh` (serial 10); the
+wiki Roadmap (38 on Testing in 1.19.0, approved). **The stutter again**
+(George, 2026-12-02, after his confirmation: still there, not every time):
+not the group's - from 10:41 the group's stream ran unbroken. sofapi played
+alone 09:55-10:40 (Soloist, the equaliser on), and CamillaDSP stopped under
+the stream 7 times (*had stopped under the 44100 Hz stream*): its capture
+stops whenever the loopback's playback side stops (`stop_on_inactive`), as
+at every skip or seek; restarted by the core either at once (12-24 ms, a
+look in time) or, when stop and start fell between two looks, at the next
+2 s check. The same shape as Finding 163, in the equaliser's stage; a
+replica on the spare loopback next, then a fix of its own. Later: a second
 account, the hand-over to the phone, P4 when a refused account is at hand.
 
 **Phase 37, room measurement reworked - paused 2026-12-01 for Phase 38**
