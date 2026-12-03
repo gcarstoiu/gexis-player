@@ -168,7 +168,9 @@ Notes per renderer:
   only into PipeWire or PulseAudio) with one sink on `output`, 32-bit, no
   dither, the "Spotify" stream held at full level so the app's volume
   reaches the player's own control. Its manifest's `replaces` keeps
-  go-librespot off while it is on (ADR-0190 C8).
+  go-librespot off while it is on (ADR-0190 C8), and Spotify's *Starting
+  volume* shows under its heading too: a mirror of the core's `start_max`
+  row, the same key and value (`settings_registry.STAND_IN_ROWS`, D7).
 - **Bluetooth** is A2DP sink only (`bluealsa -S -p a2dp-sink`).
   `bluealsa-aplay --pcm=output --volume=none` keeps bluealsa in pass-through
   mode: no software volume, and no mixer for it to write. The core reads and
