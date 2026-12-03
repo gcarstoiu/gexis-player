@@ -106,8 +106,11 @@ to Soloist - seen the same evening with a diagnostic build (0.1.3+trace1,
 `scratch/spotify-keys/trace/`): a new connection is a take-over and gets
 it already; a resume with sofapi still the account's device shows nothing
 (as at 13:17); George closed it, nothing changed. The starting volume also
-in Soloist's own settings (one value; it stays under Spotify): a core
-change, an ADR item first, not built yet. **B16, plugin 0.1.4:** the
+in Soloist's own settings (one value; it stays under Spotify): built on
+`soloist-start-volume` (worktree `~/projects/gexis-player-d7`, 0ca84733;
+3624 core tests pass), on sofapi in the preview `preview-soloist`
+(2ac2001b, gexis-core 1.19.0+git40.2ac2001; Phase 37 included),
+**confirmed by George 2026-12-03**; to go out as 1.19.1. **B16, plugin 0.1.4:** the
 handed level's hold 5 s -> 1 s, since it undid George's raise right after
 play; on sofapi, confirmed by George; v0.1.4 released, catalogue PR
 gexis-plugins#21 merged, catalogue serial 12 published.

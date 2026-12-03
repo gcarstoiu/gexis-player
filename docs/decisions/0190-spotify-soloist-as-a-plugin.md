@@ -11,7 +11,8 @@ The core's part goes out as 1.19.0, ahead of Phase 37, which moves to
 1.20.0 (Claude's recommendation, George's word). B15 (plugin 0.1.3) the
 same day, for a stutter left with room correction on; D6-D7 the same day
 (*Decided after George's try*); D6 seen and closed, and B16 (plugin
-0.1.4, a raise at the start undone), the same evening. Phase 38
+0.1.4, a raise at the start undone), the same evening; D7 built the same
+evening and confirmed by George on 2026-12-03 (1.19.1). Phase 38
 (`ph-soloist`).
 **Builds on:** [Finding 161](../findings/161-spotify-soloist-on-sofapi.md)
 (Soloist on sofapi). **Relates to:**
@@ -304,11 +305,16 @@ George confirmed both fixes on sofapi the same day.
   **How it is built (Claude, 2026-12-02, before building):** a plugin that
   stands in for a built-in source (C8) shows, under its own heading, the
   built-in's rows that still apply to it: for Spotify, *Starting volume*.
-  The row there is a second view of the same setting, not a copy: its key
-  is the plugin's (`soloist.start_max`), it names the core's row it stands
-  for, and the settings read and write that row's one stored value, with
-  its limits, its wiring and its other conditions (hidden with Volume on
-  *Fixed*). Nothing new is stored, so a backup, a restore and switching the
+  The row there is a second view of the same setting, not a copy: it
+  keeps the core's key (`start_max`), marked as a mirror, so the settings
+  read and write the one stored value, with its limits, its wiring and its
+  other conditions (hidden with Volume on *Fixed*); it shows only while the
+  plugin is on and Spotify's switch off, so the two rows are never on
+  screen together. (Planned first under a key of the plugin's own; one key
+  needed no lookup.) Nothing new is stored, so a backup, a restore and switching the
   plugin off all leave the one value as it was. The core keeps the list of
   such rows per built-in; a plugin's manifest cannot add to it. A core
   change: its own branch, a preview on sofapi, then a patch release.
+  **Built 2026-12-02** (`soloist-start-volume`, `settings_registry.STAND_IN_ROWS`),
+  on sofapi the same evening; **George confirmed it there on 2026-12-03**;
+  out as 1.19.1.
