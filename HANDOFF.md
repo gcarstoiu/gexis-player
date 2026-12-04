@@ -49,8 +49,8 @@ Testing in 1.19.0 and 1.19.1; the plugin `gcarstoiu/gexis-soloist` 0.1.4
 161-164, ADR-0190 (D1-D7 George's, C1-C10, B1-B16), ADR-0162 amended,
 Lesson 99; research in `~/projects/scratch/room-research/`, working files
 in `~/projects/scratch/spotify-keys/`. **sofapi:** the preview
-`preview-room-lyrion` since 2026-12-04 11:44 (below), the plugin 0.1.4 on
-with George's key. **Testing now offers 1.19.1, newer than
+`preview-room-lyrion` since 2026-12-04 16:57 (below), the plugin 0.1.5
+(`app-level`, not released; ADR-0193) on with George's key. **Testing now offers 1.19.1, newer than
 that preview but without Phase 37**: sofapi stays on previews until 1.20.0.
 `preview-soloist` is deleted once Phase 37 and 38 are released. Recorded,
 not fixed: Squeezelite's change of rate at once refused 2 in 10 with the
@@ -98,11 +98,14 @@ level before no longer counting (D1), for every source handed its level
 (D2); the player's own Spotify keeps the old rule until its first level is
 shown to be the phone's (C7, a check with Soloist off, George's call). Core
 on `fix-start-level` (worktree `~/projects/gexis-player-start-level`,
-52c340ce, pushed); Spotify Soloist 0.1.5 and AirPlay 0.1.1 on their
-`app-level` branches (pushed, not released; `dist/soloist-0.1.5.tar.gz`
-built, sha256 1dbf39cb...). Merged into `preview-room-lyrion`; check notes
-in `~/projects/scratch/ph38-vol/`. **Next:** the preview and 0.1.5 on
-sofapi at George's word, his try; then the plugins' releases and catalogue.
+52c340ce and fb56a990, the import fix of Lesson 101; pushed); Spotify
+Soloist 0.1.5 and AirPlay 0.1.1 on their `app-level` branches (pushed, not
+released; `dist/soloist-0.1.5.tar.gz` built, sha256 1dbf39cb...). Merged
+into `preview-room-lyrion`; check notes in `~/projects/scratch/ph38-vol/`.
+On sofapi since 16:57 (the first preview, git49, crash-looped and was rolled
+back: Lesson 101). **Next:** George's try (the phone's slider under and over
+60 at a connection; the core's and plugin's lines read for levels and times
+only); then the plugins' releases and catalogue.
 
 **The feature-request review** (2026-12-03) is done: every decision in
 `~/projects/scratch/room-research/feature-review-decisions.md`, the ideas
@@ -142,10 +145,10 @@ untried on sofapi, the made-up room's tests count); 2 noted; **5, George present
 the equaliser through the amplifier; session C, multiroom with shelvespi for
 an hour of radio (both prepared in `~/projects/scratch/ph37/acc5/PLAN.md`,
 the DSD test file in `acc5/dsd/`); the meter postponed (a Should on the
-wiki Roadmap). **On sofapi** since 2026-12-04 11:44: the preview
-`preview-room-lyrion` (fd3d0ee3, worktree
+wiki Roadmap). **On sofapi** since 2026-12-04 16:57: the preview
+`preview-room-lyrion` (1e25bdad, worktree
 `~/projects/scratch/gexis-preview-room-lyrion`: Phase 37 with ADR-0192, the
-two Lyrion fixes, the stage fix); shelvespi only at George's word.
+two Lyrion fixes, the stage fix, ADR-0193's core); shelvespi only at George's word.
 **Next:** George sees ADR-0192's screens and the Lyrion fixes there, and
 reports the next hiccup's time (the new log lines name its cause); the release as 1.20.0 (drafts
 in `~/projects/scratch/ph37/release/`, to bring up to date). The story to 2026-11-26 is in the
@@ -183,10 +186,11 @@ a group, the plugin off and on, Roon Bridge's own update.
 **sofapi runs hot** (2026-11-21): 78 °C with no page; a Home Assistant page with one camera was closed for the heat twice (Finding 157). ADR-0176 P8 kept as it is; George is bringing the temperature down.
 
 **The players** (2026-12-04): **sofapi** on the preview `preview-room-lyrion`
-(gexis-core, player and UI 1.19.1+git42.fd3d0ee, installed 11:42 at
-George's word, the core restarted 11:44: Phase 37 with ADR-0192, the two
-Lyrion fixes, the stage fix; go-librespot 0.10.7-4,
-Shairport Sync 5.6.3-1), room correction on, Spotify Soloist 0.1.4 on, a USB
+(gexis-core and player 1.19.1+git51.1e25bda, UI git42.fd3d0ee, installed
+16:57 at George's word, the core restarted 16:57 and stayed up: Phase 37
+with ADR-0192, the two Lyrion fixes, the stage fix, ADR-0193's core;
+go-librespot 0.10.7-4, Shairport Sync 5.6.3-1), room correction on, Spotify
+Soloist 0.1.5 on (uploaded 16:58, `app-level`), a USB
 isolator on its DAC's cable, its DAC's PCM filter *Sharp roll-off* since
 24 Nov; it led a group of two on 2 Dec (Finding 163). On 23 Nov its DAC fell
 silent after an install while the stream ran; a USB replug brought it back
