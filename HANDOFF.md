@@ -154,7 +154,15 @@ wiki Roadmap). **On sofapi** since 2026-12-04 16:57: the preview
 two Lyrion fixes, the stage fix, ADR-0193's core); shelvespi only at George's word.
 **Next:** George sees ADR-0192's screens and the Lyrion fixes there, and
 reports the next hiccup's time (the new log lines name its cause); the release as 1.20.0 (drafts
-in `~/projects/scratch/ph37/release/`, to bring up to date). The story to 2026-11-26 is in the
+in `~/projects/scratch/ph37/release/`, brought up to date 2026-12-04 with ADR-0191/0192/0193 and
+the stage's stop; the Roadmap draft rebuilt from the live page). **Trial merge onto `next`**
+(2026-12-04): `ph-room-measurement`, `fix-start-level`, `fix-lyrion-gone-ids`,
+`fix-lyrion-artists`, `fix-stage-missed-stop` - one conflict, `core/tests/test_library.py`
+between the two Lyrion fixes, resolved by the preview's file (6103ed28); core, UI and
+packaging then identical to `preview-room-lyrion`. Soloist 0.1.5: main, tag, catalogue PR
+(serial 13) with the release; AirPlay 0.1.1 needs its own GitHub release and the pin in
+`packaging/airplay/pins.sh` and `inputs.tsv` (George's call whether it goes in 1.20.0
+untried). The story to 2026-11-26 is in the
 archive (2026-11-29 block), the block it replaced in the 2026-12-04 one.
 
 **Merged into `ph-room-measurement`**: `room-checks` and `room-chart`. The
