@@ -779,7 +779,9 @@
 
   // The design groups a discography by release type; LMS's own values are
   // kept as they come (ADR-0038 §1a), and the albums are newest first, so
-  // the groups follow the newest album in each.
+  // the groups follow the newest album in each. The core sends compilations
+  // the artist only appears on after all their own albums, as COMPILATION,
+  // so that group is last (ADR-0191 D2).
   const releases = $derived.by(() => {
     const out = [];
     for (const album of discography) {

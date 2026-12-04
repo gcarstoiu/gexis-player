@@ -395,6 +395,17 @@ a track from Spotty or another streaming app, not yet played, has a `coverid` wh
 generic placeholder (`coverart: 0`). A library track keeps its `coverid`
 cover.
 
+**Album artists follow Lyrion's *one list of artists*** (ADR-0191, Finding
+165). `useUnifiedArtistsList` is read with `lastscan`, and a change drops the
+cache. Off, the six album-artist queries send `role_id:ALBUMARTIST` (LMS adds
+ARTIST itself); on, `role_id:ALBUMARTIST,ARTIST`, and Various Artists, which
+LMS then leaves out of any role query, is added first from its own list
+(`artists 0 1`, keyed `" "`), later pages shifted by one. An artist's albums
+are asked for with the compilation flag and the artist's roles
+(`tags:…wR`): a compilation they are not album artist of becomes
+`release_type` `COMPILATION`, sorted after their own albums. Their genre
+tags come from their own albums, one `genres album_id:` each.
+
 **Lyrion's radio** (`radio.py:RadioBrowser`) and **Lyrion's menus**
 (`menus.py:LyrionMenus`, ADR-0118) are SlimBrowse walkers built on one idea:
 
