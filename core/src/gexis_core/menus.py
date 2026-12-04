@@ -31,6 +31,7 @@ import time
 import unicodedata
 from urllib.parse import quote, unquote
 
+from gexis_core.library import TARGETS, Gone, LibraryRefused
 from gexis_core.radio import PLAY_TAIL, UnknownHandle, _wants_text
 
 logger = logging.getLogger("gexis_core.menus")
@@ -96,8 +97,12 @@ class MenusUnavailable(Exception):
 class LyrionMenus:
     """One per daemon, like RadioBrowser: the handles it has issued."""
 
-    def __init__(self, rpc, player_id, base_url, *, limit: int = 8000) -> None:
+    def __init__(self, rpc, player_id, base_url, *, limit: int = 8000, exists=None) -> None:
         self._rpc = rpc
+        #: `(kind, id) -> bool`, the library's own lookup: an action is
+        #: checked with it before Lyrion is asked to load anything (ADR-0191
+        #: C6). Optional: without it actions go straight through, as before.
+        self._exists = exists
         self._player_id = player_id
         #: The Lyrion server's own address, for pictures (a callable: the
         #: server can change under a running core).
@@ -484,9 +489,30 @@ class LyrionMenus:
         if not self._player_id():
             raise UnknownHandle("the Lyrion player has not been resolved yet")
         command = list(chosen["cmd"]) + [f"{k}:{v}" for k, v in chosen["params"].items()]
-        await self._call(command)
+        # Lyrion's load empties the queue before it looks an album or artist
+        # up, then closes the connection on one a rescan took away (Finding
+        # 165 §2); a handle issued before the rescan still carries its id.
+        ids = _plain_ids(chosen) if self._exists else []
+        for kind, item_id in ids:
+            if not await self._looked_up(kind, item_id):
+                raise Gone(f"{kind} {item_id}")
+        try:
+            await self._call(command)
+        except MenusUnavailable as exc:
+            if not isinstance(exc.__cause__, LibraryRefused):
+                raise
+            for kind, item_id in ids:
+                if not await self._looked_up(kind, item_id):
+                    raise Gone(f"{kind} {item_id}") from None
+            raise
         logger.info("menus: %s %s", action, chosen["cmd"])
         return {"done": action}
+
+    async def _looked_up(self, kind: str, item_id: int) -> bool:
+        try:
+            return await self._exists(kind, item_id)
+        except Exception as exc:  # noqa: BLE001 - the library's own failures, worded
+            raise MenusUnavailable(str(exc)) from exc
 
     async def search(self, handle: str, text: str, count: int = PAGE) -> dict:
         """A search item answered with the phone's typed text (ADR-0118 E):
@@ -504,6 +530,27 @@ class LyrionMenus:
         results = self._issue({"kind": "folder", "cmd": spec["cmd"], "params": params,
                                "title": f"{spec.get('title') or 'Search'}: {words}"})
         return {"handle": results, **await self.browse(results, 0, count)}
+
+
+_KINDS = {key: kind for kind, key in TARGETS.items()}
+
+
+def _plain_ids(chosen: dict) -> list[tuple[str, int]]:
+    """The album, artist, track and playlist ids a `playlistcontrol` names,
+    to be looked up first. Anything else it carries (a genre, a year, a
+    role) narrows what is loaded and is left to Lyrion."""
+    if list(chosen.get("cmd") or [])[:1] != ["playlistcontrol"]:
+        return []
+    found = []
+    for key, value in (chosen.get("params") or {}).items():
+        kind = _KINDS.get(key)
+        try:
+            item_id = int(value)
+        except (TypeError, ValueError):
+            continue
+        if kind:
+            found.append((kind, item_id))
+    return found
 
 
 def _resolve(item: dict, base: dict, name: str, fallback: bool = True) -> tuple[dict | None, dict]:

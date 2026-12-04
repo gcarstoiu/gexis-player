@@ -56,6 +56,8 @@ ARTWORK_ROW = 100
 #: ADR-0022 inventory, "How long cached library lists are kept" [N]: until
 #: a rescan, noticed within this many seconds.
 LASTSCAN_CHECK_S = 60.0
+#: How long one call to LMS may take, unless the call says otherwise.
+SESSION_TIMEOUT_S = 10.0
 
 #: Album fields: l=album, j=artwork_track_id, y=year, a=artist, S=artist_id,
 #: W=release_type (Finding 029 §2).
@@ -70,9 +72,21 @@ class LibraryUnavailable(Exception):
     """LMS could not be reached, or answered with an error."""
 
 
+class LibraryRefused(LibraryUnavailable):
+    """LMS closed the connection without a reply. Lyrion 9.1.1 answers any
+    request it fails on this way - an unknown album or artist id in a
+    `playlistcontrol` among them (Finding 165 §2)."""
+
+
 class NotFound(Exception):
     """No such album, artist or playlist - including one a rescan
     renumbered away."""
+
+
+class Gone(NotFound):
+    """An id the library no longer holds, found by looking it up before
+    acting on it (ADR-0191 C3) - a page opened before a rescan, or an album
+    whose files went."""
 
 
 class NoPlayer(Exception):
@@ -168,7 +182,9 @@ class LmsLibrary:
         a new connection per track - slow enough for George to notice,
         2026-09-18."""
         if self._http is None or self._http.closed:
-            self._http = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10))
+            self._http = aiohttp.ClientSession(
+                timeout=aiohttp.ClientTimeout(total=SESSION_TIMEOUT_S)
+            )
         return self._http
 
     async def _rpc(self, command: list, player: str = "", timeout: float | None = None) -> dict:
@@ -183,8 +199,12 @@ class LmsLibrary:
             async with session.post(f"{self._base}/jsonrpc.js", json=body, **kwargs) as resp:
                 resp.raise_for_status()
                 return (await resp.json()).get("result") or {}
+        except aiohttp.ServerDisconnectedError as exc:
+            raise LibraryRefused(str(exc)) from exc
         except (aiohttp.ClientError, TimeoutError) as exc:
-            raise LibraryUnavailable(str(exc)) from exc
+            # A plain timeout has no message of its own (Finding 165 §2).
+            reason = str(exc) or f"no answer within {timeout or SESSION_TIMEOUT_S:g} s"
+            raise LibraryUnavailable(reason) from exc
 
     @property
     def base_url(self) -> str:
@@ -495,14 +515,27 @@ class LmsLibrary:
         player = self._player_id()
         if not player:
             raise NoPlayer("the Lyrion player has not been resolved yet")
+        # Looked up before anything is sent: Lyrion's load stops the music
+        # and empties the queue before it looks the id up, then closes the
+        # connection on an album or artist that has gone (Finding 165 §2).
+        if not await self.exists(kind, item_id):
+            raise Gone(f"{kind} {item_id}")
         if action in ("play", "shuffle"):
             await self._rpc(["playlist", "shuffle", 1 if action == "shuffle" else 0], player)
-        result = await self._rpc(
-            ["playlistcontrol", ACTIONS[action], f"{TARGETS[kind]}:{item_id}"], player
-        )
+        try:
+            result = await self._rpc(
+                ["playlistcontrol", ACTIONS[action], f"{TARGETS[kind]}:{item_id}"], player
+            )
+        except LibraryRefused:
+            # Gone between the lookup and the load (a scan under way). Never
+            # sent again: a second load would empty the queue again.
+            if not await self.exists(kind, item_id):
+                raise Gone(f"{kind} {item_id}") from None
+            raise
         count = _int(result.get("count"))
         if not count:
-            # LMS answers an unknown id with no count rather than an error.
+            # Nothing acted on: an unknown track or playlist id gets a count
+            # of 0 rather than a closed connection.
             raise NotFound(f"{kind} {item_id}")
         logger.info("library: %s %s %s -> %s tracks", action, kind, item_id, count)
         # Playing or adding replaces or extends the queue, so the rail wants
@@ -528,6 +561,20 @@ class LmsLibrary:
     def on_queue_changed(self, callback) -> None:
         """Called after this daemon changes the queue (ADR-0071)."""
         self._on_queue_changed = callback
+
+    async def exists(self, kind: str, item_id: int) -> bool:
+        """Whether the library still holds this album, artist, track or
+        playlist: Lyrion answers a lookup of one it does not hold with a
+        count of 0, for every kind (Finding 165 §2). Never cached - the point
+        is to see a rescan the cache has not seen yet."""
+        if kind == "playlist":
+            found = await self._rpc(["playlists", "tracks", 0, 1, f"playlist_id:{item_id}"])
+            if _int(found.get("count")):
+                return True
+            # An empty playlist counts 0 too, and is still there.
+            return item_id in {p["id"] for p in await self._library_playlists()}
+        found = await self._rpc(["titles", 0, 1, f"{TARGETS[kind]}:{item_id}"])
+        return bool(_int(found.get("count")))
 
     async def _queue_changed(self) -> None:
         if self._on_queue_changed is None:

@@ -8,11 +8,20 @@ ones are not, that `release_type` comes as LMS's combined values.
 """
 from __future__ import annotations
 
+import asyncio
+
 import pytest
 from aiohttp.test_utils import TestClient, TestServer
 
 from gexis_core import library as library_module
-from gexis_core.library import LibraryUnavailable, LmsLibrary, NoPlayer, NotFound
+from gexis_core.library import (
+    Gone,
+    LibraryRefused,
+    LibraryUnavailable,
+    LmsLibrary,
+    NoPlayer,
+    NotFound,
+)
 from gexis_core.state import StateStore
 from gexis_core.wsserver import StateServer
 
@@ -56,6 +65,16 @@ class FakeLms:
         self.rescan = False
         self.unreachable = False
         self.control_count = 12
+        #: Ids a rescan took away, as `album_id:28`: a lookup finds nothing,
+        #: and a `playlistcontrol` closes the connection as Lyrion 9.1.1
+        #: does (Finding 165 §2).
+        self.gone = set()
+        #: An id that goes once the first `playlistcontrol` is sent (a scan
+        #: started between the lookup and the load).
+        self.goes_at_load = None
+        #: `playlistcontrol` refused whatever the id (Lyrion failing on
+        #: something else).
+        self.refuse_loads = False
 
     async def __call__(self, command, player=""):
         self.commands.append(list(command))
@@ -65,7 +84,13 @@ class FakeLms:
         what = command[0]
         args = [str(c) for c in command]
         if what == "playlistcontrol":
+            if self.goes_at_load:
+                self.gone.add(self.goes_at_load)
+            if self.refuse_loads or self.gone.intersection(args):
+                raise LibraryRefused("Server disconnected")
             return {"count": self.control_count} if self.control_count else {}
+        if what in ("titles", "playlists") and self.gone.intersection(args):
+            return {"count": 0}
         if what == "serverstatus":
             return {"rescan": 1} if self.rescan else {"lastscan": self.lastscan}
         if what == "albums":
@@ -382,11 +407,124 @@ async def test_an_unknown_kind_or_action_is_not_found(lms):
 
 @pytest.mark.asyncio
 async def test_an_id_lms_acts_on_nothing_for_is_not_found(lms):
-    """LMS answers an unknown id with no count rather than an error."""
+    """An unknown track or playlist id gets a count of 0 from Lyrion rather
+    than a closed connection (Finding 165 §2)."""
     lms.control_count = 0
 
     with pytest.raises(NotFound):
-        await _lib().act("album", 999, "play")
+        await _lib().act("album", 101, "play")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "kind, item_id, action, lookup",
+    [
+        ("album", 28, "play", ["titles", 0, 1, "album_id:28"]),
+        ("artist", 28, "shuffle", ["titles", 0, 1, "artist_id:28"]),
+        ("track", 28, "add", ["titles", 0, 1, "track_id:28"]),
+        ("playlist", 28, "play", ["playlists", "tracks", 0, 1, "playlist_id:28"]),
+    ],
+)
+async def test_a_gone_id_is_looked_up_first_and_nothing_is_sent(lms, kind, item_id, action, lookup):
+    """Lyrion's load stops the music and empties the queue before it looks
+    the id up (Finding 165 §2): a page opened before a rescan must not get
+    that far, and shuffle stays as it was (ADR-0191 C3)."""
+    lms.gone.add(f"{library_module.TARGETS[kind]}:{item_id}")
+
+    with pytest.raises(Gone):
+        await _lib().act(kind, item_id, action)
+
+    assert lookup in lms.commands
+    assert not [c for c in lms.commands if c[0] == "playlistcontrol"]
+    assert not [c for c in lms.commands if c[:2] == ["playlist", "shuffle"]]
+
+
+@pytest.mark.asyncio
+async def test_an_empty_playlist_is_not_gone(lms):
+    """Its lookup counts 0 tracks as a gone one does; it is still listed."""
+    lms.control_count = 0
+
+    with pytest.raises(NotFound) as raised:
+        await _lib().act("playlist", 902, "play")
+
+    assert not isinstance(raised.value, Gone)
+
+
+@pytest.mark.asyncio
+async def test_an_id_that_goes_during_the_load_is_gone_and_not_sent_again(lms):
+    """A scan between the lookup and the load: Lyrion closes the connection,
+    the id is looked up again, and the load is never repeated - a second
+    one would empty the queue again (ADR-0191 C4)."""
+    lms.goes_at_load = "album_id:101"
+
+    with pytest.raises(Gone):
+        await _lib().act("album", 101, "play")
+
+    assert len([c for c in lms.commands if c[0] == "playlistcontrol"]) == 1
+    assert [c for c in lms.commands if c[0] == "titles"] == [["titles", 0, 1, "album_id:101"]] * 2
+
+
+@pytest.mark.asyncio
+async def test_a_refused_load_of_an_id_still_there_stays_refused(lms):
+    lms.refuse_loads = True
+
+    with pytest.raises(LibraryRefused):
+        await _lib().act("album", 101, "play")
+
+    assert len([c for c in lms.commands if c[0] == "playlistcontrol"]) == 1
+
+
+async def _raw_server(handler):
+    """A bare TCP server, for what aiohttp's own test server will not do:
+    close without a reply, or never answer."""
+    server = await asyncio.start_server(handler, "127.0.0.1", 0)
+    return server, server.sockets[0].getsockname()[1]
+
+
+@pytest.mark.asyncio
+async def test_a_connection_closed_without_a_reply_is_refused():
+    """Lyrion 9.1.1 answers any request it fails on by closing the socket
+    (Finding 165 §2)."""
+    async def close(reader, writer):
+        await reader.read(1024)
+        writer.close()
+
+    server, port = await _raw_server(close)
+    library = LmsLibrary("127.0.0.1", port, player_id=lambda: "aa:bb:cc:dd:ee:ff", clock=Clock())
+    try:
+        with pytest.raises(LibraryRefused):
+            await library.rpc(["playlistcontrol", "cmd:load", "album_id:28"])
+    finally:
+        if library._http is not None:
+            await library._http.close()
+        server.close()
+        await server.wait_closed()
+
+
+@pytest.mark.asyncio
+async def test_a_call_that_times_out_says_so():
+    """A plain timeout had no message, so the panel's error had no reason
+    (Finding 165 §2)."""
+    done = asyncio.Event()
+
+    async def silent(reader, writer):
+        await reader.read(1024)
+        await done.wait()
+        writer.close()
+
+    server, port = await _raw_server(silent)
+    library = LmsLibrary("127.0.0.1", port, player_id=lambda: "aa:bb:cc:dd:ee:ff", clock=Clock())
+    try:
+        with pytest.raises(LibraryUnavailable) as raised:
+            await library.rpc(["serverstatus", 0, 0], timeout=0.2)
+        assert not isinstance(raised.value, LibraryRefused)
+        assert "0.2" in str(raised.value)
+    finally:
+        done.set()
+        if library._http is not None:
+            await library._http.close()
+        server.close()
+        await server.wait_closed()
 
 
 @pytest.mark.asyncio
@@ -525,6 +663,18 @@ async def test_no_player_yet_is_409(lms):
 
     assert status == 409
     assert "player" in body["error"]
+
+
+@pytest.mark.asyncio
+async def test_a_gone_album_is_404_and_says_it_is_gone(lms):
+    """The panel says the item is no longer in the library, in its own
+    words, instead of Lyrion unreachable (ADR-0191 C3)."""
+    lms.gone.add("album_id:28")
+
+    status, body = await _post("/library/action", _lib(), {"kind": "album", "id": 28})
+
+    assert status == 404
+    assert body["gone"] is True
 
 
 @pytest.mark.asyncio
