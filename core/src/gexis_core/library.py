@@ -13,8 +13,10 @@ for a page, and nothing here batches or pre-fetches.
 **Cache.** Lists are kept in memory (ADR-0020) until LMS's `lastscan`
 changes: a full rescan renumbers every album and artist id (Finding 029
 §4), so nothing cached before one is valid after it. `lastscan` is read at
-most once per `LASTSCAN_CHECK_S`. Playlists are not cached: they change
-from any LMS app without a scan.
+most once per `LASTSCAN_CHECK_S`, and Lyrion's one-artists-list setting
+with it, which changes what a role query answers without a scan
+(ADR-0191 C1). Playlists are not cached: they change from any LMS app
+without a scan.
 """
 from __future__ import annotations
 
@@ -62,8 +64,23 @@ SESSION_TIMEOUT_S = 10.0
 #: Album fields: l=album, j=artwork_track_id, y=year, a=artist, S=artist_id,
 #: W=release_type (Finding 029 §2).
 ALBUM_TAGS = "ljyaSW"
+#: An artist's albums also want w=compilation and R=role_ids, the artist's
+#: roles on each album (ADR-0191 C7).
+DISCOGRAPHY_TAGS = ALBUM_TAGS + "wR"
 #: Track fields: t=tracknum, d=duration, a=artist, c=coverid, i=disc.
 TRACK_TAGS = "tdaci"
+
+#: Album artists, by Lyrion's one-artists-list setting (ADR-0191 C2). With
+#: it off, LMS adds ARTIST itself where an album has no album artist, and
+#: keeps artists found only on compilations out; with it on it adds
+#: nothing, so ARTIST is asked for (Finding 165 §1).
+ROLE_BY_LIST = {False: "role_id:ALBUMARTIST", True: "role_id:ALBUMARTIST,ARTIST"}
+#: ALBUMARTIST in the `role_ids` tag R hands back.
+ALBUMARTIST_ROLE = "5"
+#: The release type given to a compilation the artist only appears on: its
+#: own group, drawn last (ADR-0191 D2). LMS never stores it as a release
+#: type of its own; it drops "compilation" from RELEASETYPE.
+APPEARS_ON = "COMPILATION"
 
 _id_counter = itertools.count(1)
 
@@ -172,6 +189,8 @@ class LmsLibrary:
         self._http: aiohttp.ClientSession | None = None
         self._lastscan: str | None = None
         self._lastscan_checked: float | None = None
+        #: Lyrion's `useUnifiedArtistsList`, read with `lastscan`.
+        self._unified: bool | None = None
 
     # --- LMS ---------------------------------------------------------------
 
@@ -224,6 +243,7 @@ class LmsLibrary:
         if self._lastscan_checked is not None and now - self._lastscan_checked < LASTSCAN_CHECK_S:
             return
         status = await self._rpc(["serverstatus", 0, 0])
+        pref = await self._rpc(["pref", "useUnifiedArtistsList", "?"])
         self._lastscan_checked = now
         lastscan = status.get("lastscan")
         # While a scan runs LMS reports `rescan` and no `lastscan` (seen
@@ -234,6 +254,36 @@ class LmsLibrary:
                             self._lastscan, lastscan)
             self._cache.clear()
             self._lastscan = None if status.get("rescan") else lastscan
+        unified = bool(_int(pref.get("_p2")))
+        if unified != self._unified:
+            if self._cache:
+                logger.info("library: Lyrion's one artists list turned %s, dropping the cache",
+                            "on" if unified else "off")
+            self._cache.clear()
+            # The artwork sweep's names map is built from the role query too.
+            self._names = None
+            self._unified = unified
+
+    async def _role(self) -> str:
+        """The role an album-artist query sends (ADR-0191 C2)."""
+        await self._check_lastscan()
+        return ROLE_BY_LIST[bool(self._unified)]
+
+    async def _various_artists(self) -> dict | None:
+        """Various Artists, when the one list is on and has it.
+
+        LMS leaves it out of every list asked for by role while the one list
+        is on, and puts it first in its own, keyed `" "`, when there are
+        compilations (Queries.pm, `count_va`). With the list off the role
+        query carries it, so this is only asked for with the list on.
+        """
+        if not self._unified:
+            return None
+        found = await self._cached(["artists", 0, 1, "tags:s"])
+        first = (found.get("artists_loop") or [{}])[0]
+        if first.get("textkey") != " " or not _int(first.get("id")):
+            return None
+        return {"id": _int(first.get("id")), "name": first.get("artist")}
 
     async def _cached(self, command: list) -> dict:
         await self._check_lastscan()
@@ -304,11 +354,12 @@ class LmsLibrary:
         """The library root's cards. "stations" has no source in the radio
         tree (ADR-0038, still open), so it is not reported."""
         albums = await self._cached(["albums", 0, 1])
-        artists = await self._cached(["artists", 0, 1, "role_id:ALBUMARTIST"])
+        artists = await self._cached(["artists", 0, 1, await self._role()])
+        various = await self._various_artists()
         playlists = await self._library_playlists()
         return {
             "albums": _int(albums.get("count")) or 0,
-            "artists": _int(artists.get("count")) or 0,
+            "artists": (_int(artists.get("count")) or 0) + (1 if various else 0),
             "playlists": len(playlists),
         }
 
@@ -337,7 +388,7 @@ class LmsLibrary:
             return []
         result = await self._cached(
             ["browselibrary", "items", 0, limit, "menu:1", "mode:artists",
-             sort, "role_id:ALBUMARTIST"]
+             sort, await self._role()]
         )
         artists = []
         for item in result.get("item_loop", []):
@@ -379,7 +430,7 @@ class LmsLibrary:
         none of the extras is ever read.
         """
         result = await self._rpc(
-            ["albums", 0, 2000, f"artist_id:{artist_id}", "role_id:ALBUMARTIST"]
+            ["albums", 0, 2000, f"artist_id:{artist_id}", await self._role()]
         )
         loop = (result or {}).get("albums_loop") or []
         return [row.get("album") or "" for row in loop if row.get("album")]
@@ -391,30 +442,52 @@ class LmsLibrary:
         screen must never do: 917 on George's library against thousands of contributors. Uncached deliberately - a sweep is the one caller that
         wants what LMS has now rather than what it had when the page opened.
         """
-        result = await self._rpc(["artists", 0, 100000, "role_id:ALBUMARTIST"])
+        result = await self._rpc(["artists", 0, 100000, await self._role()])
         loop = (result or {}).get("artists_loop") or []
-        return [
+        various = await self._various_artists()
+        pairs = [(various["id"], various["name"])] if various and various["name"] else []
+        return pairs + [
             (_int(row.get("id")), row.get("artist") or "")
             for row in loop
-            if row.get("artist")
+            if row.get("artist") and not (various and _int(row.get("id")) == various["id"])
         ]
 
     async def artists(self, offset: int = 0, limit: int = 1000) -> dict:
         """Album artists (George, 2026-09-17), in LMS's order, each with
         LMS's own letter (`textkey`) - ADR-0038 §1a: however LMS files, so do
-        we."""
-        result = await self._cached(["artists", offset, limit, "role_id:ALBUMARTIST", "tags:s"])
+        we.
+
+        With the one artists list on, Various Artists is position 0, as in
+        LMS's own list, and the role query's rows come after it, so a page
+        past the first reads one row earlier (Queries.pm `_fixCount` does
+        the same).
+        """
+        role = await self._role()
+        various = await self._various_artists()
+        items = []
+        if various is None:
+            result = await self._cached(["artists", offset, limit, role, "tags:s"])
+        elif offset == 0:
+            result = await self._cached(["artists", 0, max(limit - 1, 0), role, "tags:s"])
+            # LMS keys it " ", which the rail files under #.
+            items = [{**various, "letter": "#"}][:limit]
+        else:
+            result = await self._cached(["artists", offset - 1, limit, role, "tags:s"])
+        items += [
+            {
+                "id": _int(a.get("id")),
+                "name": a.get("artist"),
+                "letter": _letter(a.get("textkey")),
+            }
+            for a in result.get("artists_loop", [])
+            # Also a row when it is album artist of an album not flagged a
+            # compilation; listed once.
+            if not (various and _int(a.get("id")) == various["id"])
+        ]
         return {
-            "count": _int(result.get("count")) or 0,
+            "count": (_int(result.get("count")) or 0) + (1 if various else 0),
             "offset": offset,
-            "items": [
-                {
-                    "id": _int(a.get("id")),
-                    "name": a.get("artist"),
-                    "letter": _letter(a.get("textkey")),
-                }
-                for a in result.get("artists_loop", [])
-            ],
+            "items": items,
         }
 
     async def artist_tracks(self, artist_id: int, limit: int = 1000) -> list[dict]:
@@ -432,22 +505,31 @@ class LmsLibrary:
     async def artist_genres(self, artist_id: int) -> list[str]:
         """The artist's genres, for the tag pills under their name.
 
-        LMS answers this directly - `genres 0 N artist_id:<id>` - so no
-        provider and no network lookup is involved: this is the library's own
-        record, like the year. The enrichment service publishes no tags at
-        all, which is why the pills were never drawn.
+        LMS answers this from its own tables, so no provider and no network
+        lookup is involved: this is the library's own record, like the year.
+        The enrichment service publishes no tags at all, which is why the
+        pills were never drawn.
+
+        **From the artist's own albums only** (ADR-0191 C8): `genres
+        artist_id:` counts every track in any role, so one track on a
+        sampler brought the sampler's genre. `genres` takes one album id,
+        so one query per album, at once, each cached.
 
         "No Genre" is LMS's placeholder for tracks that carry none. It is a
         real row in its genre table and would render as a pill reading "No
         Genre", which says less than nothing, so it is dropped here rather
         than in the panel - every surface that asks wants the same answer.
         """
-        result = await self._cached(["genres", 0, 50, f"artist_id:{artist_id}"])
-        names = [
+        own = [album for album, appears in await self._discography(artist_id) if not appears]
+        found = await asyncio.gather(
+            *(self._cached(["genres", 0, 50, f"album_id:{album['id']}"]) for album in own)
+        )
+        names = {
             (g.get("genre") or "").strip()
+            for result in found
             for g in result.get("genres_loop", [])
-        ]
-        return [n for n in names if n and n.casefold() != "no genre"]
+        }
+        return sorted((n for n in names if n and n.casefold() != "no genre"), key=str.casefold)
 
     async def artist_albums(self, artist_id: int) -> list[dict]:
         """The discography, newest first (George, 2026-09-18), each album
@@ -455,20 +537,43 @@ class LmsLibrary:
 
         LMS returns these alphabetically. Its `release_type` is still taken
         exactly as given; only the order is ours, because a discography
-        reads by year.
+        reads by year. A compilation the artist only appears on is the
+        exception: release type `COMPILATION`, after every album of their
+        own whatever its year (ADR-0191 D2), so the artist page draws its
+        group last and Browse's middle pane, which has no groups, lists it
+        last.
+        """
+        return [album for album, _ in await self._discography(artist_id)]
+
+    async def _discography(self, artist_id: int) -> list[tuple[dict, bool]]:
+        """`(album, appears_on)`, in the order `artist_albums` gives.
+
+        Appears on: flagged a compilation, and the artist not its album
+        artist (Finding 165 §3) - LMS keeps track artists on a compilation
+        as ARTIST, which a role query matches. An artist's own compilation
+        (a best-of) keeps its place. No roles at all is Various Artists'
+        own page: LMS answers its id with every compilation, whoever is on
+        it (Queries.pm).
         """
         result = await self._cached(
-            ["albums", 0, 1000, f"artist_id:{artist_id}", "role_id:ALBUMARTIST", f"tags:{ALBUM_TAGS}"]
+            ["albums", 0, 1000, f"artist_id:{artist_id}", await self._role(), f"tags:{DISCOGRAPHY_TAGS}"]
         )
         # An unknown id and an artist with no albums both come back empty;
         # LMS gives no way to tell them apart in this query.
-        # The discography draws 132px cards, on the artist page and in
-        # Browse's middle pane.
-        albums = [self._album(a, ARTWORK_THUMB) for a in result.get("albums_loop", [])]
+        out = []
+        for raw in result.get("albums_loop", []):
+            # The discography draws 132px cards, on the artist page and in
+            # Browse's middle pane.
+            album = self._album(raw, ARTWORK_THUMB)
+            roles = [r for r in str(raw.get("role_ids") or "").split(",") if r]
+            appears = bool(_int(raw.get("compilation"))) and bool(roles) and ALBUMARTIST_ROLE not in roles
+            if appears:
+                album["release_type"] = APPEARS_ON
+            out.append((album, appears))
         # Undated albums last rather than first, and same-year albums by
         # title, so the order is stable between reads.
-        albums.sort(key=lambda a: (-(a["year"] or 0), (a["title"] or "").casefold()))
-        return albums
+        out.sort(key=lambda p: (p[1], -(p[0]["year"] or 0), (p[0]["title"] or "").casefold()))
+        return out
 
     async def album(self, album_id: int) -> dict:
         found = await self._cached(["albums", 0, 1, f"album_id:{album_id}", f"tags:{ALBUM_TAGS}"])
