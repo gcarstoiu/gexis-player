@@ -93,8 +93,23 @@ handed a level (`volume_handed` false).
   louder than that level, up to the cap: D1.
 - Spotify may still repeat its stored level after the cap is handed back;
   each repeat is answered once, by the core alone.
-- `Starting volume`'s note, the manual, the FAQ, `audio-path.md`,
-  `PLUGIN-CONTRACT.md` and `WRITING-A-PLUGIN.md` follow. ADR-0022: the row
-  is the same setting with the same range; its note changes.
+- The manual, the FAQ, `audio-path.md` and `PLUGIN-CONTRACT.md` follow.
+  ADR-0022: the row is the same setting with the same range; its note
+  (never louder than this, a lower level stays) holds for both rules and
+  stays.
 - Built in the core, Spotify Soloist and the AirPlay plugin; a preview on
   sofapi before any release.
+
+## As built (2026-12-04)
+
+- **Core** (`fix-start-level` 52c340ce): `start_level.py` decides the start
+  (`start_value`) and keeps the app's level from `acquire` or from a report
+  that comes before the takeover's volume step (`AppLevels`);
+  `_start_at_app_level` and `_hand_if_app_silent` in the takeover. 3637
+  core tests pass. **Beyond C2:** the hold is armed for every level handed,
+  lowered or not, so the gap is closed for the player's own Spotify and the
+  private plugin too (ADR-0054's hold as amended on 2026-10-05 said so; the
+  code armed it only when lowering).
+- **Spotify Soloist 0.1.5** (`app-level` 6f62e96) and **AirPlay 0.1.1**
+  (`app-level` 9f10cfb), each as before on an older core. AirPlay is not yet
+  tried with an Apple device (its *Limited testing* stands).

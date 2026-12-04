@@ -88,6 +88,22 @@ the previous correction (lowered 2.5 dB; at most 1.3 dB over full scale),
 against ADR-0162 D3 - to measure in acceptance 5's session B, then a
 proposal to George (its cost in loudness).
 
+**The starting volume at the app's level** (George, 2026-12-04, after a
+check of sofapi's log: the phone's level counted only seconds late, Spotify
+and the player traded 69 and 60 five times in 2 s, and a gap where a level
+before under 60 had no hold in the core):
+[ADR-0193](docs/decisions/0193-a-source-starts-at-its-apps-level-no-louder-than-the-starting-volume.md) -
+a source starts at its app's level, no louder than *Starting volume*, the
+level before no longer counting (D1), for every source handed its level
+(D2); the player's own Spotify keeps the old rule until its first level is
+shown to be the phone's (C7, a check with Soloist off, George's call). Core
+on `fix-start-level` (worktree `~/projects/gexis-player-start-level`,
+52c340ce, pushed); Spotify Soloist 0.1.5 and AirPlay 0.1.1 on their
+`app-level` branches (pushed, not released; `dist/soloist-0.1.5.tar.gz`
+built, sha256 1dbf39cb...). Merged into `preview-room-lyrion`; check notes
+in `~/projects/scratch/ph38-vol/`. **Next:** the preview and 0.1.5 on
+sofapi at George's word, his try; then the plugins' releases and catalogue.
+
 **The feature-request review** (2026-12-03) is done: every decision in
 `~/projects/scratch/room-research/feature-review-decisions.md`, the ideas
 on the wiki Roadmap (Should and Could), FAQ answers added. Left: Music
