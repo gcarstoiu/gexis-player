@@ -103,6 +103,7 @@ def capabilities_from(raw) -> Capabilities:
         dummy_mixer_card=raw.get("dummy_mixer_card"),
         volume_over_bluealsa=bool(raw.get("volume_over_bluealsa", False)),
         volume_handed=bool(raw.get("volume_handed", False)),
+        app_level=bool(raw.get("app_level", False)) and bool(raw.get("volume_handed", False)),
         controls=frozenset(controls),
     )
 

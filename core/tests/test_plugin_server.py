@@ -83,7 +83,7 @@ async def _hello(h, **overrides):
 async def test_a_good_hello_is_welcomed(tmp_path):
     async with Harness(tmp_path) as h:
         reader, writer, answer = await _hello(h)
-        assert answer == {"t": "welcome", "contract": CONTRACT}
+        assert answer == {"t": "welcome", "contract": CONTRACT, "app_level": True}
         assert h.connected == ["plexamp"]
         writer.close()
 

@@ -161,9 +161,12 @@ what limits the volume.
 *Settings → Sources → Spotify Connect → Starting volume* (default 60 %) is the
 loudest Spotify starts at when it takes over, whatever the Spotify app was
 last set to; with Spotify Soloist on, the same setting is under *Settings →
-Sources → Spotify Soloist*. A lower level is kept; a higher one comes down to the setting.
-For the first few seconds the player holds that level even if the phone sends
-its own, higher one. (Spotify's loudness normalisation is off on the player,
+Sources → Spotify Soloist*. With Spotify Soloist, and with AirPlay, it starts
+at the level the app on the phone has for the player: lower than the setting,
+it stays there; higher, it comes down to the setting, and the phone's slider
+follows. The player's own Spotify starts at the level that was playing,
+capped the same way. For the first few seconds the player holds the setting
+even if the phone sends a higher level again. (Spotify's loudness normalisation is off on the player,
 so at full volume it is as loud as Lyrion.) Like *Maximum volume*, it does
 not apply with *Volume* set to *Fixed*.
 
