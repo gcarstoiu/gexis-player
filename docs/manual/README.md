@@ -1050,7 +1050,12 @@ phone* (or *Measure again*) shows a code that opens this page on a phone.
 
 1. *Settings → Audio → Room correction* lists what is needed: the
    microphone, its calibration and a quiet room - about 20 minutes, the
-   check included. The
+   check included. When the speakers have been checked before, it shows
+   when, and what was set, and asks **Has anything changed since?**
+   *Nothing has changed* measures with the speakers as they are, without
+   checking them again (about 18 minutes); *Something has changed* - a
+   speaker moved or turned, a cable, the amplifier or your seat - checks
+   them first. The
    first time, **Choose the file** takes the 90° file (*miniDSP's page* is
    where to get it); a 0° file, or one that is not a calibration file, is
    refused with **Choose another file**. A file given before the full range
@@ -1066,7 +1071,8 @@ phone* (or *Measure again*) shows a code that opens this page on a phone.
    how loud it got: turn the amplifier up a little and tap **Try again**.
    From 45 dB, **Carry on anyway** measures at that level, with the room's
    noise weighing more in the result; under 45 dB, **Try again** only.
-4. **The speaker check**, before any measuring. At your head, a few short
+4. **The speaker check**, before any measuring (skipped when nothing has
+   changed since the last one). At your head, a few short
    whistles from the left, the right and the left again tell how much
    further one speaker is than the other, whether one is wired the other
    way round, and how much louder one is. Then the phone asks you to move
@@ -1098,7 +1104,11 @@ phone* (or *Measure again*) shows a code that opens this page on a phone.
    steady noise is no reason to, so where a sweep stands well over it, two
    that differ were disturbed, and elsewhere the sweeps are averaged
    instead. What stands too little over the noise is not corrected.
-6. The correction: the cuts in the bass, worked out from both speakers
+6. After the last sweep, *Working out the correction* lists what the
+   player works out - the bass for both speakers, each speaker above the
+   bass, how long the bass rings, the dips a cut cannot fill - and ticks
+   each off as it is done; the player's screen says the same. The
+   correction: the cuts in the bass, worked out from both speakers
    together - the bass of most music is the same in both, and what you hear
    is the two adding up - and the same on both speakers; above the
    bass, broad corrections for each speaker of its own. Your head counts
@@ -1119,7 +1129,8 @@ phone* (or *Measure again*) shows a code that opens this page on a phone.
    added up - a sweep a noise spoiled is said and made again; when it has to
    play a little lower to leave room for what the correction raises, it
    takes more sweeps to make up for it. **Skip** keeps it as worked out,
-   marked *Not checked*. A correction above the bass that leaves the
+   marked *Not checked*. After the check's last sweep, *Comparing before
+   and after* ticks off its parts the same way. A correction above the bass that leaves the
    positions, as you placed them again, further from the target is taken
    out, and the result says so; your head counts as much as the other four
    positions together. If a position still ends further from the target

@@ -159,6 +159,25 @@ class _Skipped(Exception):
 
 
 @dataclass(frozen=True)
+class Part:
+    """**One part of the work after the sweeps** (ADR-0192 D2, C4): its
+    key, `next`, `now` or `done`, and what the screen says of it
+    (`(name, value)` pairs: how many cuts, the speaker being worked on)."""
+    key: str
+    state: str = "next"
+    note: tuple = ()
+
+    def as_dict(self) -> dict:
+        return {"key": self.key, "state": self.state, **dict(self.note)}
+
+
+#: ADR-0192 C4: the work after the measurement's sweeps, and after the
+#: check's, in order.
+WORK = ("bass", "above", "ringing", "dips")
+COMPARE = ("judged", "ringing", "worse")
+
+
+@dataclass(frozen=True)
 class RunState:
     """What every screen shows of a run (the design's *State*)."""
     step: str                       # place level timing far polarity swapped ready measure move countdown correction nothing checking result
@@ -191,6 +210,10 @@ class RunState:
     #: whether what the check found leaves the kept measurement behind.
     mode: str = "measure"
     stale: bool = False
+    #: ADR-0192: measured with the speakers as last checked (D1, C2); and
+    #: the parts of the work after the sweeps (D2, C4), in step `working`.
+    kept: bool = False
+    parts: tuple[Part, ...] = ()
 
     def as_dict(self) -> dict:
         return {"step": self.step, "position": self.position, "speaker": self.speaker, "sweep": self.sweep,
@@ -204,7 +227,8 @@ class RunState:
                 "distance_cm": None if self.distance_cm is None else round(self.distance_cm, 1),
                 "far_cm": round(FAR_S * 343.0 * 100), "setup": self.setup,
                 "right_db": None if self.right_db is None else round(self.right_db, 1), "sides": self.sides,
-                "mode": self.mode, "stale": self.stale}
+                "mode": self.mode, "stale": self.stale, "kept": self.kept,
+                "parts": [p.as_dict() for p in self.parts]}
 
 
 def _screen(state: RunState) -> tuple:
@@ -274,7 +298,7 @@ class Run:
                  sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
                  timeout_s: float = TIMEOUT_S, today: Callable[[], str] | None = None,
                  dsp=None, sweep_s: float | None = None, mode: str = "measure",
-                 measured: rc.Measurement | None = None):
+                 measured: rc.Measurement | None = None, kept: rc.Alignment | None = None):
         from gexis_core import room_dsp
         self.card = card
         #: ADR-0188: "speakers" checks the speakers alone; `measured` is the
@@ -282,6 +306,10 @@ class Run:
         #: behind.
         self._mode = mode
         self._measured = measured
+        #: ADR-0192 D1, C2: the alignment of the speakers' last check, when
+        #: George's answer is that nothing has changed since - measured
+        #: with it, without checking them again.
+        self._kept = kept if mode == "measure" else None
         #: The speaker check's finding, as the alignment kept from it.
         self.alignment: rc.Alignment | None = None
         self._audio = audio
@@ -394,10 +422,12 @@ class Run:
     def _set(self, state: RunState) -> None:
         if state.aim_db is None and self._aim is not None:
             state = replace(state, aim_db=self._aim)
-        if state.distance_cm is None and self._timing is not None:
-            state = replace(state, distance_cm=self._timing.cm)
+        if state.distance_cm is None and self._cm() is not None:
+            state = replace(state, distance_cm=self._cm())
         if state.mode != self._mode:
             state = replace(state, mode=self._mode)
+        if self._kept is not None and not state.kept:
+            state = replace(state, kept=True)
         if self._mode == "speakers":
             # The check on its own is the whole of its run: its share of
             # the measurement's progress (to *ready*, 8 %) stretched.
@@ -459,21 +489,24 @@ class Run:
                 continue
             self._set(replace(self.state, step="level", too_quiet=True))
             await self._wait("again")
-        what = await self._speakers()
-        if self._mode == "speakers":
-            if what == "discard":
-                return "discarded"
-            if self._host.align is not None:
-                await self._host.align(self.alignment)
-            if what == "keep":
-                return "kept"
-            # *Keep and measure* (ADR-0188 C3): on into the measurement,
-            # without checking again.
-            self._mode = "measure"
+        if self._kept is not None:
+            await self._use_kept()
+        else:
+            what = await self._speakers()
+            if self._mode == "speakers":
+                if what == "discard":
+                    return "discarded"
+                if self._host.align is not None:
+                    await self._host.align(self.alignment)
+                if what == "keep":
+                    return "kept"
+                # *Keep and measure* (ADR-0188 C3): on into the measurement,
+                # without checking again.
+                self._mode = "measure"
         for n in range(1, rc.POSITIONS + 1):
             await self._move(n, checking=False)
             await self._measure(n, checking=False)
-        self._design()
+        await self._work_out()
         all_done = tuple(range(1, rc.POSITIONS + 1))
         if self.pending.nothing_to_correct:
             self._set(RunState("nothing", position=rc.POSITIONS, progress=0.8, done=all_done,
@@ -494,7 +527,7 @@ class Run:
                 await self._measure(n, checking=True)
         except _Skipped:
             skipped = True
-        self._result(skipped)
+        await self._compare(skipped)
         self._set(RunState("result", position=rc.POSITIONS, progress=1.0, expected=skipped, done=all_done,
                            level_db=self.state.level_db))
         return "kept" if await self._wait("keep", "discard") == "keep" else "discarded"
@@ -731,6 +764,26 @@ class Run:
             what = await self._wait(*accepted)
             if what != "again":
                 return what
+
+    async def _use_kept(self) -> None:
+        """**The speakers as last checked** (ADR-0192 D1, C2): nothing has
+        changed, so the kept alignment's delay and level go on the stage as
+        if its check had just found them, and the measurement keeps it."""
+        k = self._kept
+        self._delay, self._match = k.delay, k.level
+        self.alignment = replace(k, on=True)
+        await self._host.stage(self._play())
+        logger.info("room: measured with the speakers as checked on %s, nothing changed (ADR-0192 D1): "
+                    "the right %s cm against the left, delays %.2f/%.2f ms, levels %+.1f/%+.1f dB",
+                    k.date or "an unknown day", "not timed" if k.distance_cm is None else f"{k.distance_cm:+.1f}",
+                    *k.delay, *k.level)
+
+    def _cm(self) -> float | None:
+        """How much further the right speaker is than the left (cm): as
+        read at the head, or as the kept check read it."""
+        if self._timing is not None:
+            return self._timing.cm
+        return None if self._kept is None else self._kept.distance_cm
 
     def _stale(self) -> bool:
         """**What the check found leaves the kept measurement behind**
@@ -1002,30 +1055,60 @@ class Run:
 
     # -- the correction ---------------------------------------------------------------
 
-    def _design(self) -> None:
-        """The bass's cuts from both speakers together, the same on both
-        (ADR-0175's amendment), fitted on the finer grid (ADR-0187 C5);
+    def _working(self, keys: tuple[str, ...], checking: bool) -> None:
+        """**The work after the sweeps, shown** (ADR-0192 D2, C4): the step
+        `working` with its parts, all `next`."""
+        self._set(RunState("working", position=rc.POSITIONS, checking=checking,
+                           done=tuple(range(1, rc.POSITIONS + 1)), level_db=self.state.level_db,
+                           progress=0.99 if checking else 0.79, parts=tuple(Part(k) for k in keys)))
+
+    def _tick(self, key: str, state: str, **note) -> None:
+        """One part `now` or `done`, with what the screen says of it."""
+        parts = tuple(replace(p, state=state, note=tuple(note.items())) if p.key == key else p
+                      for p in self.state.parts)
+        self._set(replace(self.state, parts=parts))
+
+    async def _work_out(self) -> None:
+        """**The correction worked out** (ADR-0192 D2, C4-C5), its parts
+        shown in turn, each in a worker thread so the core answers
+        meanwhile. The bass's cuts from both speakers together, the same on
+        both (ADR-0175's amendment), fitted on the finer grid (ADR-0187 C5);
         above the bass each speaker's own. The head counts as much as the
-        other positions together throughout (D5; both kept on Finding 158)."""
+        other positions together throughout (D5; both kept on Finding
+        158)."""
+        work = asyncio.to_thread
+        self._working(WORK, checking=False)
         fine = self._fine if len(self._fine) == len(self._positions[rc.BOTH]) else None
-        both = self._dsp.together(self._positions[rc.BOTH], trust=self._trust(rc.BOTH), head=True, fine=fine)
+        self._tick("bass", "now")
+        both = await work(self._dsp.together, self._positions[rc.BOTH], trust=self._trust(rc.BOTH), head=True,
+                          fine=fine)
         self._designs[rc.BOTH] = both
-        speakers = {rc.BOTH: _speaker(both)}
+        self._tick("bass", "done", cuts=len(both.cuts))
+        self._tick("above", "now")
         for channel in rc.CHANNELS:
-            d = self._dsp.design(self._positions[channel], cuts=both.cuts, trust=self._trust(channel), head=True)
-            self._designs[channel] = d
-            speakers[channel] = _speaker(d)
-        found = self._dsp.dips(both, self._designs["L"], self._designs["R"], trust=self._trust(rc.BOTH))
+            self._designs[channel] = await work(self._dsp.design, self._positions[channel], cuts=both.cuts,
+                                                trust=self._trust(channel), head=True)
+        self._tick("above", "done", left=len(self._designs["L"].broad), right=len(self._designs["R"].broad))
+        ringing = {}
+        for channel in rc.CHANNELS:
+            self._tick("ringing", "now", speaker=channel)
+            ringing[channel] = await work(self._ringing, channel, False)
+        self._tick("ringing", "done")
+        self._tick("dips", "now")
+        found = await work(self._dsp.dips, both, self._designs["L"], self._designs["R"], trust=self._trust(rc.BOTH))
         logger.info("room: dips left: %s", "; ".join(
             f"{f:.0f} Hz {depth:.1f} dB under, {cause or 'no cause named'}"
             + (f" ({who}, {m:.2f} m)" if cause == "wall" else "") for f, depth, cause, who, m in found) or "none")
-        under, at = self._dsp.joint_under(both, self._designs["L"], self._designs["R"])
+        under, at = await work(self._dsp.joint_under, both, self._designs["L"], self._designs["R"])
         logger.info("room: C7: the joint cuts take the speakers' power sum at most %.1f dB further under the "
                     "target, at %.0f Hz", -under, at)
+        self._tick("dips", "done", count=len(found))
+        speakers = {rc.BOTH: _speaker(both)}
         for channel in rc.CHANNELS:
-            speakers[channel] = replace(speakers[channel], ringing=self._ringing(channel, checked=False))
+            speakers[channel] = replace(_speaker(self._designs[channel]), ringing=ringing[channel])
+        cm = self._cm()
         self.pending = rc.Measurement(self._today(), False, speakers, range=rc.FULL, delay=self._delay,
-                                      distance_cm=None if self._timing is None else round(self._timing.cm, 1),
+                                      distance_cm=None if cm is None else round(cm, 1),
                                       level=self._match, dips=tuple(found))
 
     def _ringing(self, channel: str, checked: bool) -> tuple:
@@ -1077,61 +1160,86 @@ class Run:
         self._check_db = max(0.0, raise_db - max(0.0, self._sweep_cap - self._level_dbfs))
         return self._play(cuts, above)
 
-    def _result(self, skipped: bool) -> None:
-        """The after, measured at every position (decision 5), or the
-        expected one kept when the check was skipped."""
+    async def _compare(self, skipped: bool) -> None:
+        """**The after, measured at every position** (decision 5), or the
+        expected one kept when the check was skipped; its parts shown in
+        turn, each in a worker thread (ADR-0192 D2, C4-C5)."""
         if skipped:
             return
-        speakers = {}
-        worse = []
+        work = asyncio.to_thread
+        dsp = self._dsp
+        self._working(COMPARE, checking=True)
 
         def kept(curves):
             # ADR-0187, 2026-11-25 (George: always): each position's check kept.
             return tuple(tuple(float(v) for v in c) for c in curves)
 
+        def after_of(curves):
+            # ADR-0192 C7: the places weighed as the design weighs them,
+            # the head as half, so before and after compare alike.
+            return dsp.power_average(dsp.head_counts_more(curves))
+
+        self._tick("judged", "now")
+        judged = {}
         for channel in rc.CHANNELS:
             d = self._designs[channel]
             measured = [c - d.offset for c in self._checked[channel]]
             # ADR-0187 D11 (George, 2026-11-25): what makes it worse at the
             # positions placed again is taken out; the rest is what is kept,
             # its curves those measured less what was taken (exact).
-            broad, taken = self._dsp.take_out(measured, d.target, list(d.broad))
+            broad, taken = await work(dsp.take_out, measured, d.target, list(d.broad))
             if taken:
-                gone = self._dsp.cuts_db([b for b, _, _ in taken], self._dsp.GRID)
+                gone = dsp.cuts_db([b for b, _, _ in taken], dsp.GRID)
                 measured = [c - gone for c in measured]
                 logger.info("room: %s: the check took out %s", channel, "; ".join(
                     f"{b.freq:.0f} Hz {b.gain:+.1f} dB (the positions {w:.2f} dB from the target with it, "
                     f"{wo:.2f} without)" for b, w, wo in taken))
-            after = self._dsp.power_average(measured)
-            # *Bass*: the broad corrections taken out of what was measured,
-            # exact for filters one after another.
-            after_bass = after - self._dsp.cuts_db(broad, self._dsp.GRID)
-            speakers[channel] = replace(self.pending.speakers[channel], after=tuple(after),
-                                        after_bass=tuple(after_bass),
-                                        above=tuple((b.freq, b.gain, b.q) for b in broad),
-                                        taken=tuple((b.freq, b.gain, b.q) for b, _, _ in taken),
-                                        within=self._dsp.within_db(after, d.target),
-                                        ringing=self._ringing(channel, checked=channel in self._head_checked)
-                                        or self.pending.speakers[channel].ringing,
+            judged[channel] = (measured, broad, taken)
+        self._tick("judged", "done", taken=sum(len(taken) for _, _, taken in judged.values()))
+        rings = {}
+        for channel in rc.CHANNELS:
+            self._tick("ringing", "now", speaker=channel)
+            rings[channel] = await work(self._ringing, channel, channel in self._head_checked)
+        self._tick("ringing", "done")
+        self._tick("worse", "now")
+
+        def finish():
+            speakers, worse = {}, []
+            for channel in rc.CHANNELS:
+                d = self._designs[channel]
+                measured, broad, taken = judged[channel]
+                after = after_of(measured)
+                # *Bass*: the broad corrections taken out of what was
+                # measured, exact for filters one after another.
+                after_bass = after - dsp.cuts_db(broad, dsp.GRID)
+                speakers[channel] = replace(self.pending.speakers[channel], after=tuple(after),
+                                            after_bass=tuple(after_bass),
+                                            above=tuple((b.freq, b.gain, b.q) for b in broad),
+                                            taken=tuple((b.freq, b.gain, b.q) for b, _, _ in taken),
+                                            within=dsp.within_db(after, d.target),
+                                            ringing=rings[channel] or self.pending.speakers[channel].ringing,
+                                            checks=kept(measured))
+                # Above the bass each speaker's own corrections are judged on it.
+                worse += [(channel, *w) for w in dsp.worse_where(d.positions, measured, d.target, broad)]
+            # The bass's cuts on what they were designed from: both together.
+            d = self._designs[rc.BOTH]
+            measured = [c - d.offset for c in self._checked[rc.BOTH]]
+            after = after_of(measured)
+            speakers[rc.BOTH] = replace(self.pending.speakers[rc.BOTH], after=tuple(after), after_bass=tuple(after),
                                         checks=kept(measured))
-            # Above the bass each speaker's own corrections are judged on it.
-            worse += [(channel, *w) for w in self._dsp.worse_where(d.positions, measured, d.target, broad)]
-        # The bass's cuts on what they were designed from: both together.
-        d = self._designs[rc.BOTH]
-        measured = [c - d.offset for c in self._checked[rc.BOTH]]
-        after = self._dsp.power_average(measured)
-        speakers[rc.BOTH] = replace(self.pending.speakers[rc.BOTH], after=tuple(after), after_bass=tuple(after),
-                                    checks=kept(measured))
-        worse += [(rc.BOTH, *w) for w in self._dsp.worse_where(d.positions, measured, d.target, list(d.cuts))]
+            worse += [(rc.BOTH, *w) for w in dsp.worse_where(d.positions, measured, d.target, list(d.cuts))]
+            return speakers, worse
+
+        speakers, worse = await work(finish)
         if worse:
             logger.info("room: further from the target than before: %s", "; ".join(
                 f"position {n}, {channel} at {hz:.0f} Hz by {db:.1f} dB" for channel, n, db, hz in worse))
         found = {}
         for _, n, db, _ in worse:
             found[n] = max(db, found.get(n, 0))
+        self._tick("worse", "done", count=len(found))
         self.pending = replace(self.pending, checked=True, speakers=speakers,
                                worse=tuple(sorted(found.items())))
-
 
 def _speaker(d) -> rc.Speaker:
     """What the store keeps of one design (`room_dsp.Design`)."""

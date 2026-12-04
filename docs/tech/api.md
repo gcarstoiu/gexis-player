@@ -146,6 +146,18 @@ the same steps to `ready`, which then waits for `keep` (the alignment
 kept, switched on), `again` or `discard` - or, when `stale`, `keep`,
 `keep_and_measure` (kept, then on into a measurement, `mode` `measure`) or
 `discard`; nothing read, `again` or `discard`. `ended` carries the `mode`.
+**Measured with the speakers as kept** (ADR-0192 D1): `POST
+/room-correction/run {action: "measure", speakers: "kept"}` - refused
+when the alignment never read the speakers - skips the check: `kept` is
+true, the alignment's delay and level are on the stage from the level on,
+and the first `move` is position 1 with the microphone already at the head.
+The alignment's `time` (`HH:MM`, from its history entry; null when there is
+none) is what the phone shows with the question. **The work after the
+sweeps** (ADR-0192 D2): `working`, after the measuring sweeps and after the
+check's (`checking`), with `parts` in order - `bass`, `above`, `ringing`,
+`dips`, or `judged`, `ringing`, `worse` - each `{key, state}` (`next`,
+`now`, `done`) and what is said of it: `cuts`; `left` and `right`; `speaker`
+while the ringing is worked out; `count`; `taken`. Only `cancel` is taken.
 While sweeps play, `speaker` names the one playing - in `timing` too - and
 `sweeps` how many the set takes (two; the check more, ADR-0185 C3); `sets` what the position sweeps, in order (`L`, `R`; `both` too at the check's head, or where a mark was missed - ADR-0187 D4);
 `positions` is five (ADR-0187).

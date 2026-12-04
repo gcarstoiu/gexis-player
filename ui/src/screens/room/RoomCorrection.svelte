@@ -15,7 +15,7 @@
   import { onDestroy } from 'svelte';
   import { capitalised, chartSpan, correctionGroups, correctionsWho, countWord, cutFreq, cutGain, cutRows,
     entryTags, entryWhat, outputPhrase, outputShort, rangeWord, restoreRoom, resultWords, room, roomEntry, RoomReader,
-    setRoom, sideName, sides, speakersLine, speakersRows, speakersShort, takenLine, worseLine } from '../../lib/room.svelte.js';
+    setRoom, sideName, sides, speakersLine, speakersRows, speakersShort, takenLine, worseLine, asksAboutSpeakers } from '../../lib/room.svelte.js';
   import { screen } from '../../lib/family.svelte.js';
   import RoomChart from './RoomChart.svelte';
   import RoomFlow from './RoomFlow.svelte';
@@ -464,7 +464,7 @@
                     {#if !stale}<button type="button" class="btn2" onclick={() => openFlow('measure')}>{againLabel}</button>{/if}
                   {:else}
                     <button type="button" class={spk ? 'btn' : 'btn2'} onclick={() => openFlow('measure')}>Measure the room</button>
-                    <div class="btnsub">{spk ? 'About 20 minutes. The speakers are checked again first, then step 3 follows.' : 'About 20 minutes. Steps 1 and 3 are part of it.'}</div>
+                    <div class="btnsub">{asksAboutSpeakers(spk) ? 'About 18 minutes, or 20 if the speakers have changed since. Step 3 follows.' : spk ? 'About 20 minutes. The speakers are checked again first, then step 3 follows.' : 'About 20 minutes. Steps 1 and 3 are part of it.'}</div>
                   {/if}
                 </div>
               </div>

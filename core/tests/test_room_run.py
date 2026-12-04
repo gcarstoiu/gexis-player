@@ -20,7 +20,7 @@ CAL = rc.Calibration("7071234", -1.378, ((10.0, 0.0), (20000.0, 0.0)), "2026-11-
 
 
 class Rig:
-    def __init__(self, audio=None, timeout_s=30.0):
+    def __init__(self, audio=None, timeout_s=30.0, **run_kw):
         self.audio = audio or Audio()
         self.calls = []
         self.states = []
@@ -51,7 +51,7 @@ class Rig:
             await asyncio.sleep(0)
 
         self.run = Run("DAC", self.audio, CAL, Host(take, stage, loud, finish, publish), sleep=fast,
-                       timeout_s=timeout_s, today=lambda: "2026-11-05", sweep_s=1.0)
+                       timeout_s=timeout_s, today=lambda: "2026-11-05", sweep_s=1.0, **run_kw)
 
     async def until(self, step, position=None, checking=None, limit=60.0, setup=None):
         loop = asyncio.get_running_loop()
@@ -846,7 +846,8 @@ async def test_the_checks_results_are_kept_at_every_position():
     for k in (*rc.CHANNELS, rc.BOTH):
         s = kept.speakers[k]
         assert len(s.checks) == rc.POSITIONS and all(len(c) == len(s.before) for c in s.checks)
-        assert np.allclose(rd.power_average(np.array(s.checks)), s.after, atol=1e-6)
+        # ADR-0192 C7: the after weighs the places as the before does.
+        assert np.allclose(rd.power_average(rd.head_counts_more(np.array(s.checks))), s.after, atol=1e-6)
     back = rc.Measurement.from_dict(kept.as_dict())
     assert all(np.allclose(back.speakers[k].checks, kept.speakers[k].checks, atol=0.006)
                for k in (*rc.CHANNELS, rc.BOTH))
@@ -978,5 +979,114 @@ async def test_check_again_from_the_list_starts_over_at_the_head():
     await rig.until("move", 2, setup=True)
     resets = [c[1] for c in rig.calls if isinstance(c, tuple) and c[1] is not None and c[1].delay == (0.0, 0.0)]
     assert len(resets) >= 2, "each check starts from none"
+    rig.run.cancel()
+    await rig.run.wait()
+
+
+KEPT = rc.Alignment(True, "2026-11-04", (0.3, 0.0), (-1.5, 0.0), 10.3, "right", 1.5)
+
+
+async def test_nothing_changed_measures_without_the_speaker_check():
+    """ADR-0192 D1, C2: George's answer that nothing has changed - the kept
+    alignment on the stage from the level on, no whistles, the five
+    positions, and the measurement keeps that alignment."""
+    rig = Rig(kept=KEPT)
+    await rig.started()
+    state = await rig.until("move", 1, setup=False)
+    assert state.kept and state.as_dict()["kept"] and state.distance_cm == pytest.approx(10.3)
+    assert not any(s.setup or s.step in ("timing", "ready") for s in rig.states), "never checked"
+    stage = [c[1] for c in rig.calls if isinstance(c, tuple) and c[0] == "stage" and c[1] is not None][-1]
+    assert stage.delay == KEPT.delay and stage.level == KEPT.level
+    for n in range(1, rc.POSITIONS + 1):
+        await rig.until("move", n, setup=False)
+        rig.audio.position = n
+        rig.run.tap("next")
+    await rig.until("correction")
+    pending = rig.run.pending
+    assert pending.delay == KEPT.delay and pending.level == KEPT.level and pending.distance_cm == 10.3
+    assert rig.run.alignment == KEPT
+    rig.run.cancel()
+    await rig.run.wait()
+
+
+async def test_the_speakers_check_alone_ignores_kept():
+    """ADR-0192: only a measurement skips the check; the check on its own
+    checks."""
+    rig = Rig(kept=KEPT, mode="speakers")
+    await rig.started()
+    await rig.until("move", 2, setup=True)
+    rig.run.cancel()
+    await rig.run.wait()
+
+
+async def test_the_work_after_the_sweeps_is_shown_part_by_part():
+    """ADR-0192 D2, C4: after the measuring sweeps and after the check's,
+    the step `working` with its parts, each now and then done, in order."""
+    rig = Rig()
+    await rig.measure_all()
+    rig.run.tap("check")
+    for n in range(1, rc.POSITIONS + 1):
+        await rig.until("move", n, checking=True)
+        rig.audio.position = n
+        rig.run.tap("next")
+    await rig.until("result")
+    for checking, keys in ((False, room_run.WORK), (True, room_run.COMPARE)):
+        seen = [s for s in rig.states if s.step == "working" and s.checking == checking]
+        assert seen, checking
+        assert tuple(p.key for p in seen[0].parts) == keys and all(p.state == "next" for p in seen[0].parts)
+        assert all(p.state == "done" for p in seen[-1].parts)
+        order = []
+        for s in seen:
+            for p in s.parts:
+                if p.state == "now" and p.key not in order:
+                    order.append(p.key)
+        assert tuple(order) == keys
+    done = {p.key: dict(p.note) for p in [s for s in rig.states if s.step == "working"][-1].parts}
+    assert set(done["worse"]) == {"count"}
+    bass = {p.key: dict(p.note) for p in [s for s in rig.states if s.step == "working" and not s.checking][-1].parts}
+    assert bass["bass"]["cuts"] == len(rig.run.pending.cuts("L"))
+    rig.run.cancel()
+    await rig.run.wait()
+
+
+async def test_the_work_leaves_the_core_answering(monkeypatch):
+    """ADR-0192 C5: the work runs off the event loop - a part that takes
+    0.3 s leaves the loop free meanwhile (on 4 December the core stood
+    still for 16 s)."""
+    import time
+    real = rd.together
+
+    def slow(*args, **kwargs):
+        time.sleep(0.3)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(rd, "together", slow)
+    rig = Rig()
+    ticks = 0
+    marks = []
+
+    async def ticker():
+        nonlocal ticks
+        while True:
+            await asyncio.sleep(0.01)
+            ticks += 1
+
+    host = rig.run._host
+    publish = host.publish
+
+    def watched(state, ended):
+        publish(state, ended)
+        if state is not None and state.step == "working":
+            marks.append((dict((p.key, p.state) for p in state.parts)["bass"], ticks))
+
+    host.publish = watched
+    ticking = asyncio.ensure_future(ticker())
+    try:
+        await rig.measure_all()
+    finally:
+        ticking.cancel()
+    now = next(n for state, n in marks if state == "now")
+    done = next(n for state, n in marks if state == "done")
+    assert done - now >= 5, (now, done)
     rig.run.cancel()
     await rig.run.wait()

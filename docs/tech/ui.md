@@ -302,7 +302,9 @@ Settings → Audio → Room correction on the panel, the bars and the phone (on
 the panel and bars *Measure again* opens a sheet with a QR code to the phone
 page at `#room`, which opens it there); `RoomFlow.svelte` is the phone's
 measurement, from *Before* to *Keep it*, showing the run the core holds
-(`room.run` on `/state`), so a page opened mid-run picks it up; `RoomRun.svelte`
+(`room.run` on `/state`), so a page opened mid-run picks it up (*Before*
+asks whether the speakers changed when an alignment read them, and the
+work after the sweeps lists its parts, ADR-0192); `RoomRun.svelte`
 covers the panel and the bars while it runs, display only;
 `RoomChart.svelte` and `RoomSeat.svelte` are the chart (its two panes side by
 side on the panel and the bars, one under the other at full width on the
