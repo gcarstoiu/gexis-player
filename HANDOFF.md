@@ -103,9 +103,12 @@ Soloist 0.1.5 and AirPlay 0.1.1 on their `app-level` branches (pushed, not
 released; `dist/soloist-0.1.5.tar.gz` built, sha256 1dbf39cb...). Merged
 into `preview-room-lyrion`; check notes in `~/projects/scratch/ph38-vol/`.
 On sofapi since 16:57 (the first preview, git49, crash-looped and was rolled
-back: Lesson 101). **Next:** George's try (the phone's slider under and over
-60 at a connection; the core's and plugin's lines read for levels and times
-only); then the plugins' releases and catalogue.
+back: Lesson 101). **Tried** by George at 17:01 (ADR-0193's *Tried on
+sofapi*): 100 started at 60 at once, 6 followed 1.7 s in, 81 answered once
+with 60; George keeps the level before (max 60) until the phone's is known;
+the phone's 16 steps turn a handed-back 60 into 56, followed, not changed.
+**Next:** the plugins' releases and catalogue (at George's word); the core
+change goes out with 1.20.0.
 
 **The feature-request review** (2026-12-03) is done: every decision in
 `~/projects/scratch/room-research/feature-review-decisions.md`, the ideas
