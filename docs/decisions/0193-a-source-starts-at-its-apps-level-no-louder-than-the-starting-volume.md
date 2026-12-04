@@ -93,8 +93,53 @@ handed a level (`volume_handed` false).
   louder than that level, up to the cap: D1.
 - Spotify may still repeat its stored level after the cap is handed back;
   each repeat is answered once, by the core alone.
-- `Starting volume`'s note, the manual, the FAQ, `audio-path.md`,
-  `PLUGIN-CONTRACT.md` and `WRITING-A-PLUGIN.md` follow. ADR-0022: the row
-  is the same setting with the same range; its note changes.
+- The manual, the FAQ, `audio-path.md` and `PLUGIN-CONTRACT.md` follow.
+  ADR-0022: the row is the same setting with the same range; its note
+  (never louder than this, a lower level stays) holds for both rules and
+  stays.
 - Built in the core, Spotify Soloist and the AirPlay plugin; a preview on
   sofapi before any release.
+
+## As built (2026-12-04)
+
+- **Core** (`fix-start-level` 52c340ce): `start_level.py` decides the start
+  (`start_value`) and keeps the app's level from `acquire` or from a report
+  that comes before the takeover's volume step (`AppLevels`);
+  `_start_at_app_level` and `_hand_if_app_silent` in the takeover. 3637
+  core tests pass. **Beyond C2:** the hold is armed for every level handed,
+  lowered or not, so the gap is closed for the player's own Spotify and the
+  private plugin too (ADR-0054's hold as amended on 2026-10-05 said so; the
+  code armed it only when lowering).
+- **Spotify Soloist 0.1.5** (`app-level` 6f62e96) and **AirPlay 0.1.1**
+  (`app-level` 9f10cfb), each as before on an older core. AirPlay is not yet
+  tried with an Apple device (its *Limited testing* stands).
+- **Core fix** (`fix-start-level` fb56a990): the first preview crash-looped
+  on a name imported twice into `__main__` (Lesson 101); imported by name.
+
+## Tried on sofapi (2026-12-04)
+
+George connected three times from his phone at 17:01, on the preview
+`preview-room-lyrion` 1e25bdad with Soloist 0.1.5 (the core's and the
+plugin's logs, levels and times only):
+
+- **Phone at 100:** Spotify sent it 0.44 s before the takeover; the DAC went
+  to 60 % in the same millisecond and 60 was handed back once (C1).
+- **Phone at 6:** not known at the takeover; the level before (13 %) played
+  until the phone's 6 came, 1.72 s in, and was followed (C2).
+- **Phone at 81:** not known at the takeover; the DAC came down from 87 % to
+  60 % at once; the phone's 81 came 1.59 s in and was answered with 60 once,
+  not repeated (C2, C3). Before, Spotify and the player traded 69 and 60
+  five times in 2.2 s.
+
+**The level before stays until the app's level is known** (George, after the
+try): no louder than *Starting volume*, over starting low or silent; the
+first one or two seconds may be off by the difference, as Spotify's servers
+decide when the phone's level comes.
+
+**60 is not one of the phone's steps.** Every level the phone sent in that
+day's log from 10:25 on was one of 16 steps of 6.25 % (69 in the morning's
+repeats too), and each time 60 was handed back a 56 (step
+9) followed 1.3-5 s later, at 10:25 and 14:25 too; none came when nothing
+was handed back. The phone settles on the step below the cap and the core
+follows it, lower being followed (C3): the phone and the player agree. Not
+changed.

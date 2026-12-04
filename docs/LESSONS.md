@@ -526,6 +526,14 @@ across a skip or a seek. Each one broke Snapcast's stream and the clients
 played the gap late, a stutter first reported on 2 December. Check a chain
 through every way its stream can pause and resume, not only through a play.
 
+**101. An import that passed, a `main()` that never ran** (2026-12-04,
+ADR-0193). A new module, `start_level`, was imported into the core's
+`__main__`, which already imported `volume.start_level` further down; the
+second won. Importing the module and 3637 tests passed - none runs
+`main()` - and the core restarted in a loop on sofapi until rolled back. A
+change to `__main__` gets pyflakes (redefinitions, undefined names) before a
+preview; a test now refuses a name imported twice there.
+
 ## Common shape
 
 Every case had a *plausible* substitute for the real target, the check quietly
