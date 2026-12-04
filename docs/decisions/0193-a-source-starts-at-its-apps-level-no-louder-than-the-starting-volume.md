@@ -115,6 +115,11 @@ handed a level (`volume_handed` false).
   tried with an Apple device (its *Limited testing* stands).
 - **Core fix** (`fix-start-level` fb56a990): the first preview crash-looped
   on a name imported twice into `__main__` (Lesson 101); imported by name.
+- **AirPlay 0.1.1 ships in 1.20.0 untried** (George, 2026-12-04, over
+  trying it on guestpi first or keeping 0.1.0): released as
+  `gcarstoiu/gexis-airplay` v0.1.1 and pinned on `airplay-0.1.1` (its
+  asset in the inputs mirror); *Limited testing* stays. The core never
+  lets it start above *Starting volume* whatever it sends.
 
 ## Tried on sofapi (2026-12-04)
 

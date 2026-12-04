@@ -160,9 +160,11 @@ the stage's stop; the Roadmap draft rebuilt from the live page). **Trial merge o
 `fix-lyrion-artists`, `fix-stage-missed-stop` - one conflict, `core/tests/test_library.py`
 between the two Lyrion fixes, resolved by the preview's file (6103ed28); core, UI and
 packaging then identical to `preview-room-lyrion`. Soloist 0.1.5: main, tag, catalogue PR
-(serial 13) with the release; AirPlay 0.1.1 needs its own GitHub release and the pin in
-`packaging/airplay/pins.sh` and `inputs.tsv` (George's call whether it goes in 1.20.0
-untried). The story to 2026-11-26 is in the
+(serial 13) with the release. **AirPlay 0.1.1 goes in 1.20.0 untried** (George,
+2026-12-04): `gcarstoiu/gexis-airplay` v0.1.1 released (asset sha256 8ca95e97..., in the
+inputs mirror), pinned on `airplay-0.1.1` (worktree `~/projects/gexis-player-airplay`,
+c41b9f87) - a sixth branch for the release, merged into `preview-room-lyrion` (f3c78048) for
+a preview build that checks the package. The story to 2026-11-26 is in the
 archive (2026-11-29 block), the block it replaced in the 2026-12-04 one.
 
 **Merged into `ph-room-measurement`**: `room-checks` and `room-chart`. The
