@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from gexis_core.library import Gone, LibraryRefused
 from gexis_core.menus import LyrionMenus
 from gexis_core.radio import UnknownHandle
 
@@ -224,6 +225,77 @@ async def test_only_what_lyrion_offers_is_done_and_only_by_an_issued_handle():
         await m.act("not-ours", "play")
 
 
+def _loads(album_id: str) -> dict:
+    """A handle for an album row, as Lyrion's own menus give it: a
+    `playlistcontrol` with the album's plain id."""
+    return {"kind": "play", "actions": {"play": {
+        "cmd": ["playlistcontrol"], "params": {"cmd": "load", "album_id": album_id}}}}
+
+
+class Library:
+    """The library's lookup, `(kind, id) -> bool`."""
+
+    def __init__(self, gone=()):
+        self.gone = set(gone)
+        self.asked = []
+
+    async def __call__(self, kind, item_id):
+        self.asked.append((kind, item_id))
+        return (kind, item_id) not in self.gone
+
+
+@pytest.mark.asyncio
+async def test_a_gone_id_is_looked_up_before_lyrion_is_asked_to_load_it():
+    """Lyrion's load empties the queue before it looks the album up, and a
+    handle issued before a rescan still carries the old id (ADR-0191 C6)."""
+    lyrion, library = Lyrion(), Library(gone={("album", 28)})
+    m = LyrionMenus(lyrion, lambda: "aa:bb:cc:00:00:02", lambda: "http://lms:9000", exists=library)
+    m._handles["old"] = _loads("28")
+    m._handles["new"] = _loads("35")
+
+    with pytest.raises(Gone):
+        await m.act("old", "play")
+    assert not [c for c in lyrion.asked if c[0] == "playlistcontrol"]
+
+    await m.act("new", "play")
+    assert lyrion.asked[-1] == ["playlistcontrol", "cmd:load", "album_id:35"]
+    assert library.asked == [("album", 28), ("album", 35)]
+
+
+@pytest.mark.asyncio
+async def test_a_refused_load_is_looked_up_again_and_never_sent_twice():
+    class Refusing(Lyrion):
+        async def __call__(self, command, player):
+            self.asked.append(list(command))
+            library.gone.add(("album", 35))
+            raise LibraryRefused("Server disconnected")
+
+    lyrion, library = Refusing(), Library()
+    m = LyrionMenus(lyrion, lambda: "aa:bb:cc:00:00:02", lambda: "http://lms:9000", exists=library)
+    m._handles["h"] = _loads("35")
+
+    with pytest.raises(Gone):
+        await m.act("h", "play")
+    assert len(lyrion.asked) == 1
+
+
+@pytest.mark.asyncio
+async def test_without_a_lookup_or_for_an_app_actions_go_straight_through():
+    """Only a `playlistcontrol` names a library id; an app's own play does
+    not, and a core built without the lookup acts as before."""
+    lyrion, library = Lyrion(), Library(gone={("album", 28)})
+    plain = menus(lyrion)
+    plain._handles["old"] = _loads("28")
+    await plain.act("old", "play")
+    assert lyrion.asked[-1] == ["playlistcontrol", "cmd:load", "album_id:28"]
+
+    m = LyrionMenus(lyrion, lambda: "aa:bb:cc:00:00:02", lambda: "http://lms:9000", exists=library)
+    m._handles["app"] = {"kind": "play", "actions": {"play": {
+        "cmd": ["qobuz", "playlist", "play"], "params": {"item_id": "5.2.0"}}}}
+    await m.act("app", "play")
+    assert library.asked == []
+
+
 @pytest.mark.asyncio
 async def test_a_search_takes_the_typed_text_where_lyrion_asks_for_it():
     """ADR-0118 E: the phone's text in place of __TAGGEDINPUT__."""
@@ -416,3 +488,23 @@ async def test_a_streaming_list_is_not_read_whole_for_letters():
     m._handles["list"] = {"kind": "folder", "cmd": ["qobuz", "items"], "params": {"item_id": "9.9.0"}}
     assert (await m.letters("list"))["letters"] == {}
     assert not [c for c in lyrion.asked if c[0] == "qobuz"]
+
+
+@pytest.mark.asyncio
+async def test_a_gone_id_is_404_and_says_it_is_gone():
+    """The panel words it itself, instead of Lyrion unreachable (ADR-0191
+    C6)."""
+    from aiohttp.test_utils import TestClient, TestServer
+
+    from gexis_core.state import StateStore
+    from gexis_core.wsserver import StateServer
+
+    m = LyrionMenus(Lyrion(), lambda: "aa:bb:cc:00:00:02", lambda: "http://lms:9000",
+                    exists=Library(gone={("album", 28)}))
+    m._handles["old"] = _loads("28")
+    settings = Settings(lms_enabled=True, lms_extended_nav=True)
+    server = StateServer(StateStore({}), settings=settings, menus=m)
+    async with TestClient(TestServer(server.make_app())) as client:
+        resp = await client.post("/menus/act", json={"handle": "old", "action": "play"})
+        assert resp.status == 404
+        assert (await resp.json())["gone"] is True

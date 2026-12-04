@@ -34,6 +34,7 @@
     browseRadio,
     radioPlay,
     libraryAction,
+    failedText,
     trackArtist,
   } from '../lib/library.js';
   import { afterPaint, revealing } from '../lib/chunks.svelte.js';
@@ -1027,7 +1028,7 @@
       await menuAct(row.handle, action);
       flash(action === 'play' ? `Playing ${row.label}` : action === 'next' ? `${row.label} plays next` : `${row.label} added to the queue`);
     } catch (err) {
-      flash(err.message);
+      flash(failedText(err, row.label));
       console.info('menus:', err.message);
     }
   }
@@ -1161,7 +1162,7 @@
     } catch (err) {
       // LMS unreachable, or a rescan took the id away: say so rather than
       // leaving the tap looking like it worked.
-      flash(err.message);
+      flash(failedText(err, label));
       console.info('library:', err.message);
     }
   }

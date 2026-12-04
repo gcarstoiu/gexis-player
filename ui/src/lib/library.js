@@ -65,9 +65,22 @@ export async function libraryAction(kind, id, action = 'play', playlistId = null
     body: JSON.stringify({ kind, id, action, playlist_id: playlistId }),
   });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.error ?? `HTTP ${response.status}`);
+  if (!response.ok) throw failed(response, body);
   return body;
 }
+
+/** An action's error, marked when the core looked the item up first and
+ *  found it gone (ADR-0191 C3): a page opened before a rescan. */
+export function failed(response, body) {
+  const err = new Error(body.error ?? `HTTP ${response.status}`);
+  err.gone = body.gone === true;
+  return err;
+}
+
+/** What a tap that failed says: in words of its own for an item the
+ *  library no longer holds, otherwise the core's reason. */
+export const failedText = (err, label) =>
+  err.gone ? (label ? `${label} is no longer in the library` : 'No longer in the library') : err.message;
 
 /** Every album artist in one read: 917 of them come back in a single
  *  98 KB reply in about 23 ms (Finding 029 §1), so there is nothing to page. */
