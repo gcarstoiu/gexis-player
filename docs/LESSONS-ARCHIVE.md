@@ -1424,6 +1424,25 @@ unit: those started after the last reload had the block, the others not.
 reload, a restart of what it guards, a reconnection - not only right after
 it is set up.
 
+**101. An import that passed, a `main()` that never ran** (2026-12-04,
+ADR-0193, sofapi). The starting volume at the app's level added a module,
+`core/src/gexis_core/start_level.py`, imported into `__main__` as
+`from gexis_core import start_level`. `__main__` already imported a
+function of the same name from `volume` (the level after a change of
+output), forty lines further down, so the module was replaced by the
+function and `main()` raised *'function' object has no attribute
+'AppLevels'* at its first use. The checks before the preview were
+`import gexis_core.__main__` (it defines `main()`, never runs it), the full
+core suite (3637 passed; the core's wiring tests read `main()`'s source,
+none runs it) and GitHub's run. Installed on sofapi at George's word at
+15:28; the core restarted five times in twenty seconds; rolled back to the
+previous preview at 15:30 (down about a minute and a half, nothing
+playing). pyflakes, run afterwards, names the redefinition at once.
+**Rule:** a change to `__main__` is checked with pyflakes for redefined and
+undefined names before a preview is built, and after an install the core is
+watched past its restart (its restarts counted), not only its start time
+read. A test now refuses a name imported twice into `__main__`.
+
 ## Common shape
 
 Every case had a *plausible* substitute for the real target — the build
