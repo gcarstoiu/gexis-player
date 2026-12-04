@@ -13,7 +13,8 @@
   import { alignedLine, bandWord, BOTH, capitalised, chartSpan, checkRows, correctionGroups, correctionsHeading,
     correctionsWho, correctionTail, cutFreq, countWord, cutGain, dipRows, dips, giveCalibration, levelLine, MOVES,
     outputShort, POSITIONS, resultWords, ringBands, ringDb, ringWidth, runRoom, sideName, sides,
-    worseLine, takenLine } from '../../lib/room.svelte.js';
+    worseLine, takenLine, asksAboutSpeakers, checkedWhen, keptFacts, workHead, workLead,
+    workRows } from '../../lib/room.svelte.js';
   import RoomChart from './RoomChart.svelte';
   import RoomSeat from './RoomSeat.svelte';
 
@@ -28,6 +29,9 @@
   const ended = $derived(full?.ended ?? null);
   let error = $state(null);
   let sending = $state(false);
+  //: ADR-0192 D1: *Something has changed* chosen (the speakers checked
+  //: first); *Nothing has changed* when the screen opens.
+  let changed = $state(false);
   let ch = $state('L');
   let reading = $state(false);
   //: A file refused (the design's *Choose another file* rows): which way.
@@ -76,17 +80,21 @@
   //: How many positions this run measures (an older core says nothing: five).
   const count = $derived(run?.positions ?? (run ? 5 : POSITIONS));
   const tooQuiet = $derived(run?.step === 'level' && run.too_quiet);
+  //: ADR-0192 D1, C1: Before asks whether the speakers changed since
+  //: their last check; a run measured with them as kept counts four steps.
+  const asks = $derived(!alone && !inRun && asksAboutSpeakers(full?.speakers));
+  const keptRun = $derived(!!run?.kept);
   //: ADR-0187 D12 (George, 2026-11-25): short of the aim, it asks.
   const short = $derived(run?.step === 'level' && !!run.short);
 
   // ---- the buttons ---------------------------------------------------------------
 
-  async function send(action) {
+  async function send(action, extra = {}) {
     if (sending) return;
     sending = true;
     error = null;
     try {
-      await runRoom(action);
+      await runRoom(action, extra);
     } catch (e) {
       error = e.message;
     } finally {
@@ -191,7 +199,8 @@
       // George, 2026-11-23: about 20 minutes, the check and the moves
       // included (Finding 159's run, without the together sweeps); the
       // check alone about two (ADR-0188 D1).
-      const long = alone ? 'About two minutes' : 'About 20 minutes';
+      // ADR-0192 C3: about 18 without the speaker check (Finding 166).
+      const long = alone ? 'About two minutes' : asks && !changed ? 'About 18 minutes' : 'About 20 minutes';
       out.push({ kind: 'wait', name: 'A quiet room',
         sub: playing?.dsd ? `${long}. DSD is playing: it stops when you start.`
           : playing?.source ? `${long}. ${playing.source} is playing: it stops when you start.`
@@ -250,7 +259,9 @@
       case 'swapped': return found[screenName].slice(0, 2);
       case 'ready': return ['Your speakers are ready', ''];
       case 'measure': return [`Position ${n} of ${count}`, ''];
-      case 'move': return [setup && n === 1 ? 'Back to your head' : n === 1 && (checking || done.length === 0) ? 'Move it back to position 1' : `Move it to position ${n}`, ''];
+      case 'move': return [setup && n === 1 ? 'Back to your head' : stays ? 'Position 1, where your head is'
+        : n === 1 && (checking || done.length === 0) ? 'Move it back to position 1' : `Move it to position ${n}`, ''];
+      case 'working': return [workHead(checking), workLead(checking)];
       case 'correction': return [correctionsHeading(groups[0].rows.length, groups[1].rows.length), ''];
       case 'nothing': return ['Nothing to correct', ''];
       case 'checking': return [`Checking at position ${n}`, ''];
@@ -260,13 +271,19 @@
     }
   });
   const crumb = $derived(alone && ['place', 'level', 'timing', 'far', 'polarity', 'swapped', 'ready', 'move'].includes(screenName)
-    ? (screenName === 'place' ? 'Step 1 of 3' : screenName === 'level' ? 'Step 2 of 3' : 'Step 3 of 3') : {
+    ? (screenName === 'place' ? 'Step 1 of 3' : screenName === 'level' ? 'Step 2 of 3' : 'Step 3 of 3') : keptRun ? {
+    // ADR-0192 C2: the speakers as kept - the microphone, the level, the
+    // positions, the result.
+    place: 'Step 1 of 4', level: 'Step 2 of 4', measure: checking ? 'Checking' : 'Step 3 of 4',
+    move: checking ? 'Checking' : 'Step 3 of 4', working: checking ? 'Checking' : 'Step 4 of 4',
+    correction: 'Step 4 of 4', nothing: 'Step 4 of 4', checking: 'Checking', result: 'Step 4 of 4',
+  }[screenName] ?? '' : {
     before: `Settings · Audio · ${outputShort(full?.output)}`, cancelled: `Settings · Audio · ${outputShort(full?.output)}`,
     place: 'Step 1 of 5', level: 'Step 2 of 5', timing: 'Step 3 of 5', far: 'Step 3 of 5', polarity: 'Step 3 of 5',
     swapped: 'Step 3 of 5', ready: 'Step 3 of 5',
     measure: checking ? 'Checking' : 'Step 4 of 5',
     move: checking ? 'Checking' : setup ? 'Step 3 of 5' : 'Step 4 of 5', correction: 'Step 5 of 5', nothing: 'Step 5 of 5',
-    checking: 'Checking', result: 'Step 5 of 5',
+    checking: 'Checking', result: 'Step 5 of 5', working: checking ? 'Checking' : 'Step 5 of 5',
   }[screenName] ?? '');
   const tail = $derived.by(() => {
     if (screenName === 'place') return { text: `Music stops now, on every source.${full?.screen ? " The player's screen shows that it is measuring." : ''}`, ink: 'quiet' };
@@ -281,8 +298,11 @@
     return null;
   });
   const track = $derived(Array.from({ length: count }, (_, k) => k + 1)
-    .map((i) => ({ n: i, state: i < n ? 'done' : i === n ? 'now' : 'next' })));
-  const showTracker = $derived(!setup && ['timing', 'measure', 'move', 'checking'].includes(screenName));
+    .map((i) => ({ n: i, state: i < n || screenName === 'working' ? 'done' : i === n ? 'now' : 'next' })));
+  const showTracker = $derived(!setup && ['timing', 'measure', 'move', 'checking', 'working'].includes(screenName));
+  //: ADR-0192 C2: measured with the speakers as kept, the microphone is at
+  //: the head already when position 1 comes.
+  const stays = $derived(keptRun && !checking && n === 1 && done.length === 0);
   const showSeat = $derived(['place', 'timing', 'measure', 'move', 'checking'].includes(screenName));
   //: ADR-0185: the speakers' timing, once read - during the run, and with
   //: the correction it brings.
@@ -300,12 +320,13 @@
     const cancel = ['Cancel', () => send('cancel')];
     switch (screenName) {
       case 'before': return [null, null, alone ? ['Check the speakers', () => send('speakers'), !full?.can_measure]
-        : ['Measure', () => send('measure'), !full?.can_measure]];
+        : ['Measure', () => send('measure', asks && !changed ? { speakers: 'kept' } : {}), !full?.can_measure]];
       case 'place': return [cancel, null, ['Start', () => send('start')]];
       case 'level': return [cancel, short ? ['Carry on anyway', () => send('next'), false, true] : null,
         tooQuiet || short ? ['Try again', () => send('again')] : null];
       case 'timing':
-      case 'measure': return [cancel, null, null];
+      case 'measure':
+      case 'working': return [cancel, null, null];
       case 'far': return [['Check again', () => send('again')], null, [alone ? 'Carry on' : 'Measure anyway', () => send('next')]];
       case 'polarity':
       case 'swapped': return [cancel, null, ['Check again', () => send('again')]];
@@ -394,7 +415,8 @@
       {#if showTracker}
         <div class="tracker">
           <div class="tracker__bar">{#each track as t (t.n)}<span class="seg seg--{t.state}"></span>{/each}</div>
-          <span class="tracker__text">{checking || screenName === 'checking' ? `Checking · position ${n} of ${count}` : `Position ${n} of ${count}`}</span>
+          <span class="tracker__text">{screenName === 'working' ? (checking ? `Checked at all ${countWord(count)} positions` : `All ${countWord(count)} positions measured`)
+            : checking || screenName === 'checking' ? `Checking · position ${n} of ${count}` : `Position ${n} of ${count}`}</span>
         </div>
       {/if}
 
@@ -439,6 +461,28 @@
           {/each}
           <input class="file" type="file" accept=".txt,text/plain" bind:this={fileInput} onchange={pick} />
         </div>
+        {#if asks}
+          <!-- ADR-0192 D1 (George, 2026-12-04: A): asked, not checked again. -->
+          <div class="card ask">
+            <span class="ask__label">Your speakers</span>
+            <div class="ask__when">{checkedWhen(full.speakers)}</div>
+            <div class="facts">{#each keptFacts(full.speakers) as f (f)}<span class="fact">{f}</span>{/each}</div>
+            <div class="ask__rule"></div>
+            <div class="ask__q" id="ask-q">Has anything changed since?</div>
+            <div class="choices" role="radiogroup" aria-labelledby="ask-q">
+              <button type="button" class="choice" class:is-on={!changed} role="radio" aria-checked={!changed} onclick={() => (changed = false)}>
+                <span class="radio"></span>
+                <span class="choice__text"><span class="choice__name">Nothing has changed</span>
+                  <span class="choice__sub">The room is measured with the speakers as they are. About 18 minutes.</span></span>
+              </button>
+              <button type="button" class="choice" class:is-on={changed} role="radio" aria-checked={changed} onclick={() => (changed = true)}>
+                <span class="radio"></span>
+                <span class="choice__text"><span class="choice__name">Something has changed</span>
+                  <span class="choice__sub">A speaker moved or turned, a cable, the amplifier or your seat. The speakers are checked first. About 20 minutes.</span></span>
+              </button>
+            </div>
+          </div>
+        {/if}
         {#if !alone}
           <div class="card power is-dim">
             <div class="power__text"><div class="power__title">Room correction</div><div class="power__note">Measure first</div></div>
@@ -471,7 +515,7 @@
       {#if screenName === 'place'}
         <div class="after">On a stand at ear height, pointing at the ceiling. Then keep the room quiet throughout: the sweeps rise from a low rumble to a high whistle.</div>
       {:else if screenName === 'move' && !counting}
-        <div class="after">{moveText(n)}</div>
+        <div class="after">{stays ? 'The microphone stays where it is, still pointing at the ceiling. Step back, then tap Measure here.' : moveText(n)}</div>
       {:else if screenName === 'checking'}
         <div class="after">{n === 1 ? 'Sweeps with the correction on, from each speaker and both together.' : 'Sweeps with the correction on, from each speaker.'}</div>
       {/if}
@@ -499,6 +543,21 @@
 
       {#if screenName === 'polarity' || screenName === 'swapped'}
         <div class="after">{found[screenName][2]}</div>
+      {/if}
+
+      {#if screenName === 'working'}
+        <!-- ADR-0192 D2 (George, 2026-12-04: A): the parts ticked off. -->
+        <div class="card checks" aria-live="polite">
+          {#each workRows(run.parts, checking) as r, i (r.key)}
+            <div class="check" class:check--rule={i > 0}>
+              {@render mark(r.state === 'done' ? 'ok' : r.state === 'now' ? 'busy' : 'wait')}
+              <div class="check__text">
+                <div class="check__name" class:is-next={r.state === 'next'}>{r.name}</div>
+                {#if r.sub}<div class="check__sub">{r.sub}</div>{/if}
+              </div>
+            </div>
+          {/each}
+        </div>
       {/if}
 
       {#if screenName === 'ready'}
@@ -1019,6 +1078,115 @@
   }
   .file {
     display: none;
+  }
+  /* ADR-0192 D1: the question, as drawn (1A). */
+  .ask {
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .ask__label {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-quiet);
+  }
+  .ask__when {
+    font-size: 18px;
+    font-weight: 650;
+    line-height: 1.25;
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .fact {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    min-height: 26px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    background: var(--c-ink-08);
+    color: var(--c-ink-78);
+  }
+  .ask__rule {
+    height: 1px;
+    background: var(--ink-line);
+  }
+  .ask__q {
+    font-size: 17px;
+    font-weight: 650;
+  }
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .choice {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    width: 100%;
+    padding: 15px 16px;
+    border-radius: var(--r-md);
+    box-sizing: border-box;
+    border: 1px solid var(--c-ink-16);
+    background: var(--c-ink-05);
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .choice.is-on {
+    border-color: var(--c-lms-50);
+    background: var(--c-lms-16);
+  }
+  .radio {
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+    border-radius: 50%;
+    border: 2px solid var(--c-ink-40);
+    box-sizing: border-box;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .choice.is-on .radio {
+    border-color: var(--accent-lms);
+  }
+  .choice.is-on .radio::after {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    background: var(--accent-lms);
+  }
+  .choice__text {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .choice__name {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .choice__sub {
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--ink-quiet);
+  }
+  .check__name.is-next {
+    color: var(--ink-quiet);
+    font-weight: 500;
   }
   .power {
     display: flex;

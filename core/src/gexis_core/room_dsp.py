@@ -16,6 +16,7 @@ is the one the stage plays. So are the broad corrections above the bass
 """
 from __future__ import annotations
 
+import functools
 import math
 from dataclasses import dataclass
 
@@ -904,15 +905,51 @@ RING_TAIL_S = (0.55, 0.8)
 RING_OVER_TAIL_DB = 6.0
 
 
+def _band_n(length: int) -> int:
+    return 1 << int(math.ceil(math.log2(length * 2)))
+
+
+@functools.lru_cache(maxsize=64)
+def _band_weights(n: int, fc: float, fs: int) -> np.ndarray:
+    """`band_of`'s filter on an `n`-point FFT's bins (kept: the same twelve
+    bands at the same length every run, ADR-0192 C6)."""
+    f = np.fft.rfftfreq(n, 1 / fs)
+    with np.errstate(divide="ignore"):
+        x = np.log2(np.maximum(f, 1e-9) / fc) * 3
+    w = np.exp(-0.5 * (x / 0.5) ** 2)
+    w.flags.writeable = False
+    return w
+
+
 def band_of(ir, fc: float, fs: int = FS) -> np.ndarray:
     """`ir` in the third octave round `fc`: a Gaussian on the log axis, its
     width a sixth of an octave each side, zero phase."""
     ir = np.asarray(ir, dtype=float)
-    n = 1 << int(math.ceil(math.log2(len(ir) * 2)))
-    f = np.fft.rfftfreq(n, 1 / fs)
-    with np.errstate(divide="ignore"):
-        x = np.log2(np.maximum(f, 1e-9) / fc) * 3
-    return np.fft.irfft(np.fft.rfft(ir, n) * np.exp(-0.5 * (x / 0.5) ** 2), n)[:len(ir)]
+    n = _band_n(len(ir))
+    return np.fft.irfft(np.fft.rfft(ir, n) * _band_weights(n, fc, fs), n)[:len(ir)]
+
+
+def _bands_of(ir, fcs, fs: int = FS):
+    """`band_of` for each of `fcs`, from one FFT of `ir` (ADR-0192 C6)."""
+    ir = np.asarray(ir, dtype=float)
+    n = _band_n(len(ir))
+    spectrum = np.fft.rfft(ir, n)
+    for fc in fcs:
+        yield np.fft.irfft(spectrum * _band_weights(n, fc, fs), n)[:len(ir)]
+
+
+def _moving_mean(x, win: int) -> np.ndarray:
+    """`np.convolve(x, np.ones(win) / win, mode="same")` by a running sum:
+    the same numbers in time linear in `x` (ADR-0192 C6: the convolution
+    was most of the ringing's 6 s per speaker on a Pi 4)."""
+    x = np.asarray(x, dtype=float)
+    if win > len(x):
+        return np.convolve(x, np.ones(win) / win, mode="same")
+    c = np.concatenate(([0.0], np.cumsum(x)))
+    i = np.arange(len(x))
+    lo = np.clip(i - win // 2, 0, len(x))
+    hi = np.clip(i + (win - 1) // 2 + 1, 0, len(x))
+    return (c[hi] - c[lo]) / win
 
 
 def _energy_db(e, at: float, span: float, ref: float, fs: int = FS) -> float:
@@ -926,11 +963,15 @@ def decay_s(ir, fc: float, fs: int = FS) -> float:
     Schroeder's curve between -5 and -25 dB, the curve ending where the
     envelope first falls to 5 dB over the floor; NaN where the band stands
     less than 35 dB over it."""
-    e = band_of(ir, fc, fs) ** 2
+    return _decay(band_of(ir, fc, fs) ** 2, fc, fs)
+
+
+def _decay(e, fc: float, fs: int = FS) -> float:
+    """`decay_s` from the band's energy `e`, already filtered."""
     lo, hi = (int(t * fs) for t in RING_TAIL_S)
     tail = float(np.mean(e[lo:hi]))
     win = max(1, int(fs / fc * 2))
-    env = np.convolve(e, np.ones(win) / win, mode="same")
+    env = _moving_mean(e, win)
     pre = int(PRE_S * fs)
     k0 = pre + int(np.argmax(env[pre:pre + int(0.2 * fs)]))
     if 10 * math.log10(max(env[k0], 1e-30) / max(tail, 1e-30)) < 35:
@@ -970,18 +1011,22 @@ def ringing(before, after=None, fs: int = FS) -> list[Ring]:
     before through it (`through`)."""
     out = []
     lo, hi = (int(t * fs) for t in RING_TAIL_S)
+    # ADR-0192 C6: each signal's FFT taken once, each band filtered once
+    # and its energy reused for the decay.
+    befores = _bands_of(before, RING_BANDS, fs)
+    afters = _bands_of(after, RING_BANDS, fs) if after is not None else None
     for fc in RING_BANDS:
-        e = band_of(before, fc, fs) ** 2
+        e = next(befores) ** 2
         pre = int(PRE_S * fs)
         ref = max(float(np.mean(e[pre:pre + int(RING_REF_S * fs)])), 1e-30)
         levels = tuple(_energy_db(e, t, RING_SPAN_S, ref, fs) for t in RING_AT_S)
         floor = 10 * math.log10(max(float(np.mean(e[lo:hi])), 1e-30) / ref)
         later = decay_after = None
-        if after is not None:
-            ea = band_of(after, fc, fs) ** 2
+        if afters is not None:
+            ea = next(afters) ** 2
             later = tuple(_energy_db(ea, t, RING_SPAN_S, ref, fs) for t in RING_AT_S)
-            decay_after = decay_s(after, fc, fs)
-        out.append(Ring(fc, levels, later, decay_s(before, fc, fs), decay_after,
+            decay_after = _decay(ea, fc, fs)
+        out.append(Ring(fc, levels, later, _decay(e, fc, fs), decay_after,
                         levels[RING_SHOWN] >= floor + RING_OVER_TAIL_DB))
     return out
 

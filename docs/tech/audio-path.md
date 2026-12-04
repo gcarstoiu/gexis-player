@@ -994,6 +994,14 @@ hw:Loopback,1,0 → CamillaDSP (headroom fader, ten bands, then on each speaker 
   and is kept, its after, *within* and positions further worked out from
   the same curves (`checks` without what was taken); what was taken is kept
   as `taken` and logged. The bass's cuts are not judged so.
+- **The work after the sweeps** (ADR-0192 C4-C5): after the measuring
+  sweeps (`Run._work_out`: the bass, each speaker above it, the ringing,
+  the dips) and after the check's (`Run._compare`: D11's judging, the
+  ringing, the places further), each part in a worker thread
+  (`asyncio.to_thread`), the run's state `working` published between
+  parts, so the core answers throughout (on 4 December it stood still for
+  16 s and 12 s). The check's after is the places' power average with the
+  head as half, as the design's before (ADR-0192 C7).
 - **The ringing** (ADR-0187 C6-D7, `room_dsp.ringing`): each speaker's
   kept sweeps at the head averaged as waves, in third octaves from 20 to
   250 Hz (a Gaussian a sixth of an octave each side, zero phase); the
@@ -1002,7 +1010,10 @@ hw:Loopback,1,0 → CamillaDSP (headroom fader, ten bands, then on each speaker 
   decay time from Schroeder's curve - all logged. Shown at 0.2 s where the
   before stands 6 dB over the response's own floor (0.55-0.8 s); after is
   the check's head, or with the check skipped the before through the
-  corrections (`room_dsp.through`).
+  corrections (`room_dsp.through`). Each response is transformed once and
+  each band filtered once, its energy reused for the decay, whose envelope
+  is a running sum (ADR-0192 C6: the same numbers, about six times
+  faster).
 - **The dips** (ADR-0187 C9-D8, `room_dsp.dips`): low points of the pair,
   positions averaged with the head's weight, 3 dB or more under the
   target from 20 to 250 Hz, three at most, a sixth of an octave apart. The

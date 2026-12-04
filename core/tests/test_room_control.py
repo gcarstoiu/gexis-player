@@ -724,3 +724,48 @@ async def test_a_measurement_kept_before_the_history_is_its_first_entry(tmp_path
     assert rows[0]["date"] == rig.control.state().output(DAC.card).measured.date
     third = Rig(store=again.store, history=History(tmp_path, now=_clock()))
     assert len(third.control.snapshot()["history"]) == 1, "never twice"
+
+
+def test_entry_time():
+    """ADR-0192 C1: the check's time from its history entry, that day only."""
+    from gexis_core.room_control import _entry_time
+    assert _entry_time("20261204-100325-speakers", "2026-12-04") == "10:03"
+    assert _entry_time("20261204-100325-room-2", "2026-12-04") == "10:03"
+    assert _entry_time("20261203-100325-speakers", "2026-12-04") is None
+    assert _entry_time(None, "2026-12-04") is None
+    assert _entry_time("garbage", "2026-12-04") is None
+
+
+async def test_measuring_with_the_speakers_as_kept():
+    """ADR-0192 D1, C2: after a check kept, `speakers: "kept"` measures
+    without checking them; the measurement keeps that alignment. Never
+    checked, it is refused."""
+    rig = Rig()
+    await rig.control.calibration(CAL, "7071234_90deg.txt")
+    with pytest.raises(RoomError, match="not been checked"):
+        await rig.control.start("measure", "kept")
+    with pytest.raises(RoomError, match="Unknown"):
+        await rig.control.start("speakers", "kept")
+    await check_alone(rig, "keep")
+    checked = rig.control.state().output(rig.control._card()).speakers
+    assert checked is not None and checked.distance_cm is not None
+    await rig.control.start("measure", "kept")
+    await rig.run_to("place")
+    await rig.control.tap("start")
+    for n in range(1, rc.POSITIONS + 1):
+        await rig.run_to("move", n, setup=False)
+        assert rig.control.run.state.kept
+        rig.audio.position = n
+        await rig.control.tap("next")
+    await rig.run_to("correction")
+    await rig.control.tap("check")
+    for n in range(1, rc.POSITIONS + 1):
+        await rig.run_to("move", n, checking=True)
+        rig.audio.position = n
+        await rig.control.tap("next")
+    await rig.run_to("result")
+    await rig.control.tap("keep")
+    await asyncio.wait_for(rig.control.run.wait(), 10)
+    here = rig.control.state().output(rig.control._card())
+    assert here.measured.delay == checked.delay and here.measured.level == checked.level
+    assert here.speakers.delay == checked.delay and here.speakers.on

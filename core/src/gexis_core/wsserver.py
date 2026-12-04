@@ -2315,8 +2315,12 @@ class StateServer:
             return web.json_response({"error": 'body must be {"action": ...}'}, status=400)
         action = body["action"]
         if action in ("measure", "speakers"):
-            # `speakers`: the speaker check on its own (ADR-0188).
-            return await self._page_gives_way(lambda: self._room_call(lambda: self._room.start(action)))
+            # `speakers`: the speaker check on its own (ADR-0188); `measure`
+            # with `speakers: "kept"`, without checking them (ADR-0192 D1).
+            speakers = body.get("speakers")
+            if speakers is not None and not isinstance(speakers, str):
+                return web.json_response({"error": '"speakers" must be "kept"'}, status=400)
+            return await self._page_gives_way(lambda: self._room_call(lambda: self._room.start(action, speakers)))
         return await self._room_call(lambda: self._room.tap(action))
 
     async def _handle_room_history(self, request: web.Request) -> web.Response:

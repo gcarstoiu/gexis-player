@@ -29,8 +29,9 @@ export const readRoom = () => call('GET', '/room-correction');
 export const setRoom = (changes) => call('PUT', '/room-correction', changes);
 /** The 90° calibration file, read on the phone. */
 export const giveCalibration = (text, name) => call('POST', '/room-correction/calibration', { text, name });
-/** `measure` begins a run; then the phone's buttons. */
-export const runRoom = (action) => call('POST', '/room-correction/run', { action });
+/** `measure` begins a run (with `{ speakers: 'kept' }`, without checking
+ *  the speakers again: ADR-0192 D1); then the phone's buttons. */
+export const runRoom = (action, extra = {}) => call('POST', '/room-correction/run', { action, ...extra });
 /** ADR-0189: one measurement in the history, opened. */
 export const roomEntry = (id) => call('GET', `/room-correction/history/${encodeURIComponent(id)}`);
 /** ADR-0189 C3: going back to it, with `its` alignment or `today`'s. */
@@ -512,4 +513,58 @@ export function fill(freqs, a, b, pane, w, h, upto = Infinity) {
   }
   flush();
   return d;
+}
+
+/** **Whether *Measure the room* asks about the speakers** (ADR-0192 D1,
+ *  C1): when the alignment kept read them. */
+export const asksAboutSpeakers = (a) => !!a && a.distance_cm != null;
+
+const isoToday = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+/** *Checked today at 09:12*, *Checked 4 December at 09:12*, *Checked 4
+ *  December*: the alignment's day, and its time when the history has it. */
+export function checkedWhen(a) {
+  const day = a.date === isoToday() ? 'today' : a.day;
+  return `Checked ${day}${a.time ? ` at ${a.time}` : ''}`;
+}
+
+/** **What the kept check set** (ADR-0192 C1, as drawn): *Left 12 cm nearer
+ *  · delayed*, *Right 1.6 dB louder · turned down*, *Wired the same way*. */
+export function keptFacts(a) {
+  const out = [];
+  const cm = a.distance_cm == null ? 0 : Math.round(Math.abs(a.distance_cm));
+  if (cm >= 1) out.push(`${a.distance_cm > 0 ? 'Left' : 'Right'} ${cm} cm nearer · delayed`);
+  const [l, r] = a.level_db ?? [0, 0];
+  if (Math.min(l, r) < -0.05) out.push(`${l < r ? 'Left' : 'Right'} ${(-Math.min(l, r)).toFixed(1)} dB louder · turned down`);
+  out.push('Wired the same way');
+  return out;
+}
+
+/** **The work after the sweeps** (ADR-0192 D2, C4): its heading, its lead
+ *  and a row for each part the core sends (`{ key, state, ... }`). */
+export const workHead = (checking) => (checking ? 'Comparing before and after' : 'Working out the correction');
+export const workLead = (checking) => (checking
+  ? 'What the correction did at each position. A correction that makes the places around your head worse on the whole is taken out here.'
+  : 'From what the microphone heard at the five positions. The microphone can stay where it is.');
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const WORK = {
+  bass: ['The bass, for both speakers', (p) => (p.cuts ? plural(p.cuts, 'cut', 'cuts') : 'Nothing to cut')],
+  above: ['Each speaker above the bass', (p) => (p.left || p.right
+    ? `${p.left} on the left, ${p.right} on the right` : 'Nothing to correct')],
+  ringing: ['How long the bass rings', null],
+  dips: ['The dips a cut cannot fill', (p) => (p.count ? plural(p.count, 'dip', 'dips') : 'None')],
+  judged: ['Each correction judged', (p) => (p.taken ? `${plural(p.taken, 'correction', 'corrections')} taken out` : 'All kept')],
+  worse: ['Where a position is further from the target', (p) => (p.count ? plural(p.count, 'position', 'positions') : 'None')],
+};
+export function workRows(parts, checking) {
+  return (parts ?? []).map((p) => {
+    const [name, done] = WORK[p.key] ?? [p.key, null];
+    let sub = '';
+    if (p.state === 'done' && done) sub = done(p);
+    if (p.key === 'ringing' && p.state === 'now') sub = p.speaker === 'R' ? 'Left done, now the right' : 'The left speaker';
+    return { key: p.key, state: p.state, name: p.key === 'ringing' && checking ? `${name} now` : name, sub };
+  });
 }

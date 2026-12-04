@@ -14,8 +14,10 @@
 
   //: ADR-0188: the speaker check on its own - no positions to follow.
   const alone = $derived(run.mode === 'speakers');
+  //: ADR-0192 C4: the work after the sweeps, named as on the phone.
   const head = $derived(alone ? 'Checking the speakers'
-    : run.checking ? 'Checking the room' : 'Measuring the room');
+    : run.step === 'working' ? (run.checking ? 'Comparing before and after' : 'Working out the correction')
+      : run.checking ? 'Checking the room' : 'Measuring the room');
   const speaker = (k) => (k === 'L' ? 'Left speaker' : k === 'R' ? 'Right speaker' : 'Both speakers');
   const line = $derived.by(() => {
     //: ADR-0187: the speaker check, before any position is measured.
@@ -32,12 +34,13 @@
       case 'ready': return `${at} · On the phone`;
       case 'measure':
       case 'checking': return `${at} · ${speaker(run.speaker ?? 'L')}`;
+      case 'working': return `All ${count} positions ${run.checking ? 'checked' : 'measured'}`;
       default: return 'Waiting for the phone';
     }
   });
   const pct = $derived(`${Math.round((run.progress ?? 0) * 100)}%`);
   const track = $derived(Array.from({ length: count }, (_, k) => k + 1).map((i) => ({
-    n: i, state: i < run.position ? 'done' : i === run.position ? 'now' : 'next',
+    n: i, state: i < run.position || run.step === 'working' ? 'done' : i === run.position ? 'now' : 'next',
   })));
 </script>
 

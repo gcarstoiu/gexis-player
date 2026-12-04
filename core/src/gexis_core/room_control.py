@@ -46,6 +46,16 @@ def day(date: str, year: bool = False) -> str:
     return f"{d.day} {_MONTHS[d.month - 1]}" + (f" {d.year}" if year else "")
 
 
+
+def _entry_time(entry: str | None, date: str) -> str | None:
+    """`HH:MM` of a history entry (`YYYYMMDD-HHMMSS-...`) made on `date`;
+    None when there is none or it is of another day."""
+    if not entry or len(entry) < 15 or entry[8] != "-" or not entry[:8].isdigit() or not entry[9:15].isdigit():
+        return None
+    if entry[:8] != date.replace("-", ""):
+        return None
+    return f"{entry[9:11]}:{entry[11:13]}"
+
 class RoomControl:
     def __init__(self, store, *,
                  output: Callable[[], object | None],
@@ -356,7 +366,9 @@ class RoomControl:
             return None
         return {"on": a.on, "date": a.date, "day": day(a.date), "plays": a.plays, "distance_cm": a.distance_cm,
                 "delay_ms": [round(d, 2) for d in a.delay], "level_db": [round(g, 1) for g in a.level],
-                "sides": a.sides, "right_db": None if a.right_db is None else round(a.right_db, 1)}
+                "sides": a.sides, "right_db": None if a.right_db is None else round(a.right_db, 1),
+                # ADR-0192 C1: when it was checked, from its history entry.
+                "time": _entry_time(here.speakers_entry or here.entry, a.date)}
 
     @staticmethod
     def _figures(m: rc.Measurement) -> dict:
@@ -462,12 +474,16 @@ class RoomControl:
 
     # -- a run -----------------------------------------------------------------------
 
-    async def start(self, mode: str = "measure") -> dict:
+    async def start(self, mode: str = "measure", speakers: str | None = None) -> dict:
         """A run: the measurement, or (`mode` "speakers") the speaker check
-        on its own (ADR-0188)."""
+        on its own (ADR-0188). `speakers` "kept": the measurement without
+        checking the speakers, nothing having changed since their last
+        check (ADR-0192 D1, C2)."""
         from gexis_core.room_run import Host, Run
         if mode not in ("measure", "speakers"):
             raise RoomError(f"Unknown: {mode}.")
+        if speakers not in (None, "kept") or (speakers == "kept" and mode != "measure"):
+            raise RoomError(f"Unknown: {speakers}.")
         async with self._lock:
             mic_state = self._microphone()
             ok, why = self._can_measure(mic_state)
@@ -481,6 +497,11 @@ class RoomControl:
                     "busy": "Not while an update installs.",
                 }[why])
             card = self._card()
+            kept = None
+            if speakers == "kept":
+                kept = self.state().output(card).speakers
+                if kept is None or kept.distance_cm is None:
+                    raise RoomError("The speakers have not been checked yet.")
             _, mic = self._find_mic()
             cal = self.state().calibration()
             audio = self._audio(mic, cal)
@@ -490,7 +511,7 @@ class RoomControl:
             host = Host(take=self._run_take, stage=self._run_stage_to, loud=self._run_loud,
                         finish=self._run_finish, publish=self._run_published, align=self._run_align)
             self.run = Run(card, audio, cal, host, today=self._today, mode=mode,
-                           measured=self.state().output(card).measured, **self._run_options)
+                           measured=self.state().output(card).measured, kept=kept, **self._run_options)
             self._path_before = self._eq_on(card) or self.state().in_path(card)
         if hasattr(audio, "prepare"):
             await audio.prepare()
