@@ -1863,3 +1863,53 @@ stopped with `pause`, both cards read idle, and only then unmuted. **Rule:**
 a step that silences is read back from the device - no card running, the
 source stopped - before the step that makes sound possible again; never in
 the same command.
+
+**98. A DAC playing because its stream ran** (2026-11-23, Phase 37,
+sofapi). Nothing played between research build 2's install (13:19) and
+George's next try at 14:30, when he heard nothing. Read from sofapi, the
+whole path looked right: the renderer writing into the loopback, CamillaDSP
+running with its output peaking near -20 dBFS, the software volume at
+-1 dB, nothing muted, the SMSL's USB stream *Running* with its feedback rate
+moving (44105 Hz), and no error in the core's log. The DAC was still silent.
+Unplugging its USB cable and plugging it in again brought the sound back, and
+the core took the DAC up again by itself. During the tries, at 14:30:31 and
+14:38:08, the kernel logged `xhci_hcd: ERROR Transfer event for disabled
+endpoint`. sofapi has logged the same error on most days since 18 Nov,
+about 170 times, mostly during room measurements, with no silence reported,
+so it is a lead, not the cause. A USB isolator sits on that cable.
+**Rule:** the Pi's state proves what it sends, not what the DAC plays. Sound
+is confirmed by a listener or the microphone, and a check that reads only
+the Pi says *sent*.
+
+**99. A silent test moved a real control** (2026-12-02, Phase 38, sofapi).
+The Spotify Soloist plugin's first run sent its sound to the spare loopback
+on purpose, so nothing could be heard, and the activation was checked by
+what reached that loopback: 16-bit, untouched. The core's log said more. It
+handed Soloist 29/100 at the acquisition; Spotify's servers then set the
+device to the level they had stored for it, 100, left there by an earlier
+test; the plugin reported it, and the core put the DAC's own level at
+360/360. Nothing played through the DAC, so nothing was heard; at a phone's
+first play on a real output it would have been full volume. Found by
+reading the core's volume lines after the activation, not by the capture.
+**Rule:** a test whose sound goes somewhere silent still drives the
+player's controls - level, mute, the active source - for real. Read them
+before and after, and look for what moved them, not only at where the sound
+went.
+
+**100. A group checked only while it played on** (2026-12-02, Phase 38,
+sofapi). George, trying the Spotify Soloist plugin on sofapi, heard a very
+short stutter at every skip and every jump within a track, as if the
+singing went back and forth. sofapi led a group of two. The cause was not
+the plugin but the group, as released. A seek or a skip stops the group
+loopback's playback side for a moment; the core ended its feeder at every
+stop and started it again with the stream; snapserver's stream broke, and
+each client played the gap a quarter of a second late, in the middle of
+the new music. go-librespot had done it at every quick skip since the group
+began (16 restarts on 29 November alone). ADR-0166's measurements covered
+the delay from a command, an hour without a dropout, the players' sync, the
+cost and the gap at a change of rate or of leader - never a skip or a seek. Found from the core's
+log once George reported it, and shown with a silent replica of the chain
+on the spare loopback, a frame counter as its signal (Finding 163).
+**Rule:** a chain is checked through every way its stream can pause and
+resume - a seek, a skip, a pause, a change of track - not only through a
+play, and with a signal whose every frame can be traced.

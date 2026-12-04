@@ -173,7 +173,8 @@ what limits the volume.
 **Spotify started much louder than the music before it. Can that be avoided?**
 *Settings → Sources → Spotify Connect → Starting volume* (default 60 %) is the
 loudest Spotify starts at when it takes over, whatever the Spotify app was
-last set to. A lower level is kept; a higher one comes down to the setting.
+last set to; with Spotify Soloist on, the same setting is under *Settings →
+Sources → Spotify Soloist*. A lower level is kept; a higher one comes down to the setting.
 For the first few seconds the player holds that level even if the phone sends
 its own, higher one. (Spotify's loudness normalisation is off on the player,
 so at full volume it is as loud as Lyrion.) Like *Maximum volume*, it does
@@ -334,6 +335,17 @@ Volume* on *Fixed*, so the amplifier sets the level. In every other case
 (other volume types, DAC HATs, HDMI) they are converted to PCM and play as
 usual. The visualiser stays still while DSD plays.
 
+**Does the player play SACD images (ISO files)?**
+Not as they are: the Lyrion server does not read ISO files, and none of its
+add-ons does. Converted to DSF files on a computer (with a tool such as
+`sacd_extract`), they play as any other DSD file, as above.
+
+**Does the player let a USB DAC go to standby?**
+Lyrion's player lets the DAC go a second after the music stops, and the
+equaliser and room correction let it go when the stream ends, so a DAC that
+goes to standby without a signal does so then. The player does not switch
+the DAC off itself.
+
 **Does the player play 5.1 and 7.1 files?**
 Yes, as stereo. Through Lyrion, a FLAC, WAV, AIFF, DSD or AAC file with more
 than two channels is folded down to two: the centre and the surrounds are
@@ -343,7 +355,7 @@ quieter than a stereo one. A multichannel DSD file is converted to PCM for
 this, even where DSD otherwise plays natively; Opus is folded by its own
 decoder. Ogg Vorbis and ALAC files with more than two channels are not
 folded and may not play. Surround playback, all channels to an AV receiver,
-is planned.
+is on the Roadmap as an idea, not yet planned.
 
 **Which screens work?**
 HDMI screens, and DSI screens on the Pi's own display connector. Tested on
@@ -673,7 +685,9 @@ name or `<player>.local`. Apps, scripts and Home Assistant are not affected.
 
 **How do I change the Wi-Fi network?**
 *Settings → System → Wi-Fi* lists the networks in range. A secured network
-needs its password the first time; saved networks join in one tap. The time
+needs its password the first time; saved networks join in one tap. The
+player keeps every network it has joined: when the one it is on goes, it
+joins another of them in range by itself. The time
 zone is taken from the network; set it in *Settings → System → Time zone*
 only if that comes out wrong.
 
@@ -688,8 +702,8 @@ becomes likely. A 5 GHz network is usually faster but reaches less far than
 **The player lost Wi-Fi while running.**
 After two minutes without a network, the player opens its own setup network
 and the screen shows how to join it, as at start (after 90 seconds there). It
-keeps looking for its saved network every five minutes and goes back to it
-when it is in range; or choose a network from the setup screen. A phone on
+keeps looking for its saved networks every five minutes and joins the first
+one in range; or choose a network from the setup screen. A phone on
 the setup network keeps the player there only while someone is using the
 setup page (in the last ten minutes) or the phone has only just joined; a
 phone that joined by itself and was left there does not. This counts
@@ -859,6 +873,19 @@ Squeezer (Android, Google Play), Lyrion (Android, F-Droid) and LyrPlay
 (iPhone, App Store), and to the server's own page, where everything else
 about the library is set.
 
+**Do CUE sheets work?**
+Yes. An album kept as one file with a `.cue` sheet beside it, or with the
+sheet inside the file (FLAC), shows and plays as separate tracks.
+
+**Can the player scrobble to Last.fm or ListenBrainz?**
+What the Lyrion server plays, yes, through Lyrion's own AudioScrobbler. On
+the server's page, turn it on under *Settings → Plugins*, add the account
+in its settings, then choose that account in the player's own settings
+there. Lyrion's radio streams are left out unless included there. The
+player's own Radio, Spotify, AirPlay, Bluetooth and the other sources are
+not scrobbled by the player; Last.fm can follow Spotify by itself once the
+two accounts are linked in Last.fm's settings.
+
 **The panel says "Lyrion is reading your music" instead of showing my library.**
 That is a new player's first read: Lyrion shows a library only once it has
 read it all, so until then the panel keeps the waiting screen and says which
@@ -948,6 +975,33 @@ it. With Lyrion on, Lyrion's own radio is inside Radio as *Lyrion's radio*.
 **The player does not appear in Spotify.**
 Check *Settings → Sources → Spotify Connect → Enabled*. The player appears
 under its device name. The phone and the player must be on the same network.
+
+**Spotify connects, then skips every track without sound.**
+This comes from Spotify, not Gexis, and Gexis cannot change it. Spotify has
+started refusing, account by account, the key that independent Spotify
+Connect receivers need to play each track. go-librespot, which Gexis uses,
+is one of them, and every player built on one is affected the same way; no
+update to the player can bring the key back. New accounts, new members of a
+family plan and accounts not used on such a receiver for a while are the
+most likely to be refused; accounts in regular use have mostly kept working,
+though some were refused later. Spotify has not said whether, or when, this
+will reach every account.
+
+To test an account, play an album, then a few tracks from a playlist. If
+they skip, play the same tracks in the Spotify app: if they play there,
+Spotify is refusing the account on the player. Each account in a household
+can differ, and one that passes today may not later. Meanwhile, play from
+the Spotify app to the player over AirPlay or Bluetooth (Bluetooth is not
+lossless). Other sources are not affected.
+
+Spotify's own receiver for players like this one, **Spotify Soloist**, can
+be added as a plugin: Settings → Plugins → Add plugins. It needs Spotify
+Premium and a key of your own, generated on Spotify's developer site (the
+plugin's *Spotify key* row links to it), and plays lossless where your
+account has it. While it is on, it is the player's Spotify: the player's own
+receiver is off, and comes back when the plugin is switched off. Whether
+Spotify lets an account it refuses on the player's own receiver play through
+Soloist is not known yet.
 
 **How do I pair a phone over Bluetooth?**
 While the player is discoverable, pair from the phone's Bluetooth settings.

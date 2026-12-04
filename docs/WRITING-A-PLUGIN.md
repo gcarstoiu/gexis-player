@@ -69,6 +69,7 @@ brings one is refused.
 | `port` | no | A web page of its own on this device, by port number: its switch then says *Open http://<name>.local:<port>* (the Beszel hub's is 8095; 8090 and 8091 are the player's) |
 | `settings` | no | Rows for **Settings**, below. A row the settings registry would refuse (a number with no `min` and `max`, a choice with no options, a key twice, an `onlyWhen` naming a key you do not have) refuses the package, with the reason |
 | `permissions` | no | What it needs beyond the sandbox (section 3): a list of `cec`, `gpio`, `usb`. The person adding it is told, and the player grants exactly those. Absent: none |
+| `replaces` | no | A **renderer** that stands in for one of the player's own sources: `spotify`, `lms`, `bluetooth` or `radio` (ADR-0190). While your plugin is switched on, that source is off and its switch reads *Off while <your name> is on*; switched off or removed, the source comes back as its own switch says. The source's settings that still apply show under your plugin's heading too, as the same setting (for `spotify`, *Starting volume*). Spotify Soloist's plugin names `spotify`. Anything else refuses the package |
 
 **Not allowed:** `unit` (the player writes it), paths that point outside the
 package (`..`, absolute paths, links out), devices or pipes in the archive.

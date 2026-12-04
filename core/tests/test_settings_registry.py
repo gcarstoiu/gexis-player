@@ -1970,3 +1970,86 @@ def test_navigation_is_one_choice_over_the_two_switches(tmp_path):
         assert settings.value("library_navigation") == value
     settings.set("lms_extended_nav", True)   # part 2, directly
     assert settings.value("library_navigation") == "Extended"
+
+
+def test_a_switch_a_plugin_stands_in_for_reads_off_and_keeps_its_value(store):
+    """**ADR-0190 C8.** While a plugin that replaces Spotify is on, Spotify's
+    switch reads off, greyed with the reason - the panel draws a blocked
+    toggle from `unavailable.true` - and cannot be turned on; its stored value
+    is untouched and in force again once the plugin is off."""
+    settings = Settings(store, wired={"spotify_enabled": None})
+    settings.set("spotify_enabled", True)
+
+    settings.restrict("spotify_enabled", {True: "Off while Spotify Soloist is on"}, instead=False)
+
+    assert settings.value("spotify_enabled") is False
+    row = _row(settings, "spotify_enabled")
+    assert row["value"] is False
+    assert json.loads(json.dumps(row["unavailable"])) == {"true": "Off while Spotify Soloist is on"}
+    with pytest.raises(Locked):
+        settings.set("spotify_enabled", True)
+    assert store.get("spotify_enabled") is True
+
+    settings.restrict("spotify_enabled", {})
+
+    assert settings.value("spotify_enabled") is True
+    assert "unavailable" not in _row(settings, "spotify_enabled")
+
+
+def _stand_in():
+    from gexis_core import plugins
+    return plugins.parse({"id": "soloist", "name": "Spotify Soloist", "kind": "renderer",
+                          "unit": "soloist.service", "replaces": "spotify",
+                          "settings": [{"key": "key", "type": "text", "label": "Spotify key"}]})
+
+
+def _start_rows(settings):
+    rows = [r for g in settings.to_json() for r in g["rows"] if r.get("key") == "start_max"]
+    core = next(r for r in rows if not r.get("mirror"))
+    mirror = next(r for r in rows if r.get("mirror"))
+    return core, mirror
+
+
+def test_a_stand_in_shows_the_built_ins_starting_volume_under_its_own_heading():
+    """ADR-0190 D7 (George, 2026-12-02): *Starting volume* stays under
+    Spotify and shows in Spotify Soloist's own settings too, one value."""
+    merged = Settings.with_plugins(load_registry(), [_stand_in()])
+    sources = next(g for g in merged if g["id"] == "sources")
+    heading = next(i for i, r in enumerate(sources["rows"])
+                   if r["type"] == "group" and r.get("label") == "Spotify Soloist")
+    mine = sources["rows"][heading + 1:]
+    assert [r["key"] for r in mine] == ["soloist.key", "start_max"]
+    assert mine[1]["mirror"] is True
+    assert mine[1]["onlyWhen"] == [["soloist.enabled", True], ["spotify_enabled", False],
+                                   ["output_mode", {"not": "Fixed"}]]
+    assert sum(1 for g in merged for r in g["rows"]
+               if r.get("key") == "start_max" and not r.get("mirror")) == 1
+
+
+def test_a_plugin_that_stands_in_for_nothing_gets_no_mirror():
+    merged = Settings.with_plugins(load_registry(), [_plugin(settings=[
+        {"key": "quality", "type": "toggle", "label": "Q"}])])
+    assert not any(r.get("mirror") for g in merged for r in g["rows"] if r.get("key") == "start_max")
+
+
+def test_the_mirror_is_the_one_value_and_never_on_screen_with_the_core_row(store):
+    settings = Settings(store, registry=Settings.with_plugins(load_registry(), [_stand_in()]),
+                        wired={"start_max": None})
+    core, mirror = _start_rows(settings)
+    assert core["visible"] and not mirror["visible"], "Spotify's own receiver on: the row under Spotify"
+    settings.restrict("spotify_enabled", {True: "Off while Spotify Soloist is on"}, instead=False)
+    core, mirror = _start_rows(settings)
+    assert mirror["visible"] and not core["visible"], "standing in: the row under the plugin"
+    settings.set("start_max", 45)
+    core, mirror = _start_rows(settings)
+    assert core["value"] == mirror["value"] == 45
+    assert mirror["wired"] is True
+    store.set("output_mode", "Fixed")
+    core, mirror = _start_rows(settings)
+    assert not core["visible"] and not mirror["visible"], "Fixed: no starting volume anywhere"
+    store.set("output_mode", "Hardware")
+    store.set("soloist.enabled", False)
+    settings.restrict("spotify_enabled", {})
+    core, mirror = _start_rows(settings)
+    assert core["visible"] and not mirror["visible"], "the plugin off: back under Spotify, as it was"
+    assert core["value"] == 45

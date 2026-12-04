@@ -406,6 +406,24 @@ not. A value that does not match is refused with HTTP 400 and is not stored,
 so a plugin never starts on it. An empty value is still allowed: clearing a
 row is not a malformed value.
 
+### A renderer may stand in for a built-in source
+
+*Added 2026-12-02, within version 1* ([ADR-0190](decisions/0190-spotify-soloist-as-a-plugin.md)).
+A renderer's manifest may carry **`replaces`**, naming one of the player's
+own sources: `spotify`, `lms`, `bluetooth` or `radio`. While the plugin is
+switched on, the core keeps that source off - its unit stopped and disabled,
+its adapter idle, arbitration refusing it - and its switch reads off,
+greyed, with *Off while <plugin name> is on* under it. The source's own
+setting is not touched: when the plugin is switched off, or is blocked from
+the catalogue, the source is in force again as that setting says (a plugin
+is switched off before it is removed). The built-in goes first and comes
+back last, so its name on the network and the audio device are free when
+the plugin starts. A service, a built-in, or any other name refuses the
+package. Nothing goes over the socket for it. The source's settings that
+still apply to what stands in for it show under the plugin's own heading
+too, as the same setting with its one value: for `spotify`, *Starting
+volume* (ADR-0190 D7). The core keeps that list; a manifest cannot add to it.
+
 ### A service may say whether it is connected
 
 *Added 2026-10-08* ([ADR-0129](decisions/0129-a-service-says-whether-it-is-connected.md)).

@@ -49,7 +49,7 @@ Each row is marked:
 | Volume: Hardware / Software / Fixed (was Output mode) | [R] | **Merged with Software volume 2026-10-07, George confirmed** ([ADR-0127](0127-one-volume-row.md)): one row, `output_mode`, options Hardware (the card's control; what Variable was), Software (ADR-0124's stage), Fixed. Hardware greyed on an output with no control, and Software takes its place; default Hardware. A migration moves Variable to Hardware or Software and drops `software_volume`.<br> **Wired and built 2026-09-23** — the last row in Audio, and the oldest unbuilt decision in the project. [ADR-0046](0046-fixed-output-hides-the-slider.md): the slider is *absent*, not disabled, both triggers carry a padlock, and the drawer still opens onto the sentence. Confirmation required (ADR-0044's `warn`), and it applies after stop rather than mid-track |
 | Boot volume level | **[deleted]** | **George, 2026-09-23: "Go ahead and remove it then."** Wired that morning, gone the same afternoon with the unit that read it. Measured over two boots ([Finding 047](../findings/047-where-the-volume-actually-goes.md) §10): the converter comes up at −20 dB of its own accord, nothing carries a level across a boot, and nothing plays before a renderer acquires — at which point [ADR-0054](0054-one-curve-and-the-renderers-own-number.md) §5 sets the level from the renderer itself. [ADR-0018](0018-volume-and-output-modes.md) amended; the `alsa-restore` mask is the half that survives and stays |
 | Maximum volume | [R] | **Decided 2026-09-22 by [ADR-0052](0052-the-volume-path.md) §3 as amended, and expressed as a percentage from 2026-09-23** (George: *"everything must be in percentage — if we say 80% then the max output can only be 80% of the max volume"*). `max_ceiling`, unset by default (**100 % from 2026-10-07**, George: *"max volume was not set to 100% on new flash"* - the same, no limit, now shown). It is the *top of every scale*, not a limit above one: 100% on the panel, 100 in LMS and 100 on a connected phone all mean the level the slider at 80 would make. Applied as a shift on every position-to-dB map, so every step keeps its size **Hidden while Output mode is Fixed, 2026-10-05** (George, on the Settings copy review: *"If fixed output is chosen, this entire setting must be hidden"*): `onlyWhen` output_mode Variable (from 2026-10-07, ADR-0127: any option but Fixed). |
-| Starting volume | [R] | **George, 2026-09-28** ([ADR-0054](0054-one-curve-and-the-renderers-own-number.md), amended twice on 2026-09-28). `start_max`, under Audio, 10-100 %, **default 60**. The level a renderer is *handed* when it takes over (Spotify, and any plugin that declares `volume_handed`) is the DAC's level or this, whichever is lower: less stays, more comes down. It started as Spotify's own row, `spotify_start_max`, and moved here the same day when George extended the cap beyond Spotify **Hidden while Output mode is Fixed, 2026-10-05** (George, on the Settings copy review: *"If fixed output is chosen, this entire setting must be hidden"*): `onlyWhen` output_mode Variable (from 2026-10-07, ADR-0127: any option but Fixed). **Moved to Sources, beside Spotify's Enabled, 2026-10-05** (George: under Audio *"it is confusing"*): shown while Spotify is on and the output variable. |
+| Starting volume | [R] | **George, 2026-09-28** ([ADR-0054](0054-one-curve-and-the-renderers-own-number.md), amended twice on 2026-09-28). `start_max`, under Audio, 10-100 %, **default 60**. The level a renderer is *handed* when it takes over (Spotify, and any plugin that declares `volume_handed`) is the DAC's level or this, whichever is lower: less stays, more comes down. It started as Spotify's own row, `spotify_start_max`, and moved here the same day when George extended the cap beyond Spotify **Hidden while Output mode is Fixed, 2026-10-05** (George, on the Settings copy review: *"If fixed output is chosen, this entire setting must be hidden"*): `onlyWhen` output_mode Variable (from 2026-10-07, ADR-0127: any option but Fixed). **Moved to Sources, beside Spotify's Enabled, 2026-10-05** (George: under Audio *"it is confusing"*): shown while Spotify is on and the output variable. **Also in Spotify Soloist's own settings, 2026-12-02** (George, ADR-0190 D7): the same value, since Spotify's row is hidden while the plugin stands in for it; and applied at any new phone connection to Soloist (D6, as it already was). Built as a second view of the one value (same key), confirmed by George on sofapi 2026-12-03; 1.19.1. |
 | Restore floor for a *remembered* level | **[out of scope]** | **George, 2026-09-23: "not needed".** Both were `[?]` — decisions owed rather than behaviour missing — and both are answered instead by [ADR-0054](0054-one-curve-and-the-renderers-own-number.md) §5: a renderer is asked where it is when it takes the device, so neither a floor under a remembered level nor a rule about when the boot default applies decides anything a renderer has not already said. The row is gone from the registry; `restore_volume_floor_db` stays hardcoded in `config.py` |
 | Boot default mid-session, or only at true cold boot? | **[out of scope]** | **George, 2026-09-23: "not needed".** Both were `[?]` — decisions owed rather than behaviour missing — and both are answered instead by [ADR-0054](0054-one-curve-and-the-renderers-own-number.md) §5: a renderer is asked where it is when it takes the device, so neither a floor under a remembered level nor a rule about when the boot default applies decides anything a renderer has not already said. The row is gone from the registry; `restore_volume_floor_db` stays hardcoded in `config.py` |
 | Per-renderer volume memory on/off | **[deleted]** | **George, 2026-09-23: "delete them".** Wired that morning and gone by the afternoon, with the machinery behind it. Since [ADR-0054](0054-one-curve-and-the-renderers-own-number.md) §5 a renderer is *asked* where it is when it takes the device, and the renderer's own memory is the real one — LMS keeps it per player, Spotify per device, a phone per device — so ours was a second, worse copy. **Measured before deleting: 12 acquisitions after §5 landed, 12 answers, 0 fallbacks.** `renderer_volume.py`, `volume.json` and `restore_volume_floor_db` went with it; George's decision of 2026-09-07 is retired, having been right for as long as renderers were silent about their volume |
@@ -704,3 +704,58 @@ Confirmed by George, 2026-11-14, [Finding 148](../findings/148-plugins-port-bloc
 | Setting | Mark | Notes |
 |---|---|---|
 | Name repair after a clash | [H] | When avahi announces the player as `<name>-2`, the player asks for its own name every 2 min, five times, then once every 30 min (`mdns-name.sh`) |
+
+### Appended 2026-11-23 — room measurement reworked
+
+Confirmed by George, 2026-11-23, [ADR-0187](0187-room-measurement-reworked-setup-check-five-positions-timing-mark.md) and [Finding 158](../findings/158-room-measurement-five-positions-on-sofapi.md):
+
+| Setting | Mark | Notes |
+|---|---|---|
+| Positions | [H] | Five, around the head: the head; 40 cm left and 15 cm up; 40 cm right and 15 cm down; 30 cm in front; 30 cm above (replacing three; a measurement keeps its own number) |
+| The head's weight | [H] | The head counts as much as the other four together, in the bass and above it |
+
+The chart's *Each position* switch is not kept (ADR-0186, amended 2026-11-23), so it is no setting.
+
+### Appended 2026-11-23 — the speaker check
+
+Confirmed by George, 2026-11-23, [ADR-0187](0187-room-measurement-reworked-setup-check-five-positions-timing-mark.md) D1-D2, C2:
+
+| Setting | Mark | Notes |
+|---|---|---|
+| Level match between the speakers | [H] | Always, in full: the louder turned down by the whole measured difference, no warning; nothing matched unless two readings agree within 0.25 dB; at most 12 dB |
+| The speaker check | [H] | Always before measuring, no skip: distance, wiring and level at the head, left and right at position 2 |
+
+### Appended 2026-11-24 — the speakers aligned on their own, the ringing and the dips
+
+Confirmed by George, 2026-11-24, [ADR-0188](0188-speakers-aligned-on-their-own.md) and [ADR-0187](0187-room-measurement-reworked-setup-check-five-positions-timing-mark.md) D7-D8:
+
+| Setting | Mark | Notes |
+|---|---|---|
+| Speakers (the alignment) | [R] | On or off, kept per output; its delay and level play with room correction on or off; *Hear it without* takes it out too |
+| When room correction no longer fits | [H] | A check after a measurement that would move the speakers' sum by more than 1 dB from 20 to 250 Hz says so; switching the alignment off is not warned about |
+| The ringing shown | [H] | At 0.2 s, in the four third octaves that rang most before, per speaker |
+| The dips explained | [H] | 3 dB or more under the target, three at most, a sixth of an octave apart |
+
+### Appended 2026-11-25 — the check's take-out, the level asked, the room's history
+
+Confirmed by George, 2026-11-25, [ADR-0187](0187-room-measurement-reworked-setup-check-five-positions-timing-mark.md) (amended 2026-11-25; D10-D12) and [ADR-0189](0189-room-page-three-steps-history.md):
+
+| Setting | Mark | Notes |
+|---|---|---|
+| Room history | [H] | Every measurement and speaker check kept per output, each its own file; no limit, none deleted (a factory reset clears it) |
+| Going back to a measurement | [R] | *Go back to this one* in *Earlier*: its correction plays again, with its alignment when close to today's, otherwise the choice of its alignment or today's |
+| What the check takes out | [H] | A broad correction above the bass that leaves the five positions further from the target at its frequency, the head counting half, compared to 0.1 dB; the bass's cuts not judged |
+| The check's level | [H] | Lower than the run's only by what the sweeps lack in room for the corrections' raise |
+| The positions' drawing | [H] | The moves in turn on a loop; still, side by side, with the phone set to reduce motion |
+| A level short of the aim | [H] | More than 1.5 dB under 60 dB: the run stops before any sweep, *Try again* or *Carry on anyway* (from 45 dB and 15 dB over the noise; under that *Try again* only); the speaker check on its own too |
+
+### Appended 2026-12-02 — Spotify Soloist as a plugin
+
+Confirmed by George, 2026-12-02, [ADR-0190](0190-spotify-soloist-as-a-plugin.md) D4-D5 and C10 (the plugin's own settings):
+
+| Setting | Mark | Notes |
+|---|---|---|
+| Spotify key | [R] | A masked row in the plugin's settings, with a link to Spotify's page and short steps; checked when saved, and the row says when Spotify refuses it; with none, the player does not appear as Soloist |
+| Send crash reports to Spotify | [R] | Off as it comes; off, no crash dump leaves the player |
+| Normalisation | [H] | Off, written into Soloist's prefs and each account's after its first login (an account's first session may be normalised until a pause) |
+| Lossless | [H] | On, written the same way |
