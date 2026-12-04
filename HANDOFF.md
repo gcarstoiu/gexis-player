@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-04 (on R2D2).
+Last updated: 2026-12-04, afternoon (on R2D2).
 
 ## Start here
 
@@ -67,12 +67,26 @@ in a Lyrion 9.1.1 container with a made-up library,
 George decided D1-D2). **An id gone after a rescan** (Lyrion empties the
 queue, then closes the connection): looked up first, a 404 marked `gone`,
 the panel's own words - on `fix-lyrion-gone-ids` (worktree
-`~/projects/gexis-player-gone-ids`, 6a2aaf80; 3638 core tests pass, the UI
-builds; not pushed). **The one artists list and an artist's appears-on
-compilations** (D1 album artists kept; D2 a Compilations group last): on
-`fix-lyrion-artists` (worktree `~/projects/gexis-player-artists`), being
-built and checked against the container. Both go into the next sofapi
-preview with Phase 37; George sees the panel's words there.
+`~/projects/gexis-player-gone-ids`, 6a2aaf80, pushed). **The one artists
+list and an artist's appears-on compilations** (D1 album artists kept; D2 a
+Compilations group last): on `fix-lyrion-artists` (worktree
+`~/projects/gexis-player-artists`, 8a76d6f2, pushed; checked against the
+container). Both are in `preview-room-lyrion` with Phase 37; George sees
+the panel's words there.
+
+**The stage's stutter at a skip** (George, 2026-12-04: on sofapi with
+Spotify Soloist, both a short hiccup and a 1-2 s gap; one *CamillaDSP had
+stopped under the stream* that morning): ADR-0162 amended the same day -
+a stop the look misses is caught 30-300 ms after the loopback's event
+(on sofapi's spare loopback 124-156 ms of silence against 2120-2139 ms),
+each stop and return logged with its gap, to match the next hiccup to its
+cause. On `fix-stage-missed-stop` (worktree
+`~/projects/gexis-player-stage-stop`, 050eca40, pushed; the replica's kit in
+`~/projects/scratch/stage-stop/`), in `preview-room-lyrion`. **Also found
+2026-12-04:** CamillaDSP clipped 119 times in 50 minutes of Spotify through
+the previous correction (lowered 2.5 dB; at most 1.3 dB over full scale),
+against ADR-0162 D3 - to measure in acceptance 5's session B, then a
+proposal to George (its cost in loudness).
 
 **The feature-request review** (2026-12-03) is done: every decision in
 `~/projects/scratch/room-research/feature-review-decisions.md`, the ideas
@@ -96,16 +110,28 @@ ask (D12); the ringing and dips cards; the speakers aligned on their own;
 the room page as three steps with a history. 3686 core and 127 UI tests;
 screens checked in mocked renders only. **Measured on sofapi:** Findings
 158-160 (results and scripts in `~/projects/scratch/ph37/`).
-**Acceptance** (`docs/DEVELOPMENT.md`): 3 met; 1 in part (a swapped pair
-and a reversed speaker not tried, George's call); 2 noted; **4 open** -
-George's fourth run, the first with D11; **5, George present** - session B,
+**George's fourth run** (2026-12-04,
+[Finding 166](docs/findings/166-room-measurement-fourth-run-d11-takes-nothing-out.md))
+led to [ADR-0192](docs/decisions/0192-room-run-asks-about-the-speakers-and-shows-its-work.md)
+(George, from the canvas of mock-ups): *Measure the room* asks whether the
+speakers changed since their last check instead of checking them again
+(D1); the work after the sweeps (16 s and 12 s of a frozen core) a screen
+whose parts tick off, run off the event loop, the ringing six times faster
+(D2, C4-C6); the check's after weighed as the before (C7); acceptance 4
+counted on the places' average (D3). Built on the branch 2026-12-04,
+checked in mocked renders.
+**Acceptance** (`docs/DEVELOPMENT.md`): 3 met; 4 met (D3, Finding 166); 1
+in part (a swapped pair and a reversed speaker not tried, George's call); 2
+noted; **5, George present** - session B,
 the equaliser through the amplifier; session C, multiroom with shelvespi for
 an hour of radio (both prepared in `~/projects/scratch/ph37/acc5/PLAN.md`,
 the DSD test file in `acc5/dsd/`); the meter postponed (a Should on the
-wiki Roadmap). **Next (Claude):** `next` (1.19.1) into the branch, then one
-preview with the Lyrion fixes for sofapi, and for shelvespi at George's
-go-ahead; the finding after the fourth run; the release as 1.20.0 (drafts
-in `~/projects/scratch/ph37/release/`). The story to 2026-11-26 is in the
+wiki Roadmap). **Next:** the preview `preview-room-lyrion` (worktree
+`~/projects/scratch/gexis-preview-room-lyrion`: Phase 37 with ADR-0192, the
+two Lyrion fixes, the stage fix) built and installed on sofapi at George's
+go-ahead (he chose one preview with everything, 2026-12-04), shelvespi only
+at his word; George sees ADR-0192's screens; the release as 1.20.0 (drafts
+in `~/projects/scratch/ph37/release/`, to bring up to date). The story to 2026-11-26 is in the
 archive (2026-11-29 block), the block it replaced in the 2026-12-04 one.
 
 **Merged into `ph-room-measurement`**: `room-checks` and `room-chart`. The

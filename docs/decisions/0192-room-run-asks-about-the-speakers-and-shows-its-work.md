@@ -91,3 +91,24 @@ filled in as it comes).
 - ADR-0022's inventory: nothing new to switch; the question is asked at each
   measurement.
 - Not covered: the bars' screens, which have no measurement flow.
+
+## As built (2026-12-04, `ph-room-measurement` f353fca7)
+
+- **The question** on *Before* (`RoomFlow.svelte`): the card as drawn (1A),
+  its pills from the alignment kept (`keptFacts`), the time from the
+  alignment's history entry (`GET /room-correction`'s `speakers.time`, null
+  when none). *A quiet room* says about 18 or 20 minutes as chosen. The room
+  page's *Measure the room* line says about 18, or 20 if the speakers
+  changed.
+- **The run** (`Run(kept=...)`, `_use_kept`): no `timing`, `ready` or
+  `setup` step; the first move is position 1 with the microphone already
+  there (*Position 1, where your head is*); the state carries `kept`, and
+  the crumb counts four steps.
+- **The work** (`Run._work_out`, `_compare`): the parts in the order
+  drawn, each `asyncio.to_thread`; the ringing marks which speaker it is
+  on. **Departure:** no time in all under the list until it is measured on
+  sofapi.
+- **C6:** the convolution behind the decay's envelope was most of the cost;
+  a running sum and one transform per response gave the same numbers
+  (compared on made-up responses: no difference) about six times faster
+  (0.34 → 0.055 s on R2D2), so no decimation was needed.
