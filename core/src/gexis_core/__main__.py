@@ -38,7 +38,8 @@ from dataclasses import replace
 
 from gexis_core.config import Config
 from gexis_core.start_guard import StartGuard
-from gexis_core import start_level
+# ADR-0193. Not the module itself: `volume`'s `start_level` is imported below.
+from gexis_core.start_level import WAIT_S as APP_LEVEL_WAIT_S, AppLevels, start_value as app_start_value
 from gexis_core.idle_page import probe as probe_idle_page
 from gexis_core.wallpapers import Wallpapers
 from gexis_core.weather import Weather
@@ -1108,7 +1109,7 @@ async def main() -> None:
     start_guard = StartGuard()
     #: **ADR-0193: the app's level at a takeover**, carried by a plugin's
     #: `acquire` or its first report before the takeover's volume step ran.
-    app_levels = start_level.AppLevels()
+    app_levels = AppLevels()
 
     def _app_level(adapter) -> bool:
         caps = getattr(adapter, "capabilities", None)
@@ -1336,7 +1337,7 @@ async def main() -> None:
         Known at the takeover (C1): the DAC goes there in one step, up or
         down, and the cap is handed back only when the app was above it. Not
         yet known (C2): never louder than the cap meanwhile, and the
-        renderer's first report within `start_level.WAIT_S` is the app's level
+        renderer's first report within `APP_LEVEL_WAIT_S` is the app's level
         (`report_renderer_volume`); none, and the level playing is handed, as
         before. Either way a level above the cap is answered for `HOLD_S` (C3).
         """
@@ -1349,7 +1350,7 @@ async def main() -> None:
         app = app_levels.take(renderer_id, time.monotonic())
         if app is not None:
             value, app_steps = app
-            start, above = start_level.start_value(value, app_steps, cap, steps)
+            start, above = app_start_value(value, app_steps, cap, steps)
             start_raw = renderer_value_to_hardware_raw(start, steps)
             logger.info("volume: %s starts at its app's level, %s/%s%s (%s -> %s of %s)",
                         renderer_id, value, app_steps,
@@ -1370,16 +1371,16 @@ async def main() -> None:
             raw = cap_raw
         else:
             logger.info("volume: %s waits up to %.0f s for its app's level, at %s of %s meanwhile",
-                        renderer_id, start_level.WAIT_S, raw, hardware_max())
+                        renderer_id, APP_LEVEL_WAIT_S, raw, hardware_max())
         remote.report(renderer_id, hardware_raw_to_renderer_value(raw, steps))
-        start_guard.handed(renderer_id, cap, time.monotonic(), told=False, untold_max_s=start_level.WAIT_S)
+        start_guard.handed(renderer_id, cap, time.monotonic(), told=False, untold_max_s=APP_LEVEL_WAIT_S)
         asyncio.ensure_future(_hand_if_app_silent(renderer_id, adapter, steps))
         return True
 
     async def _hand_if_app_silent(renderer_id: str, adapter, steps: int) -> None:
         """ADR-0193 C2: the app said nothing in time - the level playing
         (already no louder than the cap) is handed, as before ADR-0193."""
-        await asyncio.sleep(start_level.WAIT_S)
+        await asyncio.sleep(APP_LEVEL_WAIT_S)
         if supervisor.active != renderer_id or not start_guard.untold(renderer_id):
             return
         volume = state_store.state.volume
@@ -1388,7 +1389,7 @@ async def main() -> None:
             return
         value = hardware_raw_to_renderer_value(raw, steps)
         logger.info("volume: %s's app said nothing in %.0f s; handing it the level playing (%s/%s)",
-                    renderer_id, start_level.WAIT_S, value, steps)
+                    renderer_id, APP_LEVEL_WAIT_S, value, steps)
         remote.report(renderer_id, value)
         try:
             await adapter.set_volume(value)

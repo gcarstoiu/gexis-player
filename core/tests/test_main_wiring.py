@@ -596,3 +596,19 @@ def test_the_app_s_level_is_taken_after_the_steps_are_asked():
     pending mark goes only once the step can no longer miss it."""
     start = _closure("_start_at_app_level")
     assert start.index("get_volume_steps()") < start.index("app_levels.done(") < start.index("app_levels.take(")
+
+
+def test_no_name_is_imported_twice_into_the_core_s_main_module():
+    """ADR-0193's first build imported the module `start_level` and, further
+    down, `volume.start_level`: the second won, `main()` raised at its first
+    use, and the core restarted in a loop on sofapi. Importing the module
+    and every test passed - none of them runs `main()`."""
+    import collections
+    tree = ast.parse((Path(__file__).resolve().parents[1] / "src" / "gexis_core" / "__main__.py").read_text())
+    names = collections.Counter()
+    for node in tree.body:
+        if isinstance(node, ast.ImportFrom):
+            names.update(a.asname or a.name for a in node.names)
+        elif isinstance(node, ast.Import):
+            names.update(a.asname or a.name for a in node.names if a.asname or "." not in a.name)
+    assert not [name for name, count in names.items() if count > 1]
