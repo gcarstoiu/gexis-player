@@ -121,8 +121,8 @@ whose parts tick off, run off the event loop, the ringing six times faster
 counted on the places' average (D3). Built on the branch 2026-12-04,
 checked in mocked renders.
 **Acceptance** (`docs/DEVELOPMENT.md`): 3 met; 4 met (D3, Finding 166); 1
-in part (a swapped pair and a reversed speaker not tried, George's call); 2
-noted; **5, George present** - session B,
+met (George, 2026-12-04: the swapped pair and the reversed speaker left
+untried on sofapi, the made-up room's tests count); 2 noted; **5, George present** - session B,
 the equaliser through the amplifier; session C, multiroom with shelvespi for
 an hour of radio (both prepared in `~/projects/scratch/ph37/acc5/PLAN.md`,
 the DSD test file in `acc5/dsd/`); the meter postponed (a Should on the

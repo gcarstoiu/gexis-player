@@ -4542,8 +4542,9 @@ and H2).
    and the level's difference, and the measurement starts with the delay
    and the level set. *Built and tested in the made-up room. On sofapi
    (Finding 160) the distance's and the level's difference found and set,
-   left and right found the right way round; a swapped pair and a reversed
-   speaker not yet tried there.*
+   left and right found the right way round. **Met** (George, 2026-12-04):
+   a swapped pair and a reversed speaker are left untried on sofapi, the
+   made-up room's tests counting for them.*
 2. Five positions take about as long to sweep as three do today.
    *Finding 160: five positions 7 min 37 s, 20 sweeps; three not timed
    alongside.*
