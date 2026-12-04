@@ -715,7 +715,12 @@ renderer → pcm.output (meter, peppyalsa; integers only) → hw:Loopback,0,0
   stream again if it stopped while the loopback still carries it: a stream
   that stops and starts within one look leaves the controls as they were
   (sofapi, 2026-11-15, leaving a group: Lyrion played into nothing until a
-  pause). Measured: 12-24 ms off a stream's start
+  pause). A stop that short (3 ms or less, Finding 164) is caught sooner:
+  after a look that finds the stream as it was, CamillaDSP is asked again
+  30, 100 and 300 ms later (`QUICK_S`), so it costs a fraction of a second
+  rather than the 2 s until the next check. Each stop of the stream and its
+  return is logged with the gap between them, and a restart under the
+  stream with how it was found. Measured: 12-24 ms off a stream's start
   and up to a chunk off its end, nothing inside it - so at every change of
   rate and every resume after a pause (Squeezelite lets the device go 1 s
   into one). A rate the card lacks is converted to its highest

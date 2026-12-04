@@ -4555,7 +4555,12 @@ and H2).
    the target and none worse; recorded as a finding. *Open: in Finding 160
    positions 2-4 came out about 2 dB further above the bass; the check now
    takes out a correction that does that (ADR-0187 D11), first shown by
-   George's next run.*
+   George's next run. Not met as written on that run (2026-12-04,
+   [Finding 166](findings/166-room-measurement-fourth-run-d11-takes-nothing-out.md)):
+   every correction brought the five places closer on average, so D11
+   took nothing out, but two places came out 1.7 and 2.1 dB further.
+   **George decided the same day (ADR-0192 D3) that the places' average
+   counts, the head as half, over no place worse: met, Finding 166.***
 5. **Required before the phase closes** (George, 2026-11-21: kept open, not
    dropped), each recorded as a finding:
    - *postponed (George, 2026-12-01: no meter at hand), now a Should among

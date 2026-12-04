@@ -1,7 +1,8 @@
 # ADR-0191 — Lyrion's library: album artists under the one artists list, ids that have gone, compilations on an artist's page
 
 **Status:** **Accepted** 2026-12-03 (George decided D1-D2; C1-C8
-Claude's). Not built.
+Claude's). Built 2026-12-04 on `fix-lyrion-gone-ids` (C3-C6) and
+`fix-lyrion-artists` (D1-D2, C1-C2, C7-C8, B1-B4); not yet seen by George.
 **Date:** 2026-12-03
 **Raised by:** a check of a Lyrion server on 2026-12-02, diagnosed in
 [Finding 165](../findings/165-lyrion-9-1-1-artists-list-unknown-ids-and-compilations.md)
@@ -80,6 +81,25 @@ core can only avoid.
 - **C8** — Genre tags from the artist's own albums: `genres 0 50
   album_id:<id>` for each, at once, cached as the rest; *No Genre* still
   dropped.
+
+### Decided while building (Claude's, 2026-12-04; George sees them in the preview)
+
+- **B1** — The group's heading is `COMPILATION`, drawn as the other release
+  types Lyrion gives (`ALBUM`, `EP`), not *Compilations*.
+- **B2** — With the one list on, Various Artists comes first, under `#`,
+  where Lyrion's own list puts it; with it off it stays under V. The panel
+  shows the same artists either way (7 and 7 on the made-up library).
+- **B3** — The artist page's album count still counts the compilations
+  they only appear on: they are cards on that page.
+- **B4** — A compilation with no album artist goes to the group even when
+  it is one artist's best-of, as Lyrion does; only one naming the artist as
+  its album artist stays with their albums.
+- **Not covered:** with the one list on, the home strip's most played and
+  recently played artists lack Various Artists (6 against 7): Lyrion gives
+  no way to place it by plays.
+- **Checked** against Lyrion 9.1.1 in a container, the made-up library, the
+  list off and on: switching it needs no rescan, the change shows at the
+  next minute's check.
 
 ## Rejected
 
