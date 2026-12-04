@@ -213,6 +213,7 @@ been written properly. **0098 has no record either.**
 | [0189](0189-room-page-three-steps-history.md) | The room page as three steps, with a history | Accepted 2026-11-25 (Phase 37, George): B's three steps; H2's timeline, any measurement restorable |
 | [0191](0191-lyrion-artists-list-gone-ids-and-compilations.md) | Lyrion's library: album artists under the one artists list, ids that have gone, compilations on an artist's page | **Accepted** 2026-12-03 (George: D1-D2; C1-C8 Claude's), on Finding 165: album artists kept with the one list on; a gone id looked up first, 404; an artist's appears-on compilations grouped last |
 | [0192](0192-room-run-asks-about-the-speakers-and-shows-its-work.md) | The room measurement asks whether the speakers changed, and shows its work after the sweeps | **Accepted** 2026-12-04 (Phase 37, George: D1-D3 from mock-ups): asks before re-checking; parts ticked off; acceptance 4 on the average |
+| [0193](0193-a-source-starts-at-its-apps-level-no-louder-than-the-starting-volume.md) | A source starts at its app's level, no louder than the starting volume | **Accepted** 2026-12-04 (George: D1-D2): the phone's level capped at 60; every source handed its level |
 
 ## Cross-cutting rules
 
