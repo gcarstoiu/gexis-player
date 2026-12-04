@@ -58,8 +58,9 @@ core can only avoid.
   looks the id up (`titles 0 0 <kind>_id:<id>`, `playlists tracks 0 0
   playlist_id:<id>`); a count of 0 is *not found* (404) and nothing else
   is sent - not the load, not `playlist shuffle`. About 1-2 ms more per
-  press. The panel says the item is no longer in the library, in place of
-  *Lyrion unreachable*; the words are seen by George in the preview.
+  press. The panel says *<item> is no longer in the library*, in place of
+  *Lyrion unreachable*: the 404 carries `gone`, set only by the lookup, so
+  other 404s keep their own words. George sees the words in the preview.
 - **C4** — A connection Lyrion closes without a reply is an error of its
   own (`LibraryRefused`, a kind of `LibraryUnavailable`). A refused load
   is looked up again: gone is *not found*, otherwise the refusal stands. A
@@ -67,8 +68,11 @@ core can only avoid.
 - **C5** — A call that times out says so in its error, instead of an empty
   reason.
 - **C6** — Extended navigation (ADR-0118): the same lookup before a
-  `playlistcontrol` that carries a plain id, a stale one being *not
-  found*; its handles are dropped when `lastscan` changes.
+  `playlistcontrol` that carries a plain album, artist, track or playlist
+  id, a stale one being *not found* with `gone`. **Changed while building
+  (2026-12-04):** its handles are kept across a rescan, not dropped - the
+  lookup already stops a load of an id that has gone, and dropping them
+  would turn every tap on a page already open into an error.
 - **C7** — An artist's albums are asked for with the compilation flag and
   the artist's roles (`tags:...wR`). A flagged album where the artist is not
   album artist gets the release type `COMPILATION`, and that group comes
