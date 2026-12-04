@@ -3,7 +3,8 @@
 **Status:** **Built** — 2026-10-26, on `ph-equaliser`, in 1.7.0 (Stable, 2026-10-27; Phase 20 closed by George the same day), not yet measured
 (Amended 2026-12-02, Claude, Finding 164: the stage stops at every stop of
 the loopback, a skip's too; held in the engine it refused Squeezelite's
-change of rate, so it was not kept; the Soloist plugin's sink runs on instead)
+change of rate, so it was not kept; the Soloist plugin's sink runs on instead;
+amended 2026-12-04, Claude: a stop the look misses caught within about 60 ms)
 through a card (below, *Built*). C1-C18 confirmed by George on 2026-10-26;
 D3 amended the same day (the volume gives the headroom back), after his
 question on it. The settings confirmed by
@@ -330,3 +331,43 @@ check.
   (go-librespot's seeks); and, as shipped since D6, Squeezelite's change
   of rate at once refused 2 times in 10 while the stage is on (Finding
   164), not yet seen in a player's log.
+
+## Amended 2026-12-04: a missed stop caught at once
+
+George still heard, now and then, on sofapi alone with Spotify Soloist
+(0.1.4, its sink kept running) and room correction on, both a short hiccup
+and a gap of a second or two at a skip or the next song (2026-12-04). The
+log had one *CamillaDSP had stopped under the 44100 Hz stream* that
+morning (10:29), the about 2 s case of the amendment above: a stop of the
+loopback's playback side of 3 ms or less, over before the look its event
+brings, so the stream reads as it was while CamillaDSP has stopped, until
+the check every 2 s.
+
+- **Caught at once** (Claude's technical call): after a look that finds
+  the stream as it was, CamillaDSP is asked again 30, 100 and 300 ms later
+  (`eq_engine.QUICK_S`) and started on the stream if it has stopped; the
+  check every 2 s stays behind it. One such check at a time, run again for
+  an event that comes while it runs; looks and restarts take turns (a
+  lock), since the check now runs beside the watch. A look that started the
+  stream is not checked so: a fresh start may read *Inactive* for a moment.
+- **Measured** on sofapi's spare `Roon` loopback, Finding 164's replica
+  (a frame counter, a test CamillaDSP, the engine itself run against it),
+  stops by drop and close of 0-3 ms, ten with each engine (two runs of
+  five, 2026-12-04, nothing heard):
+  - **as installed** (the preview `preview-soloist`): seven of ten stops
+    left CamillaDSP stopped until the check, 2120-2139 ms of silence each
+    (Finding 164: 2071-2092 ms); a 3 ms drop once seen at its look (88 ms);
+    the two drops of 0 ms passed without a stop;
+  - **with the quick check** (`fix-stage-missed-stop` 050eca40): each of
+    the eight stops CamillaDSP made was caught 33-63 ms after the
+    loopback's event, 124-156 ms of silence, about 90 ms of it the new
+    place's start; a drop and a close of 0 ms passed without a stop.
+- **Logged, to match a hiccup to its cause:** each stop of the stream and
+  its return with the gap between them (*the 44100 Hz stream stopped*, *a
+  44100 Hz stream again, N ms after the last one stopped*), and a restart
+  under the stream with how it was found (*caught N ms after the
+  loopback's event*, or the check every 2 s, still a warning).
+- **Left as they are:** the restart at a stop the look does see (some
+  60 ms of music, Finding 164), and Squeezelite's change of rate at once.
+  The hiccup George heard is not yet matched to a cause; the new lines are
+  there to match the next one.
