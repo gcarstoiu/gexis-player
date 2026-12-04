@@ -572,3 +572,27 @@ def test_every_built_in_renderer_s_unit_is_stopped_before_the_chain_is_rewritten
 
     for adapter in (LmsAdapter, SpotifyAdapter, BluetoothAdapter, RadioAdapter):
         assert adapter.unit_name in RENDERER_UNITS, adapter.__name__
+
+
+def test_an_app_s_level_before_the_volume_step_is_kept_not_applied():
+    """ADR-0193: the app's level arriving before the takeover's volume step is
+    kept for it, ahead of the hold and of the DAC."""
+    report = _closure("report_renderer_volume")
+    assert report.index("app_levels.pending(") < report.index("start_guard.held(")
+    assert report.index("app_levels.pending(") < report.index("volume_bridge.write_hardware(")
+
+
+def test_a_handed_level_is_held_whether_or_not_the_dac_came_down():
+    """ADR-0193, the gap: with the level before under the cap the core armed no
+    hold, and a level arriving after the plugin's own 1 s reached the DAC."""
+    hand = _closure("hand_level_to")
+    assert hand.count("start_guard.handed(") == 2
+    assert "if lowered:\n            start_guard.told(" not in hand
+    assert hand.index("_app_level(adapter)") < hand.index("lowered = False")
+
+
+def test_the_app_s_level_is_taken_after_the_steps_are_asked():
+    """A report that came while the steps were asked is in `app_levels`; the
+    pending mark goes only once the step can no longer miss it."""
+    start = _closure("_start_at_app_level")
+    assert start.index("get_volume_steps()") < start.index("app_levels.done(") < start.index("app_levels.take(")

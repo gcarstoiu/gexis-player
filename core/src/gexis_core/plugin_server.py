@@ -329,7 +329,9 @@ class PluginServer:
         no session, and the plugin stayed connected as far as the core knew:
         every reconnect refused as "already connected" until a restart.
         """
-        welcome = {"t": "welcome", "contract": self._contract}
+        # ADR-0193 C4: this core starts a renderer that declares `app_level` at
+        # its app's level; a plugin that does not see this keeps its own holds.
+        welcome = {"t": "welcome", "contract": self._contract, "app_level": True}
         if self._settings_for is not None:
             welcome["settings"] = self._settings_for(session.id)
         session._write(welcome)

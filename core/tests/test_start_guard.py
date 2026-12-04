@@ -48,3 +48,16 @@ def test_a_restart_holds_longer_than_a_takeover():
     guard.handed("spotify", 20, now=0.0, told=False, untold_max_s=30.0)
     assert guard.held("spotify", now=20.0) == 20
     assert guard.held("spotify", now=31.0) is None
+
+
+def test_a_takeover_waiting_for_the_app_s_level_is_untold_until_it_comes():
+    """ADR-0193 C2: until the app's level comes (or the wait ends and the
+    level playing is handed), the takeover is waiting."""
+    guard = StartGuard()
+    assert not guard.untold("soloist")
+    guard.handed("soloist", 60, now=100.0, told=False, untold_max_s=3.0)
+    assert guard.untold("soloist")
+    assert guard.held("soloist", now=101.0) == 60, "a level above the cap is answered meanwhile"
+    guard.told("soloist", now=101.0)
+    assert not guard.untold("soloist")
+    assert guard.held("soloist", now=101.0 + HOLD_S - 0.1) == 60, "and for the hold after it"

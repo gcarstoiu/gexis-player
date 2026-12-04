@@ -92,8 +92,13 @@ The core answers, handing over the current value of every setting the plugin
 declared:
 
 ```json
-{"t": "welcome", "contract": 1, "settings": {"hub": "http://beszel.local:8090"}}
+{"t": "welcome", "contract": 1, "app_level": true, "settings": {"hub": "http://beszel.local:8090"}}
 ```
+
+`app_level` (**added 2026-12-04, within version 1**, ADR-0193): this core
+starts a renderer that declares `capabilities.app_level` at its app's level,
+no louder than `start_max`. A plugin that does not see it is on an older core
+and keeps its own holds (see `volume_handed`).
 
 **Keys are the plugin's own**, without the `<id>.` prefix the registry stores
 them under — a plugin declares `hub` and is told `hub`. It is handed them at
@@ -154,6 +159,7 @@ Taken from `Adapter` and `Capabilities` as they are. The prose for each is in
 | `capabilities.dummy_mixer_card` | string or null | Only for `dummy_mixer` |
 | `capabilities.volume_over_bluealsa` | bool | ADR-0054 §1 |
 | `capabilities.volume_handed` | bool, optional | **Added 2026-09-28, within version 1.** True when the level the plugin would report at a takeover is only its app's leftover. The core then *hands* it a level (the DAC's, capped by `start_max`) through `set_volume` instead of applying its report. A plugin that declares it should hold back its `volume` reports from its acquisition until that `set_volume` arrives. ADR-0054 §5, as amended |
+| `capabilities.app_level` | bool, optional | **Added 2026-12-04, within version 1**, only beside `volume_handed`. True when the level the plugin reports at a takeover is its app's own (the phone's), not a leftover. On a core whose `welcome` says `app_level`, the plugin sends that level with `acquire` (`app_volume`) when it has it, or as its first `volume` after, and holds nothing back: the core starts it there, no louder than `start_max`, and hands it `start_max` through `set_volume` only when the app was above it. A level above it in the next 3 s is answered the same way. ADR-0193 |
 | `capabilities.sample_rate_is_source` | bool, optional | **Added 2026-10-02, within version 1.** True when the `sample_rate` (and `bit_depth`) the plugin reports is the playing file's own, not a decoder's rate for a lossy stream. Only then does the visualiser show it (ADR-0036 as amended). Absent is false |
 | `capabilities.controls` | array | Subset of `play`, `pause`, `next`, `previous`, `repeat`, `shuffle`, `seek`, plus `activate`. **`seek` added 2026-10-26, within version 1** (ADR-0164): its `transport` message carries the position in seconds as `argument`; it is offered only while the plugin reports a `duration` |
 
@@ -161,6 +167,7 @@ Taken from `Adapter` and `Capabilities` as they are. The prose for each is in
 
 ```json
 {"t": "acquire"}
+{"t": "acquire", "app_volume": {"value": 69, "steps": 100}}
 {"t": "release"}
 {"t": "available", "available": true}
 {"t": "metadata", "metadata": { … }}
@@ -176,6 +183,8 @@ Taken from `Adapter` and `Capabilities` as they are. The prose for each is in
 - **`acquire`** — a deliberate acquisition (ADR-0010's table as amended by
   ADR-0027), not a stream starting. The core may refuse it silently: a
   renderer whose row is off does not take the device (ADR-0077).
+  `app_volume`, optional, from a plugin that declares `app_level`: its
+  app's level for this connection, when it already has it (ADR-0193).
 - **`release`** — this renderer gave the device up with nobody taking over.
   **Safe to send at any time**: the core ignores it unless this renderer is
   currently active, which is what makes the echo of a commanded release

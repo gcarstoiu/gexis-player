@@ -1,0 +1,100 @@
+# ADR-0193 — A source starts at its app's level, no louder than the starting volume
+
+**Status:** **Accepted** 2026-12-04 (George decided D1-D2 the same day, after
+a check of sofapi's log; C1-C7 are Claude's).
+**Amends:** [ADR-0054](0054-one-curve-and-the-renderers-own-number.md) §5
+(amended 2026-09-28: the level playing before, capped; and 2026-10-05: the
+hold); [ADR-0190](0190-spotify-soloist-as-a-plugin.md) C3 and B8/B16 (the
+plugin's own holds); `capabilities.volume_handed` in `PLUGIN-CONTRACT.md`.
+
+## Context
+
+George, on sofapi with Spotify Soloist: the starting volume should bring the
+level down to 60 % only when the phone's is higher, leave a lower one as it
+is, and do it as Spotify connects, not seconds later.
+
+What the player does (ADR-0054 §5 as amended 2026-09-28): at a takeover it
+hands Spotify the level already playing, capped at *Starting volume*, and
+for a moment sets back whatever Spotify says instead. sofapi's core log (19
+takeovers since 25 November, times and levels only) and the plugin's trace
+of 2 December show:
+
+- **The phone's level does not count.** It comes from Spotify's servers as
+  the device's stored level, after the takeover: in the same second
+  (2 December), 0.47 s and 1.96 s after (4 December); once a second
+  *before* the device became active. The plugin sets back any other level
+  for 1 s, a lower one too; the core's guard (3 s) follows a lower one.
+- **Seconds of tug-of-war.** On 4 December at 10:25 Spotify sent 69 five
+  times in 2.2 s and was set back to 60 each time (four by the plugin, one
+  by the core); the phone's slider jumps until it settles.
+- **The rule runs when the music starts**, not at the connection: 3 s apart
+  in the trace (`device_changed` active, then `playing`).
+- **A gap:** when the level before was already under the cap, the core arms
+  no guard; only the plugin's 1 s holds. A level arriving after it (1.96 s
+  on 4 December) would reach the DAC whatever it is, 100 % included.
+
+The same setting covers every renderer *handed* its level: the player's own
+Spotify, Spotify Soloist, AirPlay, and one private plugin. Roon is not
+handed a level (`volume_handed` false).
+
+## Decisions (George, 2026-12-04)
+
+- **D1 — The app's level, capped.** A source starts at the level its app
+  (the phone) has for the player, but no louder than *Starting volume*: at
+  80 it comes down to 60, at 50 it stays at 50. The level that was playing
+  before no longer counts (it did under the 2026-09-28 rule: the panel at
+  30 and the phone at 50 started at 30). Over keeping the lowest of the
+  three.
+- **D2 — Every source handed its level**, not Spotify alone: one rule for
+  the one setting.
+
+## Claude's choices
+
+- **C1 — At the takeover, in one step.** When the app's level is known as
+  the source takes the device, the core sets the DAC to the lower of it and
+  the cap at once (up or down) and hands the cap back only when the app's
+  level was above it: the phone's slider moves once, or not at all.
+- **C2 — Known later: never louder than the cap meanwhile.** When it is not
+  yet known, the DAC comes down to the cap if it is above (as today) and the
+  core waits up to 3 s for the source's first report, which is the app's
+  level: the DAC goes to the lower of it and the cap, and the cap is handed
+  back if it was above. Nothing in 3 s: the level playing, capped, is
+  handed, as today. The guard is armed in every case, closing the gap.
+- **C3 — One answer to a repeat.** For 3 s after the cap is handed back, a
+  level above it is answered with the cap again; a lower one is followed;
+  after that everything is followed (ADR-0054's hold, unchanged).
+- **C4 — The contract, within version 1.** A plugin that can tell the app's
+  level at a takeover declares `capabilities.app_level` and sends it with
+  `acquire` (`app_volume: {value, steps}`) when it already has it, or as its
+  first `volume` after. `welcome` carries `app_level: true` from a core that
+  applies it; a plugin that does not see it keeps its old holds, so a new
+  plugin on an older core is never louder than today. A plugin with
+  `volume_handed` and no `app_level` (its level at a takeover is only a
+  leftover, as the private plugin's) keeps today's rule.
+- **C5 — Spotify Soloist** keeps the last level Soloist reported with its
+  time, active or not, and sends it with `acquire` when it came at most 3 s
+  before the device became active (the 2 December trace) or since; an older
+  one may be another device's (B14), so the core waits for the next. Its
+  own holds go while the core applies the app's level. Each level from the
+  app is logged with its time from the takeover, numbers only.
+- **C6 — AirPlay** sends the sender's level of the session (AirPlay sends it
+  as the session opens, before play) and forgets it when the session ends.
+- **C7 — The player's own Spotify receiver keeps today's rule** until its
+  first level after a takeover is shown to be the phone's: go-librespot
+  under `external_volume` reported a constant 100 at each session start
+  (ADR-0054 §5, 2026-09-26). Shown on a player with Soloist off (George's
+  call when), it joins D1 with `app_level`.
+
+## Consequences
+
+- When the app's level comes after the music starts, the level moves then,
+  at most about 2 s in on sofapi's record; Spotify's servers decide when.
+- A source whose app was quieter than the level playing before now starts
+  louder than that level, up to the cap: D1.
+- Spotify may still repeat its stored level after the cap is handed back;
+  each repeat is answered once, by the core alone.
+- `Starting volume`'s note, the manual, the FAQ, `audio-path.md`,
+  `PLUGIN-CONTRACT.md` and `WRITING-A-PLUGIN.md` follow. ADR-0022: the row
+  is the same setting with the same range; its note changes.
+- Built in the core, Spotify Soloist and the AirPlay plugin; a preview on
+  sofapi before any release.

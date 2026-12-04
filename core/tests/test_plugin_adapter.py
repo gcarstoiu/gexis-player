@@ -292,3 +292,14 @@ async def test_a_plugin_that_declares_volume_handed_is_handed_its_level():
     assert await handed.get_volume_steps() == PluginAdapter.VOLUME_STEPS
     asked = PluginAdapter(FakeSession({"capabilities": {"volume_managed": True}}))
     assert asked.reports_real_volume is True, "Plexamp-style: asked, as before"
+
+
+def test_a_plugin_says_its_report_at_a_takeover_is_its_app_s_level():
+    """ADR-0193 C4: `app_level` counts only beside `volume_handed`."""
+    caps = {"volume_managed": True, "volume_handed": True, "app_level": True}
+    assert PluginAdapter(FakeSession({"capabilities": caps})).capabilities.app_level is True
+    caps = {"volume_managed": True, "app_level": True}
+    assert PluginAdapter(FakeSession({"capabilities": caps})).capabilities.app_level is False
+    caps = {"volume_managed": True, "volume_handed": True}
+    assert PluginAdapter(FakeSession({"capabilities": caps})).capabilities.app_level is False, \
+        "a leftover, as the private plugin's: today's rule"

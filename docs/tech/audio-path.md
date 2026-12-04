@@ -481,7 +481,17 @@ ADR-0053 and ADR-0054:
    by sending that level back through the renderer's own channel (its API, or
    the phone's AVRCP level). A phone's remembered level or a restarted
    go-librespot's 100 is not a hand on the slider. The level sent is ours, never
-   the renderer's own value, so rule 4 holds.
+   the renderer's own value, so rule 4 holds. The hold is armed whether or
+   not the takeover lowered the DAC (ADR-0193).
+6. **A renderer that declares `app_level` starts at its app's level**
+   (`start_level.py`, ADR-0193): Spotify Soloist and AirPlay. Its app's level
+   comes with the plugin's `acquire`, or as its first report - kept, not
+   applied, if it arrives before the takeover's volume step. The DAC goes to
+   the lower of it and `start_max` in one step, up or down, and `start_max`
+   is handed back only when the app was above it. Not yet known, the DAC is
+   no louder than `start_max` while the core waits up to 3 s for the first
+   report; nothing comes, and the level playing is handed, as for the
+   others. The level that was playing before does not count.
 
 ```mermaid
 flowchart TB

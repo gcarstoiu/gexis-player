@@ -38,6 +38,7 @@ from dataclasses import replace
 
 from gexis_core.config import Config
 from gexis_core.start_guard import StartGuard
+from gexis_core import start_level
 from gexis_core.idle_page import probe as probe_idle_page
 from gexis_core.wallpapers import Wallpapers
 from gexis_core.weather import Weather
@@ -1105,6 +1106,14 @@ async def main() -> None:
         state_store.set_volume_raw(raw, muted=mute.muted, percent=remote.percent())
 
     start_guard = StartGuard()
+    #: **ADR-0193: the app's level at a takeover**, carried by a plugin's
+    #: `acquire` or its first report before the takeover's volume step ran.
+    app_levels = start_level.AppLevels()
+
+    def _app_level(adapter) -> bool:
+        caps = getattr(adapter, "capabilities", None)
+        return bool(caps is not None and caps.volume_handed and caps.app_level)
+
     #: When this player's own level was last set from here (ADR-0166 D6).
     own_volume_sent = {"at": 0.0}
 
@@ -1121,6 +1130,13 @@ async def main() -> None:
         us. Now there is one, and the curve is
         `renderer_value_to_hardware_raw`.
         """
+        # **ADR-0193: the app's level, before the takeover's volume step has
+        # run** - kept for that step, which sets it in one go, not applied
+        # here first at whatever it is.
+        if app_levels.pending(renderer_id, time.monotonic()):
+            app_levels.note(renderer_id, value, steps, time.monotonic())
+            logger.info("volume: %s's app is at %s/%s; kept for its start", renderer_id, value, steps)
+            return
         # The starting volume holds for a moment (start_guard): the phone's
         # own slider arriving as it connects is not a request to go louder.
         held = start_guard.held(renderer_id, time.monotonic())
@@ -1134,6 +1150,11 @@ async def main() -> None:
             asyncio.ensure_future(remote.send(held))
             start_guard.told(renderer_id, time.monotonic())
             return
+        if (start_guard.untold(renderer_id) and supervisor.active == renderer_id
+                and _app_level(adapters.get(renderer_id))):
+            # ADR-0193 C2: the app's level, under the cap - where it starts.
+            logger.info("volume: %s's app is at %s/%s; starting there", renderer_id, value, steps)
+            start_guard.told(renderer_id, time.monotonic())
         # **Not while the outgoing renderer is being released** (review,
         # 2026-10-12): the incoming one's own reports reached the DAC before
         # the device was free, at the incoming level over the outgoing music.
@@ -1257,10 +1278,12 @@ async def main() -> None:
         which must not start at the level being taken away.
         """
         if volume_fixed_output():
+            app_levels.done(renderer_id)
             return False
         volume = state_store.state.volume
         raw = mute.audible_raw(volume.raw if volume is not None else None)
         if raw is None:
+            app_levels.done(renderer_id)
             return False
         # Every renderer handed its level, not one named here (ADR-0054 §5,
         # amended again 2026-09-28): Spotify, and a plugin that declares
@@ -1274,6 +1297,8 @@ async def main() -> None:
         # the renderer is told when it answers - or, if it does not in time,
         # its first report above the level is answered with it (start_guard).
         start_max = _number("start_max")
+        if _app_level(adapter):
+            return await _start_at_app_level(renderer_id, adapter, raw, start_max)
         lowered = False
         if start_max is not None:
             cap_raw = renderer_value_to_hardware_raw(renderer_percent_to_value(start_max, 100), 100)
@@ -1292,12 +1317,84 @@ async def main() -> None:
                 "volume: %s cannot say where it is; handing it the level playing (%s/%s -> %s/%s)",
                 renderer_id, raw, hardware_max(), value, steps,
             )
+            # **Held too when nothing was lowered** (ADR-0193, the gap): the
+            # app's own level arriving after the hand-over is not followed
+            # above the level handed, here as when the DAC came down.
+            start_guard.handed(renderer_id, hardware_raw_to_renderer_value(raw, 100),
+                               time.monotonic(), told=False)
         remote.set_steps(renderer_id, steps)
         remote.report(renderer_id, value)
         await adapter.set_volume(value)
-        if lowered:
-            start_guard.told(renderer_id, time.monotonic())
+        start_guard.told(renderer_id, time.monotonic())
         return True
+
+    async def _start_at_app_level(renderer_id: str, adapter, raw: int, start_max: float | None) -> bool:
+        """**ADR-0193: a source starts at its app's level, no louder than
+        `start_max`** (George, 2026-12-04: the phone at 80 comes down to 60, at
+        50 it stays at 50; the level playing before no longer counts).
+
+        Known at the takeover (C1): the DAC goes there in one step, up or
+        down, and the cap is handed back only when the app was above it. Not
+        yet known (C2): never louder than the cap meanwhile, and the
+        renderer's first report within `start_level.WAIT_S` is the app's level
+        (`report_renderer_volume`); none, and the level playing is handed, as
+        before. Either way a level above the cap is answered for `HOLD_S` (C3).
+        """
+        cap = 100.0 if start_max is None else float(start_max)
+        steps = await adapter.get_volume_steps()
+        # From here its reports are applied: a level that came while the
+        # steps were asked is in `app_levels` already.
+        app_levels.done(renderer_id)
+        remote.set_steps(renderer_id, steps)
+        app = app_levels.take(renderer_id, time.monotonic())
+        if app is not None:
+            value, app_steps = app
+            start, above = start_level.start_value(value, app_steps, cap, steps)
+            start_raw = renderer_value_to_hardware_raw(start, steps)
+            logger.info("volume: %s starts at its app's level, %s/%s%s (%s -> %s of %s)",
+                        renderer_id, value, app_steps,
+                        f", no louder than {cap:.0f}%" if above else "", raw, start_raw, hardware_max())
+            await volume_bridge.write_hardware(start_raw)
+            remote.report(renderer_id, start)
+            start_guard.handed(renderer_id, cap, time.monotonic())
+            if above:
+                await adapter.set_volume(start)
+                start_guard.told(renderer_id, time.monotonic())
+            return True
+        cap_raw = renderer_value_to_hardware_raw(renderer_percent_to_value(cap, 100), 100)
+        if raw > cap_raw:
+            logger.info("volume: %s starts no louder than %.0f%% until its app says its level; "
+                        "the DAC comes down first (%s -> %s of %s)",
+                        renderer_id, cap, raw, cap_raw, hardware_max())
+            await volume_bridge.write_hardware(cap_raw)
+            raw = cap_raw
+        else:
+            logger.info("volume: %s waits up to %.0f s for its app's level, at %s of %s meanwhile",
+                        renderer_id, start_level.WAIT_S, raw, hardware_max())
+        remote.report(renderer_id, hardware_raw_to_renderer_value(raw, steps))
+        start_guard.handed(renderer_id, cap, time.monotonic(), told=False, untold_max_s=start_level.WAIT_S)
+        asyncio.ensure_future(_hand_if_app_silent(renderer_id, adapter, steps))
+        return True
+
+    async def _hand_if_app_silent(renderer_id: str, adapter, steps: int) -> None:
+        """ADR-0193 C2: the app said nothing in time - the level playing
+        (already no louder than the cap) is handed, as before ADR-0193."""
+        await asyncio.sleep(start_level.WAIT_S)
+        if supervisor.active != renderer_id or not start_guard.untold(renderer_id):
+            return
+        volume = state_store.state.volume
+        raw = mute.audible_raw(volume.raw if volume is not None else None)
+        if raw is None:
+            return
+        value = hardware_raw_to_renderer_value(raw, steps)
+        logger.info("volume: %s's app said nothing in %.0f s; handing it the level playing (%s/%s)",
+                    renderer_id, start_level.WAIT_S, value, steps)
+        remote.report(renderer_id, value)
+        try:
+            await adapter.set_volume(value)
+        except Exception as exc:  # noqa: BLE001 - the level is on the DAC already
+            logger.warning("volume: %s did not take its level: %s", renderer_id, exc)
+        start_guard.told(renderer_id, time.monotonic())
 
     # ADR-0052 §3, amended: the ceiling is the top of every scale, so the
     # row has to be readable from inside `volume.py`'s pure mapping
@@ -1868,6 +1965,12 @@ async def main() -> None:
 
     def on_active_change(renderer_id: str | None) -> None:
         state_store.set_active(renderer_id)
+        # ADR-0193: until its takeover's volume step runs, a renderer that
+        # reports its app's level has that level kept, not applied.
+        app_levels.took(renderer_id if (renderer_id is not None
+                                        and _app_level(adapters.get(renderer_id))
+                                        and not volume_fixed_output()) else None,
+                        time.monotonic())
         # ADR-0166 D4: a source started on a member leads the group.
         if multiroom is not None:
             multiroom.on_local_active(renderer_id)
@@ -5494,6 +5597,15 @@ async def main() -> None:
             # they go the same place - `supervisor.acquire` and `relinquish`,
             # through the same callbacks `run` was handed.
             if kind == "acquire":
+                # ADR-0193 C4: the app's level, when the plugin has it already.
+                app_volume = message.get("app_volume")
+                if adapter.capabilities.app_level and isinstance(app_volume, dict):
+                    try:
+                        value, steps = int(app_volume["value"]), int(app_volume.get("steps") or 100)
+                    except (KeyError, TypeError, ValueError):
+                        logger.warning("plugins: %s sent an unusable app_volume: %r", session.id, app_volume)
+                    else:
+                        app_levels.note(session.id, value, steps, time.monotonic())
                 adapter.on_acquire()
                 return
             if kind == "release":

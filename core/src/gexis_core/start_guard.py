@@ -50,6 +50,12 @@ class StartGuard:
         if held is not None:
             held[0], held[2] = now + self._hold_s, True
 
+    def untold(self, renderer_id: str) -> bool:
+        """Handed a level and not yet told or heard from (ADR-0193 C2): the
+        takeover is still waiting for the app's level."""
+        held = self._handed.get(renderer_id)
+        return held is not None and not held[2]
+
     def held(self, renderer_id: str, now: float) -> float | None:
         """The starting level, in percent, while a report above it must be
         answered rather than followed; None to follow every report."""
