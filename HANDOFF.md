@@ -20,12 +20,16 @@ and the ideas as Must / Should / Could. It follows `docs/DEVELOPMENT.md`'s
 phases; change it when a phase opens, closes or moves, and show George first. History: `docs/HANDOFF-ARCHIVE.md`
 (search it; never read it whole).
 
-**Testing: 1.18.3** (2026-12-02, serial 77, read back with a good
-signature; notes approved by George): a skip or a seek in a group no longer
-stutters (`fix-group-seek`, ADR-0166, Finding 163), and the note on
-Spotify's refusals, moved out of 1.19.0's draft. **PR #112 waits on George's
-merge** (all checks pass); then `main` into `docs` and `next`, delete
-`release-1.18.3` and `fix-group-seek`, the routine clean-up.
+**Testing: 1.19.0** (2026-12-02, serial 78, read back with a good
+signature; notes approved by George): Phase 38, a plugin may stand in for a
+built-in source (`replaces`), so Spotify Soloist can be added as a plugin.
+Built on **1.18.3** (serial 77 the same day): a skip or a seek in a group no
+longer stutters (`fix-group-seek`, ADR-0166, Finding 163), and the note on
+Spotify's refusals. PRs #112 and #113 merged by George 2026-12-02; `main`
+into `docs` and `next`; `release-*`, `fix-group-seek` and `ph-soloist`
+deleted. **The routine clean-up is still owed** for these two releases.
+Plugin catalogue **serial 10** (Spotify Soloist 0.1.2, gexis-plugins#19
+merged by George).
 
 **Stable: 1.18.2** (2026-11-21; Testing serial 76, Stable
 serial 19, both read back with a good signature; released without a preview
@@ -81,10 +85,39 @@ The fix is released in 1.18.3 (Testing, PR #112).
 **Validated by George 2026-12-02:** B1-B14, and the plugin's two settings
 (appended to ADR-0022). **Release number:** the core's part is 1.19.0, ahead
 of Phase 37, now 1.20.0 (Claude's recommendation, George's word; Phase 37's
-drafts renamed). **Next:** 1.19.0 from `ph-soloist`, its notes for George's
-approval; the plugin's public repository, its 0.1.2 release and the
-catalogue PR (`player` 1.19.0); the wiki Roadmap shown to George first
-(`~/projects/scratch/spotify-keys/publish/PLAN.md`). Later: a second
+drafts renamed). **Published 2026-12-02:** 1.19.0 on Testing (PR #113);
+the plugin's public repository `gcarstoiu/gexis-soloist` with its v0.1.2
+release (the archive rebuilt from a fresh clone and downloaded back, same
+sha256); the catalogue PR gcarstoiu/gexis-plugins#19 (`player` 1.19.0; its
+check passes) - after George's merge, `tools/publish.sh` (serial 10); the
+wiki Roadmap (38 on Testing in 1.19.0, approved). **The stutter again**
+(George, 2026-12-02, after his confirmation: still there at some skips;
+gone with room correction off): the equaliser's stage stopped with the
+plugin's sink at each skip (Finding 164; ADR-0162 amended). Holding the
+stage in the core was tried in a replica and dropped (Squeezelite's change
+of rate at once refused every time; never pushed). **B15, plugin 0.1.3**
+(local commit f53e7be, `dist/` built, sha256 a5061cf5...): the sink runs on
+through a gap (`node.pause-on-idle = false`); on sofapi since 14:25 at
+George's word; **George confirmed it** (stutter gone with room correction
+on). Published: the repository's v0.1.3 release; catalogue PR
+gexis-plugins#20 merged, catalogue serial 11 published. **D6-D7 (George,
+2026-12-02, ADR-0190):** the starting volume at any new phone connection
+to Soloist - seen the same evening with a diagnostic build (0.1.3+trace1,
+`scratch/spotify-keys/trace/`): a new connection is a take-over and gets
+it already; a resume with sofapi still the account's device shows nothing
+(as at 13:17); George closed it, nothing changed. The starting volume also
+in Soloist's own settings (one value; it stays under Spotify): built on
+`soloist-start-volume` (worktree `~/projects/gexis-player-d7`, 0ca84733;
+3624 core tests pass), on sofapi in the preview `preview-soloist`
+(2ac2001b, gexis-core 1.19.0+git40.2ac2001; Phase 37 included),
+**confirmed by George 2026-12-03**; to go out as 1.19.1. **B16, plugin 0.1.4:** the
+handed level's hold 5 s -> 1 s, since it undid George's raise right after
+play; on sofapi, confirmed by George; v0.1.4 released, catalogue PR
+gexis-plugins#21 merged, catalogue serial 12 published.
+George's other players (guestpi, shelvespi, bedroompi) are on Testing but
+still 1.18.2: the plugin is offered from 1.19.0. Recorded, not fixed: Squeezelite's change
+of rate at once refused 2 in 10 with the stage on as shipped (a 5 s
+silence), the stage's restart at go-librespot's seeks. Later: a second
 account, the hand-over to the phone, P4 when a refused account is at hand.
 
 **Phase 37, room measurement reworked - paused 2026-12-01 for Phase 38**

@@ -160,7 +160,8 @@ what limits the volume.
 **Spotify started much louder than the music before it. Can that be avoided?**
 *Settings → Sources → Spotify Connect → Starting volume* (default 60 %) is the
 loudest Spotify starts at when it takes over, whatever the Spotify app was
-last set to. A lower level is kept; a higher one comes down to the setting.
+last set to; with Spotify Soloist on, the same setting is under *Settings →
+Sources → Spotify Soloist*. A lower level is kept; a higher one comes down to the setting.
 For the first few seconds the player holds that level even if the phone sends
 its own, higher one. (Spotify's loudness normalisation is off on the player,
 so at full volume it is as loud as Lyrion.) Like *Maximum volume*, it does
@@ -320,6 +321,17 @@ DSD itself (some USB DACs; tested with an SMSL), with *Settings → Audio →
 Volume* on *Fixed*, so the amplifier sets the level. In every other case
 (other volume types, DAC HATs, HDMI) they are converted to PCM and play as
 usual. The visualiser stays still while DSD plays.
+
+**Does the player play SACD images (ISO files)?**
+Not as they are: the Lyrion server does not read ISO files, and none of its
+add-ons does. Converted to DSF files on a computer (with a tool such as
+`sacd_extract`), they play as any other DSD file, as above.
+
+**Does the player let a USB DAC go to standby?**
+Lyrion's player lets the DAC go a second after the music stops, and the
+equaliser and room correction let it go when the stream ends, so a DAC that
+goes to standby without a signal does so then. The player does not switch
+the DAC off itself.
 
 **Does the player play 5.1 and 7.1 files?**
 Yes, as stereo. Through Lyrion, a FLAC, WAV, AIFF, DSD or AAC file with more
@@ -660,7 +672,9 @@ name or `<player>.local`. Apps, scripts and Home Assistant are not affected.
 
 **How do I change the Wi-Fi network?**
 *Settings → System → Wi-Fi* lists the networks in range. A secured network
-needs its password the first time; saved networks join in one tap. The time
+needs its password the first time; saved networks join in one tap. The
+player keeps every network it has joined: when the one it is on goes, it
+joins another of them in range by itself. The time
 zone is taken from the network; set it in *Settings → System → Time zone*
 only if that comes out wrong.
 
@@ -675,8 +689,8 @@ becomes likely. A 5 GHz network is usually faster but reaches less far than
 **The player lost Wi-Fi while running.**
 After two minutes without a network, the player opens its own setup network
 and the screen shows how to join it, as at start (after 90 seconds there). It
-keeps looking for its saved network every five minutes and goes back to it
-when it is in range; or choose a network from the setup screen. A phone on
+keeps looking for its saved networks every five minutes and joins the first
+one in range; or choose a network from the setup screen. A phone on
 the setup network keeps the player there only while someone is using the
 setup page (in the last ten minutes) or the phone has only just joined; a
 phone that joined by itself and was left there does not. This counts
@@ -845,6 +859,19 @@ how far it has read.
 Squeezer (Android, Google Play), Lyrion (Android, F-Droid) and LyrPlay
 (iPhone, App Store), and to the server's own page, where everything else
 about the library is set.
+
+**Do CUE sheets work?**
+Yes. An album kept as one file with a `.cue` sheet beside it, or with the
+sheet inside the file (FLAC), shows and plays as separate tracks.
+
+**Can the player scrobble to Last.fm or ListenBrainz?**
+What the Lyrion server plays, yes, through Lyrion's own AudioScrobbler. On
+the server's page, turn it on under *Settings → Plugins*, add the account
+in its settings, then choose that account in the player's own settings
+there. Lyrion's radio streams are left out unless included there. The
+player's own Radio, Spotify, AirPlay, Bluetooth and the other sources are
+not scrobbled by the player; Last.fm can follow Spotify by itself once the
+two accounts are linked in Last.fm's settings.
 
 **The panel says "Lyrion is reading your music" instead of showing my library.**
 That is a new player's first read: Lyrion shows a library only once it has

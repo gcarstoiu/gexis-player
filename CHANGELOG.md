@@ -6,6 +6,12 @@
 Every release of Gexis Player and its notes, newest first. The player
 shows the last 10 under Settings → System → Change logs.
 
+## 1.19.1 — 3 December 2026
+
+### New
+
+- With Spotify Soloist on, Starting volume also shows in its settings under Sources. It is the same setting as Spotify's own, which is hidden while the plugin is on.
+
 ## 1.19.0 — 2 December 2026
 
 ### New
