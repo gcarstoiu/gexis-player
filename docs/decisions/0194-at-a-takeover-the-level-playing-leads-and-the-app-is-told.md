@@ -110,3 +110,19 @@ committed, its sources in `~/projects/scratch/room-research/`):
 - The manual, the FAQ, `audio-path.md` and `PLUGIN-CONTRACT.md` follow.
   ADR-0022: *Starting volume*'s row, range and note are unchanged; its
   history gains this record.
+
+## As built (2026-12-05)
+
+- **Core** (`fix-start-level`): `start_guard.py` has two kinds of hold. The
+  *quiet* one (C2) for every hand-over in `hand_level_to`; the *answering*
+  one (2026-10-05) stays for Bluetooth's phone and a restart. `_close_hold`
+  makes C3's tell, through the renderer as the hand-over does (the DAC is
+  not written). C4's rounding is `StartGuard.rounding`. A renderer's own
+  echo of the level (within a point) is agreement too and does not use up
+  the one rounding: the phone's comes after it.
+- **`welcome`** says `start_held: true` beside `app_level: true` (AirPlay).
+- **Spotify Soloist 0.1.5** (`app-level`, not released): reads `start_held`,
+  holds nothing, no longer declares `app_level`. Its preview build on sofapi
+  (ADR-0193's) said `app_level` only, so to this plugin that core is an
+  older one, with 0.1.4's holds.
+
