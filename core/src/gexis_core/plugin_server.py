@@ -330,8 +330,10 @@ class PluginServer:
         every reconnect refused as "already connected" until a restart.
         """
         # ADR-0193 C4: this core starts a renderer that declares `app_level` at
-        # its app's level; a plugin that does not see this keeps its own holds.
-        welcome = {"t": "welcome", "contract": self._contract, "app_level": True}
+        # its app's level. ADR-0194 C5: it holds a renderer handed its level
+        # itself, so a plugin that sees `start_held` holds nothing; one that
+        # does not is on an older core and keeps its own holds.
+        welcome = {"t": "welcome", "contract": self._contract, "app_level": True, "start_held": True}
         if self._settings_for is not None:
             welcome["settings"] = self._settings_for(session.id)
         session._write(welcome)

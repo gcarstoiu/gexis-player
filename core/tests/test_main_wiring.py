@@ -612,3 +612,24 @@ def test_no_name_is_imported_twice_into_the_core_s_main_module():
         elif isinstance(node, ast.Import):
             names.update(a.asname or a.name for a in node.names if a.asname or "." not in a.name)
     assert not [name for name, count in names.items() if count > 1]
+
+
+def test_a_quiet_hold_comes_before_anything_that_moves_the_sound():
+    """ADR-0194 C2 and C4: inside the hold, and the phone's rounding after it,
+    a renderer's report reaches neither the remote nor the DAC."""
+    report = _closure("report_renderer_volume")
+    quiet, rounding = report.index("start_guard.quiet("), report.index("start_guard.rounding(")
+    assert report.index("app_levels.pending(") < quiet < rounding < report.index("start_guard.held(")
+    assert rounding < report.index("remote.report(") < report.index("volume_bridge.write_hardware(")
+
+
+def test_every_hand_over_holds_quietly_and_closes_the_hold():
+    """ADR-0194 C1, C3: both of `hand_level_to`'s holds are quiet, and each is
+    closed by one tell when it is over; Bluetooth's and a restart's are not."""
+    hand = _closure("hand_level_to")
+    assert hand.count("quiet=True") == 2 and hand.count("_close_hold_later(") == 2
+    assert "quiet=True" not in _closure("_hold_the_level_playing")
+    close = _closure("_close_hold")
+    assert close.index("start_guard.finish(") < close.index("STEP_POINTS") < close.index("adapter.set_volume(")
+    assert close.index("adapter.set_volume(") < close.index("start_guard.retold(")
+    assert "volume_bridge.write_hardware(" not in close, "the sound does not move"
