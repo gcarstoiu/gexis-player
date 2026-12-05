@@ -1,0 +1,105 @@
+# ADR-0194 — At a takeover the level playing leads, and the app is told
+
+**Status:** **Accepted** 2026-12-05 (George decided D1 the same day, after
+the research below; C1-C7 are Claude's). AirPlay's rule is owed (D2).
+**Supersedes:** [ADR-0193](0193-a-source-starts-at-its-apps-level-no-louder-than-the-starting-volume.md)
+D1 and its C1-C3 and C5 (the app's level, capped).
+**Amends:** [ADR-0054](0054-one-curve-and-the-renderers-own-number.md) §5 as
+amended 2026-10-05 (the 3 s hold: a higher level answered, a lower one
+followed); [ADR-0190](0190-spotify-soloist-as-a-plugin.md) C3 and B8/B16 (the
+plugin's own holds).
+
+## Context
+
+George, 2026-12-05: neither the takeover volume of 1.19.1 nor the one tried
+on sofapi under ADR-0193 works for him; he asked how other players do it.
+What he saw (ADR-0054, 2026-10-05 and 2026-12-04; ADR-0193 *Tried*):
+
+- **Under 1.19.1:** Spotify sent 69 five times in 2.2 s and was set back to 60
+  each time (the plugin's holds and the core's); the phone's slider jumped
+  until it settled.
+- **Under ADR-0193:** with the phone at 6, the level before (13 %) played for
+  1.7 s, then 6 %; with the phone at 81, 60 played and the 81 that came 1.6 s
+  in was answered with 60; after each 60 handed back, the phone sent 56, its
+  nearest step of 16.
+
+The research of the same day (Spotify's and Google's guidance for device
+makers, Volumio, moOde, librespot, spotifyd, commercial receivers; not
+committed, its sources in `~/projects/scratch/room-research/`):
+
+- **A Spotify Connect transfer carries no volume.** The phone's level reaches
+  the device from Spotify's servers when they send it: 0.4 s before to 2 s
+  after the takeover on sofapi. A rule that waits for it plays something
+  else first and then moves.
+- **Spotify's guidance for device makers, and Google's for Cast, keep the
+  device's level** and move the phone's slider to it. Volumio does the same
+  for Spotify; its plugin built on the same receiver as Spotify Soloist starts
+  at a fixed 50 or, as an option, at the level playing, and ignores the
+  receiver's reports for 2 s. moOde and librespot start at a fixed level.
+- **Where others calm the first reports, they ignore them.** None found
+  answers them back within a window, as both rules above do; an answer
+  invites the phone to round it to its own steps and send it back.
+
+## Decisions (George, 2026-12-05)
+
+- **D1 — The level playing leads** (the research's option A). A source handed
+  its level starts at the level playing before, no louder than *Starting
+  volume*, and its app is told that level at once. What the app says in the
+  first seconds does not move the sound. ADR-0193 D1 (the app's level) is
+  reversed. Accepted cost: an app set lower than the level playing does not
+  make the player quieter until its slider is touched.
+- **D2 — AirPlay** (owed, asked 2026-12-05). AirPlay cannot be told: Shairport
+  Sync does not move the Apple device's slider (ADR-0167 decision 3). Under D1
+  the Apple device would show its own level while the level playing plays,
+  until its first touch; ADR-0193's rule (the sender's level, capped, known
+  before the music starts) needs no telling.
+
+## Claude's choices
+
+- **C1 — The start, as ADR-0054 §5 (2026-09-28).** The DAC comes down to
+  *Starting volume* first when it is above; the level is handed to the
+  renderer at once. The guard is armed for every hand, lowered or not
+  (ADR-0193's gap, closed as built there).
+- **C2 — 3 s in which nothing moves the sound** (`HOLD_S`, unchanged). A
+  level the renderer reports that differs from the one handed is neither
+  followed nor answered, higher or lower. Replaces the 2026-10-05 hold (a
+  higher one answered, a lower one followed) and ADR-0193 C3. Each is logged,
+  numbers only. A renderer not yet told (its session not started) keeps
+  `UNTOLD_MAX_S`, counted to the hand.
+- **C3 — One tell when the 3 s are up.** If the renderer's last report in
+  them is more than one phone step from the level playing, the level is
+  handed once more, so the app ends showing what plays. Without it the app
+  shows a level that does not play, and its first touch moves the sound by
+  the difference (2026-10-05: 100 shown while 60 played). Spotify's servers
+  decide whether they send a level; when they do, the phone's slider moves
+  once, about 3 s in, and the sound does not.
+- **C4 — The phone's rounding is agreement.** A phone step is taken as 7
+  points of 100 (16 steps of 6.25 on sofapi's phone; 15 of 6.7 are common).
+  The first report within 6 s of a hand that is within one step of it is the
+  phone rounding what it was told (56 for 60, 1.3-5 s after each hand on
+  sofapi): not followed. After it, every report is followed. Cost: one press
+  of the phone's buttons in that time, landing within a step, is lost.
+- **C5 — Plugins hold nothing.** `welcome` carries `start_held: true` from a
+  core that holds the start itself; a plugin that sees it passes every level
+  on. Spotify Soloist 0.1.5 (not released) no longer declares `app_level` nor
+  sends the app's level with `acquire`, and keeps logging the app's levels
+  for 10 s after a takeover, numbers only. On an older core it keeps 0.1.4's
+  holds. Within contract version 1.
+- **C6 — The player's own Spotify** follows D1 as it always started at the
+  level playing; ADR-0193 C7's check with Soloist off is no longer needed.
+  The private plugin follows D1. Bluetooth, Lyrion, Roon and Plexamp are
+  unchanged.
+- **C7 — Built on `fix-start-level`**, ADR-0193's branch, in place of its
+  start at the app's level; it goes out with 1.20.0 after a preview on sofapi.
+
+## Consequences
+
+- The sound starts at one level and stays there until a person moves a
+  slider. The phone's slider may move once in the first seconds (C3) and may
+  show its nearest step (C4).
+- A touch on the phone in the first 3 s after the music starts is undone when
+  they are up (C2, C3). Unchanged from 1.19.1 for a higher level; new for a
+  lower one.
+- The manual, the FAQ, `audio-path.md` and `PLUGIN-CONTRACT.md` follow.
+  ADR-0022: *Starting volume*'s row, range and note are unchanged; its
+  history gains this record.

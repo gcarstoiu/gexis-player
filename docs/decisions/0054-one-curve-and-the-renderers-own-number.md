@@ -5,7 +5,7 @@ asked) **and 2026-09-28** (a renderer handed its level starts no louder than a s
 fix in order to still have hardware attenuation. If it doesn't work we might
 need to reconsider the software volume path."*
 **Date:** 2026-09-23
-**Amended by:** [ADR-0193](0193-a-source-starts-at-its-apps-level-no-louder-than-the-starting-volume.md) (2026-12-04): §5's starting level is the app's, capped at *Starting volume*; the level playing before no longer counts.
+**Amended by:** [ADR-0193](0193-a-source-starts-at-its-apps-level-no-louder-than-the-starting-volume.md) (2026-12-04): §5's starting level is the app's, capped at *Starting volume*; the level playing before no longer counts. [ADR-0194](0194-at-a-takeover-the-level-playing-leads-and-the-app-is-told.md) (2026-12-05) reverses that: the level playing before, capped, as §5 had it; for 3 s nothing the renderer reports moves the sound, and it is told once more if it ended elsewhere (the 2026-10-05 hold replaced).
 **Raised by:** his four findings on the built device, measured in
 [Finding 047](../findings/047-where-the-volume-actually-goes.md)
 **Amends:** [ADR-0018](0018-volume-and-output-modes.md) (what moves the DAC),

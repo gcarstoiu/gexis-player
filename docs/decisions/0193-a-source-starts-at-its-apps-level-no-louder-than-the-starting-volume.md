@@ -1,7 +1,9 @@
 # ADR-0193 — A source starts at its app's level, no louder than the starting volume
 
 **Status:** **Accepted** 2026-12-04 (George decided D1-D2 the same day, after
-a check of sofapi's log; C1-C7 are Claude's).
+a check of sofapi's log; C1-C7 are Claude's). **D1 and C1-C3, C5 superseded
+2026-12-05** by [ADR-0194](0194-at-a-takeover-the-level-playing-leads-and-the-app-is-told.md)
+(George: the level playing leads, and the app is told).
 **Amends:** [ADR-0054](0054-one-curve-and-the-renderers-own-number.md) §5
 (amended 2026-09-28: the level playing before, capped; and 2026-10-05: the
 hold); [ADR-0190](0190-spotify-soloist-as-a-plugin.md) C3 and B8/B16 (the
