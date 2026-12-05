@@ -410,7 +410,9 @@ promise *never*.
   check sweeps keep their own lowering (sine waves, which the curve does
   bound).
 - **C2 (Claude): the stage's clipped samples counted in the log.**
-  CamillaDSP's count is read every 10 minutes while it runs and logged when
-  it rose (a count, no music), then reset, so a clip that remains is seen.
+  CamillaDSP 4.1.3 counts from each configuration it loads, one per stream,
+  so the count is read with the check every 2 s while it runs, summed, and
+  logged every 10 minutes when there were any (a count, no music): a clip
+  that remains is seen.
   In acceptance 5's session B, CamillaDSP's capture peak tells music that
   arrives over full scale from overs the filters make.
