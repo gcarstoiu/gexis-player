@@ -103,12 +103,15 @@ phone step away; the phone's rounding is not followed. D2 - AirPlay, which
 cannot be told, keeps ADR-0193's sender's level, capped (George asked how
 the others do it: all follow the sender's level). Core on `fix-start-level`
 (1d420e98, pushed, 3647 tests); Spotify Soloist 0.1.5 reworked on its
-`app-level` branch (reads `start_held`, holds nothing; `dist/` sha256
-468bb17d...); AirPlay 0.1.1 unchanged. ADR-0193's own story (tried on sofapi
+`app-level` branch as **0.1.6** (reads `start_held`, holds nothing; sofapi
+had ADR-0193's 0.1.5 and the core refuses a version twice; `dist/` sha256
+5304a0d3...); AirPlay 0.1.1 unchanged. ADR-0193's own story (tried on sofapi
 2026-12-04) is in ADR-0193. **Preview** `preview-room-lyrion` ee115c2d (both
-branches merged; 3764 tests): packages built by run 47564403631; sofapi gets
-it, with Soloist 0.1.5 uploaded again over the old 0.1.5, only at George's
-word. **Wiki:** the 1.20.0 Roadmap draft (`~/projects/scratch/ph37/release/`)
+branches merged; 3764 tests): packages built by run 47564403631. **On sofapi
+since 2026-12-05 21:24** at George's word (gexis-core 1.19.1+git65.ee115c2,
+UI git63, AirPlay 0.1.1; Soloist 0.1.6 uploaded; dry run 4 upgraded, nothing
+removed; the core up, NRestarts 0). **Next:** George tries the takeovers and
+the equaliser's note. **Wiki:** the 1.20.0 Roadmap draft (`~/projects/scratch/ph37/release/`)
 approved by George 2026-12-05, to push with the release, the date filled in;
 Phase 38 *On Stable (1.19.1)* shown to him for now
 (`~/projects/scratch/wiki-stable-38/`), not pushed.
@@ -168,7 +171,7 @@ at the release's merge. **Trial merge onto `next`**
 (2026-12-04): `ph-room-measurement`, `fix-start-level`, `fix-lyrion-gone-ids`,
 `fix-lyrion-artists`, `fix-stage-missed-stop` - one conflict, `core/tests/test_library.py`
 between the two Lyrion fixes, resolved by the preview's file (6103ed28); core, UI and
-packaging then identical to `preview-room-lyrion`. Soloist 0.1.5: main, tag, catalogue PR
+packaging then identical to `preview-room-lyrion`. Soloist 0.1.6 (was 0.1.5): main, tag, catalogue PR
 (serial 13) with the release. **AirPlay 0.1.1 goes in 1.20.0 untried** (George,
 2026-12-04): `gcarstoiu/gexis-airplay` v0.1.1 released (asset sha256 8ca95e97..., in the
 inputs mirror), pinned on `airplay-0.1.1` (worktree `~/projects/gexis-player-airplay`,

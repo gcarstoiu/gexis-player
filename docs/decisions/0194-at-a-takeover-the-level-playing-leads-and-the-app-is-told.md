@@ -87,7 +87,7 @@ committed, its sources in `~/projects/scratch/room-research/`):
   of the phone's buttons in that time, landing within a step, is lost.
 - **C5 — Plugins hold nothing.** `welcome` carries `start_held: true` from a
   core that holds the start itself; a plugin that sees it passes every level
-  on. Spotify Soloist 0.1.5 (not released) no longer declares `app_level` nor
+  on. Spotify Soloist 0.1.6 (not released) no longer declares `app_level` nor
   sends the app's level with `acquire`, and keeps logging the app's levels
   for 10 s after a takeover, numbers only. On an older core it keeps 0.1.4's
   holds. Within contract version 1.
@@ -121,8 +121,12 @@ committed, its sources in `~/projects/scratch/room-research/`):
   echo of the level (within a point) is agreement too and does not use up
   the one rounding: the phone's comes after it.
 - **`welcome`** says `start_held: true` beside `app_level: true` (AirPlay).
-- **Spotify Soloist 0.1.5** (`app-level`, not released): reads `start_held`,
-  holds nothing, no longer declares `app_level`. Its preview build on sofapi
-  (ADR-0193's) said `app_level` only, so to this plugin that core is an
-  older one, with 0.1.4's holds.
+- **Spotify Soloist 0.1.6** (`app-level`, not released): reads `start_held`,
+  holds nothing, no longer declares `app_level`. Numbered 0.1.6 because
+  sofapi had ADR-0193's 0.1.5 (never released), and the core refuses the
+  same version again; to this plugin ADR-0193's preview core, which said
+  `app_level` only, is an older one, with 0.1.4's holds.
+- **On sofapi** 2026-12-05 21:24, at George's word: the preview
+  `preview-room-lyrion` ee115c2d (this and ADR-0162's margin) and Soloist
+  0.1.6; the core up after its restarts, none counted.
 
