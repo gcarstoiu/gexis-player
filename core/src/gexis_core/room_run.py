@@ -528,7 +528,7 @@ class Run:
         from gexis_core import equaliser as eq
         cuts = tuple(self.pending.cuts(c) for c in rc.CHANNELS)
         above = tuple(self.pending.above(c) for c in rc.CHANNELS)
-        self._check_db = eq.headroom_db(eq.FLAT, tuple(c + a for c, a in zip(cuts, above)))
+        self._check_db = eq.curve_headroom_db(eq.FLAT, tuple(c + a for c, a in zip(cuts, above)))
         return eq.RoomPlay(cuts, above, None)
 
     def _result(self, skipped: bool) -> None:

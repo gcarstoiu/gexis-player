@@ -179,7 +179,8 @@ export function outputPhrase(output) {
 /** The output in a word, for the bar's crumb: *DAC*, *HDMI*, *Optical*. */
 export const outputShort = (output) => (output ? (output.kind === 'Headphones' ? 'Jack' : output.kind) : '');
 
-/** **The headroom note** (ADR-0162 D3), and what stands in its place:
+/** **The headroom note** (ADR-0162 D3; the curve and 3 dB more whenever a
+ *  band is off 0 dB, amended 2026-12-05), and what stands in its place:
  *  `{ badge, text, amber }`. */
 export function note(eq) {
   if (!eq.on) return { badge: 'Off', text: 'Off. The sound is untouched, bit-perfect.', amber: false };
@@ -190,12 +191,12 @@ export function note(eq) {
   if (h > 0 && eq.fixed) {
     return {
       badge: `−${dbText(h)}`,
-      text: `Lowered by ${dbText(h)} so the boost cannot clip. With Fixed volume the music plays ${dbText(h)} quieter: turn the amplifier up to match.`,
+      text: `Lowered by ${dbText(h)} so it does not clip. With Fixed volume the music plays ${dbText(h)} quieter: turn the amplifier up to match.`,
       amber: true,
     };
   }
-  if (h > 0) return { badge: `−${dbText(h)}`, text: `Lowered by ${dbText(h)} so the boost cannot clip${givenBack(eq)}`, amber: false };
-  return { badge: '0 dB', text: 'No boost, so nothing is lowered.', amber: false };
+  if (h > 0) return { badge: `−${dbText(h)}`, text: `Lowered by ${dbText(h)} so it does not clip${givenBack(eq)}`, amber: false };
+  return { badge: '0 dB', text: 'Every band at 0, so nothing is lowered.', amber: false };
 }
 
 /**
@@ -225,13 +226,13 @@ export function quickNote(eq) {
   if (eq.dsd) return { text: 'DSD plays untouched. The equaliser is back for the next PCM track.', amber: false };
   const h = eq.headroom_db;
   if (h > 0 && eq.fixed) {
-    return { text: `Lowered by ${dbText(h)} so the boost cannot clip. With Fixed volume, turn the amplifier up ${dbText(h)} to match.`, amber: true };
+    return { text: `Lowered by ${dbText(h)} so it does not clip. With Fixed volume, turn the amplifier up ${dbText(h)} to match.`, amber: true };
   }
   if (h > 0 && eq.gives_back) {
     // Given back: as loud as Flat, so there is only the top to speak of.
     if (eq.given_up_to == null || eq.given_up_to >= 100) return { text: '', amber: false };
-    return { text: `As loud as Flat up to ${eq.given_up_to}% of the volume; above it, up to ${dbText(h)} quieter so the boost cannot clip.`, amber: false };
+    return { text: `As loud as Flat up to ${eq.given_up_to}% of the volume; above it, up to ${dbText(h)} quieter so it does not clip.`, amber: false };
   }
-  if (h > 0) return { text: `Lowered by ${dbText(h)} so the boost cannot clip.`, amber: false };
+  if (h > 0) return { text: `Lowered by ${dbText(h)} so it does not clip.`, amber: false };
   return { text: '', amber: false };
 }

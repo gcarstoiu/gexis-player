@@ -42,6 +42,7 @@ import asyncio
 import json
 import logging
 import re
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Awaitable, Callable
@@ -62,6 +63,12 @@ RAMP_S = eq.HEADROOM_RAMP_MS / 1000 + 0.03
 #: How often, while a stream plays through it, CamillaDSP is asked whether it
 #: still runs (`_check_running`).
 CHECK_S = 2.0
+#: **How often the stage's clipped samples are logged**, when there were any
+#: (ADR-0162 D3 as amended 2026-12-05): CamillaDSP counts them from each
+#: configuration it loads, one per stream, so the count is read with every
+#: check and summed; a total every 10 minutes is enough to see a clip that
+#: remains, and says nothing of the music.
+CLIPS_S = 600.0
 
 #: ALSA's `snd_pcm_format_t`, as *PCM Slave Format* reports it, for the
 #: formats a renderer sends (asound.h).
@@ -233,6 +240,11 @@ class EqEngine:
         self._push: asyncio.Task | None = None
         self._forward: asyncio.subprocess.Process | None = None
         self._status: dict = {}
+        #: CamillaDSP's count at the last check, since its configuration
+        #: was loaded; the sum since `_clips_since`.
+        self._clips_seen = 0
+        self._clips = 0
+        self._clips_since: float | None = None
 
     # -- what the core calls ------------------------------------------------
 
@@ -385,6 +397,8 @@ class EqEngine:
             state = await self._camilla.cmd("GetState")
         except (ConnectionError, RuntimeError):
             return
+        if state == "Running":
+            await self._count_clips()
         if state != "Inactive" or stream is not self._stream:
             return
         now = parse_contents(await self._run("amixer", "-D", LOOPBACK, "contents"))
@@ -396,6 +410,27 @@ class EqEngine:
         self._applied = None
         await self._start_stream(stream)
         self._set_status()
+
+    async def _count_clips(self) -> None:
+        """CamillaDSP's clipped samples, summed and logged every `CLIPS_S`
+        when there were any (ADR-0162 D3 as amended 2026-12-05)."""
+        try:
+            count = await self._camilla.cmd("GetClippedSamples")
+        except (ConnectionError, RuntimeError):
+            return
+        if not isinstance(count, int) or isinstance(count, bool) or count < 0:
+            return
+        # Lower than last time: a configuration loaded since, counting from 0.
+        self._clips += count - self._clips_seen if count >= self._clips_seen else count
+        self._clips_seen = count
+        now = time.monotonic()
+        if self._clips_since is None:
+            self._clips_since = now
+        elif now - self._clips_since >= CLIPS_S:
+            if self._clips:
+                logger.warning("equaliser: %d samples clipped in the last %.0f minutes",
+                               self._clips, (now - self._clips_since) / 60)
+            self._clips, self._clips_since = 0, now
 
     async def _start_stream(self, stream: Stream) -> None:
         gains = self._gains
@@ -414,6 +449,7 @@ class EqEngine:
         try:
             await self._camilla.cmd("SetFaderVolume", [eq.HEADROOM_FADER, -headroom])
             await self._camilla.cmd("SetConfigJson", json.dumps(config))
+            self._clips_seen = 0   # counted from this configuration
             self._applied = (gains, headroom, room)
             logger.info("equaliser: %d Hz %s, %d channels, lowered %.1f dB",
                         stream.rate, stream.fmt, stream.channels, headroom)
