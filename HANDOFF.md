@@ -113,8 +113,8 @@ UI git63, AirPlay 0.1.1; Soloist 0.1.6 uploaded; dry run 4 upgraded, nothing
 removed; the core up, NRestarts 0). **Next:** George tries the takeovers and
 the equaliser's note. **Wiki:** the 1.20.0 Roadmap draft (`~/projects/scratch/ph37/release/`)
 approved by George 2026-12-05, to push with the release, the date filled in;
-Phase 38 *On Stable (1.19.1)* shown to him for now
-(`~/projects/scratch/wiki-stable-38/`), not pushed.
+Phase 38 *On Stable (1.19.1)* pushed at his OK
+(wiki 40b68d1); the release draft carries the same line.
 
 **The feature-request review** (2026-12-03) is done: every decision in
 `~/projects/scratch/room-research/feature-review-decisions.md`, the ideas
