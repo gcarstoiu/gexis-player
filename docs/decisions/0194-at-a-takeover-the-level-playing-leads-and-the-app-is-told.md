@@ -1,9 +1,9 @@
 # ADR-0194 — At a takeover the level playing leads, and the app is told
 
-**Status:** **Accepted** 2026-12-05 (George decided D1 the same day, after
-the research below; C1-C7 are Claude's). AirPlay's rule is owed (D2).
+**Status:** **Accepted** 2026-12-05 (George decided D1 and D2 the same day,
+after the research below; C1-C7 are Claude's).
 **Supersedes:** [ADR-0193](0193-a-source-starts-at-its-apps-level-no-louder-than-the-starting-volume.md)
-D1 and its C1-C3 and C5 (the app's level, capped).
+D1 for every source but AirPlay, its D2, and its C5 (Spotify Soloist).
 **Amends:** [ADR-0054](0054-one-curve-and-the-renderers-own-number.md) §5 as
 amended 2026-10-05 (the 3 s hold: a higher level answered, a lower one
 followed); [ADR-0190](0190-spotify-soloist-as-a-plugin.md) C3 and B8/B16 (the
@@ -48,11 +48,17 @@ committed, its sources in `~/projects/scratch/room-research/`):
   first seconds does not move the sound. ADR-0193 D1 (the app's level) is
   reversed. Accepted cost: an app set lower than the level playing does not
   make the player quieter until its slider is touched.
-- **D2 — AirPlay** (owed, asked 2026-12-05). AirPlay cannot be told: Shairport
-  Sync does not move the Apple device's slider (ADR-0167 decision 3). Under D1
-  the Apple device would show its own level while the level playing plays,
-  until its first touch; ADR-0193's rule (the sender's level, capped, known
-  before the music starts) needs no telling.
+- **D2 — AirPlay keeps the sender's level, capped** (ADR-0193 D1 and C1-C3,
+  C6, for AirPlay alone). AirPlay cannot be told: Shairport Sync does not
+  move the Apple device's slider (ADR-0167 decision 3), so under D1 the Apple
+  device would show its own level while another plays, until its first
+  touch moved the sound to it. Every player found follows the sender's level
+  for AirPlay: Volumio and Cambridge Audio under a ceiling, moOde and Denon
+  without one but Denon's *Volume Limit*; none starts it at the level
+  playing before. The sender sends its level before the music starts, so
+  the sound does not step. George asked how the others do it, then chose
+  this; it reverses ADR-0193 D2 (one rule for every source handed its
+  level).
 
 ## Claude's choices
 
@@ -87,8 +93,9 @@ committed, its sources in `~/projects/scratch/room-research/`):
   holds. Within contract version 1.
 - **C6 — The player's own Spotify** follows D1 as it always started at the
   level playing; ADR-0193 C7's check with Soloist off is no longer needed.
-  The private plugin follows D1. Bluetooth, Lyrion, Roon and Plexamp are
-  unchanged.
+  The private plugin follows D1. AirPlay 0.1.1 declares `app_level` and
+  keeps ADR-0193's start (D2); `welcome` still says `app_level` for it.
+  Bluetooth, Lyrion, Roon and Plexamp are unchanged.
 - **C7 — Built on `fix-start-level`**, ADR-0193's branch, in place of its
   start at the app's level; it goes out with 1.20.0 after a preview on sofapi.
 
