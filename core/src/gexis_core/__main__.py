@@ -37,7 +37,7 @@ from gexis_core.arbitration import Supervisor
 from dataclasses import replace
 
 from gexis_core.config import Config
-from gexis_core.start_guard import StartGuard
+from gexis_core.start_guard import STEP_POINTS, StartGuard
 # ADR-0193. Not the module itself: `volume`'s `start_level` is imported below.
 from gexis_core.start_level import WAIT_S as APP_LEVEL_WAIT_S, AppLevels, start_value as app_start_value
 from gexis_core.idle_page import probe as probe_idle_page
@@ -1137,9 +1137,28 @@ async def main() -> None:
             app_levels.note(renderer_id, value, steps, time.monotonic())
             logger.info("volume: %s's app is at %s/%s; kept for its start", renderer_id, value, steps)
             return
+        now = time.monotonic()
+        reported = 100.0 * value / steps if steps > 0 else 0.0
+        # **ADR-0194: for a moment after a renderer is handed its level,
+        # nothing it reports moves the sound** (George, 2026-12-05: the level
+        # playing leads, and the app is told). The phone's level arriving
+        # from Spotify's servers after the takeover is not followed, higher
+        # or lower, nor answered: `_close_hold` tells it once more when the
+        # hold is over, if it ended a step away.
+        if start_guard.quiet(renderer_id, now):
+            start_guard.ignore(renderer_id, reported, now)
+            logger.info("volume: %s reported %s/%s just after it was handed its level; the level playing stands",
+                        renderer_id, value, steps)
+            return
+        # ADR-0194 C4: the phone rounding the level it was told to its own
+        # steps (60 came back as 56 on sofapi) is not a person's hand.
+        if start_guard.rounding(renderer_id, reported, now):
+            logger.info("volume: %s reported %s/%s, its app's rounding of the level it was told; not followed",
+                        renderer_id, value, steps)
+            return
         # The starting volume holds for a moment (start_guard): the phone's
         # own slider arriving as it connects is not a request to go louder.
-        held = start_guard.held(renderer_id, time.monotonic())
+        held = start_guard.held(renderer_id, now)
         again = renderer_percent_to_value(held, steps) if held is not None else None
         if again is not None and value > again and supervisor.active == renderer_id:
             logger.info("volume: %s asked for %s/%s just after starting at %s; keeping the starting volume",
@@ -1295,7 +1314,8 @@ async def main() -> None:
         # the 2 s the supervisor allows while its session was still starting,
         # and the starting volume was never applied. Lowering is our own write;
         # the renderer is told when it answers - or, if it does not in time,
-        # its first report above the level is answered with it (start_guard).
+        # nothing it reports moves the sound until it is, and it is told when
+        # the hold runs out (start_guard's quiet hold, ADR-0194).
         start_max = _number("start_max")
         if _app_level(adapter):
             return await _start_at_app_level(renderer_id, adapter, raw, start_max)
@@ -1306,7 +1326,8 @@ async def main() -> None:
                 logger.info("volume: %s starts no louder than %s%%; the DAC comes down first (%s -> %s of %s)",
                             renderer_id, int(start_max), raw, cap_raw, hardware_max())
                 await volume_bridge.write_hardware(cap_raw)
-                start_guard.handed(renderer_id, start_max, time.monotonic(), told=False)
+                start_guard.handed(renderer_id, start_max, time.monotonic(), told=False, quiet=True)
+                _close_hold_later(renderer_id)
                 raw, lowered = cap_raw, True
         steps = await adapter.get_volume_steps()
         value = hardware_raw_to_renderer_value(raw, steps)
@@ -1318,15 +1339,65 @@ async def main() -> None:
                 renderer_id, raw, hardware_max(), value, steps,
             )
             # **Held too when nothing was lowered** (ADR-0193, the gap): the
-            # app's own level arriving after the hand-over is not followed
-            # above the level handed, here as when the DAC came down.
+            # app's own level arriving after the hand-over does not move the
+            # sound, here as when the DAC came down (ADR-0194 C1).
             start_guard.handed(renderer_id, hardware_raw_to_renderer_value(raw, 100),
-                               time.monotonic(), told=False)
+                               time.monotonic(), told=False, quiet=True)
+            _close_hold_later(renderer_id)
         remote.set_steps(renderer_id, steps)
         remote.report(renderer_id, value)
         await adapter.set_volume(value)
         start_guard.told(renderer_id, time.monotonic())
         return True
+
+    #: ADR-0194 C3: one closing of the quiet hold per renderer.
+    hold_closers: dict[str, asyncio.Future] = {}
+
+    def _close_hold_later(renderer_id: str) -> None:
+        old = hold_closers.pop(renderer_id, None)
+        if old is not None:
+            old.cancel()
+        hold_closers[renderer_id] = asyncio.ensure_future(_close_hold(renderer_id))
+
+    async def _close_hold(renderer_id: str) -> None:
+        """**ADR-0194 C3: one tell when the hold is over.** A renderer whose
+        last report in the hold was more than a phone step from the level
+        playing is handed that level once more, so its app ends showing what
+        plays: left showing another, the app's first touch would move the
+        sound by the difference (2026-10-05: 100 shown while 60 played). A
+        renderer never told in time is handed the level now."""
+        while True:
+            wait = start_guard.remaining(renderer_id, time.monotonic())
+            if wait is None:
+                return
+            if wait <= 0:
+                break
+            await asyncio.sleep(wait + 0.01)
+        closed = start_guard.finish(renderer_id, time.monotonic())
+        hold_closers.pop(renderer_id, None)
+        if closed is None or supervisor.active != renderer_id or volume_fixed_output():
+            return
+        _handed, last, told = closed
+        volume = state_store.state.volume
+        raw = mute.audible_raw(volume.raw if volume is not None else None)
+        adapter = adapters.get(renderer_id)
+        if raw is None or adapter is None:
+            return
+        playing = hardware_raw_to_renderer_value(raw, 100)
+        if told and (last is None or abs(last - playing) <= STEP_POINTS):
+            return
+        try:
+            steps = await adapter.get_volume_steps()
+            value = hardware_raw_to_renderer_value(raw, steps)
+            logger.info("volume: %s's app ended %s while %s%% plays; told the level playing once more (%s/%s)",
+                        renderer_id, "untold" if not told else f"at {last:.0f}%", playing, value, steps)
+            remote.set_steps(renderer_id, steps)
+            remote.report(renderer_id, value)
+            await adapter.set_volume(value)
+        except Exception as exc:  # noqa: BLE001 - the level is on the DAC already
+            logger.warning("volume: %s did not take its level: %s", renderer_id, exc)
+            return
+        start_guard.retold(renderer_id, playing, time.monotonic())
 
     async def _start_at_app_level(renderer_id: str, adapter, raw: int, start_max: float | None) -> bool:
         """**ADR-0193: a source starts at its app's level, no louder than

@@ -473,25 +473,34 @@ ADR-0053 and ADR-0054:
 4. **A renderer's value is never sent back to it.** The panel's 101 positions
    cannot represent AVRCP's 128 values exactly, so echoing a renderer's own
    value back creates a ratchet. `RemoteVolume.report()` is inbound only.
-5. **A first report above the level playing is answered, not followed**
-   (`start_guard.py`). After a takeover that hands a starting volume
-   (Spotify, a plugin declaring `volume_handed`), after a takeover by a phone
-   that has not yet said its level, and for 30 s after a change of output
-   restarts the renderers, a report louder than the level playing is answered
-   by sending that level back through the renderer's own channel (its API, or
-   the phone's AVRCP level). A phone's remembered level or a restarted
-   go-librespot's 100 is not a hand on the slider. The level sent is ours, never
-   the renderer's own value, so rule 4 holds. The hold is armed whether or
-   not the takeover lowered the DAC (ADR-0193).
-6. **A renderer that declares `app_level` starts at its app's level**
-   (`start_level.py`, ADR-0193): Spotify Soloist and AirPlay. Its app's level
-   comes with the plugin's `acquire`, or as its first report - kept, not
-   applied, if it arrives before the takeover's volume step. The DAC goes to
-   the lower of it and `start_max` in one step, up or down, and `start_max`
-   is handed back only when the app was above it. Not yet known, the DAC is
+5. **The level playing leads at a takeover** (`start_guard.py`, ADR-0194).
+   A renderer handed its level (Spotify, Spotify Soloist, a plugin declaring
+   `volume_handed`) gets the level playing, capped at `start_max`, at once;
+   for 3 s after that nothing it reports moves the sound or is answered - a
+   *quiet* hold, armed whether or not the DAC came down. When they are up,
+   `_close_hold` hands the level once more if the renderer's last report lay
+   more than a phone step (7 of 100) from the level playing, so the phone
+   ends showing what plays. The first report within a step of a level handed,
+   in the 6 s after it, is the phone rounding it to its own steps (60 came
+   back as 56 on sofapi) and is not followed. Spotify's servers send the
+   phone's level 0.4 s before to 2 s after a takeover; a restarted
+   go-librespot says 100. The level handed is ours, never the renderer's own
+   value, so rule 4 holds.
+6. **A first report above the level playing is answered, not followed** -
+   the *answering* hold, after a takeover by a phone over Bluetooth that has
+   not yet said its level, and for 30 s after a change of output restarts
+   the renderers: a report louder than the level playing is answered by
+   sending that level back through the renderer's own channel (its API, or
+   the phone's AVRCP level); a quieter one is followed.
+7. **AirPlay starts at the sender's level** (`start_level.py`, ADR-0193,
+   kept for AirPlay by ADR-0194 D2, as it declares `app_level`): AirPlay
+   cannot move the Apple device's slider, so the sender's level, which comes
+   with the plugin's `acquire` as the session opens, is where it starts. The
+   DAC goes to the lower of it and `start_max` in one step, up or down, and
+   `start_max` is handed back only when the sender was above it, answered
+   once more if a higher one repeats within 3 s. Not yet known, the DAC is
    no louder than `start_max` while the core waits up to 3 s for the first
-   report; nothing comes, and the level playing is handed, as for the
-   others. The level that was playing before does not count.
+   report.
 
 ```mermaid
 flowchart TB
@@ -539,8 +548,8 @@ Mechanics behind the picture:
   (`acquire_volume()`), and that value is applied. Renderers whose answer is
   not meaningful (go-librespot under `external_volume`, plugins declaring
   `volume_handed`) are instead *handed* the level already playing, capped at
-  `start_max` (`hand_level_to()`, ADR-0054 §5). The start guard answers a
-  louder first report by handing the level again, and follows a quieter one.
+  `start_max` (`hand_level_to()`, ADR-0054 §5), and held quietly for 3 s
+  (rule 5); AirPlay starts at the sender's level instead (rule 7).
 - **Ceiling.** `max_ceiling` (a percentage) shifts the top of every scale down
   rather than clipping, so 100 in any app means the ceiling (ADR-0052 §3).
 - **Mute** remembers the level and writes silence, the bottom of the
