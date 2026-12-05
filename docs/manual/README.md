@@ -1023,10 +1023,12 @@ which output it is setting.
   an output that uses a deleted one goes back to *Flat*. On the panel, type
   the name with a keyboard plugged into the player or from the phone's
   touchpad.
-- **The note under the bands** says how far the music is lowered so that a
-  boost cannot clip, and that the volume gives it back - *Lowered by 5 dB so
-  the boost cannot clip; the volume gives it back up to 65%* - or that
-  nothing is lowered when no band rises. Up to that volume a setting plays
+- **The note under the bands** says how far the music is lowered so that it
+  does not clip, and that the volume gives it back - *Lowered by 8 dB so it
+  does not clip; the volume gives it back up to 49%* - or that nothing is
+  lowered when every band is at 0. The lowering is how far the bands rise
+  together, and 3 dB more whenever a band is moved: even a cut makes a loud
+  passage peak a little higher. Up to that volume a setting plays
   as loud as *Flat*; above it, a little quieter, up to the lowering at
   100 %, and the quick change says so. With *Volume* on *Fixed* there is no
   volume to give it back with: the music plays that much quieter, and the

@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-04, afternoon (on R2D2).
+Last updated: 2026-12-05 (on R2D2).
 
 ## Start here
 
@@ -30,16 +30,14 @@ for a built-in source, `replaces`) and **1.18.3** (serial 77, PR #112: a
 skip or seek in a group no longer stutters, ADR-0166). Plugin catalogue
 **serial 12** (Spotify Soloist 0.1.4).
 
-**Stable: 1.18.2** (2026-11-21; Testing serial 76, Stable
-serial 19, both read back with a good signature; released without a preview
-at George's word): timed lyrics first (ADR-0184 items 7-10), the room's two
-held fixes (`fix-room-grouped-after-undo`, `fix-room-screens`), first use's
-AirPlay tag, the upstream watch of Shairport Sync and NQPTP. Squeezelite is
--4 (BUILD-TRAPS; `packaging/revisions.json` with it). PR #110 merged by
-George 2026-11-21; `main` into `docs` and `next`. AirPlay stays *Limited
-testing*. The
-integration's **0.7.1** (the card's transport under the cover at 345 px and
-under) released 2026-11-21 as Latest.
+**Stable: 1.19.1** (promoted 2026-12-05 at George's word, over waiting
+for 1.20.0: Stable users get Spotify Soloist's way round Spotify's
+refusals now; Stable serial 20, read back from `gh release download
+channels` with a good signature; `releases/latest` is r1.19.1, its image,
+checksum and signature served). README names it in **PR #115**, for George
+to merge. Before it on Stable: 1.18.2 (archive, 2026-12-05 block). AirPlay
+stays *Limited testing*. The integration's **0.7.1** (the card's transport
+under the cover at 345 px and under) released 2026-11-21 as Latest.
 
 **Phase 38, Spotify's own receiver** (`ph-soloist`, ADR-0190; started
 2026-12-01 at the highest priority, George): Spotify refuses go-librespot's
@@ -56,8 +54,9 @@ that preview but without Phase 37**: sofapi stays on previews until 1.20.0.
 not fixed: Squeezelite's change of rate at once refused 2 in 10 with the
 equaliser's stage on (a 5 s silence); the stage's restart at go-librespot's
 seeks. Later: a second account, the hand-over to the phone, P4 (a refused
-account playing; nothing public claims it until then), promotion to Stable.
-The story to 2026-12-03 is in the archive (2026-12-04 block).
+account playing; nothing public claims it until then). **On Stable since
+2026-12-05** (1.19.1, serial 20). The story to 2026-12-03 is in the archive
+(2026-12-04 block).
 
 **Lyrion's library, three bugs** (found 2026-12-02, diagnosed 2026-12-03
 in a Lyrion 9.1.1 container with a made-up library,
@@ -160,9 +159,11 @@ the stage's stop; the Roadmap draft rebuilt from the live page). **Trial merge o
 `fix-lyrion-artists`, `fix-stage-missed-stop` - one conflict, `core/tests/test_library.py`
 between the two Lyrion fixes, resolved by the preview's file (6103ed28); core, UI and
 packaging then identical to `preview-room-lyrion`. Soloist 0.1.5: main, tag, catalogue PR
-(serial 13) with the release; AirPlay 0.1.1 needs its own GitHub release and the pin in
-`packaging/airplay/pins.sh` and `inputs.tsv` (George's call whether it goes in 1.20.0
-untried). The story to 2026-11-26 is in the
+(serial 13) with the release. **AirPlay 0.1.1 goes in 1.20.0 untried** (George,
+2026-12-04): `gcarstoiu/gexis-airplay` v0.1.1 released (asset sha256 8ca95e97..., in the
+inputs mirror), pinned on `airplay-0.1.1` (worktree `~/projects/gexis-player-airplay`,
+c41b9f87) - a sixth branch for the release, merged into `preview-room-lyrion` (f3c78048) for
+a preview build that checks the package. The story to 2026-11-26 is in the
 archive (2026-11-29 block), the block it replaced in the 2026-12-04 one.
 
 **Merged into `ph-room-measurement`**: `room-checks` and `room-chart`. The

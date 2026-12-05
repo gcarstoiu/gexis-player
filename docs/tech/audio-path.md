@@ -747,8 +747,16 @@ renderer → pcm.output (meter, peppyalsa; integers only) → hw:Loopback,0,0
 - **The headroom** (D3) is the combined curve's peak at the worst of every
   rate the stage runs at (`equaliser.RATES`, 44.1 to 768 kHz: near half the
   lower rates the top bands narrow, so a treble boost peaks higher at the
-  higher ones), rounded up to 0.5 dB, on the fader Aux1 of a `Volume`
-  filter that ramps over 200 ms. It is set before each stream starts; when
+  higher ones), rounded up to 0.5 dB, and `MARGIN_DB` (3 dB) more whenever
+  a filter does anything (D3 as amended 2026-12-05: the curve bounds steady
+  tones only, and narrow cuts ring; 119 clipped samples in 50 minutes on
+  sofapi with the curve alone), on the fader Aux1 of a `Volume` filter that
+  ramps over 200 ms. With every band at 0 and no correction it is 0. The
+  room run's check sweeps play the curve's peak lower, without the margin
+  (`curve_headroom_db`). CamillaDSP's clipped samples are read with the
+  check every 2 s while it runs (its count starts again with each stream's
+  configuration), summed, and logged every 10 minutes when there were any
+  (`eq_engine.CLIPS_S`). It is set before each stream starts; when
   it rises the fader moves first and the bands follow the ramp.
 - **The volume gives the headroom back** (D3 as amended): the level control
   after CamillaDSP - the card's own or the software stage - cuts that much

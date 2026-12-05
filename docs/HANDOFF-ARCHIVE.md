@@ -9750,3 +9750,16 @@ the stream ran; a USB replug brought it back (Lesson 98, cause open).
 sofapi's Plexamp library lent, its Beszel agent 0.21.2-1. Each has its own
 Lyrion server. Lyrion stops on a player that leaves its sync (Lyrion's own).
 
+
+## 2026-12-05 — 1.19.1 promoted to Stable; the Stable block it replaced (moved verbatim)
+
+**Stable: 1.18.2** (2026-11-21; Testing serial 76, Stable
+serial 19, both read back with a good signature; released without a preview
+at George's word): timed lyrics first (ADR-0184 items 7-10), the room's two
+held fixes (`fix-room-grouped-after-undo`, `fix-room-screens`), first use's
+AirPlay tag, the upstream watch of Shairport Sync and NQPTP. Squeezelite is
+-4 (BUILD-TRAPS; `packaging/revisions.json` with it). PR #110 merged by
+George 2026-11-21; `main` into `docs` and `next`. AirPlay stays *Limited
+testing*. The
+integration's **0.7.1** (the card's transport under the cover at 345 px and
+under) released 2026-11-21 as Latest.

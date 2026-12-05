@@ -4,7 +4,8 @@
 (Amended 2026-12-02, Claude, Finding 164: the stage stops at every stop of
 the loopback, a skip's too; held in the engine it refused Squeezelite's
 change of rate, so it was not kept; the Soloist plugin's sink runs on instead;
-amended 2026-12-04, Claude: a stop the look misses caught within about 60 ms)
+amended 2026-12-04, Claude: a stop the look misses caught within about 60 ms;
+amended 2026-12-05, George: D3 lowers 3 dB more than the curve, practically never clipping)
 through a card (below, *Built*). C1-C18 confirmed by George on 2026-10-26;
 D3 amended the same day (the volume gives the headroom back), after his
 question on it. The settings confirmed by
@@ -371,3 +372,45 @@ the check every 2 s.
   60 ms of music, Finding 164), and Squeezelite's change of rate at once.
   The hiccup George heard is not yet matched to a cause; the new lines are
   there to match the next one.
+
+## Amended 2026-12-05: 3 dB more than the curve (George)
+
+D3 promised that nothing clips. On sofapi, CamillaDSP clipped 119 samples in
+50 minutes of Spotify through the room correction (2026-12-04), lowered by
+2.5 dB: events of 1-3 samples, up to 1.3 dB over full scale. The curve's
+highest point bounds steady tones only. Narrow cuts ring, and every filter
+shifts phase, so the parts of loud music, often mastered at full scale
+already, add up to taller peaks. A simulation of four narrow cuts in the bass
+and no boost, lowered by nothing under D3, reached +1.34 dBFS on such music
+(research of 2026-12-05, not committed; its sources in
+`~/projects/scratch/room-research/`). No lowering read off the curve can
+promise *never*.
+
+- **Decided (George, 2026-12-05): 3 dB more than the curve's highest point**,
+  the margin CamillaDSP's author and Roon advise, whenever a filter is in
+  the stage. Bands that only cut get the 3 dB too, though D3 lowered them by
+  nothing. Chosen over 1 dB (Volumio's, short of the 1.3 dB seen), the worst
+  case (about 6 dB more), the volume before the filters (ADR-0052's hardware
+  volume reversed), Spotify's normalisation (his decision of 2026-10-05
+  reversed), gentler cuts (a less exact correction) and a limiter (a soft
+  clip colours every loud passage; a look-ahead one is not in CamillaDSP).
+  D3's *never clipping* becomes *practically never*: music already over full
+  scale as it arrives can still clip.
+- **What it costs.** The volume gives the 3 dB back as it gives the rest
+  (D3 as amended 2026-10-26), so a setting plays as loud as before up to
+  the gentler top. That top is twice the lowering wide, so it widens by
+  6 dB of the control: with a correction lowered 2.5 dB, from about the top
+  19 % of the slider to about 38 %, where it plays up to 5.5 dB quieter than
+  with the stage off (2.5 dB before). Under *Fixed* the music plays 3 dB
+  quieter, and the equaliser's row says so.
+- **C1 (Claude): added after the rounding to 0.5 dB**, to the worst of every
+  rate, for the bands and room correction alike (ADR-0177 item 7). Nothing
+  when no filter is in the stage (every band at 0 and no correction): the
+  margin is for the filters, and none means no ringing. The room run's
+  check sweeps keep their own lowering (sine waves, which the curve does
+  bound).
+- **C2 (Claude): the stage's clipped samples counted in the log.**
+  CamillaDSP's count is read every 10 minutes while it runs and logged when
+  it rose (a count, no music), then reset, so a clip that remains is seen.
+  In acceptance 5's session B, CamillaDSP's capture peak tells music that
+  arrives over full scale from overs the filters make.

@@ -1156,7 +1156,7 @@ class Run:
         from gexis_core import equaliser as eq
         cuts = tuple(self.pending.cuts(c) for c in rc.CHANNELS)
         above = tuple(self.pending.above(c) for c in rc.CHANNELS)
-        raise_db = eq.headroom_db(eq.FLAT, tuple(c + a for c, a in zip(cuts, above)))
+        raise_db = eq.curve_headroom_db(eq.FLAT, tuple(c + a for c, a in zip(cuts, above)))
         self._check_db = max(0.0, raise_db - max(0.0, self._sweep_cap - self._level_dbfs))
         return self._play(cuts, above)
 

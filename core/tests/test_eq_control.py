@@ -78,7 +78,7 @@ async def test_a_setting_or_a_band_does_not_reopen_it():
     await rig.control.update({"on": True})
     rig.reopened.clear()
     snap = await rig.control.update({"sel": "rock"})
-    assert snap["name"] == "Rock" and snap["headroom_db"] == 5
+    assert snap["name"] == "Rock" and snap["headroom_db"] == 8, "5 dB of curve and the margin"
     snap = await rig.control.update({"band": 2, "gain": 5})
     assert snap["sel"] == "custom" and snap["from"] == "rock" and snap["from_name"] == "Rock"
     assert snap["name"] == "Custom"
@@ -192,16 +192,16 @@ def test_given_back_at_the_level_control_of_an_output_with_the_equaliser_on():
     on = eq.Equaliser().set_on("sndrpihifiberry", True)
     assert give_back_for(on.to_settings(), dac) is None, "Flat boosts nothing"
     rock = on.choose("sndrpihifiberry", "rock").to_settings()
-    assert give_back_for(rock, dac) == GiveBack("DAC", 5.0, mixer_scale.DAC2_HD)
+    assert give_back_for(rock, dac) == GiveBack("DAC", 8.0, mixer_scale.DAC2_HD)
     assert give_back_for(rock, dac, headroom=2.5) == GiveBack("DAC", 2.5, mixer_scale.DAC2_HD), "the engine's, mid-change"
     soft = outputs.with_software_volume(dac)
-    assert give_back_for(rock, soft) == GiveBack(outputs.SOFTVOL_CONTROL, 5.0, outputs.SOFTVOL_SCALE)
+    assert give_back_for(rock, soft) == GiveBack(outputs.SOFTVOL_CONTROL, 8.0, outputs.SOFTVOL_SCALE)
     assert give_back_for(rock, HDMI) is None, "no control to give it back at"
     assert give_back_for(rock, outputs.Output(card="vc4hdmi0", label="HDMI", control="DAC")) is None, \
         "each output keeps its own"
     lift = (((480.0, 3.0, 1.4),), ())
-    assert give_back_for(store.get(KEY), dac, lift=lift) == GiveBack("DAC", 3.0, mixer_scale.DAC2_HD), \
-        "room correction's raise, with the equaliser off (ADR-0177 item 7)"
+    assert give_back_for(store.get(KEY), dac, lift=lift) == GiveBack("DAC", 6.0, mixer_scale.DAC2_HD), \
+        "room correction's raise and the margin, with the equaliser off (ADR-0177 item 7)"
     assert give_back_for(rock, dac, lift=lift).db >= 5.0
     assert give_back_for(store.get(KEY), dac, headroom=3.0) == GiveBack("DAC", 3.0, mixer_scale.DAC2_HD), \
         "the engine's, whoever it is for"
@@ -212,7 +212,7 @@ async def test_the_screens_are_told_whether_and_up_to_where_it_is_given_back():
     rig = Rig()
     rig.output = outputs.Output(card="sndrpihifiberry", label="DAC", control="DAC", scale=mixer_scale.DAC2_HD)
     snap = await rig.control.update({"on": True, "sel": "rock"})
-    assert snap["gives_back"] is True and 64 <= snap["given_up_to"] <= 65
+    assert snap["gives_back"] is True and 48 <= snap["given_up_to"] <= 49, "twice 8 dB below the top"
     rig.fixed = True
     snap = rig.control.snapshot()
     assert snap["gives_back"] is False and snap["given_up_to"] is None, "Fixed: the amplifier makes it up"
