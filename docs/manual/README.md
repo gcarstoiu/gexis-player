@@ -196,8 +196,9 @@ The library is your Lyrion server's music. Home offers:
 
 ![Browse](images/panel-browse.webp)
 
-Pick an artist, then an album, then a track. A tap on a row shows its
-actions, and the row turns teal while they show:
+Pick an artist, then an album, then a track. An artist's albums are newest
+first, and compilations they only have tracks on come after their own. A
+tap on a row shows its actions, and the row turns teal while they show:
 
 - **Play** plays it now;
 - **Add to queue** adds it to the end;
@@ -207,7 +208,9 @@ actions, and the row turns teal while they show:
 
 ![Album Artists](images/panel-album-artists.webp)
 
-Artists are grouped by letter; tap a letter on the rail to jump.
+Artists are grouped by letter; tap a letter on the rail to jump. The list
+is the same with Lyrion's *one list of artists* setting on or off; with it
+on, Various Artists comes first, under #.
 
 ![Artist page](images/panel-artist-page.webp)
 
@@ -215,6 +218,11 @@ An artist's page shows their portrait, genres and albums. It also has
 **Play** and **Shuffle** for everything by them, a biography, their
 *Popular* tracks and similar artists; a similar artist the library has opens
 their page. A tap on a Popular track shows its actions, as anywhere else.
+
+The albums are grouped by release type, as Lyrion files them, newest first.
+Compilations the artist only has tracks on come last, in a group of their
+own, *Compilation*; a compilation of their own, such as a best-of, stays
+with their albums. The genres come from their own albums only.
 
 ### Album page
 
@@ -892,7 +900,8 @@ them.
 ![Bar: Album Artists](images/bar-artists.webp)
 
 An artist's page and an album's: the picture on the left, what can be
-played on the right.
+played on the right. An artist's albums run newest first, with compilations
+they only have tracks on last.
 
 ![Bar: an artist](images/bar-artist.webp)
 
