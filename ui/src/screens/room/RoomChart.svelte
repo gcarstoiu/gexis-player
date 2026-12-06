@@ -4,11 +4,19 @@
   one log axis from 15 Hz to 20 kHz, broken at 250 Hz into two panes, each as
   wide as its share of the axis. The bass on ±15 dB about the target's level,
   or wider in 5 dB steps when a curve goes past it (`span`, `chartSpan`);
-  above it ±5 dB. Drawn in this order: what the cuts take away and what is
-  raised, each position, the target (dotted, the bass's rise joined to the
-  speaker's own slope), before (the positions' average) and after - measured
-  solid, expected dashed. The lines differ by weight and dash as well as
-  colour, so it reads without colour.
+  above it ±5 dB. Drawn in this order: what the corrections cut and raise,
+  each position, the target (dotted, the bass's rise joined to the speaker's
+  own slope), before (the positions' average) and after - measured solid,
+  expected dashed. The lines differ by weight and dash as well as colour, so
+  it reads without colour. **Each position's curve is behind a switch in
+  the legend, off by default** (George, 2026-11-23: with all of them the
+  charts were too busy); without a legend (the bar) they are not drawn.
+  **The shading is the corrections'** (George,
+  2026-11-19, ADR-0186 D2): before against before with them, whatever the
+  check measured - the after is a line of its own. **Each speaker's tab is
+  that speaker alone, in the bass too** (George, 2026-11-23, ADR-0186 D5): the
+  bass is cut for both together, so the legend's line says a speaker alone
+  can sit off the target there.
 
   With *Bass* chosen the upper pane is hatched and after stops at 250 Hz; a
   measurement from before Phase 30 has no curves above it.
@@ -37,6 +45,7 @@
   const TICKS = [100, 1000, 10000, 20, 50, 200, 500, 2000, 5000, 30];
 
   let width = $state(340);
+  let eachPosition = $state(false);
   let heights = $state([160, 160]);
 
   const bassOnly = $derived(range !== 'full');
@@ -46,6 +55,12 @@
     : reach === 'bass' || bassOnly ? (speaker.after_bass?.length ? speaker.after_bass : speaker.after) : speaker.after);
   const after = $derived(afterCurve?.length ? afterCurve : null);
   const shown = $derived(after ? kind : '');
+  //: Before with the corrections - the cuts alone under *Bass* - for the
+  //: shading, wherever a correction is shown (a core from before ADR-0186:
+  //: the after, as it was).
+  const correctedCurve = $derived(!kind || !speaker ? null
+    : (reach === 'bass' || bassOnly ? speaker.corrected_bass : speaker.corrected) ?? afterCurve);
+  const corrected = $derived(correctedCurve?.length ? correctedCurve : null);
   //: How far each curve goes: a bass-only measurement to 250 Hz, after under
   //: *Bass* too (just past it, so the line meets the pane's edge).
   const curvesTo = $derived(bassOnly ? LIMIT * 1.008 : Infinity);
@@ -84,18 +99,21 @@
     const h = heights[i] || 1;
     const line = (c, upto = curvesTo) => (c?.length ? path(freqs, c, p, w, h, upto) : '');
     return {
-      cut: after ? fill(freqs, speaker.before, after, p, w, h, Math.min(curvesTo, afterTo)) : '',
-      raise: after ? fill(freqs, after, speaker.before, p, w, h, Math.min(curvesTo, afterTo)) : '',
-      pos: (speaker.positions ?? []).map((c) => line(c)).join(''),
+      cut: corrected ? fill(freqs, speaker.before, corrected, p, w, h, Math.min(curvesTo, afterTo)) : '',
+      raise: corrected ? fill(freqs, corrected, speaker.before, p, w, h, Math.min(curvesTo, afterTo)) : '',
+      pos: eachPosition ? (speaker.positions ?? []).map((c) => line(c)).join('') : '',
       target: line(speaker.target),
       before: line(speaker.before),
       after: after ? line(after, Math.min(curvesTo, afterTo)) : '',
     };
   }
   const d = $derived(panes.map((p, i) => drawn(p, i)));
-  //: *Raised* in the legend only while something is.
-  const raised = $derived(!!d[1]?.raise);
+  //: *Cut* and *Raised* in the legend only while something is.
+  const cutShown = $derived(!!(d[0]?.cut || d[1]?.cut));
+  const raised = $derived(!!(d[0]?.raise || d[1]?.raise));
   const count = $derived(countWord(speaker?.positions?.length ?? 0));
+  //: ADR-0186 D5: wherever the bass is cut, the cuts are both speakers'.
+  const shared = $derived(!!speaker?.cuts?.length);
 </script>
 
 {#snippet sample(which)}
@@ -156,12 +174,16 @@
   {#if legend}
     <div class="legend">
       <span class="key">{@render sample('before')}{surface === 'phone' ? `Before, average of ${count}` : 'Before'}</span>
-      <span class="key">{@render sample('pos')}Each position</span>
+      <button type="button" class="key key--switch" class:is-on={eachPosition} aria-pressed={eachPosition}
+              onclick={() => (eachPosition = !eachPosition)}>
+        <span class="switch" aria-hidden="true"><span></span></span>{@render sample('pos')}Each position
+      </button>
       <span class="key">{@render sample('target')}Target</span>
       {#if shown === 'measured'}<span class="key">{@render sample('after')}After, measured</span>{/if}
       {#if shown === 'expected'}<span class="key">{@render sample('after')}After, expected</span>{/if}
-      {#if shown}<span class="key">{@render sample('cut')}Cut</span>{/if}
-      {#if shown && raised}<span class="key">{@render sample('raise')}Raised</span>{/if}
+      {#if cutShown}<span class="key">{@render sample('cut')}Cut</span>{/if}
+      {#if raised}<span class="key">{@render sample('raise')}Raised</span>{/if}
+      {#if shared}<p class="shared">The bass is cut for both speakers together: on its own, a speaker can sit well off the target there.</p>{/if}
     </div>
   {/if}
 </div>
@@ -402,6 +424,11 @@
   .chart--panel .legend {
     font-size: 15px;
   }
+  .shared {
+    flex-basis: 100%;
+    margin: 4px 0 0;
+    line-height: 1.4;
+  }
   .key {
     display: flex;
     align-items: center;
@@ -410,6 +437,49 @@
   }
   .sample {
     flex-shrink: 0;
+  }
+  .key--switch {
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 1px solid var(--ink-line);
+    border-radius: var(--r-pill);
+    padding: 4px 10px 4px 5px;
+    min-height: 30px;
+    cursor: pointer;
+  }
+  .key--switch.is-on {
+    border-color: var(--c-lms-60);
+    background: var(--c-lms-20);
+  }
+  .key--switch:not(.is-on) .sample {
+    opacity: 0.45;
+  }
+  .switch {
+    position: relative;
+    flex-shrink: 0;
+    width: 26px;
+    height: 16px;
+    border-radius: var(--r-pill);
+    background: var(--c-ink-22);
+    transition: background 0.15s;
+  }
+  .switch span {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: var(--r-circle);
+    background: var(--ink);
+    transition: transform 0.15s;
+  }
+  .is-on .switch {
+    background: var(--accent-lms);
+  }
+  .is-on .switch span {
+    transform: translateX(10px);
+    background: var(--ink-on-accent);
   }
   .swatch--cut {
     fill: color-mix(in srgb, var(--rc-before) 40%, transparent);

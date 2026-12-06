@@ -12,23 +12,35 @@
   //: An older core says nothing: five.
   const count = $derived(run.positions ?? 5);
 
-  const head = $derived(run.checking ? 'Checking the room' : 'Measuring the room');
+  //: ADR-0188: the speaker check on its own - no positions to follow.
+  const alone = $derived(run.mode === 'speakers');
+  //: ADR-0192 C4: the work after the sweeps, named as on the phone.
+  const head = $derived(alone ? 'Checking the speakers'
+    : run.step === 'working' ? (run.checking ? 'Comparing before and after' : 'Working out the correction')
+      : run.checking ? 'Checking the room' : 'Measuring the room');
   const speaker = (k) => (k === 'L' ? 'Left speaker' : k === 'R' ? 'Right speaker' : 'Both speakers');
   const line = $derived.by(() => {
-    const at = `Position ${run.position} of ${count}`;
+    //: ADR-0187: the speaker check, before any position is measured.
+    const at = run.setup ? 'Speaker check' : `Position ${run.position} of ${count}`;
     switch (run.step) {
       case 'level': return 'Finding the level · soft noise, getting louder';
       case 'place':
       case 'move': return `${at} · Moving the microphone`;
-      case 'countdown': return `${at} · Sweeps in ${run.count}`;
+      case 'countdown': return `${at} · ${run.setup ? 'Whistles' : 'Sweeps'} in ${run.count}`;
+      case 'timing': return `${at} · ${run.position === 1 ? 'Distance, wiring and level' : 'Left and right'}`;
+      case 'far':
+      case 'polarity':
+      case 'swapped':
+      case 'ready': return `${at} · On the phone`;
       case 'measure':
       case 'checking': return `${at} · ${speaker(run.speaker ?? 'L')}`;
+      case 'working': return `All ${count} positions ${run.checking ? 'checked' : 'measured'}`;
       default: return 'Waiting for the phone';
     }
   });
   const pct = $derived(`${Math.round((run.progress ?? 0) * 100)}%`);
   const track = $derived(Array.from({ length: count }, (_, k) => k + 1).map((i) => ({
-    n: i, state: i < run.position ? 'done' : i === run.position ? 'now' : 'next',
+    n: i, state: i < run.position || run.step === 'working' ? 'done' : i === run.position ? 'now' : 'next',
   })));
 </script>
 
@@ -49,7 +61,7 @@
       <div class="right">
         <div class="line">{line}</div>
         <div class="bar"><div class="bar__fill" style="width:{pct}"></div></div>
-        <div class="follow">{@render phoneGlyph(22)}<span>The sweeps rise to a high whistle. Follow it on the phone.</span></div>
+        <div class="follow">{@render phoneGlyph(22)}<span>{alone ? 'Short whistles from each speaker.' : 'The sweeps rise to a high whistle.'} Follow it on the phone.</span></div>
       </div>
     </div>
   {:else}
@@ -60,14 +72,16 @@
       <div class="block">
         <div class="line">{line}</div>
         <div class="bar"><div class="bar__fill" style="width:{pct}"></div></div>
-        <div class="track">
-          {#each track as t (t.n)}
-            <span class="pos pos--{t.state}"><span class="pos__seg"></span>{t.n}</span>
-          {/each}
-        </div>
+        {#if !alone}
+          <div class="track">
+            {#each track as t (t.n)}
+              <span class="pos pos--{t.state}"><span class="pos__seg"></span>{t.n}</span>
+            {/each}
+          </div>
+        {/if}
       </div>
       <div class="notes">
-        <span>The sweeps rise from a low rumble to a high whistle.</span>
+        <span>{alone ? 'Short whistles from each speaker, a few seconds at a time.' : 'The sweeps rise from a low rumble to a high whistle.'}</span>
         <span class="follow">{@render phoneGlyph(24)}<span>Follow it on the phone. Sources can play again when it ends.</span></span>
       </div>
     </div>

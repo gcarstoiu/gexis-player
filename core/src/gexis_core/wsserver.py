@@ -2301,14 +2301,36 @@ class StateServer:
         return await self._room_call(lambda: self._room.calibration(body["text"], body.get("name")))
 
     async def _handle_room_run(self, request: web.Request) -> web.Response:
-        """`measure` begins a run; the rest are the phone's buttons in it."""
+        """`measure` begins a run, `speakers` the speaker check on its own
+        (ADR-0188); the rest are the phone's buttons in it."""
         body = await self._json_body(request)
         if body is None or not isinstance(body.get("action"), str):
             return web.json_response({"error": 'body must be {"action": ...}'}, status=400)
         action = body["action"]
-        if action == "measure":
-            return await self._page_gives_way(lambda: self._room_call(self._room.start))
+        if action in ("measure", "speakers"):
+            # `speakers`: the speaker check on its own (ADR-0188); `measure`
+            # with `speakers: "kept"`, without checking them (ADR-0192 D1).
+            speakers = body.get("speakers")
+            if speakers is not None and not isinstance(speakers, str):
+                return web.json_response({"error": '"speakers" must be "kept"'}, status=400)
+            return await self._page_gives_way(lambda: self._room_call(lambda: self._room.start(action, speakers)))
         return await self._room_call(lambda: self._room.tap(action))
+
+    async def _handle_room_history(self, request: web.Request) -> web.Response:
+        """One measurement in the history, opened (ADR-0189 D2)."""
+        entry_id = request.match_info["id"]
+
+        async def opened():
+            return self._room.history_entry(entry_id)
+        return await self._room_call(opened)
+
+    async def _handle_room_restore(self, request: web.Request) -> web.Response:
+        """Going back to a measurement in the history (ADR-0189 C3):
+        `{"id": ..., "alignment": "its" | "today"}`."""
+        body = await self._json_body(request)
+        if body is None or not isinstance(body.get("id"), str):
+            return web.json_response({"error": 'body must be {"id": ..., "alignment": ...}'}, status=400)
+        return await self._room_call(lambda: self._room.restore(body["id"], body.get("alignment", "its")))
 
     async def _handle_idle_request(self, request: web.Request) -> web.Response:
         """**ADR-0101: the phone's idle-screen toggle.** Attention first, as a
@@ -4144,6 +4166,8 @@ class StateServer:
         app.router.add_put("/room-correction", self._handle_room_set)
         app.router.add_post("/room-correction/calibration", self._handle_room_calibration)
         app.router.add_post("/room-correction/run", self._handle_room_run)
+        app.router.add_get("/room-correction/history/{id}", self._handle_room_history)
+        app.router.add_post("/room-correction/restore", self._handle_room_restore)
         app.router.add_post("/peppy/{action}", self._handle_peppy)
         app.router.add_get("/settings", self._handle_settings)
         app.router.add_get("/notices/{name}", self._handle_notice)

@@ -985,7 +985,7 @@ Plexamp first* until Plexamp is claimed.
 | Maximum volume | The loudest the player will go, on any input. At 80, 100 % on every control means that level. Hidden with Volume on *Fixed*. |
 | Volume curve | How the slider's travel maps to loudness. *Cubic* (half travel is −15.5 dB) is the usual shape; *Linear* puts half travel at −30 dB. |
 | Equaliser | Opens the equaliser, for the output in use; the row says what it uses (*Rock*, *Custom*) or *Off*. See below. |
-| Room correction | Opens room correction, for the output in use; the row says *Full range · measured 3 November* (or *Bass*), *Without*, *Off* or *Not measured yet*. See below. |
+| Room correction | Opens room correction, for the output in use; the row says *Full range · measured 3 November* (or *Bass*), *Without*, *Off*, *Speakers aligned* (the speakers' delay and level alone) or *Not measured yet*. See below. |
 
 #### The equaliser
 
@@ -1045,11 +1045,17 @@ yet.
 
 **Measuring is done from the phone**, which you hold at the seat while you
 move the microphone; the player's screen shows that it is measuring, with
-nothing to press. On the player's screen, *Measure from your phone* (or
-*Measure again*) shows a code that opens this page on a phone.
+nothing to press. On the player's screen, *Measure or check, from your
+phone* (or *Measure again*) shows a code that opens this page on a phone.
 
 1. *Settings → Audio → Room correction* lists what is needed: the
-   microphone, its calibration and a quiet room - about five minutes. The
+   microphone, its calibration and a quiet room - about 20 minutes, the
+   check included. When the speakers have been checked before, it shows
+   when, and what was set, and asks **Has anything changed since?**
+   *Nothing has changed* measures with the speakers as they are, without
+   checking them again (about 18 minutes); *Something has changed* - a
+   speaker moved or turned, a cable, the amplifier or your seat - checks
+   them first. The
    first time, **Choose the file** takes the 90° file (*miniDSP's page* is
    where to get it); a 0° file, or one that is not a calibration file, is
    refused with **Choose another file**. A file given before the full range
@@ -1061,37 +1067,119 @@ nothing to press. On the player's screen, *Measure from your phone* (or
    throughout: the sweeps rise from a low rumble to a high whistle.
 3. The player listens to the quiet room, then soft noise gets louder until
    the microphone hears about 60 dB, the level of a conversation, never
-   above the output's *Maximum volume*. Only if it cannot reach 45 dB, turn
-   the amplifier up a little and tap **Try again**.
-4. Each speaker plays two sweeps on its own, then both together, about a
-   minute a position.
-   Then move the microphone where the phone shows - three positions: your
-   head, and about 40 cm to either side - step back and tap **Measure
-   here**; three seconds later the sweeps play. It never moves on without
-   the tap. A sweep spoiled by a noise (a door, a voice) is measured again.
-5. The correction: the cuts in the bass, worked out from both speakers
-   playing together - the bass of most music is the same in both, and what
-   you hear is the two adding up - and the same on both speakers; above the
-   bass, broad corrections for each speaker of its own. A chart shows
-   before (the average of the three positions), each position, the target
-   and the expected after, for each speaker and for both together. A peak
-   is cut, and a broad correction made, unless most positions would end
-   further from the target; where the three positions disagree, less is
-   corrected. **Check it** measures the three positions again with the
+   above the output's *Maximum volume*. If it stops short, the phone says
+   how loud it got: turn the amplifier up a little and tap **Try again**.
+   From 45 dB, **Carry on anyway** measures at that level, with the room's
+   noise weighing more in the result; under 45 dB, **Try again** only.
+4. **The speaker check**, before any measuring (skipped when nothing has
+   changed since the last one). At your head, a few short
+   whistles from the left, the right and the left again tell how much
+   further one speaker is than the other, whether one is wired the other
+   way round, and how much louder one is. Then the phone asks you to move
+   the microphone to the second position, about 40 cm to the left of your
+   head and a little higher, and tap **Check here**: the whistles play
+   again, and the left speaker must sound nearer there. The phone then
+   lists what it found: left and right the right way round, wired the same
+   way, the nearer speaker delayed so both reach your seat together, and
+   the louder one turned down to match the other. Something wrong is said
+   with what to do: a speaker with its + and − wires swapped (swap them at
+   one speaker, amplifier off), left and right swapped (swap the two
+   speaker cables, or the microphone went to the right), or a speaker more
+   than 34 cm further than the other (move it, or **Measure anyway**).
+   **Check again** runs the check again once it is put right, from your
+   head. In a room too noisy for the whistles, nothing is delayed or
+   matched, and the list says so.
+5. **Measure** starts at your head again. Each speaker plays two sweeps on
+   its own, about a minute a position; each sweep follows a short whistle
+   from the left a second before it, so the player can add the two
+   speakers up to get both together, without playing them.
+   Then move the microphone where the phone shows - five positions: your
+   head; about 40 cm to its left and a little higher; 40 cm to its right
+   and a little lower; 30 cm in front; 30 cm above - step back and tap
+   **Measure here**; three seconds later the sweeps play. The drawing shows
+   one move at a time: from above, the stand across the floor along a ruler
+   in 10 cm steps; then from the side, its height against a scale. The
+   distances are a guide: placed by eye is enough. It never moves on without the tap. A sweep
+   spoiled by a noise (a door, a voice) is measured again; the room's
+   steady noise is no reason to, so where a sweep stands well over it, two
+   that differ were disturbed, and elsewhere the sweeps are averaged
+   instead. What stands too little over the noise is not corrected.
+6. After the last sweep, *Working out the correction* lists what the
+   player works out - the bass for both speakers, each speaker above the
+   bass, how long the bass rings, the dips a cut cannot fill - and ticks
+   each off as it is done; the player's screen says the same. The
+   correction: the cuts in the bass, worked out from both speakers
+   together - the bass of most music is the same in both, and what you hear
+   is the two adding up - and the same on both speakers; above the
+   bass, broad corrections for each speaker of its own. Your head counts
+   as much as the other four positions together, and the bass is read in
+   finer detail than above it, so a narrow peak is cut to its own width. A
+   chart shows before (the average of the positions), the target and the
+   expected after, for each speaker. A peak is cut,
+   and a broad correction made, unless most positions would end further
+   from the target; where the positions disagree, less is corrected.
+   Under the corrections, **Dips left as they are** lists the dips the
+   bass keeps, deepest three at most, each with what likely causes it and
+   what may help: *the two speakers cancel* (each alone has no dip there),
+   *a wall or the floor* about so far from one speaker (the player cannot
+   tell which surface), or *only at some places* around your head.
+   **Check it** measures the five positions again with the
    correction on, a tap at each again, showing each speaker as measuring
-   does - a sweep a noise spoiled is said and made again; **Skip** keeps it
-   as worked out, marked *Not checked*. If a position ends further from the
-   target than before, the result says which.
-6. **Keep it** switches room correction on, at the full range; **Discard**
+   does; at your head both also play together, to compare with the two
+   added up - a sweep a noise spoiled is said and made again; when it has to
+   play a little lower to leave room for what the correction raises, it
+   takes more sweeps to make up for it. **Skip** keeps it as worked out,
+   marked *Not checked*. After the check's last sweep, *Comparing before
+   and after* ticks off its parts the same way. A correction above the bass that leaves the
+   positions, as you placed them again, further from the target is taken
+   out, and the result says so; your head counts as much as the other four
+   positions together. If a position still ends further from the target
+   than before, the result says which. **Ringing in the bass** shows, for the speaker
+   shown, what is left of a note 0.2 s later in the four bands where the
+   room rang most at your head, before and after - expected when the check
+   was skipped.
+7. **Keep it** switches room correction on, at the full range, and keeps
+   the speaker check as the speakers' alignment, switched on; **Discard**
    leaves the output as it was. **Cancel**, at any step, leaves it as it was
    too, and so does ten minutes without a tap. A room already near the
-   target, in the bass and above it, has nothing to correct, and room
-   correction stays off.
+   target, in the bass and above it, with both speakers the same distance
+   away, has nothing to correct, and room correction stays off.
+
+**Checking the speakers on their own.** On the phone's page, **Speakers**
+has its own switch and **Check the speakers**: about two minutes - the
+microphone at your head, the level, then step 4's check, at your head and
+40 cm to its left. **Keep** plays the delay and the level from then on,
+with room correction on or off, and leaves room correction as it was
+measured; **Check again** or **Discard**. If a speaker moved enough since
+the room was measured that the cuts in the bass can miss - the two speakers
+add up differently there - the check says room correction no longer fits
+exactly: **Keep**, **Keep and measure** (straight on to step 5, without
+checking again) or **Discard**. Kept, room correction's card says so, and
+**Measure again** is lit, until the room is measured again.
+
+**On the phone the page is three steps** on one line, each marked done,
+next or to do again, the next one lit - even before anything is measured:
+**Playing now** first, saying what is heard, with **Hear it without**; then
+**1 Speakers** (the alignment's switch, its rows, **Check the speakers**),
+**2 Room** (room correction's switch, how far it reaches, its corrections,
+**Measure the room** or **Measure again**) and **3 Checked** (the chart, the
+ringing and the dips). When a later speaker check leaves the correction
+behind, step 2 turns amber with **Measure again** at its top.
+
+**Earlier**, under the steps, keeps every measurement and every speaker
+check, newest first: when, how close it came, any position further from the
+target. A measurement opens in place with its chart, drawn from its own
+check, and **Go back to this one**: its correction plays at once, the one it
+replaces moving into *Earlier*, nothing lost. The speakers' alignment it was
+measured with comes back with it; if that differs from today's, you choose -
+its own, if the speakers are back where they stood, or today's, and room
+correction then says it no longer fits exactly until the room is measured
+again. A factory reset clears *Earlier* with the rest.
 
 On its page:
 
-- **On or off.** Off, the correction is taken out; with the equaliser also
-  off, the sound is untouched, bit-perfect. With the equaliser off,
+- **On or off.** Off, the correction is taken out; with the equaliser and
+  the speakers' alignment also off, the sound is untouched, bit-perfect. With the equaliser off,
   switching it on or off reopens the output, so what is playing stops.
 - **Reaches**: **Bass** (up to 250 Hz) or **Full range** (15 Hz to 20 kHz),
   a tap heard at once, so the two compare by the choice itself. A
@@ -1099,9 +1187,17 @@ On its page:
   only: *Full range* asks for **Measure again for the full range**. *Full
   range* is marked **Limited testing**: so far it has been tried in one
   room. Problem reports help.
-- **Hear it without** (*A/B*): no correction at all, to compare, heard at
-  once, and amber while set. It stays where you put it, after a restart
+- **Speakers**, on the phone's page: when they were checked, a ticked row
+  for the wiring, how much further one is and how much later the nearer
+  plays, and how much the louder is turned down; its own switch, heard at
+  once with room correction on or off. On the player's screen the switch
+  sits beside room correction's, with the delay and the cut under its
+  name; a correction the speakers have moved away from is said in the last
+  measurement's card, and *Measure again* is lit.
+- **Hear it without** (*A/B*): no room correction and no alignment, to
+  compare, heard at once, and amber while set. It stays where you put it, after a restart
   too, until switched back.
+- **Measured** says when, at how many positions and how far.
 - **The level stays the same** across the three: the broad corrections may
   raise by up to 3 dB, so the player lowers the music that much before them,
   and the volume gives it back - except near the top of the volume and with
@@ -1109,15 +1205,20 @@ On its page:
   correction on, *Bass* and *Without* alike.
 - **The chart**, for the left and the right speaker, in two parts: the bass,
   and above it on a closer scale (±5 dB) - side by side on the panel and the
-  bars, one under the other on the phone. Before, each position, the target
-  (dotted: the bass rise joined to the speaker's own slope) and after -
-  measured, or dashed and *expected* when the check was skipped; what is cut
-  and what is raised are shaded. With *Bass* chosen, above 250 Hz is left
-  alone. **Both** shows the two speakers together, as you hear them: never
-  corrected themselves, and their after only once the check has measured
-  it.
+  bars, one under the other on the phone. Before, the target (dotted: the
+  bass rise joined to the speaker's own slope) and after - measured, or
+  dashed and *expected* when the check was skipped. The **Each position**
+  switch under it adds each position's own curve; it starts off. The shading
+  is what the correction cuts and raises; where the measured after strays
+  from it, that is the room and the microphone's place, not the correction.
+  With *Bass* chosen, above 250 Hz is left alone. **Left** and **Right** each
+  show that speaker alone, in the bass too. The cuts in the bass are worked
+  out for the two together, the same on both, so on its own a speaker can
+  sit well off the target there, as the line under the chart says; above
+  the bass each speaker is corrected on its own.
 - **The corrections**, on the panel's page: in the bass, narrow cuts; above
-  it, broad, up or down.
+  it, broad, up or down. A long list scrolls, and fades at the foot of its
+  card while there is more below.
 - **Measure again** replaces the measurement once the new one is kept.
 - **DSD** plays untouched: room correction stands aside while a DSD track
   plays natively, and is back for the next PCM track.

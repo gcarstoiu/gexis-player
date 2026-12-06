@@ -284,6 +284,8 @@ def test_a_worse_position_is_found():
     worse[2][i - 2:i + 3] -= 6
     found = rd.worse_positions(d.positions, worse, d.target, d.cuts)
     assert [n for n, _ in found] == [3]
+    # ADR-0187, 2026-11-25: the log names the filter that did it.
+    assert rd.worse_where(d.positions, worse, d.target, d.cuts) == [(3, found[0][1], d.cuts[0].freq)]
 
 
 def test_the_cut_dict_is_rounded_for_the_store():
@@ -356,3 +358,350 @@ def test_a_kept_target_designs_the_same_cuts():
     assert again.offset == 0
     assert [round(c.freq) for c in again.cuts] == [round(c.freq) for c in t.cuts]
     assert np.allclose([c.gain for c in again.cuts], [c.gain for c in t.cuts], atol=0.05)
+
+
+# ---- ADR-0185: the speakers' timing, and the sweeps judged by the room's noise -----
+
+
+def _timing_recording(delays=(0.008, 0.008), polarity=(1.0, 1.0), noise_db=-110.0, lead_s=0.3, drift=0.0,
+                      loud=(1.0, 1.0)):
+    """What the microphone hears of `timing_signal`, each speaker at its
+    delay, polarity and loudness; `drift`: the microphone's clock that much
+    fast against the DAC's (50e-6 is 50 ppm)."""
+    frames = rd.timing_signal(0.3)
+    length = len(frames) + int((lead_s + 0.3) * rd.FS)
+    out = np.zeros(length)
+    for c in (0, 1):
+        out += sim.record(frames[:, c], seed=c * 100 + 1, gain=polarity[c] * loud[c], delay_s=delays[c], lead_s=lead_s,
+                          length=length, noise_db=noise_db if c == 0 else -300.0, noise_seed=11)
+    if drift:
+        t = np.arange(length)
+        out = np.interp(t * (1 + drift), t, out)
+    return out
+
+
+@pytest.mark.parametrize("left, right", [(0.008, 0.008), (0.008, 0.0083), (0.0083, 0.008), (0.0070, 0.0095)])
+@pytest.mark.parametrize("lead", [0.3, 0.341])
+def test_the_right_against_the_left_to_a_centimetre_wherever_the_recording_starts(left, right, lead):
+    """C1: one recording, so its start - which differs each time - does not
+    count; to within 1 cm."""
+    t = rd.timing(_timing_recording((left, right), lead_s=lead))
+    assert t is not None and t.same_polarity
+    assert t.cm == pytest.approx((right - left) * rd.SPEED_OF_SOUND * 100, abs=1.0)
+
+
+def test_the_clocks_drifting_apart_is_taken_off():
+    """C1: the left twice, either side of the right - the drift between the
+    DAC's and the microphone's clocks over a slot is half the lefts' lag."""
+    drift = 100e-6
+    t = rd.timing(_timing_recording((0.008, 0.0083), drift=drift))
+    assert t.cm == pytest.approx(10.3, abs=1.0)
+    uncorrected = drift * rd.TIMING_SLOT_S * rd.SPEED_OF_SOUND * 100
+    assert uncorrected > 3, "it would have been off by this much"
+
+
+def test_a_speaker_with_plus_and_minus_swapped_reads_opposite():
+    t = rd.timing(_timing_recording((0.008, 0.0081), polarity=(1.0, -1.0)))
+    assert t is not None and not t.same_polarity and t.cm == pytest.approx(3.4, abs=1.0)
+
+
+@pytest.mark.parametrize("lead", [0.3, 0.341])
+def test_how_much_louder_the_right_is_read_from_the_same_whistles(lead):
+    """ADR-0187 C2: each arrival's level over 500 Hz-4 kHz in its first
+    6 ms, the right's against the two lefts'; wherever the recording starts,
+    with the clocks drifting or a speaker wired the other way, a speaker
+    2 dB quieter reads 2 dB lower."""
+    same = rd.timing(_timing_recording((0.008, 0.0083), lead_s=lead)).right_db
+    quieter = rd.timing(_timing_recording((0.008, 0.0083), lead_s=lead, loud=(1.0, 10 ** (-2 / 20)))).right_db
+    assert quieter - same == pytest.approx(-2.0, abs=0.02)
+    drifting = rd.timing(_timing_recording((0.008, 0.0083), lead_s=lead, drift=100e-6)).right_db
+    assert drifting == pytest.approx(same, abs=0.1)
+    reversed_ = rd.timing(_timing_recording((0.008, 0.0083), lead_s=lead, polarity=(1.0, -1.0))).right_db
+    assert reversed_ == pytest.approx(same, abs=0.02)
+
+
+def test_noise_instead_of_arrivals_says_nothing():
+    """The left heard twice must match: noise does not (a noisy room's
+    readings once stopped the run for a polarity that was noise)."""
+    assert rd.timing(_timing_recording(noise_db=-10)) is not None, "the short sweeps stand much noise"
+    assert rd.timing(_timing_recording(noise_db=0)) is None
+    assert rd.timing(np.random.default_rng(3).standard_normal(4 * rd.FS) * 0.01) is None
+
+
+def test_the_noise_curve_holds_the_noise_as_a_sweeps_curve_does():
+    """C3: the room's noise through the sweep's own deconvolution and
+    window - recorded alone, a sweep's curve sits on it."""
+    played = rd.log_sweep(seconds=1.0) * 0.1
+    length = len(played) + int(1.8 * rd.FS)
+    quiet = np.random.default_rng(5).standard_normal(3 * rd.FS) * 1e-3
+    noise = rd.band_power(quiet)
+    expected = rd.noise_curve(noise, played, length)
+    silent = np.random.default_rng(6).standard_normal(length) * 1e-3
+    # Where a measurement's window starts: the arrival, after the lead.
+    heard = rd.response_db(rd._window(rd.deconvolve(silent, played), int(0.3 * rd.FS)))
+    inside = (rd.GRID >= 30) & (rd.GRID <= 10000)
+    assert np.median(np.abs(heard - expected)[inside]) < 1.0
+
+
+def test_sweeps_are_compared_only_where_both_stand_over_the_noise():
+    a = np.zeros(len(rd.GRID))
+    b = np.where(rd.GRID < 30, 4.0, 0.2)
+    assert rd.agree_db(a, b) == pytest.approx(4.0)
+    judged = rd.GRID >= 30
+    assert rd.agree_db(a, b, judged=judged) == pytest.approx(0.2)
+    assert rd.gap_at(a, b, judged=np.zeros(len(rd.GRID), dtype=bool)) == (0.0, None)
+
+
+def test_averaging_sweeps_raises_what_they_stand_over_the_noise():
+    snr = np.full(5, 10.0)
+    assert rd.averaged_snr([snr, snr]) == pytest.approx(np.full(5, 13.01), abs=0.01)
+    assert rd.averaged_snr([snr]) == pytest.approx(snr)
+
+
+def test_no_peak_is_cut_where_the_curves_are_not_trusted():
+    """C3: a point under the noise is left uncorrected."""
+    positions = [sim.curve(s) for s in sim.positions()]
+    cut = rd.design(positions).cuts
+    assert any(abs(c.freq / 87 - 1) < 0.08 for c in cut)
+    trust = ~((rd.GRID > 70) & (rd.GRID < 110))
+    kept = rd.design(positions, trust=trust).cuts
+    assert not any(70 < c.freq < 110 for c in kept)
+
+
+def test_the_head_counts_as_much_as_the_other_positions_together():
+    """ADR-0187 D5 (Finding 158): in the average and the votes; the curves
+    kept are the five as measured."""
+    p = np.array([[0.0], [1.0], [2.0], [3.0], [4.0]])
+    w = rd.head_counts_more(p)
+    assert len(w) == 8 and int(np.sum(w[:, 0] == 0.0)) == 4
+    assert len(rd.head_counts_more(p[:2])) == 2, "nothing to weigh against"
+    positions = np.array([sim.curve(seed) for seed in range(5)])
+    d = rd.design(positions, cuts=(), head=True)
+    assert np.allclose(d.positions + d.offset, positions)
+    assert np.allclose(d.before + d.offset, rd.power_average(rd.head_counts_more(positions)))
+
+
+def test_the_finer_grid_smooths_less_in_the_bass():
+    """ADR-0187 C5: 1/48 octave to 100 Hz, 1/24 at the limit, 1/6 above."""
+    frac = rd.fine_fractions(np.array([50.0, 100.0, 250.0, 400.0]))
+    assert list(np.round(frac, 3)) == [48.0, 48.0, 24.0, 6.0]
+    assert rd.FINE_GRID[0] == rd.F_LO and rd.FINE_GRID[-1] <= 2 * rd.LIMIT
+
+
+def test_a_narrow_peak_is_cut_closer_on_the_finer_grid():
+    """C5: a +12 dB Q 15 peak at 50 Hz reads lower and wider at 1/6 octave;
+    fitted on the finer grid the cut takes it nearer the target."""
+    def ir_of(f0, gain, q):
+        n = 1 << 16
+        f = np.fft.rfftfreq(n, 1 / rd.FS)
+        h = 10 ** (rd.peaking_db(f0, gain, q, f) / 20)
+        return np.fft.irfft(h * np.exp(-2j * np.pi * f * 0.002), n)    # the curves read |H| only
+    ir = ir_of(50.0, 12.0, 15.0)
+    coarse = np.array([rd.response_db(ir)] * 3)
+    fine = np.array([rd.response_fine(ir)] * 3)
+    flat = rd.target_db(rd.GRID) + float(np.median(rd.response_db(ir)[(rd.GRID > 300) & (rd.GRID < 1000)]))
+    a = rd.together(coarse, target=flat)
+    b = rd.together(coarse, target=flat, fine=fine)
+    true = rd.peaking_db(50.0, 12.0, 15.0, rd.FINE_GRID)
+    aim = np.interp(np.log(rd.FINE_GRID), np.log(rd.GRID), flat - float(np.median(rd.response_db(ir)[
+        (rd.GRID > 300) & (rd.GRID < 1000)])))
+    over = lambda cuts: float(np.max(true + rd.cuts_db(cuts, rd.FINE_GRID) - aim))   # noqa: E731
+    assert over(b.cuts) < over(a.cuts) - 0.8, (over(a.cuts), over(b.cuts))
+
+
+def test_a_peak_between_grid_points_is_placed_by_the_grids_own_step():
+    """On the finer grid the top between points is placed at its own step,
+    not the 1/24 octave grid's."""
+    g = rd.FINE_GRID
+    f0 = 47.3
+    residual = 6.0 - 40 * np.log2(g / f0) ** 2
+    inside = (g >= 20) & (g <= 250)
+    got, _, _ = rd._peak(residual, g, inside)
+    assert abs(math.log2(got / f0)) < 1 / 400
+
+
+
+def test_the_pair_added_by_its_marks_matches_the_pair_played_together():
+    """ADR-0187 C4/D4: each playback starting apart (as `aplay` and
+    `arecord` do), every sweep placed by its mark, the left's and the
+    right's responses added as waves give the two played together; added
+    by their own starts instead, they do not."""
+    import asyncio
+    audio = sim.Audio(jitter_s=0.05)
+    audio.delays[1] = (0.0080, 0.0086)        # the right 20 cm further
+    sweep = rd.log_sweep(seconds=1.0) * 0.3
+    fs = rd.FS
+
+    def placed(recording, played, by_mark=True):
+        at = rd.mark_at(recording) if by_mark else 0.3 * fs
+        assert at is not None
+        return rd.placed(rd.deconvolve(recording, rd.mark_reference(played)), at)
+
+    async def go():
+        got = {}
+        for name, columns, scale in (("L", (0,), 1.0), ("R", (1,), 1.0), ("both", (0, 1), 0.5)):
+            rec = await audio.play(rd.marked(sweep * scale, columns, 0.3), columns if len(columns) > 1 else columns[0])
+            got[name] = (rec, sweep * scale)
+        return got
+    got = asyncio.run(go())
+    band = (rd.GRID >= 20) & (rd.GRID <= 1000)
+    played = rd.response_db(placed(*got["both"]))
+    added = rd.response_db(placed(*got["L"]) + placed(*got["R"]))
+    assert np.max(np.abs(added - played)[band]) < 0.5
+    unmarked = rd.response_db(placed(*got["L"], by_mark=False) + placed(*got["R"], by_mark=False))
+    assert np.max(np.abs(unmarked - played)[band]) > 3, "the starts alone do not line them up"
+
+
+def test_a_response_is_placed_to_a_fraction_of_a_sample():
+    """ADR-0187 D4: a mark between two samples moves its response by that
+    fraction, so two playbacks a fraction of a sample apart line up - at
+    4 kHz a sample is 30 degrees."""
+    fs = rd.FS
+    ir = sim.impulse(seed=1)
+    n = 1 << 18
+    f = np.fft.rfftfreq(n, 1 / fs)
+    at = lambda d: np.fft.irfft(np.fft.rfft(ir, n) * np.exp(-2j * np.pi * f * d / fs), n)  # noqa: E731
+    a = rd.placed(at(20000.0), 20000.0 + 144)
+    b = rd.placed(at(20000.4), 20000.4 + 144)
+    assert np.max(np.abs(a - b)) < 3e-3 * np.max(np.abs(a))
+    rounded = rd.placed(at(20000.4), 20000.0 + 144)
+    assert np.max(np.abs(rounded - a)) > 0.05 * np.max(np.abs(a))
+
+
+def test_an_added_pair_carries_both_recordings_noise():
+    """C3 for D4: each speaker's noise over the sweeps averaged, the two
+    powers added - two sweeps each at -60 dB leave -60 dB in the pair."""
+    noise = np.full(4, -60.0)
+    assert np.allclose(rd.pair_noise((noise, 2), (noise, 2)), -60.0)
+    assert np.allclose(rd.pair_noise((noise, 1), (noise - 300, 1)), -60.0)
+
+
+def test_the_mark_leaves_the_measured_curve_as_it_was():
+    """C4: the mark's trace lands far from the window kept, so the room's
+    curve is the one measured without it."""
+    import asyncio
+    audio = sim.Audio()
+    sweep = rd.log_sweep(seconds=1.0) * 0.3
+
+    async def go():
+        plain = await audio.play(sweep, 0)
+        marked = await audio.play(rd.marked(sweep, (0,), 0.3), 0)
+        return plain, marked
+    plain, marked = asyncio.run(go())
+    a = rd.response_db(rd.transfer(plain, sweep))
+    b = rd.response_db(rd.transfer(marked, rd.mark_reference(sweep)))
+    inside = (rd.GRID >= 20) & (rd.GRID <= 16000)
+    assert np.max(np.abs(a - b)[inside]) < 0.2
+    assert rd.mark_at(marked) == pytest.approx(0.3 * rd.FS + 0.003 * rd.FS, abs=3)
+
+
+# ---- what the correction leaves (ADR-0187 C6-C9; D7-D8) ------------------------------
+
+
+def _mode_ir(f0=50.0, t60=0.8, amp=0.05, seconds=1.0):
+    """A response from its arrival (as `from_arrival` gives it): the direct
+    sound, then one mode ringing at `f0`."""
+    n = int(seconds * rd.FS)
+    pre = int(rd.PRE_S * rd.FS)
+    ir = np.zeros(n)
+    ir[pre] = 1.0
+    t = np.arange(n - pre) / rd.FS
+    ir[pre:] += amp * np.sin(2 * np.pi * f0 * t) * np.exp(-6.91 * t / t60)
+    return ir + np.random.default_rng(1).normal(0, 1e-7, n)
+
+
+def test_the_ringing_is_read_a_fifth_of_a_second_later_per_third_octave():
+    """C6, Finding 158's reading: the level at 0.2 s against the first 50 ms
+    in the band; a cut on the mode leaves less of it; the decay time read
+    from Schroeder's curve."""
+    before = _mode_ir()
+    rows = {r.hz: r for r in rd.ringing(before)}
+    assert list(rows) == list(rd.RING_BANDS)
+    fifty = rows[50.0]
+    assert fifty.clear and -14 < fifty.before[rd.RING_SHOWN] < -7, fifty   # -10.1: the band's own rise
+    assert fifty.decay == pytest.approx(0.8, abs=0.1)
+    assert fifty.after is None
+    after = rd.through(before, [rd.Cut(50.0, -10.0, 8.0)])
+    cut = {r.hz: r for r in rd.ringing(before, after)}[50.0]
+    assert cut.after[rd.RING_SHOWN] < fifty.before[rd.RING_SHOWN] - 6, "less of the note left"
+    assert not rows[200.0].clear, "nothing rings there: under the floor, not shown"
+
+
+def test_through_plays_a_response_through_the_filters():
+    ir = np.zeros(4096)
+    ir[0] = 1.0
+    out = rd.through(ir, [rd.Cut(1000.0, -6.0, 2.0)])
+    got = 20 * np.log10(np.abs(np.fft.rfft(out, 1 << 16)))
+    f = np.fft.rfftfreq(1 << 16, 1 / rd.FS)
+    assert got[np.argmin(np.abs(f - 1000))] == pytest.approx(-6.0, abs=0.1)
+    assert got[np.argmin(np.abs(f - 100))] == pytest.approx(0.0, abs=0.1)
+
+
+def _notch(f0, depth, width=1 / 12):
+    return -depth * np.exp(-0.5 * (np.log2(rd.GRID / f0) / width) ** 2)
+
+
+def _made(positions, target):
+    positions = np.asarray(positions, dtype=float)
+    before = rd.power_average(rd.head_counts_more(positions))
+    return rd.Design((), 0.0, before, np.full(len(rd.GRID), target), before, positions)
+
+
+def test_the_dips_left_are_put_down_to_their_causes():
+    """C9: in the pair but not in the speakers' power sum - the two cancel;
+    spread between positions - only some places; in one speaker alone,
+    under 1.5 m a quarter wavelength - a wall or the floor near it."""
+    flat = np.zeros(len(rd.GRID))
+    spread = [16.0, 4.0, 4.0, 4.0, 4.0]
+    pair = [6 + _notch(65, 12) + _notch(110, 7) + _notch(150, d) for d in spread]
+    left = [flat] * 5
+    right = [_notch(110, 8)] * 5
+    found = rd.dips(_made(pair, 6.0), _made(left, 0.0), _made(right, 0.0))
+    by = {round(f / 5) * 5: (depth, cause, who, m) for f, depth, cause, who, m in found}
+    assert set(by) == {65, 110, 150} and found[0][0] == pytest.approx(65, rel=0.03), "deepest first"
+    assert by[65][1:3] == ("cancel", None) and by[65][0] == pytest.approx(12, abs=0.5)
+    assert by[110][1:3] == ("wall", "R") and by[110][3] == pytest.approx(343 / (4 * 110), rel=0.03)
+    assert by[150][1] == "local"
+    nothing = rd.dips(_made([6 + flat] * 5, 6.0), _made(left, 0.0), _made(left, 0.0))
+    assert nothing == []
+
+
+def test_a_joint_cut_against_the_speakers_alone_is_logged():
+    """C7: how much further under the target the pair's cuts take the
+    speakers' power sum, levelled to the pair."""
+    flat = np.zeros(len(rd.GRID))
+    pair = _made([6 + flat - _notch(46, 6, 1 / 6)] * 5, 6.0)
+    pair = rd.Design((rd.Cut(46.0, -6.0, 5.0),), 0.0, pair.before, pair.target, pair.after, pair.positions)
+    under, at = rd.joint_under(pair, _made([flat] * 5, 0.0), _made([flat] * 5, 0.0))
+    assert under < -4 and 40 < at < 52
+
+
+def test_the_check_takes_out_a_correction_that_makes_it_worse():
+    """ADR-0187 D11 (George, 2026-11-25), C13: on the positions as checked,
+    a broad correction that leaves them further from the target than
+    without it goes; one that brings them closer stays."""
+    grid = rd.GRID
+    target = np.zeros(len(grid))
+    helps, hurts = rd.Broad(500.0, 2.0, 1.0), rd.Broad(1600.0, 2.5, 1.0)
+    # The room: a broad dip at 500 Hz everywhere, nothing at 1.6 kHz; the
+    # check plays both corrections.
+    room = np.array([-rd.cuts_db([helps], grid) for _ in range(5)])
+    checked = room + rd.cuts_db([helps, hurts], grid)
+    kept, taken = rd.take_out(checked, target, [helps, hurts])
+    assert kept == [helps] and [b for b, _, _ in taken] == [hurts]
+    (_, with_db, without_db), = taken
+    assert with_db > 2 and without_db < 0.1
+    # Nothing to take out: the room as the design saw it.
+    assert rd.take_out(room + rd.cuts_db([helps], grid), target, [helps]) == ([helps], [])
+
+
+def test_the_head_counts_most_in_what_the_check_takes_out():
+    """C13: the weighted gap - the head as much as the other four - so a
+    correction that helps the head and hurts one other place stays."""
+    grid = rd.GRID
+    target = np.zeros(len(grid))
+    b = rd.Broad(800.0, 2.0, 1.0)
+    room = np.array([-rd.cuts_db([b], grid)] + [np.zeros(len(grid))] * 3 + [-rd.cuts_db([b], grid)])
+    checked = room + rd.cuts_db([b], grid)
+    # At 800 Hz: the head and position 5 at 0 with it, positions 2-4 at +2.
+    assert rd.take_out(checked, target, [b])[1] == []

@@ -51,8 +51,9 @@ volume is set in the DAC's own hardware, not by changing the samples. Three
 exceptions: over HDMI the sound is not bit-perfect; with *Settings → Audio →
 Volume* on *Software* it is not bit-perfect below 100 %; and Plexamp lowers its
 volume inside its own software, so below 100 in the Plexamp app it is not
-bit-perfect either. With the equaliser or room correction on, the sound is
-changed on purpose, so it is not bit-perfect; with both off, it is as before.
+bit-perfect either. With the equaliser, room correction or the speakers'
+alignment on, the sound is changed on purpose, so it is not bit-perfect;
+with all of them off, it is as before.
 
 **Is there an equaliser?**
 Yes: *Settings → Audio → Equaliser*, and from the volume drawer, the bar's
@@ -81,18 +82,30 @@ plays, and is back for the next PCM one. Room correction does the same.
 
 **Can the player correct my room?**
 Yes: *Settings → Audio → Room correction*. With a measurement microphone at
-your seat, the player plays sweeps through your speakers at three positions
-around your head. In the bass it cuts the peaks the room adds below 250 Hz,
+your seat, the player first checks your speakers - left and right the right
+way round, wired the same way - and delays the nearer one and turns down the
+louder one so both reach you together and equally loud; then it plays sweeps
+through them at five positions around your head. In the bass it cuts the peaks the room adds below 250 Hz,
 towards a gentle rise below about 80 Hz - only cuts: a dip stays, since more
 power does not fill it. Above the bass it evens out the room's broad bumps
 and dips by 3 dB at most, up or down, and keeps the balance your speakers
 have. *Bass* or *Full range* chooses how far it reaches, heard at once;
 each output keeps its own, and *Hear it without* compares with none at all.
+The speaker check also runs on its own, in about two minutes (*Check the
+speakers*): the delay and the level it sets have their own switch and play
+with room correction on or off. After a measurement, the result shows how
+the bass's ringing changed and explains the dips it leaves.
+
+**Can I go back to an earlier room measurement?**
+Yes. On the phone, *Earlier* under the room page's three steps keeps every
+measurement and speaker check; open one and **Go back to this one**. The one
+playing is kept too, so you can come back to it.
 
 **What does *Limited testing* beside Full range mean?**
 Room correction above the bass has so far been tried in one room. It is
 designed to change little - 3 dB at most, broad - and the check after a
-measurement says if any position ends further from the target, but it has
+measurement takes out any correction that leaves the positions further from
+the target, and says if one still ends further, but it has
 not yet met many rooms and speakers. *Bass* keeps the bass correction alone,
 and a problem report (*Settings → System*) helps.
 
