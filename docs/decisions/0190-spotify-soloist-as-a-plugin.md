@@ -14,7 +14,7 @@ same day, for a stutter left with room correction on; D6-D7 the same day
 0.1.4, a raise at the start undone), the same evening; D7 built the same
 evening and confirmed by George on 2026-12-03 (1.19.1). Phase 38
 (`ph-soloist`).
-**Amended by:** [ADR-0193](0193-a-source-starts-at-its-apps-level-no-louder-than-the-starting-volume.md) (2026-12-04): C3's level at a takeover is the app's, capped; the plugin's own holds (B8, B16) give way to the core's. [ADR-0194](0194-at-a-takeover-the-level-playing-leads-and-the-app-is-told.md) (2026-12-05): the level playing leads, held by the core; the plugin holds nothing. *Amended 2026-12-06* below: D8 (George) a release lets go of the app, reversing C4's pause; B17 a takeover from a playing source no longer silent; B18 the sink's period pinned (the stutter).
+**Amended by:** [ADR-0193](0193-a-source-starts-at-its-apps-level-no-louder-than-the-starting-volume.md) (2026-12-04): C3's level at a takeover is the app's, capped; the plugin's own holds (B8, B16) give way to the core's. [ADR-0194](0194-at-a-takeover-the-level-playing-leads-and-the-app-is-told.md) (2026-12-05): the level playing leads, held by the core; the plugin holds nothing. *Amended 2026-12-06* below: D8 (George) a release lets go of the app, reversing C4's pause; B17 a takeover from a playing source no longer silent; B18 the sink's period pinned (the stutter); B19 after D8 a takeover from a playing source waited for the output, the plugin asking on the sink's error (0.1.8).
 **Builds on:** [Finding 161](../findings/161-spotify-soloist-on-sofapi.md)
 (Soloist on sofapi). **Relates to:**
 [ADR-0093](0093-we-do-not-build-or-patch-the-renderers.md) (the
@@ -320,7 +320,7 @@ George confirmed both fixes on sofapi the same day.
   on sofapi the same evening; **George confirmed it there on 2026-12-03**;
   out as 1.19.1.
 
-## Amended 2026-12-06: a release lets go of the app; a takeover from a playing source was silent; the stutter's cause
+## Amended 2026-12-06: a release lets go of the app; a takeover from a playing source was silent; the stutter's cause; a takeover after D8 never started
 
 George tried ADR-0194's preview on sofapi with Spotify Soloist 0.1.6
 (not released) and Lyrion, and reported two things besides the volume.
@@ -380,5 +380,31 @@ sofapi's logs were read for times, levels and kinds of line only.
   changes the period at those moments is inferred, not seen: nothing logged
   it before.
 - **0.1.7** carries 0.1.6's change for ADR-0194 (C5 there), D8, B17 and
-  B18; 0.1.5 and 0.1.6 were never released. A preview on sofapi first.
+  B18; 0.1.5 and 0.1.6 were never released. A preview on sofapi first; on
+  sofapi the same day at George's word, where he found B19.
+- **B19 (Claude): after D8, a takeover from a playing source never
+  started.** Lyrion took the player at 15:47:15 and Soloist let go; George
+  chose sofapi again and played at 15:47:27, and nothing played - Lyrion
+  went on and the core was never asked for the device. He did it again
+  with Soloist's events traced (kind, status and active flag only): sofapi
+  the account's device at 18:01:36, *buffering* at 18:01:37 and never
+  *playing*; its sound went into the sink while Lyrion held the output
+  (*busy*, B17's hook linking it again every 0.5 s, then 2 s), and three
+  track changes later it was still buffering. The plugin asks for the device when
+  Soloist says *playing*, and Soloist says *playing* only once its sound
+  runs: on the takeover just before, with the output free, the sink opened
+  0.17 s after *buffering* and *playing* came 0.08 s later. Until 0.1.7 a
+  release paused and play in the app resumed, *playing* at once (Finding
+  161); after a deactivate the track loads anew. Choosing sofapi in the app
+  while another source plays goes through the same load whatever the
+  release, so the released 0.1.4 has it too - inferred, not seen.
+  *Buffering* alone does not show a takeover: at 15:59:28 Soloist said it,
+  as the account's device, with no sound for two hours.
+  **To build (0.1.8):** B17's hook says when the sink could not start, at
+  its first error, and the plugin reads WirePlumber's lines (until now
+  written straight to the journal; each still passed on unchanged). While
+  Soloist says this device is its own, or does within 3 s, the plugin asks
+  for the device as it does on *playing*; the core takes it from the source
+  playing, and the hook's next link plays.
+- **0.1.8** carries 0.1.7 and B19.
 
