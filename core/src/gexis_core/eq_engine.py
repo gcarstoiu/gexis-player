@@ -240,9 +240,9 @@ class EqEngine:
         self._push: asyncio.Task | None = None
         self._forward: asyncio.subprocess.Process | None = None
         self._status: dict = {}
-        #: CamillaDSP's count at the last check, since its configuration
-        #: was loaded; the sum since `_clips_since`.
-        self._clips_seen = 0
+        #: CamillaDSP's count at the last check (None: not read since the
+        #: core started); the sum since `_clips_since`.
+        self._clips_seen: int | None = None
         self._clips = 0
         self._clips_since: float | None = None
 
@@ -420,8 +420,13 @@ class EqEngine:
             return
         if not isinstance(count, int) or isinstance(count, bool) or count < 0:
             return
-        # Lower than last time: a configuration loaded since, counting from 0.
-        self._clips += count - self._clips_seen if count >= self._clips_seen else count
+        # **CamillaDSP 4.1.3 counts for as long as it runs**, through every
+        # configuration loaded (sofapi, 2026-12-06: 324 at each read, its
+        # process up since 2 December). Read first, it is where the count
+        # stands - the unit outlives the core; lower than last time,
+        # CamillaDSP was restarted and counts from 0.
+        if self._clips_seen is not None:
+            self._clips += count - self._clips_seen if count >= self._clips_seen else count
         self._clips_seen = count
         now = time.monotonic()
         if self._clips_since is None:
@@ -449,7 +454,6 @@ class EqEngine:
         try:
             await self._camilla.cmd("SetFaderVolume", [eq.HEADROOM_FADER, -headroom])
             await self._camilla.cmd("SetConfigJson", json.dumps(config))
-            self._clips_seen = 0   # counted from this configuration
             self._applied = (gains, headroom, room)
             logger.info("equaliser: %d Hz %s, %d channels, lowered %.1f dB",
                         stream.rate, stream.fmt, stream.channels, headroom)
