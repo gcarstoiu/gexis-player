@@ -129,4 +129,16 @@ committed, its sources in `~/projects/scratch/room-research/`):
 - **On sofapi** 2026-12-05 21:24, at George's word: the preview
   `preview-room-lyrion` ee115c2d (this and ADR-0162's margin) and Soloist
   0.1.6; the core up after its restarts, none counted.
+- **Tried by George on sofapi 2026-12-06** (the log read for times and
+  levels only): four takeovers, each starting at the level playing (60, or
+  the level below it), nothing the phone sent in the first seconds followed,
+  his presses after them followed; he found the volume fine. One fault: the
+  closing tell (C3) came 15 s after the hand-over, not 3 s after the tell.
+  Armed while the renderer was not yet told, `_close_hold` slept the whole
+  untold time (`UNTOLD_MAX_S`) and was not woken by the tell. Harmless both
+  times - the app already showed what played - but for 12 s the app could
+  show another level. Fixed on `fix-start-level` (601d6b9d):
+  `StartGuard.wait_over` wakes at least every `HOLD_S` and reads the end
+  again; the tell's own window for rounding is recorded before it is sent,
+  as its echo came back 75 ms later, first.
 

@@ -410,9 +410,15 @@ promise *never*.
   check sweeps keep their own lowering (sine waves, which the curve does
   bound).
 - **C2 (Claude): the stage's clipped samples counted in the log.**
-  CamillaDSP 4.1.3 counts from each configuration it loads, one per stream,
-  so the count is read with the check every 2 s while it runs, summed, and
-  logged every 10 minutes when there were any (a count, no music): a clip
-  that remains is seen.
+  CamillaDSP's count is read with the check every 2 s while it runs, and
+  what it rose by is logged every 10 minutes when it rose (a count, no
+  music): a clip that remains is seen. **Corrected 2026-12-06:** built on the
+  belief that CamillaDSP 4.1.3 counts from each configuration it loads, the
+  first build added its whole count again at every stream. On sofapi it
+  logged 648, 324 and 1296 while CamillaDSP's count stood at 324, from
+  before the margin (its process up since 2 December): **nothing clipped
+  with the margin** in that day's listening. CamillaDSP counts for as long
+  as it runs; the core's first read is where the count stands, and a lower
+  one means CamillaDSP restarted (`fix-eq-margin`, cbae3205).
   In acceptance 5's session B, CamillaDSP's capture peak tells music that
   arrives over full scale from overs the filters make.

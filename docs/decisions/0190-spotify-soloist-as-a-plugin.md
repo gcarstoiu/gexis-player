@@ -14,7 +14,7 @@ same day, for a stutter left with room correction on; D6-D7 the same day
 0.1.4, a raise at the start undone), the same evening; D7 built the same
 evening and confirmed by George on 2026-12-03 (1.19.1). Phase 38
 (`ph-soloist`).
-**Amended by:** [ADR-0193](0193-a-source-starts-at-its-apps-level-no-louder-than-the-starting-volume.md) (2026-12-04): C3's level at a takeover is the app's, capped; the plugin's own holds (B8, B16) give way to the core's.
+**Amended by:** [ADR-0193](0193-a-source-starts-at-its-apps-level-no-louder-than-the-starting-volume.md) (2026-12-04): C3's level at a takeover is the app's, capped; the plugin's own holds (B8, B16) give way to the core's. [ADR-0194](0194-at-a-takeover-the-level-playing-leads-and-the-app-is-told.md) (2026-12-05): the level playing leads, held by the core; the plugin holds nothing. *Amended 2026-12-06* below: D8 (George) a release lets go of the app, reversing C4's pause; B17 a takeover from a playing source no longer silent.
 **Builds on:** [Finding 161](../findings/161-spotify-soloist-on-sofapi.md)
 (Soloist on sofapi). **Relates to:**
 [ADR-0093](0093-we-do-not-build-or-patch-the-renderers.md) (the
@@ -319,3 +319,46 @@ George confirmed both fixes on sofapi the same day.
   **Built 2026-12-02** (`soloist-start-volume`, `settings_registry.STAND_IN_ROWS`),
   on sofapi the same evening; **George confirmed it there on 2026-12-03**;
   out as 1.19.1.
+
+## Amended 2026-12-06: a release lets go of the app; a takeover from a playing source was silent
+
+George tried ADR-0194's preview on sofapi with Spotify Soloist 0.1.6
+(not released) and Lyrion, and reported two things besides the volume.
+sofapi's logs were read for times, levels and kinds of line only.
+
+- **D8 (George): a release lets go of the app, as the player's own
+  Spotify does.** Lyrion took the player and the Spotify app still showed
+  sofapi as its device, paused: C4's release was a pause (`release_action:
+  pause`), chosen by Claude so that play in the app would take the player
+  back. The player's own Spotify pauses and then stops, and its app lets go
+  (`release_action: disconnect`; ADR-0010/0027: pause for Lyrion, disconnect
+  for every other source). Asked which he wanted, George chose to let go.
+  The release is now `soloist ctl deactivate` (Finding 161: paused, then no
+  longer the account's device; the account stays paused; the device free
+  about 1.2 s later), and the plugin says `release_action: disconnect`. To
+  play here again, the player is chosen in the app's list of devices.
+  Reverses C4's pause, a choice of Claude's.
+- **B17 (Claude): a takeover from a playing source was silent until the
+  next track.** At 13:29:55, with Lyrion playing, George pressed play in the
+  app. Soloist resumed and its PipeWire opened the output before the core
+  had taken it from Lyrion: *Device or resource busy*, the sink and its links
+  in error. WirePlumber suspended the sink 1 s later, after Lyrion had let
+  go, and the start failed again on the old link, with no error text.
+  Nothing played until George skipped 10 s later: a new stream, a new link.
+  The same at 13:30:25 (4.5 s). The plugin's sound is unchanged since
+  0.1.3 (B15), so the released 0.1.4 has it; on 5 December it had taken
+  over only from a Lyrion that was not playing. **Reproduced silently on sofapi's spare Roon loopback** with the
+  plugin's own PipeWire and configuration: a process holding the device,
+  a stream started into the sink, the device freed 1 s later - the same two
+  errors, nothing for 8 s, a new stream at once.
+  **Built (0.1.7):** a WirePlumber hook in the plugin's own configuration
+  (`relink-sink.lua`): after the sink's error its links are removed and the
+  stream is linked anew, every 0.5 s for 5 s, then every 2 s, 45 s in all
+  (Plexamp frees the device 14 s after it is asked), not again until the
+  sink has run. On the replica the output ran 0.5 s after it was freed
+  (freed after 0.3, 1 and 3 s); with nothing holding it, the hook did
+  nothing; held for 50 s, it stopped after 30 tries and 45 s, and the next
+  stream played.
+- **0.1.7** carries 0.1.6's change for ADR-0194 (C5 there), D8 and B17;
+  0.1.5 and 0.1.6 were never released. A preview on sofapi first.
+
