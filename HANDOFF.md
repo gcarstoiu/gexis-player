@@ -34,8 +34,9 @@ skip or seek in a group no longer stutters, ADR-0166). Plugin catalogue
 for 1.20.0: Stable users get Spotify Soloist's way round Spotify's
 refusals now; Stable serial 20, read back from `gh release download
 channels` with a good signature; `releases/latest` is r1.19.1, its image,
-checksum and signature served). README names it in **PR #115**, for George
-to merge. Before it on Stable: 1.18.2 (archive, 2026-12-05 block). AirPlay
+checksum and signature served). README names it in PR #115, merged by
+George 2026-12-05 (`main` into `docs` and `next` 2026-12-06, `readme-1.19.1`
+deleted). Before it on Stable: 1.18.2 (archive, 2026-12-05 block). AirPlay
 stays *Limited testing*. The integration's **0.7.1** (the card's transport
 under the cover at 345 px and under) released 2026-11-21 as Latest.
 
@@ -201,18 +202,24 @@ counted on the places' average (D3). Built on the branch 2026-12-04,
 checked in mocked renders.
 **Acceptance** (`docs/DEVELOPMENT.md`): 3 met; 4 met (D3, Finding 166); 1
 met (George, 2026-12-04: the swapped pair and the reversed speaker left
-untried on sofapi, the made-up room's tests count); 2 noted; **5, George present** - session B,
-the equaliser through the amplifier; session C, multiroom with shelvespi for
-an hour of radio (both prepared in `~/projects/scratch/ph37/acc5/PLAN.md`,
-the DSD test file in `acc5/dsd/`); the meter postponed (a Should on the
-wiki Roadmap). **On sofapi** since 2026-12-04 16:57: the preview
+untried on sofapi, the made-up room's tests count); 2 met (George,
+2026-12-06: five positions 20 sweeps, three took 23); **5 moved to Phase 39**
+(George, 2026-12-06), below; the meter postponed (a Should on the wiki
+Roadmap). **The phase closes with 1.20.0 on Stable** (George, 2026-12-06:
+prepare the release and its promotion). **On sofapi** since 2026-12-04 16:57: the preview
 `preview-room-lyrion` (1e25bdad, worktree
 `~/projects/scratch/gexis-preview-room-lyrion`: Phase 37 with ADR-0192, the
 two Lyrion fixes, the stage fix, ADR-0193's core); shelvespi only at George's word.
-**Next:** George sees ADR-0192's screens and the Lyrion fixes there, and
-reports the next hiccup's time (the new log lines name its cause); the release as 1.20.0 (drafts
-in `~/projects/scratch/ph37/release/`, brought up to date 2026-12-04 with ADR-0191/0192/0193 and
-the stage's stop; the Roadmap draft rebuilt from the live page). **`fix-eq-margin` is a seventh branch** for 1.20.0:
+**The release, 1.20.0** (2026-12-06): the seven branches merged on `next`
+in the trial's order, the four conflicts (`test_library.py`, `eq_engine.py`,
+`room_run.py`, `test_main_wiring.py`) taken from `preview-room-lyrion`; core,
+UI and packaging then identical to it (ed52004e); 3771 passed, 48 skipped
+locally, pyflakes only the two known imports. Drafts in
+`~/projects/scratch/ph37/release/` brought up to date 2026-12-06 (the notes
+with ADR-0194, the margin and Soloist 0.1.8; the PR; the Roadmap rebuilt
+from the live page with 37 under *Recently closed*, 39 under *Next* ahead of
+33). Waiting on George: the notes, the Roadmap, a preview of `next` on
+sofapi; then tag, build, sign, PR, promotion. **`fix-eq-margin` is a seventh branch** for 1.20.0:
 merged into `preview-room-lyrion` (e48f7b8d) with two conflicts resolved by
 hand - `eq_engine.py` against `fix-stage-missed-stop` (both constants and
 fields kept; the clip count on the 2 s check only, not the quick one; the
@@ -229,6 +236,15 @@ inputs mirror), pinned on `airplay-0.1.1` (worktree `~/projects/gexis-player-air
 c41b9f87) - a sixth branch for the release, merged into `preview-room-lyrion` (f3c78048) for
 a preview build that checks the package. The story to 2026-11-26 is in the
 archive (2026-11-29 block), the block it replaced in the 2026-12-04 one.
+
+**Phase 39, the equaliser and multiroom through the amplifiers**
+(`ph-amp-measure`, added 2026-12-06 by George): Phase 37's acceptance 5
+made a phase of its own, next after it (wiki Roadmap: *Next*, ahead of 33).
+Two sessions with George present, each a finding - B, the equaliser through
+sofapi's amplifier, CamillaDSP's capture peak included; C, multiroom with
+shelvespi for an hour of radio - prepared in
+`~/projects/scratch/ph37/acc5/PLAN.md` (to-dos `eq-measure`,
+`ph22-measure`). Nothing run on a player yet; shelvespi only at George's word.
 
 **Merged into `ph-room-measurement`**: `room-checks` and `room-chart`. The
 research builds' branches `ph37-research` and `ph37-research-2` (one commit
