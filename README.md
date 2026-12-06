@@ -294,14 +294,13 @@ Rough, and subject to change:
   cameras when the doorbell rings. Internet radio, with or without a Lyrion
   server: a public directory and favourites, on the screen and the phone.
   Artist and album information, covers and lyrics from your own Plex server
-  first.
-- 🔜 **Next:** Spotify's own receiver, Soloist, as a plugin from the
-  catalogue (on the Testing channel since 1.19.0); then room correction's
-  measurement reworked: a check of the
-  speakers before measuring, five microphone positions around the seat, and
-  a check afterwards that takes out what does not help.
-- 🎨 **Later:** a fresh look for Lyrion's own menus, then a new engine for
-  the visualiser.
+  first. Spotify's own receiver, Soloist, as a plugin from the catalogue.
+  Room correction's measurement reworked: a check of the speakers before
+  measuring, five microphone positions around the seat, and a check
+  afterwards that takes out what does not help.
+- 🔜 **Next:** the equaliser and multiroom measured through real amplifiers
+  in two rooms; then a fresh look for Lyrion's own menus.
+- 🎨 **Later:** a new engine for the visualiser.
 - 💭 **Maybe:** ideas such as album shuffle, balance, the amplifier switched
   on and off with the music, an input such as a turntable as a source, and
   the Raspberry Pi 5; the full list is on the
