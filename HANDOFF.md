@@ -149,10 +149,12 @@ the spare loopback with the plugin's `Sound` (kit
 nothing heard with the output free. **On sofapi since 18:25** at George's
 word (uploaded over 0.1.7; the core restarted 18:25:52, NRestarts 0;
 Soloist logged in; WirePlumber's lines in the plugin's journal with their
-`N hh:mm:ss` prefix - the pipe works under systemd). **Next:** George tries
-the takeover again, the release, and listens for the stutter; the log read
-for times and kinds (the plugin logs *Soloist's sound is waiting for the
-output; asking for it* when B19's path takes the device). **Wiki:** the 1.20.0 Roadmap draft (`~/projects/scratch/ph37/release/`)
+`N hh:mm:ss` prefix - the pipe works under systemd). **George confirmed
+it works as expected** (18:39): two takeovers from a playing Lyrion through
+B19's path, sound 0.55-0.57 s after the start, releases 1.3-1.4 s, the app
+let go, no stage stop caught; ADR-0194's closing tell 3.1 s after a
+takeover, as meant. **Next:** the release work below (Soloist 0.1.8 with
+it); the stutter stays open until George has listened longer with 0.1.8. **Wiki:** the 1.20.0 Roadmap draft (`~/projects/scratch/ph37/release/`)
 approved by George 2026-12-05, to push with the release, the date filled in;
 Phase 38 *On Stable (1.19.1)* pushed at his OK
 (wiki 40b68d1); the release draft carries the same line.

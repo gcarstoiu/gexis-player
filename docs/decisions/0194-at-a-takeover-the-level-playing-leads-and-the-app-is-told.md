@@ -141,4 +141,6 @@ committed, its sources in `~/projects/scratch/room-research/`):
   `StartGuard.wait_over` wakes at least every `HOLD_S` and reads the end
   again; the tell's own window for rounding is recorded before it is sent,
   as its echo came back 75 ms later, first.
+  On sofapi from 14:14 (preview 35984810): at 18:39:00 the closing tell
+  came 3.1 s after the takeover, as meant.
 
