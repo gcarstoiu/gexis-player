@@ -48,8 +48,8 @@ Testing in 1.19.0 and 1.19.1; the plugin `gcarstoiu/gexis-soloist` 0.1.4
 Lesson 99; research in `~/projects/scratch/room-research/`, working files
 in `~/projects/scratch/spotify-keys/`. **sofapi:** the preview
 `preview-room-lyrion` (35984810 since 2026-12-06 14:14, below), the plugin
-0.1.7 (`app-level`, not released) on with George's key; 0.1.8
-(ADR-0190 B19) built, to go on at George's word. **Testing now offers 1.19.1, newer than
+0.1.8 (`app-level`, not released; ADR-0190 B19) on with George's key
+since 2026-12-06 18:25. **Testing now offers 1.19.1, newer than
 that preview but without Phase 37**: sofapi stays on previews until 1.20.0.
 `preview-soloist` is deleted once Phase 37 and 38 are released. Recorded,
 not fixed: Squeezelite's change of rate at once refused 2 in 10 with the
@@ -146,10 +146,13 @@ lines and asks on it while Soloist says the device is its own. Replica on
 the spare loopback with the plugin's `Sound` (kit
 `~/projects/scratch/soloist-b19/`, cleared from sofapi): the word heard
 0.10 s after the stream started, the output ran 0.5 s after it was freed;
-nothing heard with the output free. **Next:** 0.1.8 on sofapi at George's
-word (the plugin's journal then shows WirePlumber's lines with an `N
-hh:mm:ss` prefix - the pipe working); he tries the takeover again, the
-release, and listens for the stutter; the log read for times and kinds. **Wiki:** the 1.20.0 Roadmap draft (`~/projects/scratch/ph37/release/`)
+nothing heard with the output free. **On sofapi since 18:25** at George's
+word (uploaded over 0.1.7; the core restarted 18:25:52, NRestarts 0;
+Soloist logged in; WirePlumber's lines in the plugin's journal with their
+`N hh:mm:ss` prefix - the pipe works under systemd). **Next:** George tries
+the takeover again, the release, and listens for the stutter; the log read
+for times and kinds (the plugin logs *Soloist's sound is waiting for the
+output; asking for it* when B19's path takes the device). **Wiki:** the 1.20.0 Roadmap draft (`~/projects/scratch/ph37/release/`)
 approved by George 2026-12-05, to push with the release, the date filled in;
 Phase 38 *On Stable (1.19.1)* pushed at his OK
 (wiki 40b68d1); the release draft carries the same line.
