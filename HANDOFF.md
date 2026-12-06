@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-05 (on R2D2).
+Last updated: 2026-12-06 (on R2D2).
 
 ## Start here
 
@@ -47,8 +47,9 @@ Testing in 1.19.0 and 1.19.1; the plugin `gcarstoiu/gexis-soloist` 0.1.4
 161-164, ADR-0190 (D1-D7 George's, C1-C10, B1-B16), ADR-0162 amended,
 Lesson 99; research in `~/projects/scratch/room-research/`, working files
 in `~/projects/scratch/spotify-keys/`. **sofapi:** the preview
-`preview-room-lyrion` since 2026-12-04 16:57 (below), the plugin 0.1.5
-(`app-level`, not released; ADR-0193) on with George's key. **Testing now offers 1.19.1, newer than
+`preview-room-lyrion` (ee115c2d since 2026-12-05 21:24, below), the plugin
+0.1.6 (`app-level`, not released; ADR-0194) on with George's key; 0.1.7
+(ADR-0190 D8, B17) next. **Testing now offers 1.19.1, newer than
 that preview but without Phase 37**: sofapi stays on previews until 1.20.0.
 `preview-soloist` is deleted once Phase 37 and 38 are released. Recorded,
 not fixed: Squeezelite's change of rate at once refused 2 in 10 with the
@@ -110,8 +111,25 @@ had ADR-0193's 0.1.5 and the core refuses a version twice; `dist/` sha256
 branches merged; 3764 tests): packages built by run 47564403631. **On sofapi
 since 2026-12-05 21:24** at George's word (gexis-core 1.19.1+git65.ee115c2,
 UI git63, AirPlay 0.1.1; Soloist 0.1.6 uploaded; dry run 4 upgraded, nothing
-removed; the core up, NRestarts 0). **Next:** George tries the takeovers and
-the equaliser's note. **Wiki:** the 1.20.0 Roadmap draft (`~/projects/scratch/ph37/release/`)
+removed; the core up, NRestarts 0). **George tried it 2026-12-06** (logs
+read for times and levels only): the volume fine; the closing tell came
+15 s after the hand-over (fixed, `fix-start-level` 601d6b9d, ADR-0194 As
+built); the clip lines were a counting fault - CamillaDSP counts for as
+long as it runs, nothing clipped with the margin (fixed, `fix-eq-margin`
+cbae3205, ADR-0162 C2 corrected); **Soloist's app kept showing sofapi after
+Lyrion took it** - George chose to let go, as the player's own Spotify does
+(ADR-0190 D8, `ctl deactivate`); **play from the app while Lyrion played
+was silent until a skip** - the sink opened while Lyrion held the output,
+its link left in error (ADR-0190 B17; reproduced on sofapi's spare Roon
+loopback, kit in `~/projects/scratch/soloist-busy/`; a WirePlumber hook
+links the stream again). Both in **Soloist 0.1.7** (`app-level` 9365fc5,
+pushed; `dist/` sha256 4780228b...; 0.1.5 and 0.1.6 never released). The
+stage's stop caught three times that day (41-262 ms); George still hears
+a stutter now and then, no steps found - asked whether 11:31 or 13:36 was
+one. **Next:** the preview rebuilt with both fixes (`preview-room-lyrion`,
+merge 35984810, the eq_engine conflict resolved as before) and Soloist
+0.1.7 on sofapi at George's word; he tries a takeover from a playing
+Lyrion and the release. **Wiki:** the 1.20.0 Roadmap draft (`~/projects/scratch/ph37/release/`)
 approved by George 2026-12-05, to push with the release, the date filled in;
 Phase 38 *On Stable (1.19.1)* pushed at his OK
 (wiki 40b68d1); the release draft carries the same line.
