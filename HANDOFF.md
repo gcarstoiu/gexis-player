@@ -128,11 +128,14 @@ a growing period (256 to 2048 frames) restarted the sink's device and
 stopped the loopback 31 ms, a pinned one did not (ADR-0190 B18; inferred
 for Soloist, not seen). All three in **Soloist 0.1.7** (`app-level`
 51786e9, pushed; `dist/` sha256 37ec1ed4...; the period pinned at 2048 and
-the sink's changes logged; 0.1.5 and 0.1.6 never released). **Next:** the preview rebuilt with both fixes (`preview-room-lyrion`,
-merge 35984810, the eq_engine conflict resolved as before; 3768 tests;
-packages by run 47652495419) and Soloist 0.1.7 on sofapi at George's
-word; he tries a takeover from a playing Lyrion, the release, and listens
-for the stutter. **Wiki:** the 1.20.0 Roadmap draft (`~/projects/scratch/ph37/release/`)
+the sink's changes logged; 0.1.5 and 0.1.6 never released). **On sofapi since 2026-12-06 14:14** at George's word: the preview
+rebuilt with both fixes (`preview-room-lyrion`, merge 35984810, the
+eq_engine conflict resolved as before; 3768 tests; packages by run
+47652495419; gexis-core and gexis-player 1.19.1+git69.3598481, dry run 2
+upgraded, nothing removed) and Soloist 0.1.7 uploaded (previous 0.1.6);
+the core up at 14:14:58, NRestarts 0, Soloist logged in, the relink hook
+loaded. **Next:** George tries a takeover from a playing Lyrion, the
+release, and listens for the stutter; the log read for times and kinds. **Wiki:** the 1.20.0 Roadmap draft (`~/projects/scratch/ph37/release/`)
 approved by George 2026-12-05, to push with the release, the date filled in;
 Phase 38 *On Stable (1.19.1)* pushed at his OK
 (wiki 40b68d1); the release draft carries the same line.
