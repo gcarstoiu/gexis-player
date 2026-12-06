@@ -2,6 +2,7 @@
 import math
 
 import pytest
+from pathlib import Path
 
 from gexis_core import equaliser as eq
 from gexis_core.equaliser import Equaliser, EqualiserError
@@ -51,6 +52,33 @@ def test_headroom_is_the_curves_peak_rounded_up_and_the_margin():
         assert h * 2 == int(h * 2), "in 0.5 dB steps"
         assert h >= max(eq.peak_db(p.gains, fs) for fs in eq.RATES) - 0.05
         assert eq.headroom_db(p.gains) == (h + 3 if any(p.gains) else 0)
+
+
+def test_the_margin_is_a_hidden_setting_read_at_the_start():
+    """George, 2026-12-06 (ADR-0162 C3): `eq_margin`, 0-6 dB in 0.5 dB steps,
+    3 by default, hidden; every headroom comes from the one value."""
+    rock = eq.PRESET["rock"].gains
+    try:
+        assert eq.set_margin(1.5) == 1.5 and eq.margin_db() == 1.5
+        assert eq.headroom_db(rock) == 6.5, "the cached headroom follows the new margin"
+        assert eq.headroom_db((-3,) * 10) == 1.5
+        assert eq.set_margin(0) == 0 and eq.headroom_db(rock) == 5, "0: the curve alone, D3 before 2026-12-05"
+        assert eq.headroom_db(eq.FLAT) == 0
+        assert eq.set_margin(2.3) == 2.5, "to the nearest 0.5 dB"
+        for wrong in (None, "4", True, -1, 6.5, float("nan")):
+            assert eq.set_margin(wrong) == eq.MARGIN_DB, wrong
+    finally:
+        eq.set_margin(eq.MARGIN_DB)
+    assert eq.headroom_db(rock) == 8
+
+
+def test_the_margin_s_row_is_hidden_and_restarts_the_core():
+    import json
+    rows = {r.get("key"): r for g in json.loads(
+        (Path(eq.__file__).with_name("settings_registry.json")).read_text()) for r in g["rows"]}
+    row = rows["eq_margin"]
+    assert row["surfaced"] is False and row["restart"] == "core"
+    assert (row["min"], row["max"], row["step"], row["default"]) == (0, eq.MARGIN_MAX_DB, 0.5, eq.MARGIN_DB)
 
 
 def test_neighbouring_boosts_add_up():

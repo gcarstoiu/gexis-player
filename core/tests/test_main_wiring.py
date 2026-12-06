@@ -572,3 +572,12 @@ def test_every_built_in_renderer_s_unit_is_stopped_before_the_chain_is_rewritten
 
     for adapter in (LmsAdapter, SpotifyAdapter, BluetoothAdapter, RadioAdapter):
         assert adapter.unit_name in RENDERER_UNITS, adapter.__name__
+
+
+def test_the_equaliser_s_margin_is_read_before_any_headroom():
+    """ADR-0162 C3: `eq_margin` set once, right after the settings' migrations
+    and before the equaliser's engine or any give-back is made."""
+    src = MAIN.read_text()
+    at = src.index('eq_set_margin(settings_store.get("eq_margin"')
+    assert src.index("settings_migrations.migrate(settings_store)") < at
+    assert at < src.index("give_back_for(") and at < src.index("EqEngine(")

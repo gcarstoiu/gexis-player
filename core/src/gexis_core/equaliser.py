@@ -139,8 +139,30 @@ def peak_db(gains, fs: float = 48000, extra=()) -> float:
 #: correction lowered by its curve's 2.5 dB. The curve bounds steady tones
 #: only - narrow cuts ring, and filters shift phase, so loud music mastered
 #: at full scale peaks higher; 3 dB is the margin CamillaDSP's author and
-#: Roon advise. Practically never clipping, not never.
+#: Roon advise. Practically never clipping, not never. **A hidden setting,
+#: `eq_margin`** (George, 2026-12-06): 0-6 dB in 0.5 dB steps, this by
+#: default; the core reads it when it starts (`set_margin`, ADR-0162 C3)
+#: and restarts for a new value.
 MARGIN_DB = 3.0
+MARGIN_MAX_DB = 6.0
+_margin = MARGIN_DB
+
+
+def set_margin(value) -> float:
+    """The margin from the setting `eq_margin`, read once at the core's
+    start: a number from 0 to `MARGIN_MAX_DB`, to the nearest 0.5 dB;
+    anything else is `MARGIN_DB`."""
+    global _margin
+    if isinstance(value, bool) or not isinstance(value, (int, float)) \
+            or not 0 <= value <= MARGIN_MAX_DB:
+        value = MARGIN_DB
+    _margin = round(value * 2) / 2
+    headroom_db.cache_clear()
+    return _margin
+
+
+def margin_db() -> float:
+    return _margin
 
 
 @functools.lru_cache(maxsize=256)
@@ -167,7 +189,7 @@ def filtered(gains, lift: tuple | None = None) -> bool:
 @functools.lru_cache(maxsize=256)
 def headroom_db(gains: tuple[int, ...], lift: tuple | None = None) -> float:
     """**How far the signal is lowered before the bands** (ADR-0162 D3):
-    the curve's highest point (`curve_headroom_db`) and `MARGIN_DB` more
+    the curve's highest point (`curve_headroom_db`) and the margin more
     whenever a filter is in the stage - bands that only cut too, which ring
     as much (amended 2026-12-05). Nothing with every band at 0 and no
     correction.
@@ -177,7 +199,7 @@ def headroom_db(gains: tuple[int, ...], lift: tuple | None = None) -> float:
     7) - the bands alone are the most when the room's play less."""
     if not filtered(gains, lift):
         return 0.0
-    return curve_headroom_db(gains, lift) + MARGIN_DB
+    return curve_headroom_db(gains, lift) + _margin
 
 
 # ---- the state ---------------------------------------------------------------

@@ -736,7 +736,9 @@ renderer → pcm.output (meter, peppyalsa; integers only) → hw:Loopback,0,0
   a filter does anything (D3 as amended 2026-12-05: the curve bounds steady
   tones only, and narrow cuts ring; 119 clipped samples in 50 minutes on
   sofapi with the curve alone), on the fader Aux1 of a `Volume` filter that
-  ramps over 200 ms. With every band at 0 and no correction it is 0. The
+  ramps over 200 ms. The margin is a hidden setting, `eq_margin` (0-6 dB in
+  0.5 dB steps, not shown in Settings), read when the core starts; a new
+  value restarts the core. With every band at 0 and no correction it is 0. The
   room run's check sweeps play the curve's peak lower, without the margin
   (`curve_headroom_db`). CamillaDSP's clipped samples are read with the
   check every 2 s while it runs (its count starts again with each stream's
