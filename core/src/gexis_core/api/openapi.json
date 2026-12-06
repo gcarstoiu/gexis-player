@@ -107,7 +107,7 @@
           "Equaliser"
         ],
         "summary": "The equaliser for the output in use",
-        "description": "Whether the equaliser is on for the output in use, the setting it uses and its ten bands, how far the music is lowered so a boost cannot clip, the presets and the owner's own settings. Each output (the DAC, HDMI, optical) keeps its own; the owner's settings are shared. The same object is `equaliser` on `/state`. Off, the output is bit-perfect.",
+        "description": "Whether the equaliser is on for the output in use, the setting it uses and its ten bands, how far the music is lowered so it does not clip, the presets and the owner's own settings. Each output (the DAC, HDMI, optical) keeps its own; the owner's settings are shared. The same object is `equaliser` on `/state`. Off, the output is bit-perfect.",
         "x-gexis-stability": "internal",
         "x-gexis-adr": [
           "ADR-0162"
@@ -8777,7 +8777,7 @@
           },
           "headroom_db": {
             "type": "number",
-            "description": "How far the music is lowered before the bands so the boost cannot clip, in 0.5 dB steps; 0 with no boost."
+            "description": "How far the music is lowered before the bands so that it does not clip: the curve's highest point in 0.5 dB steps, and 3 dB more whenever a band is off 0 dB; 0 with every band at 0."
           },
           "gives_back": {
             "type": "boolean",

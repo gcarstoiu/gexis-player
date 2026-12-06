@@ -65,14 +65,16 @@ until switched on. Every source plays through it.
 
 **Does the equaliser make the music quieter?**
 Not at most volumes. A band that rises would clip a loud passage, so the
-music is lowered first by as much as the bands rise together, and the volume
-then gives the same amount back: a setting plays as loud as *Flat* at the
-same volume, and going back to *Flat* changes nothing but the bands. Only
-near the top of the volume is there not that much left to give, so there
-the setting plays a little quieter than *Flat* - up to the lowering at 100 %.
-The note under the bands says how much is lowered and up to which volume it
-is given back (*Lowered by 5 dB so the boost cannot clip; the volume gives
-it back up to 65%*). Cutting instead of boosting lowers nothing. With
+music is lowered first by as much as the bands rise together, and 3 dB more:
+filters, cuts included, make the peaks of loud music a little taller than
+the curve shows. The volume then gives the same amount back: a setting plays
+as loud as *Flat* at the same volume, and going back to *Flat* changes
+nothing but the bands. Only near the top of the volume is there not that
+much left to give, so there the setting plays a little quieter than *Flat* -
+up to the lowering at 100 %. The note under the bands says how much is
+lowered and up to which volume it is given back (*Lowered by 8 dB so it does
+not clip; the volume gives it back up to 49%*). Cutting only lowers by the
+3 dB; with every band at 0 nothing is lowered. With
 *Volume* on *Fixed* the player has no volume to give it back with: the music
 plays that much quieter, and the amplifier is turned up to match.
 

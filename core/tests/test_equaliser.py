@@ -2,6 +2,7 @@
 import math
 
 import pytest
+from pathlib import Path
 
 from gexis_core import equaliser as eq
 from gexis_core.equaliser import Equaliser, EqualiserError
@@ -35,16 +36,49 @@ def test_one_band_peaks_at_its_gain_at_its_centre():
         assert eq.response_db(g, c) == pytest.approx(6, abs=1e-6)
 
 
-def test_headroom_is_the_curves_peak_rounded_up():
-    assert eq.headroom_db(eq.FLAT) == 0
-    assert eq.headroom_db((-3,) * 10) == 0, "a cut lowers nothing"
+def test_headroom_is_the_curves_peak_rounded_up_and_the_margin():
+    """D3 as amended 2026-12-05: the curve's peak, and `MARGIN_DB` more
+    whenever a filter is in the stage - cuts ring too."""
+    assert eq.MARGIN_DB == 3.0
+    assert eq.headroom_db(eq.FLAT) == 0, "no filter, nothing lowered"
+    assert eq.curve_headroom_db((-3,) * 10) == 0
+    assert eq.headroom_db((-3,) * 10) == 3, "a cut is lowered by the margin alone"
     # The design's figures (eq-data.js at 48 kHz) for the presets.
-    assert eq.headroom_db(eq.PRESET["rock"].gains) == 5
-    assert eq.headroom_db(eq.PRESET["hiphop"].gains) == 6
+    assert eq.curve_headroom_db(eq.PRESET["rock"].gains) == 5
+    assert eq.headroom_db(eq.PRESET["rock"].gains) == 8
+    assert eq.headroom_db(eq.PRESET["hiphop"].gains) == 9
     for p in eq.PRESETS:
-        h = eq.headroom_db(p.gains)
+        h = eq.curve_headroom_db(p.gains)
         assert h * 2 == int(h * 2), "in 0.5 dB steps"
         assert h >= max(eq.peak_db(p.gains, fs) for fs in eq.RATES) - 0.05
+        assert eq.headroom_db(p.gains) == (h + 3 if any(p.gains) else 0)
+
+
+def test_the_margin_is_a_hidden_setting_read_at_the_start():
+    """George, 2026-12-06 (ADR-0162 C3): `eq_margin`, 0-6 dB in 0.5 dB steps,
+    3 by default, hidden; every headroom comes from the one value."""
+    rock = eq.PRESET["rock"].gains
+    try:
+        assert eq.set_margin(1.5) == 1.5 and eq.margin_db() == 1.5
+        assert eq.headroom_db(rock) == 6.5, "the cached headroom follows the new margin"
+        assert eq.headroom_db((-3,) * 10) == 1.5
+        assert eq.set_margin(0) == 0 and eq.headroom_db(rock) == 5, "0: the curve alone, D3 before 2026-12-05"
+        assert eq.headroom_db(eq.FLAT) == 0
+        assert eq.set_margin(2.3) == 2.5, "to the nearest 0.5 dB"
+        for wrong in (None, "4", True, -1, 6.5, float("nan")):
+            assert eq.set_margin(wrong) == eq.MARGIN_DB, wrong
+    finally:
+        eq.set_margin(eq.MARGIN_DB)
+    assert eq.headroom_db(rock) == 8
+
+
+def test_the_margin_s_row_is_hidden_and_restarts_the_core():
+    import json
+    rows = {r.get("key"): r for g in json.loads(
+        (Path(eq.__file__).with_name("settings_registry.json")).read_text()) for r in g["rows"]}
+    row = rows["eq_margin"]
+    assert row["surfaced"] is False and row["restart"] == "core"
+    assert (row["min"], row["max"], row["step"], row["default"]) == (0, eq.MARGIN_MAX_DB, 0.5, eq.MARGIN_DB)
 
 
 def test_neighbouring_boosts_add_up():
@@ -266,8 +300,10 @@ def test_the_rooms_raises_join_the_headroom():
     """ADR-0177 item 7: room correction's filters as measured join the curve
     the signal is lowered by - beside the bands, or alone."""
     lift = (((42.0, -6.0, 5.0), (480.0, 3.0, 1.4)), ((1800.0, 2.0, 1.0),))
-    assert eq.headroom_db(eq.FLAT, lift) == 3.0
-    assert eq.headroom_db(eq.FLAT, (((42.0, -6.0, 5.0),),)) == 0, "cuts lower nothing"
+    assert eq.curve_headroom_db(eq.FLAT, lift) == 3.0
+    assert eq.headroom_db(eq.FLAT, lift) == 6.0, "and the margin"
+    assert eq.headroom_db(eq.FLAT, (((42.0, -6.0, 5.0),),)) == 3, "cuts: the margin alone"
+    assert eq.headroom_db(eq.FLAT, (((42.0, 0.0, 5.0),),)) == 0, "a filter at 0 dB does nothing"
     rock = eq.PRESET["rock"].gains
     assert eq.headroom_db(rock, lift) >= eq.headroom_db(rock)
     # A raise where the bands cut adds less than where they boost.

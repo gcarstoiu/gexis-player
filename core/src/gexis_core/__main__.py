@@ -118,7 +118,8 @@ from gexis_core import snapcast
 from gexis_core import eq_engine
 from gexis_core.eq_engine import EqEngine
 from gexis_core.players import own_id
-from gexis_core.equaliser import Equaliser, latency_ms as eq_latency_ms
+from gexis_core.equaliser import (Equaliser, MARGIN_DB as EQ_MARGIN_DB, latency_ms as eq_latency_ms,
+                                  set_margin as eq_set_margin)
 from gexis_core.setup_network import SetupNetwork
 from gexis_core.setup_network import country_for as zone_country
 from gexis_core.setup_flow import SetupFlow
@@ -706,6 +707,11 @@ async def main() -> None:
     # anything reads a setting.
     settings_migrations.migrate(settings_store)
     logger.info("settings: store ready at %s", settings_store.path)
+    # ADR-0162 C3: the equaliser's margin (hidden, `eq_margin`) before any
+    # headroom is reckoned; a new value restarts the core.
+    margin = eq_set_margin(settings_store.get("eq_margin", EQ_MARGIN_DB))
+    if margin != EQ_MARGIN_DB:
+        logger.info("equaliser: the margin above the curve is %.1f dB", margin)
     # ADR-0162: whether the equaliser is in the chain, read from the store by
     # every writer of output.conf - this start's included, so a player that
     # had it on comes up with it.

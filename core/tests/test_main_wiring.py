@@ -635,3 +635,12 @@ def test_every_hand_over_holds_quietly_and_closes_the_hold():
     # Recorded before the send: the renderer's echo came back first (sofapi, 2026-12-06).
     assert close.index("start_guard.retold(") < close.index("adapter.set_volume(")
     assert "volume_bridge.write_hardware(" not in close, "the sound does not move"
+
+
+def test_the_equaliser_s_margin_is_read_before_any_headroom():
+    """ADR-0162 C3: `eq_margin` set once, right after the settings' migrations
+    and before the equaliser's engine or any give-back is made."""
+    src = MAIN.read_text()
+    at = src.index('eq_set_margin(settings_store.get("eq_margin"')
+    assert src.index("settings_migrations.migrate(settings_store)") < at
+    assert at < src.index("give_back_for(") and at < src.index("EqEngine(")
