@@ -14,7 +14,7 @@ same day, for a stutter left with room correction on; D6-D7 the same day
 0.1.4, a raise at the start undone), the same evening; D7 built the same
 evening and confirmed by George on 2026-12-03 (1.19.1). Phase 38
 (`ph-soloist`).
-**Amended by:** [ADR-0193](0193-a-source-starts-at-its-apps-level-no-louder-than-the-starting-volume.md) (2026-12-04): C3's level at a takeover is the app's, capped; the plugin's own holds (B8, B16) give way to the core's. [ADR-0194](0194-at-a-takeover-the-level-playing-leads-and-the-app-is-told.md) (2026-12-05): the level playing leads, held by the core; the plugin holds nothing. *Amended 2026-12-06* below: D8 (George) a release lets go of the app, reversing C4's pause; B17 a takeover from a playing source no longer silent; B18 the sink's period pinned (the stutter); B19 after D8 a takeover from a playing source waited for the output, the plugin asking on the sink's error (0.1.8; confirmed by George the same day).
+**Amended by:** [ADR-0193](0193-a-source-starts-at-its-apps-level-no-louder-than-the-starting-volume.md) (2026-12-04): C3's level at a takeover is the app's, capped; the plugin's own holds (B8, B16) give way to the core's. [ADR-0194](0194-at-a-takeover-the-level-playing-leads-and-the-app-is-told.md) (2026-12-05): the level playing leads, held by the core; the plugin holds nothing. *Amended 2026-12-06* below: D8 (George) a release lets go of the app, reversing C4's pause; B17 a takeover from a playing source no longer silent; B18 the sink's period pinned (the stutter; closed for now by George the same day); B19 after D8 a takeover from a playing source waited for the output, the plugin asking on the sink's error (0.1.8; confirmed by George the same day).
 **Builds on:** [Finding 161](../findings/161-spotify-soloist-on-sofapi.md)
 (Soloist on sofapi). **Relates to:**
 [ADR-0093](0093-we-do-not-build-or-patch-the-renderers.md) (the
@@ -378,7 +378,10 @@ sofapi's logs were read for times, levels and kinds of line only.
   and period changes (information, a few lines a play), so a stutter that
   remains can be matched to what the sink did. That Soloist's own stream
   changes the period at those moments is inferred, not seen: nothing logged
-  it before.
+  it before. **Closed for now (George, 2026-12-06):** he heard no stutter
+  with 0.1.7 and 0.1.8 that afternoon and evening; the core caught no stop
+  of the stage under Soloist from 14:15 (the sink's period logged at 2048
+  each time, never changed).
 - **0.1.7** carries 0.1.6's change for ADR-0194 (C5 there), D8, B17 and
   B18; 0.1.5 and 0.1.6 were never released. A preview on sofapi first; on
   sofapi the same day at George's word, where he found B19.
