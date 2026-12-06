@@ -711,16 +711,17 @@ async def test_the_adapter_s_missing_rates_are_converted_as_the_card_says(monkey
 # ---- D3 as amended 2026-12-05: clipped samples counted -------------------------
 
 
-async def test_clipped_samples_are_summed_across_streams_and_logged_every_ten_minutes(monkeypatch, tmp_path, caplog):
-    """CamillaDSP counts from each configuration it loads, so a lower count
-    is a new stream's; a total is logged once per `CLIPS_S`, a count only."""
+async def test_clipped_samples_are_summed_across_restarts_and_logged_every_ten_minutes(monkeypatch, tmp_path, caplog):
+    """CamillaDSP counts for as long as it runs, so the first read is where it
+    stands and a lower count is a restarted CamillaDSP's; a total is logged
+    once per `CLIPS_S`, a count only."""
     rig = Rig(monkeypatch, tmp_path)
     await rig.engine.configure("sndrpihifiberry", eq.PRESET["rock"].gains)
     rig.amixer = contents()
     await rig.engine._look()
     clock = [1000.0]
     monkeypatch.setattr(eq_engine.time, "monotonic", lambda: clock[0])
-    counts = iter([0, 3, 5, 2, 2])
+    counts = iter([324, 327, 329, 2, 2])
     answers = {"GetState": "Running"}
 
     async def cmd(name, arg=None):
@@ -735,7 +736,7 @@ async def test_clipped_samples_are_summed_across_streams_and_logged_every_ten_mi
     clock[0] += 240
     await rig.engine._check_running()
     logged = [r.getMessage() for r in caplog.records if "clipped" in r.getMessage()]
-    assert logged == ["equaliser: 7 samples clipped in the last 12 minutes"], "5, then 2 from a new stream"
+    assert logged == ["equaliser: 7 samples clipped in the last 12 minutes"], "5 after 324, then 2 from a restart"
 
 
 async def test_no_clips_nothing_logged_and_a_stopped_stage_is_not_asked(monkeypatch, tmp_path, caplog):
@@ -755,3 +756,29 @@ async def test_no_clips_nothing_logged_and_a_stopped_stage_is_not_asked(monkeypa
     rig.camilla.state = "Paused"
     await rig.engine._check_running()
     assert ("GetClippedSamples", None) not in rig.camilla.sent
+
+
+async def test_a_new_configuration_does_not_count_the_clips_again(monkeypatch, tmp_path, caplog):
+    """sofapi, 2026-12-06: CamillaDSP's 324, from before, came back at every
+    stream's configuration and was added each time - 648, 324 and 1296 logged
+    while nothing clipped."""
+    rig = Rig(monkeypatch, tmp_path)
+    await rig.engine.configure("sndrpihifiberry", eq.PRESET["rock"].gains)
+    rig.amixer = contents()
+    await rig.engine._look()
+    clock = [1000.0]
+    monkeypatch.setattr(eq_engine.time, "monotonic", lambda: clock[0])
+    answers = {"GetState": "Running", "GetClippedSamples": 324}
+
+    async def cmd(name, arg=None):
+        rig.camilla.sent.append((name, arg))
+        return answers.get(name)
+    monkeypatch.setattr(rig.camilla, "cmd", cmd)
+    caplog.set_level("WARNING", logger="gexis_core.eq_engine")
+    for _ in range(4):
+        await rig.engine._check_running()
+        await rig.engine._start_stream(eq_engine.Stream(44100, "S32_LE", 2))
+        clock[0] += 200
+    await rig.engine._check_running()
+    assert [name for name, _ in rig.camilla.sent].count("SetConfigJson") >= 4, "a configuration per stream"
+    assert not [r for r in caplog.records if "clipped" in r.getMessage()]
