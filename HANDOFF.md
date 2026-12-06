@@ -44,12 +44,12 @@ under the cover at 345 px and under) released 2026-11-21 as Latest.
 key request for some accounts (go-librespot #279, Spotify-side). Out on
 Testing in 1.19.0 and 1.19.1; the plugin `gcarstoiu/gexis-soloist` 0.1.4
 (local `~/projects/gexis-soloist`) in the catalogue. Records: Findings
-161-164, ADR-0190 (D1-D7 George's, C1-C10, B1-B16), ADR-0162 amended,
+161-164, ADR-0190 (D1-D8 George's, C1-C10, B1-B19), ADR-0162 amended,
 Lesson 99; research in `~/projects/scratch/room-research/`, working files
 in `~/projects/scratch/spotify-keys/`. **sofapi:** the preview
-`preview-room-lyrion` (ee115c2d since 2026-12-05 21:24, below), the plugin
-0.1.6 (`app-level`, not released; ADR-0194) on with George's key; 0.1.7
-(ADR-0190 D8, B17) next. **Testing now offers 1.19.1, newer than
+`preview-room-lyrion` (35984810 since 2026-12-06 14:14, below), the plugin
+0.1.7 (`app-level`, not released) on with George's key; 0.1.8
+(ADR-0190 B19) built, to go on at George's word. **Testing now offers 1.19.1, newer than
 that preview but without Phase 37**: sofapi stays on previews until 1.20.0.
 `preview-soloist` is deleted once Phase 37 and 38 are released. Recorded,
 not fixed: Squeezelite's change of rate at once refused 2 in 10 with the
@@ -134,7 +134,21 @@ eq_engine conflict resolved as before; 3768 tests; packages by run
 47652495419; gexis-core and gexis-player 1.19.1+git69.3598481, dry run 2
 upgraded, nothing removed) and Soloist 0.1.7 uploaded (previous 0.1.6);
 the core up at 14:14:58, NRestarts 0, Soloist logged in, the relink hook
-loaded. **Next:** George tries a takeover from a playing Lyrion, the
+loaded. **George tried it the same afternoon:** after the release's
+deactivate (D8), sofapi chosen again in the app while Lyrion played never
+started - Soloist said *buffering*, never *playing*, its sound waiting for
+the output, and the plugin asked for the device only on *playing*
+(ADR-0190 B19; his second try traced at 18:01 for event kinds and flags
+only, kit `~/projects/scratch/soloist-trace/`, closed). **Soloist 0.1.8**
+(`app-level` 375db0c, pushed; `dist/` sha256 0701e198...; 38 tests): the
+hook says the sink's first failed start, the plugin reads WirePlumber's
+lines and asks on it while Soloist says the device is its own. Replica on
+the spare loopback with the plugin's `Sound` (kit
+`~/projects/scratch/soloist-b19/`, cleared from sofapi): the word heard
+0.10 s after the stream started, the output ran 0.5 s after it was freed;
+nothing heard with the output free. **Next:** 0.1.8 on sofapi at George's
+word (the plugin's journal then shows WirePlumber's lines with an `N
+hh:mm:ss` prefix - the pipe working); he tries the takeover again, the
 release, and listens for the stutter; the log read for times and kinds. **Wiki:** the 1.20.0 Roadmap draft (`~/projects/scratch/ph37/release/`)
 approved by George 2026-12-05, to push with the release, the date filled in;
 Phase 38 *On Stable (1.19.1)* pushed at his OK
@@ -195,7 +209,7 @@ at the release's merge. **Trial merge onto `next`**
 (2026-12-04): `ph-room-measurement`, `fix-start-level`, `fix-lyrion-gone-ids`,
 `fix-lyrion-artists`, `fix-stage-missed-stop` - one conflict, `core/tests/test_library.py`
 between the two Lyrion fixes, resolved by the preview's file (6103ed28); core, UI and
-packaging then identical to `preview-room-lyrion`. Soloist 0.1.6 (was 0.1.5): main, tag, catalogue PR
+packaging then identical to `preview-room-lyrion`. Soloist 0.1.8 (was 0.1.5; 0.1.5-0.1.7 never released): main, tag, catalogue PR
 (serial 13) with the release. **AirPlay 0.1.1 goes in 1.20.0 untried** (George,
 2026-12-04): `gcarstoiu/gexis-airplay` v0.1.1 released (asset sha256 8ca95e97..., in the
 inputs mirror), pinned on `airplay-0.1.1` (worktree `~/projects/gexis-player-airplay`,
