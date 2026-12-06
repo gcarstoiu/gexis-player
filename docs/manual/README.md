@@ -339,8 +339,12 @@ source. When that session ends, the player can give itself back to Lyrion
 (*Settings → Handoff → Reclaim Lyrion when a session ends*, off by default), or
 you can start Lyrion again from the panel.
 
-Spotify and AirPlay start at the **Starting volume** you set, however loud
-the app was last time, so a takeover never starts at full volume.
+Spotify and AirPlay never start louder than the **Starting volume** you set,
+however loud the app was last time, so a takeover never starts at full
+volume. Spotify starts at the level that was playing, if that is lower, and
+the phone's slider moves to it; what the phone sends in the first three
+seconds does not change the sound. AirPlay starts at the iPhone's own level,
+if that is lower.
 
 ### Spotify
 
