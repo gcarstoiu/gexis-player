@@ -66,7 +66,7 @@ ARTIST_FANART_TRIES = 3
 from dataclasses import replace
 
 from gexis_core.enrichment import ARTWORK_PROVIDERS, Enrichment, TrackKey, fold
-from gexis_core.library import LibraryUnavailable, NoPlayer, NotFound
+from gexis_core.library import Gone, LibraryUnavailable, NoPlayer, NotFound
 from gexis_core.menus import MenusUnavailable
 from gexis_core.radio import RadioUnavailable, UnknownHandle
 from gexis_core.model import PlaybackState
@@ -1139,6 +1139,10 @@ class StateServer:
             return web.json_response(
                 await self._library.act(kind, item_id, action, playlist_id)
             )
+        except Gone as exc:
+            # Looked up first and no longer there (ADR-0191 C3): the panel
+            # says so in words of its own.
+            return web.json_response({"error": f"{exc} not found", "gone": True}, status=404)
         except NotFound as exc:
             return web.json_response({"error": f"{exc} not found"}, status=404)
         except NoPlayer as exc:
@@ -1164,6 +1168,9 @@ class StateServer:
             return web.json_response(await call)
         except UnknownHandle as exc:
             return web.json_response({"error": f"unknown handle: {exc}"}, status=404)
+        except Gone as exc:
+            # An id a rescan took away (ADR-0191 C6).
+            return web.json_response({"error": f"{exc} not found", "gone": True}, status=404)
         except MenusUnavailable as exc:
             return web.json_response({"error": f"Lyrion unreachable: {exc}"}, status=502)
 

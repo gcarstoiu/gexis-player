@@ -1733,7 +1733,7 @@
             }
           },
           "404": {
-            "description": "Unknown kind or action; the item does not exist (Lyrion acted on no tracks); action playlist without playlist_id, or playlist_id is not a library playlist.",
+            "description": "Unknown kind or action; the item does not exist (Lyrion acted on no tracks); action playlist without playlist_id, or playlist_id is not a library playlist. An item looked up before the command and no longer in the library (a page opened before a rescan) answers with \"gone\": true, and nothing was sent to Lyrion.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2367,7 +2367,7 @@
             }
           },
           "404": {
-            "description": "Unknown action; unknown handle; the item cannot do that action; or the Lyrion player has not been resolved yet.",
+            "description": "Unknown action; unknown handle; the item cannot do that action; or the Lyrion player has not been resolved yet. An album, artist, track or playlist the action names that is no longer in the library answers with \"gone\": true, and nothing was sent to Lyrion.",
             "content": {
               "application/json": {
                 "schema": {

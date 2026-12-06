@@ -5373,7 +5373,8 @@ async def main() -> None:
         stations=radio_service,
         # ADR-0118: Lyrion's own menus, by the same handles, behind
         # Extended navigation.
-        menus=LyrionMenus(library.rpc, lambda: lms.player_id, lambda: library.base_url),
+        menus=LyrionMenus(library.rpc, lambda: lms.player_id, lambda: library.base_url,
+                          exists=library.exists),
         # ADR-0045: the panel's answer, back to the agent that is holding
         # BlueZ's handshake open waiting for it.
         pairing_answer=pairing_agent.answer,

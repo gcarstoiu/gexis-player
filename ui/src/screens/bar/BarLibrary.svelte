@@ -47,6 +47,7 @@
     browseRadio,
     radioPlay,
     libraryAction,
+    failedText,
     loadPlaylists,
     trackArtist,
   } from '../../lib/library.js';
@@ -188,7 +189,7 @@
       flash(action === 'play' ? `Playing ${label}` : action === 'add' ? `${label} added to the queue` : `${label} added`);
     } catch (err) {
       // LMS unreachable, or a rescan took the id away (Library.svelte).
-      flash(err.message);
+      flash(failedText(err, label));
       console.info('library:', err.message);
     }
   }
@@ -653,7 +654,7 @@
       await menuAct(row.handle, action);
       flash(action === 'play' ? `Playing ${row.label}` : action === 'next' ? `${row.label} plays next` : `${row.label} added to the queue`);
     } catch (err) {
-      flash(err.message);
+      flash(failedText(err, row.label));
       console.info('menus:', err.message);
     }
   }
