@@ -122,14 +122,17 @@ Lyrion took it** - George chose to let go, as the player's own Spotify does
 was silent until a skip** - the sink opened while Lyrion held the output,
 its link left in error (ADR-0190 B17; reproduced on sofapi's spare Roon
 loopback, kit in `~/projects/scratch/soloist-busy/`; a WirePlumber hook
-links the stream again). Both in **Soloist 0.1.7** (`app-level` 9365fc5,
-pushed; `dist/` sha256 4780228b...; 0.1.5 and 0.1.6 never released). The
-stage's stop caught three times that day (41-262 ms); George still hears
-a stutter now and then, no steps found - asked whether 11:31 or 13:36 was
-one. **Next:** the preview rebuilt with both fixes (`preview-room-lyrion`,
-merge 35984810, the eq_engine conflict resolved as before) and Soloist
-0.1.7 on sofapi at George's word; he tries a takeover from a playing
-Lyrion and the release. **Wiki:** the 1.20.0 Roadmap draft (`~/projects/scratch/ph37/release/`)
+links the stream again). **The stutter:** George confirmed the stage's
+restarts caught at 11:31 and 13:36 as ones he heard; on the same replica
+a growing period (256 to 2048 frames) restarted the sink's device and
+stopped the loopback 31 ms, a pinned one did not (ADR-0190 B18; inferred
+for Soloist, not seen). All three in **Soloist 0.1.7** (`app-level`
+51786e9, pushed; `dist/` sha256 37ec1ed4...; the period pinned at 2048 and
+the sink's changes logged; 0.1.5 and 0.1.6 never released). **Next:** the preview rebuilt with both fixes (`preview-room-lyrion`,
+merge 35984810, the eq_engine conflict resolved as before; 3768 tests;
+packages by run 47652495419) and Soloist 0.1.7 on sofapi at George's
+word; he tries a takeover from a playing Lyrion, the release, and listens
+for the stutter. **Wiki:** the 1.20.0 Roadmap draft (`~/projects/scratch/ph37/release/`)
 approved by George 2026-12-05, to push with the release, the date filled in;
 Phase 38 *On Stable (1.19.1)* pushed at his OK
 (wiki 40b68d1); the release draft carries the same line.
