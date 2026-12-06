@@ -149,3 +149,55 @@ def test_the_renderer_s_echo_does_not_use_up_the_phone_s_rounding():
     assert guard.rounding("soloist", 56.25, now=104.2), "the phone's step, after the hold"
     assert guard.rounding("soloist", 60.0, now=104.5), "an echo is always agreement"
     assert not guard.rounding("soloist", 56.25, now=104.8), "a second step is a person"
+
+
+def _clock_and_sleep(start: float, on_sleep=None):
+    """A clock that moves only when slept on; `on_sleep(now)` runs at each sleep."""
+    now = [start]
+    slept: list[float] = []
+
+    async def sleep(s: float) -> None:
+        if on_sleep is not None:
+            on_sleep(now[0])
+        slept.append(s)
+        now[0] += s
+
+    return (lambda: now[0]), sleep, slept
+
+
+def test_a_hold_told_after_its_hand_over_closes_3_s_after_the_tell():
+    """sofapi, 2026-12-06: the DAC came down (a hold not yet told, so
+    `UNTOLD_MAX_S` to wait), the renderer was told 0.2 s later, and the
+    closing tell came 15 s after the hand-over instead of 3 s after that."""
+    import asyncio
+    guard = StartGuard()
+    guard.handed("soloist", 60, now=100.0, told=False, quiet=True)
+
+    def tell_once(now: float) -> None:
+        if now == 100.0:
+            guard.told("soloist", now=100.2)
+
+    clock, sleep, slept = _clock_and_sleep(100.0, tell_once)
+    assert asyncio.run(guard.wait_over("soloist", clock, sleep)) is True
+    assert 100.2 + HOLD_S <= clock() < 100.2 + HOLD_S + 0.05
+    assert max(slept) <= HOLD_S + 0.01, "never asleep longer than a hold"
+
+
+def test_a_hold_never_told_closes_when_its_untold_time_is_up():
+    import asyncio
+    guard = StartGuard()
+    guard.handed("soloist", 60, now=100.0, told=False, quiet=True)
+    clock, sleep, _ = _clock_and_sleep(100.0)
+    assert asyncio.run(guard.wait_over("soloist", clock, sleep)) is True
+    assert 100.0 + UNTOLD_MAX_S <= clock() < 100.0 + UNTOLD_MAX_S + 0.1
+    assert guard.finish("soloist", now=clock()) == (60, None, False)
+
+
+def test_no_quiet_hold_nothing_to_wait_for():
+    import asyncio
+    guard = StartGuard()
+    guard.handed("bluetooth", 60, now=100.0)
+    clock, sleep, slept = _clock_and_sleep(100.0)
+    assert asyncio.run(guard.wait_over("bluetooth", clock, sleep)) is False
+    assert asyncio.run(guard.wait_over("soloist", clock, sleep)) is False
+    assert slept == []

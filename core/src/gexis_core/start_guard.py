@@ -25,6 +25,8 @@ After the hold every report is followed - a person turning it up is heard.
 """
 from __future__ import annotations
 
+import asyncio
+import time
 from dataclasses import dataclass
 
 #: Long enough for the phone's own level to arrive (0.9 s measured on
@@ -137,6 +139,23 @@ class StartGuard:
         if not held.told:
             return held.since + held.untold_max_s - now
         return held.until - now
+
+    async def wait_over(self, renderer_id: str, clock=time.monotonic, sleep=asyncio.sleep) -> bool:
+        """Wait until the quiet hold on `renderer_id` is over: True then;
+        False when there is none.
+
+        **Never asleep longer than a hold** (sofapi, 2026-12-06): armed while
+        the renderer was not yet told, the wait was `UNTOLD_MAX_S`; told 0.2 s
+        later, the hold ended `HOLD_S` after that, but one long sleep closed
+        it 15 s after the hand-over. Woken at least every `HOLD_S`, it reads
+        the end again, and a tell never moves the end before the next waking."""
+        while True:
+            wait = self.remaining(renderer_id, clock())
+            if wait is None:
+                return False
+            if wait <= 0:
+                return True
+            await sleep(min(wait, self._hold_s) + 0.01)
 
     def finish(self, renderer_id: str, now: float) -> tuple[float, float | None, bool] | None:
         """Close a quiet hold that is over: (the level handed, the last
