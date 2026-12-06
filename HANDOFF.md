@@ -92,7 +92,13 @@ filter does anything, cuts-only included; clipped samples logged every 10
 minutes when any. On `fix-eq-margin` (worktree
 `~/projects/gexis-player-eq-margin`, d43a7e67, pushed, 3626 tests); session
 B still measures CamillaDSP's capture peak (music arriving over full scale).
-ADR-0022 row for the margin ([H] 3 dB) proposed, not yet confirmed.
+**The margin a hidden setting** (George, 2026-12-06): `eq_margin`, 0-6 dB in
+0.5 dB steps, 3 by default, not shown in Settings; read at the core's start,
+a new value restarts it (ADR-0162 C3; ADR-0022's row appended). On
+`fix-eq-margin` 8024aec8 (pushed, 3630 tests), merged into
+`preview-room-lyrion` (ed52004e, pushed, 3771 tests; conflict in
+`core/tests/test_main_wiring.py`: both sides' new tests kept - repeat at the
+release's merge). Not yet built: sofapi's core is 35984810, without it.
 
 **The takeover volume: the level playing leads** (George, 2026-12-05, after
 the research above): neither 1.19.1's rule nor ADR-0193's worked for him.
@@ -153,8 +159,10 @@ Soloist logged in; WirePlumber's lines in the plugin's journal with their
 it works as expected** (18:39): two takeovers from a playing Lyrion through
 B19's path, sound 0.55-0.57 s after the start, releases 1.3-1.4 s, the app
 let go, no stage stop caught; ADR-0194's closing tell 3.1 s after a
-takeover, as meant. **Next:** the release work below (Soloist 0.1.8 with
-it); the stutter stays open until George has listened longer with 0.1.8. **Wiki:** the 1.20.0 Roadmap draft (`~/projects/scratch/ph37/release/`)
+takeover, as meant. **The stutter closed for now** (George, the same
+evening: none heard with 0.1.7 and 0.1.8; no stage stop caught under
+Soloist since 14:15, the sink's period 2048 at all nine starts). **Next:**
+the release work below (Soloist 0.1.8 with it). **Wiki:** the 1.20.0 Roadmap draft (`~/projects/scratch/ph37/release/`)
 approved by George 2026-12-05, to push with the release, the date filled in;
 Phase 38 *On Stable (1.19.1)* pushed at his OK
 (wiki 40b68d1); the release draft carries the same line.
