@@ -454,6 +454,143 @@ async def test_the_watch_asks_between_the_loopback_s_events(monkeypatch, tmp_pat
         await task
     assert len(checks) >= 3
 
+# ---- A stop too short to see, caught at once (Finding 164, 2026-12-04) ------------------
+
+class Lines:
+    """`alsactl monitor`'s output: the lines put in, then quiet."""
+
+    def __init__(self):
+        self.queue: asyncio.Queue = asyncio.Queue()
+
+    async def readline(self):
+        return await self.queue.get()
+
+
+def _watched(rig, monkeypatch, check_s=30.0):
+    """The rig with the engine's real watch on a fake monitor."""
+    engine = rig.engine
+    monkeypatch.setattr(engine, "_watching", EqEngine._watching.__get__(engine))
+    monkeypatch.setattr(eq_engine, "CHECK_S", check_s)
+    lines = Lines()
+
+    class Monitor:
+        returncode = None
+        stdout = lines
+
+        def kill(self):
+            self.returncode = -9
+
+    async def exec_(*args, **kwargs):
+        return Monitor()
+    monkeypatch.setattr(eq_engine.asyncio, "create_subprocess_exec", exec_)
+    return lines
+
+
+EVENT = b"node hw:Loopback, #59 (3,0,0,PCM Slave Active,0) VALUE\n"
+
+
+def _states(rig):
+    return [n for n, _ in rig.camilla.sent if n == "GetState"]
+
+
+async def test_a_stop_too_short_to_see_is_caught_at_once(monkeypatch, tmp_path, caplog):
+    """sofapi, 2026-12-04 10:29: the look after the loopback's event found the
+    stream as it was, CamillaDSP had stopped under it, and nothing asked
+    again until the check every 2 s - about 2 s of silence."""
+    caplog.set_level("INFO", logger="gexis_core.eq_engine")
+    rig = Rig(monkeypatch, tmp_path)
+    lines = _watched(rig, monkeypatch)
+    rig.amixer = contents()
+    await rig.engine.configure("sndrpihifiberry", eq.FLAT)
+    await asyncio.sleep(0.3)
+    assert len(_configs(rig)) == 1, "the stream started at the first look"
+    rig.camilla.state = "Inactive"
+    await lines.queue.put(EVENT)
+    await asyncio.sleep(0.2)
+    assert len(_configs(rig)) == 2, "started on the stream again, long before the 30 s check"
+    assert "caught" in caplog.text and "had stopped" not in caplog.text
+    await rig.engine.configure(None, eq.FLAT)
+
+
+async def test_after_a_look_that_saw_nothing_wrong_camilladsp_is_left_running(monkeypatch, tmp_path):
+    rig = Rig(monkeypatch, tmp_path)
+    lines = _watched(rig, monkeypatch)
+    rig.amixer = contents()
+    await rig.engine.configure("sndrpihifiberry", eq.FLAT)
+    await asyncio.sleep(0.3)
+    rig.camilla.state = "Running"
+    await lines.queue.put(EVENT)
+    await asyncio.sleep(0.4)
+    assert len(_states(rig)) == len(eq_engine.QUICK_S), "asked at each quick time"
+    assert len(_configs(rig)) == 1
+    await rig.engine.configure(None, eq.FLAT)
+
+
+async def test_a_look_that_started_the_stream_is_not_checked_quickly(monkeypatch, tmp_path):
+    """A fresh start may read Inactive for a moment; starting it again then
+    would be a stop of its own."""
+    rig = Rig(monkeypatch, tmp_path)
+    lines = _watched(rig, monkeypatch)
+    await rig.engine.configure("sndrpihifiberry", eq.FLAT)
+    await asyncio.sleep(0.3)
+    rig.camilla.state = "Inactive"
+    rig.amixer = contents()
+    await lines.queue.put(EVENT)
+    await asyncio.sleep(0.4)
+    assert len(_configs(rig)) == 1 and not _states(rig)
+    await rig.engine.configure(None, eq.FLAT)
+
+
+async def test_the_quick_check_runs_one_at_a_time_and_again_for_a_later_event(monkeypatch, tmp_path):
+    rig = Rig(monkeypatch, tmp_path)
+    lines = _watched(rig, monkeypatch)
+    rig.amixer = contents()
+    await rig.engine.configure("sndrpihifiberry", eq.FLAT)
+    await asyncio.sleep(0.3)
+    rig.camilla.state = "Running"
+    await lines.queue.put(EVENT)
+    await lines.queue.put(EVENT)
+    await asyncio.sleep(0.05)
+    assert rig.engine._quick is not None and not rig.engine._quick.done()
+    await lines.queue.put(EVENT)
+    await lines.queue.put(EVENT)
+    await asyncio.sleep(0.9)
+    assert len(_states(rig)) == 2 * len(eq_engine.QUICK_S), \
+        "one for the events before it began, one more for those while it ran"
+    await rig.engine.configure(None, eq.FLAT)
+
+
+async def test_the_check_every_2_s_says_it_found_the_stop(monkeypatch, tmp_path, caplog):
+    rig = Rig(monkeypatch, tmp_path)
+    await rig.engine.configure("sndrpihifiberry", eq.FLAT)
+    rig.amixer = contents()
+    await rig.engine._look()
+    rig.camilla.state = "Inactive"
+    assert await rig.engine._check_running()
+    assert "had stopped under the 44100 Hz stream; started on it again by the check every" in caplog.text
+
+
+async def test_each_stop_and_return_is_logged_with_its_gap(monkeypatch, tmp_path, caplog):
+    caplog.set_level("INFO", logger="gexis_core.eq_engine")
+    rig = Rig(monkeypatch, tmp_path)
+    await rig.engine.configure("sndrpihifiberry", eq.FLAT)
+    rig.amixer = contents()
+    assert await rig.engine._look()
+    rig.amixer = contents(active="off")
+    assert await rig.engine._look()
+    await asyncio.sleep(0.05)
+    rig.amixer = contents()
+    assert await rig.engine._look()
+    assert not await rig.engine._look(), "as before"
+    rig.amixer = contents(rate=48000)
+    assert await rig.engine._look()
+    text = caplog.text
+    assert "the 44100 Hz stream stopped" in text
+    back = [l for l in text.splitlines() if "stream again" in l]
+    assert len(back) == 1 and int(back[0].split(", ")[1].split(" ms")[0]) >= 40
+    assert "the 44100 Hz stream gave way to 48000 Hz S32_LE at once" in text
+
+
 # ---- ADR-0175: room correction in the same stage ------------------------------------
 
 ROOM = ([(42.0, -4.0, 8.6), (86.0, -8.0, 5.7)], [(87.0, -6.0, 5.0)])
