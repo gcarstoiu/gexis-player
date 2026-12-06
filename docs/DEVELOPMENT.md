@@ -4421,6 +4421,10 @@ database (`database { plugin "proxy" }`, the music on a share).
 
 **ID:** `ph-room-measurement` · added 2026-11-20 as 37 (George).
 
+**To close with 1.20.0 on Stable** (George, 2026-12-06): acceptance 5's two
+sessions moved to a phase of their own, Phase 39, next after this one, and
+acceptance 2 met; every criterion then met or moved.
+
 **Paused 2026-12-01** (George: Phase 38 first, at the highest priority).
 Where it stopped: everything below built on `ph-room-measurement` and on
 sofapi as a preview; acceptance 3 met, 1 in part, 2 noted, 4 and 5 open.
@@ -4547,7 +4551,10 @@ and H2).
    made-up room's tests counting for them.*
 2. Five positions take about as long to sweep as three do today.
    *Finding 160: five positions 7 min 37 s, 20 sweeps; three not timed
-   alongside.*
+   alongside. **Met** (George, 2026-12-06): five positions take 20 sweeps
+   (7 min 37 s, and 8 min 45 s in Finding 166), three took 23 on
+   2026-11-19 (ADR-0185), each sweep now about 2.5 s longer for its
+   timing mark.*
 3. The pair added up by the player matches the pair played together at
    every position on sofapi, as closely as two repeated sweeps agree - in
    the bass, where it is used (George, 2026-11-23). *Met, Finding 159.*
@@ -4572,6 +4579,10 @@ and H2).
      Phase 20 (to-do `eq-measure`);
    - the multiroom measurement through the amplifiers, left from Phase 22
      (to-do `ph22-measure`).
+
+   ***Moved to Phase 39** (George, 2026-12-06): the two measurements
+   through the amplifiers become a phase of their own, next after this
+   one; the meter stays a Should among the Roadmap's ideas.*
 
 ### Phase 38 — Spotify's own receiver
 
@@ -4647,6 +4658,52 @@ settings (*Spotify key*, *Send crash reports to Spotify*, appended to
 ADR-0022). The core's part (C8) goes out as **1.19.0**, ahead of Phase 37,
 which moves to 1.20.0 (Claude's recommendation, George's word). Then the
 plugin's public repository, its release and the catalogue listing.
+
+### Phase 39 — The equaliser and multiroom through the amplifiers
+
+**ID:** `ph-amp-measure` · added 2026-12-06 as 39 (George).
+
+**Added 2026-12-06** (George): Phase 37's acceptance 5 taken out of it, so
+that Phase 37 can be released and promoted, and made a phase of its own,
+next after it. Two sessions with George present, each recorded as a
+finding: the equaliser's measurement through sofapi's amplifier, left from
+Phase 20 (to-do `eq-measure`), and multiroom's through the amplifiers, left
+from Phase 22 (to-do `ph22-measure`). Nothing is built for it unless a
+session finds something to fix.
+
+Prepared in `~/projects/scratch/ph37/acc5/PLAN.md` (2026-11-29; the DSD
+test file 2026-12-03): the scripts run on sofapi as root from the core's
+venv, refuse while anything plays and go no higher than -12 dBFS; checked
+on synthetic signals only. The players are sofapi and shelvespi, and the
+radio may play for the hour (George, 2026-12-01).
+
+**Acceptance (draft):**
+
+1. **The equaliser through sofapi's amplifier**, a finding:
+   - two players in a group stay together with the leader's equaliser on,
+     and the delay its stage adds is measured, on and off;
+   - a stream's start and end and a change of rate (44.1, 96 and 192 kHz)
+     with the equaliser on, timed and heard;
+   - no click when a band is dragged under music, nor when the equaliser
+     is switched on or off while a source plays;
+   - nothing clipped with test tones at -1 dBFS through the highest preset
+     and bands at +12 dB, the amplifier turned down first; CamillaDSP's
+     capture peak read beside its count, to tell music that arrives over
+     full scale from overs the filters make (ADR-0162's margin);
+   - DSD past the stage unchanged and heard right;
+   - the source plays again on its own after a room run or an equaliser
+     change;
+   - its cost on a Pi 4 with the visualiser.
+2. **Multiroom through the amplifiers** (ADR-0166), a finding:
+   - how far apart the two rooms play, the distances measured by tape;
+   - an hour of radio on Wi-Fi without a dropout, with the scans, the
+     card's state and ping stalls logged;
+   - the cost on both Pi 4s with the equaliser and the visualiser;
+   - the gap at a change of rate - one try at 192 kHz, where the sound bar
+     player lost sync over Wi-Fi in Phase 22 - and at a change of leader;
+   - Lyrion's own sync groups unchanged.
+3. Whatever the sessions find is fixed, or kept as it is by George's
+   decision, before the phase closes.
 
 
 ## Test tiers
