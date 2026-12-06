@@ -372,6 +372,12 @@ the check every 2 s.
   60 ms of music, Finding 164), and Squeezelite's change of rate at once.
   The hiccup George heard is not yet matched to a cause; the new lines are
   there to match the next one.
+- **Matched 2026-12-06:** two of the three restarts *caught N ms after the
+  loopback's event* that day were stutters George heard. Their cause was
+  Spotify Soloist's sink restarting its device when its period grew (seen
+  on a replica); the plugin now keeps one period
+  ([ADR-0190](0190-spotify-soloist-as-a-plugin.md) B18). The stage is
+  unchanged.
 
 ## Amended 2026-12-05: 3 dB more than the curve (George)
 

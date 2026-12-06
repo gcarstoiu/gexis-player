@@ -14,7 +14,7 @@ same day, for a stutter left with room correction on; D6-D7 the same day
 0.1.4, a raise at the start undone), the same evening; D7 built the same
 evening and confirmed by George on 2026-12-03 (1.19.1). Phase 38
 (`ph-soloist`).
-**Amended by:** [ADR-0193](0193-a-source-starts-at-its-apps-level-no-louder-than-the-starting-volume.md) (2026-12-04): C3's level at a takeover is the app's, capped; the plugin's own holds (B8, B16) give way to the core's. [ADR-0194](0194-at-a-takeover-the-level-playing-leads-and-the-app-is-told.md) (2026-12-05): the level playing leads, held by the core; the plugin holds nothing. *Amended 2026-12-06* below: D8 (George) a release lets go of the app, reversing C4's pause; B17 a takeover from a playing source no longer silent.
+**Amended by:** [ADR-0193](0193-a-source-starts-at-its-apps-level-no-louder-than-the-starting-volume.md) (2026-12-04): C3's level at a takeover is the app's, capped; the plugin's own holds (B8, B16) give way to the core's. [ADR-0194](0194-at-a-takeover-the-level-playing-leads-and-the-app-is-told.md) (2026-12-05): the level playing leads, held by the core; the plugin holds nothing. *Amended 2026-12-06* below: D8 (George) a release lets go of the app, reversing C4's pause; B17 a takeover from a playing source no longer silent; B18 the sink's period pinned (the stutter).
 **Builds on:** [Finding 161](../findings/161-spotify-soloist-on-sofapi.md)
 (Soloist on sofapi). **Relates to:**
 [ADR-0093](0093-we-do-not-build-or-patch-the-renderers.md) (the
@@ -320,7 +320,7 @@ George confirmed both fixes on sofapi the same day.
   on sofapi the same evening; **George confirmed it there on 2026-12-03**;
   out as 1.19.1.
 
-## Amended 2026-12-06: a release lets go of the app; a takeover from a playing source was silent
+## Amended 2026-12-06: a release lets go of the app; a takeover from a playing source was silent; the stutter's cause
 
 George tried ADR-0194's preview on sofapi with Spotify Soloist 0.1.6
 (not released) and Lyrion, and reported two things besides the volume.
@@ -359,6 +359,26 @@ sofapi's logs were read for times, levels and kinds of line only.
   (freed after 0.3, 1 and 3 s); with nothing holding it, the hook did
   nothing; held for 50 s, it stopped after 30 tries and 45 s, and the next
   stream played.
-- **0.1.7** carries 0.1.6's change for ADR-0194 (C5 there), D8 and B17;
-  0.1.5 and 0.1.6 were never released. A preview on sofapi first.
+- **B18 (Claude): the stutter left after B15 was the sink changing its
+  period.** On sofapi the core caught the equaliser's stage stopped under
+  Soloist's stream three times that day (11:28:00, 11:31:43, 13:36:07; each
+  started again 41-262 ms after the loopback's event, ADR-0162's catch);
+  George confirmed 11:31 and 13:36 as stutters he heard. Neither CamillaDSP
+  nor PipeWire logged anything then. **On the replica** (the plugin's
+  PipeWire on the spare loopback, silence, the loopback's controls watched):
+  PipeWire stopped for 0.3 s did not stop the loopback (the sink plays on
+  through an underrun); a stream asking for 10 ms joining and leaving did -
+  the period went 2048 → 256 → 2048 frames, and on the way up the sink
+  restarted its device: *PCM Slave Active* twice, 31 ms apart, the stream
+  reading as before, as the core saw. A track change at the same latency
+  did not. With the period pinned at 2048 (quantum, min and max), the same
+  sequence left the loopback alone. **Built (0.1.7):** the period pinned at
+  2048 frames (46 ms; what the sink took for the replica's stream,
+  PipeWire's largest by default); and PipeWire's ALSA sink logs its opens, closes
+  and period changes (information, a few lines a play), so a stutter that
+  remains can be matched to what the sink did. That Soloist's own stream
+  changes the period at those moments is inferred, not seen: nothing logged
+  it before.
+- **0.1.7** carries 0.1.6's change for ADR-0194 (C5 there), D8, B17 and
+  B18; 0.1.5 and 0.1.6 were never released. A preview on sofapi first.
 
