@@ -630,6 +630,8 @@ def test_every_hand_over_holds_quietly_and_closes_the_hold():
     assert hand.count("quiet=True") == 2 and hand.count("_close_hold_later(") == 2
     assert "quiet=True" not in _closure("_hold_the_level_playing")
     close = _closure("_close_hold")
+    assert close.index("start_guard.wait_over(") < close.index("start_guard.finish(")
     assert close.index("start_guard.finish(") < close.index("STEP_POINTS") < close.index("adapter.set_volume(")
-    assert close.index("adapter.set_volume(") < close.index("start_guard.retold(")
+    # Recorded before the send: the renderer's echo came back first (sofapi, 2026-12-06).
+    assert close.index("start_guard.retold(") < close.index("adapter.set_volume(")
     assert "volume_bridge.write_hardware(" not in close, "the sound does not move"

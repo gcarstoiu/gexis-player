@@ -1366,13 +1366,8 @@ async def main() -> None:
         plays: left showing another, the app's first touch would move the
         sound by the difference (2026-10-05: 100 shown while 60 played). A
         renderer never told in time is handed the level now."""
-        while True:
-            wait = start_guard.remaining(renderer_id, time.monotonic())
-            if wait is None:
-                return
-            if wait <= 0:
-                break
-            await asyncio.sleep(wait + 0.01)
+        if not await start_guard.wait_over(renderer_id):
+            return
         closed = start_guard.finish(renderer_id, time.monotonic())
         hold_closers.pop(renderer_id, None)
         if closed is None or supervisor.active != renderer_id or volume_fixed_output():
@@ -1393,11 +1388,12 @@ async def main() -> None:
                         renderer_id, "untold" if not told else f"at {last:.0f}%", playing, value, steps)
             remote.set_steps(renderer_id, steps)
             remote.report(renderer_id, value)
+            # Before it is sent: its echo came back 75 ms later on sofapi
+            # (2026-12-06), before a `retold` after the send.
+            start_guard.retold(renderer_id, playing, time.monotonic())
             await adapter.set_volume(value)
         except Exception as exc:  # noqa: BLE001 - the level is on the DAC already
             logger.warning("volume: %s did not take its level: %s", renderer_id, exc)
-            return
-        start_guard.retold(renderer_id, playing, time.monotonic())
 
     async def _start_at_app_level(renderer_id: str, adapter, raw: int, start_max: float | None) -> bool:
         """**ADR-0193: a source starts at its app's level, no louder than
