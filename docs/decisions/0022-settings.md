@@ -759,3 +759,11 @@ Confirmed by George, 2026-12-02, [ADR-0190](0190-spotify-soloist-as-a-plugin.md)
 | Send crash reports to Spotify | [R] | Off as it comes; off, no crash dump leaves the player |
 | Normalisation | [H] | Off, written into Soloist's prefs and each account's after its first login (an account's first session may be normalised until a pause) |
 | Lossless | [H] | On, written the same way |
+
+### Appended 2026-12-06 — the equaliser's margin
+
+Confirmed by George, 2026-12-06, [ADR-0162](0162-a-simple-equaliser.md) (amended 2026-12-05 and 2026-12-06):
+
+| Setting | Mark | Notes |
+|---|---|---|
+| Equaliser margin | [N] | `eq_margin`, under Audio: how much more than the curve's highest point the stage lowers whenever a filter is in it; 0-6 dB in 0.5 dB steps, 3 by default. A hidden setting: not shown in Settings, changed through the API, kept in backups; the core restarts to use a new value |

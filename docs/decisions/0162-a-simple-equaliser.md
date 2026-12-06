@@ -5,7 +5,8 @@
 the loopback, a skip's too; held in the engine it refused Squeezelite's
 change of rate, so it was not kept; the Soloist plugin's sink runs on instead;
 amended 2026-12-04, Claude: a stop the look misses caught within about 60 ms;
-amended 2026-12-05, George: D3 lowers 3 dB more than the curve, practically never clipping)
+amended 2026-12-05, George: D3 lowers 3 dB more than the curve, practically never clipping;
+the margin a hidden setting, George 2026-12-06)
 through a card (below, *Built*). C1-C18 confirmed by George on 2026-10-26;
 D3 amended the same day (the volume gives the headroom back), after his
 question on it. The settings confirmed by
@@ -428,3 +429,13 @@ promise *never*.
   one means CamillaDSP restarted (`fix-eq-margin`, cbae3205).
   In acceptance 5's session B, CamillaDSP's capture peak tells music that
   arrives over full scale from overs the filters make.
+- **The margin a hidden setting (George, 2026-12-06)**, asked whether it
+  should stay a fixed value or become a setting: `eq_margin`, under Audio,
+  0-6 dB in 0.5 dB steps, 3 by default, not shown in Settings (`surfaced:
+  false`, as `idle_close`), so it is changed through the API and kept in
+  backups. 0 is D3 before this amendment. **C3 (Claude):** the core reads it
+  when it starts and restarts to use a new value (`restart: "core"`, as
+  `lms_server`): every headroom - the stage's lowering, the volume's give-back
+  and the number in the equaliser's row - comes from the one value, read
+  where they are made, and a rare change does not earn a live path.
+  ADR-0022's row appended the same day.
