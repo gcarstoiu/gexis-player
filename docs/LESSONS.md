@@ -534,6 +534,14 @@ second won. Importing the module and 3637 tests passed - none runs
 change to `__main__` gets pyflakes (redefinitions, undefined names) before a
 preview; a test now refuses a name imported twice there.
 
+**102. A count of warnings filtered by the journal's priority** (2026-12-07,
+the players' update to 1.20.0). `journalctl -u gexis-core -p warning`
+counted none on bedroompi, yet the core had logged a warning four seconds
+after its start: the core logs to stdout, which the journal keeps at
+priority 6 (info), whatever the line's own level. Count the core's
+warnings by the level in the line (` WARNING `, ` ERROR `), never by
+`-p`.
+
 ## Common shape
 
 Every case had a *plausible* substitute for the real target, the check quietly
