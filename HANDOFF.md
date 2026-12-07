@@ -30,15 +30,13 @@ Release run 47764477246; the first, 47761130214, refused Squeezelite -4
 and Shairport Sync 5.6.3-1 (the same files, `Depends` raised by Debian's
 ffmpeg 7.1.6): raised to -5 and 5.6.3-2 (c117b03a), the tag moved there
 (BUILD-TRAPS), so `gexis-core` is `1.19.1+git91.0f8b34e`. **PR #116**
-(`release-1.20.0`: the tag and README's *1.20.0 is the current release*)
-for George to merge; then `main` into `docs` and `next`, the branch and
-its worktree `~/projects/scratch/release-1.20.0` removed, the routine
-clean-up. **Push `next` only once #116's checks have finished**
-(BUILD-TRAPS). **Spotify Soloist 0.1.8** released 2026-12-07
+(`release-1.20.0`) merged by George 2026-12-07; `main` merged into `docs`
+and `next`, the release branch removed, the routine clean-up run the same
+day. **Spotify Soloist 0.1.8** released 2026-12-07
 (`gexis-soloist` v0.1.8, `main` fast-forwarded to `app-level`), for players
-on 1.20.0 and later; **catalogue PR gexis-plugins #22** for George, then
-`tools/publish.sh` (serial 13). Plugin catalogue **serial 12** until then
-(Spotify Soloist 0.1.4). AirPlay stays *Limited testing*. The
+on 1.20.0 and later, in the plugin catalogue since 2026-12-07 (gexis-plugins
+#22, merged by George; **serial 13**, read back with a good signature).
+AirPlay stays *Limited testing*. The
 integration's **0.7.1** (the card's transport under the cover at 345 px and
 under) released 2026-11-21 as Latest.
 
@@ -46,9 +44,8 @@ under) released 2026-11-21 as Latest.
 2026-12-01 at the highest priority, George): Spotify refuses go-librespot's
 key request for some accounts (go-librespot #279, Spotify-side). The core's
 part out since 1.19.0; the plugin `gcarstoiu/gexis-soloist` (local
-`~/projects/gexis-soloist`): 0.1.4 in the catalogue, **0.1.8 released
-2026-12-07** (for 1.20.0 and later), catalogue PR gexis-plugins #22 for
-George. Records: Findings
+`~/projects/gexis-soloist`): **0.1.8 in the catalogue** since 2026-12-07
+(serial 13; for 1.20.0 and later, 0.1.4 still offered to older players). Records: Findings
 161-164, ADR-0190 (D1-D8 George's, C1-C10, B1-B19), ADR-0162 amended,
 Lesson 99; research in `~/projects/scratch/room-research/`, working files
 in `~/projects/scratch/spotify-keys/`. Recorded,
@@ -99,7 +96,7 @@ confirmed by George 2026-11-21.
 
 **The plugin catalogue**: `gcarstoiu/gexis-plugins` (local
 `~/projects/gexis-plugins`; `tools/publish.sh` with
-`GEXIS_CATALOGUE_GNUPGHOME=~/projects/gexis-catalogue-key`), serial 12; its
+`GEXIS_CATALOGUE_GNUPGHOME=~/projects/gexis-catalogue-key`), serial 13; its
 pull requests are George's to merge, or Claude's at his word. Its listing
 check runs on `pull_request_target` only through a repository Actions
 policy (ADR-0168, amended 2026-12-07: GitHub blocks that event in public
