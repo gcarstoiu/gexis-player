@@ -9992,3 +9992,37 @@ equaliser's stage on (a 5 s silence); the stage's restart at go-librespot's
 seeks. Later: a second account, the hand-over to the phone, P4 (a refused
 account playing; nothing public claims it until then). The story to
 2026-12-03 is in the archive (2026-12-04 block), to 1.20.0 in ADR-0190.
+
+## 2026-12-07 — 1.20.1 on Testing and Stable; the 1.20.0 block and the #120 item it replaced (moved verbatim)
+
+**Testing and Stable: 1.20.0** (2026-12-07, at George's word: Testing
+serial 80, Stable serial 21, both read back from `gh release download
+channels` with a good signature; `releases/latest` is r1.20.0, its image,
+checksum and signature served; notes approved by George 2026-12-06):
+Phase 37, ADR-0194's takeover volume, the equaliser's 3 dB margin (a hidden
+setting), the three Lyrion fixes, the stage's missed stop, AirPlay 0.1.1.
+Release run 47764477246; the first, 47761130214, refused Squeezelite -4
+and Shairport Sync 5.6.3-1 (the same files, `Depends` raised by Debian's
+ffmpeg 7.1.6): raised to -5 and 5.6.3-2 (c117b03a), the tag moved there
+(BUILD-TRAPS), so `gexis-core` is `1.19.1+git91.0f8b34e`. **PR #116**
+(`release-1.20.0`) merged by George 2026-12-07; `main` merged into `docs`
+and `next`, the release branch removed, the routine clean-up run the same
+day.
+
+- **#120, a plugin started at boot misses its settings** (2026-12-07,
+  George: fix it for a 1.20.1). The core is `Type=simple`, so the plugins'
+  units start about ten seconds before their environment files are written;
+  Spotify Soloist on sofapi waited for its key from the 10:24 boot until its
+  unit was restarted by hand at 18:22 (announced again, NRestarts 0). ADR-0088
+  amended and the plugin contract with it; the fix on `fix-plugin-env-boot`
+  (worktree `~/projects/gexis-player-fix-plugin-env`, 3773 tests pass), its
+  preview built on GitHub. **sofapi on the preview** (gexis-core and
+  gexis-player `1.20.0+git21.09ef2f1`, installed at George's word 18:59, dry
+  run 2 upgraded, 0 removed): a core restart restarted no plugin; the reboot
+  at 19:00:17 started the plugins 0.6-1.2 s after the core and before their
+  files again (Soloist: no key yet), the files came at 19:00:34 and the core
+  restarted Beszel, Plexamp and Soloist; Soloist announced at 19:01:01, no
+  failed unit, NRestarts 0. Soloist's restart waited out the core's own
+  ~21 s pause at its start, there before the fix too (this morning's boot:
+  files 10:25:00, plugins served from 10:25:25). Next: George's look from
+  the Spotify app, then the 1.20.1 notes for his approval.

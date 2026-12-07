@@ -20,19 +20,15 @@ and the ideas as Must / Should / Could. It follows `docs/DEVELOPMENT.md`'s
 phases; change it when a phase opens, closes or moves, and show George first. History: `docs/HANDOFF-ARCHIVE.md`
 (search it; never read it whole).
 
-**Testing and Stable: 1.20.0** (2026-12-07, at George's word: Testing
-serial 80, Stable serial 21, both read back from `gh release download
-channels` with a good signature; `releases/latest` is r1.20.0, its image,
-checksum and signature served; notes approved by George 2026-12-06):
-Phase 37, ADR-0194's takeover volume, the equaliser's 3 dB margin (a hidden
-setting), the three Lyrion fixes, the stage's missed stop, AirPlay 0.1.1.
-Release run 47764477246; the first, 47761130214, refused Squeezelite -4
-and Shairport Sync 5.6.3-1 (the same files, `Depends` raised by Debian's
-ffmpeg 7.1.6): raised to -5 and 5.6.3-2 (c117b03a), the tag moved there
-(BUILD-TRAPS), so `gexis-core` is `1.19.1+git91.0f8b34e`. **PR #116**
-(`release-1.20.0`) merged by George 2026-12-07; `main` merged into `docs`
-and `next`, the release branch removed, the routine clean-up run the same
-day. **Spotify Soloist 0.1.8** released 2026-12-07
+**Testing and Stable: 1.20.1** (2026-12-07, at George's word: Testing
+serial 81, Stable serial 22, both read back from `gh release download
+channels` with a good signature; `releases/latest` is r1.20.1, its image,
+checksum and signature served; notes approved by George 2026-12-07): the
+fix for #120 (ADR-0088 amended), `fix-plugin-env-boot` merged on `next`
+after its preview on sofapi. Release run 47887957009, nothing refused; the
+tag on the notes commit (77e2d7d8), so `gexis-core` is `1.20.1`. **PR #121**
+(`release-1.20.1`, the tag plus README's version) open for George to merge;
+it closes #120. 1.20.0 earlier the same day: its block in the archive. **Spotify Soloist 0.1.8** released 2026-12-07
 (`gexis-soloist` v0.1.8, `main` fast-forwarded to `app-level`), for players
 on 1.20.0 and later, in the plugin catalogue since 2026-12-07 (gexis-plugins
 #22, merged by George; **serial 13**, read back with a good signature).
@@ -115,7 +111,9 @@ a group, the plugin off and on, Roon Bridge's own update.
 **The players** (2026-12-07): **sofapi** on 1.20.0 from Testing through
 its updater (George's word; 10:25, restarted for the kernel 6.18.65; the
 core and Soloist up, NRestarts 0, no warnings; its `gexis-ui`, the preview's
-at the same version, file for file the release's). Room correction on,
+at the same version, file for file the release's); since 18:59 on the #120
+preview (gexis-core and gexis-player `1.20.0+git21.09ef2f1`, 1.20.1's code),
+which its updater replaces with 1.20.1. Room correction on,
 Spotify Soloist 0.1.8 on with George's key, a USB isolator on its DAC's
 cable, its DAC's PCM filter *Sharp roll-off* since 24 Nov. On 23 Nov its
 DAC fell silent after an install while the stream ran; a USB replug brought
@@ -146,23 +144,6 @@ screen change may miss full-screen (the HMTECH 10.1"; to-do
 `first-start-fullscreen`).
 
 **Open:**
-- **#120, a plugin started at boot misses its settings** (2026-12-07,
-  George: fix it for a 1.20.1). The core is `Type=simple`, so the plugins'
-  units start about ten seconds before their environment files are written;
-  Spotify Soloist on sofapi waited for its key from the 10:24 boot until its
-  unit was restarted by hand at 18:22 (announced again, NRestarts 0). ADR-0088
-  amended and the plugin contract with it; the fix on `fix-plugin-env-boot`
-  (worktree `~/projects/gexis-player-fix-plugin-env`, 3773 tests pass), its
-  preview built on GitHub. **sofapi on the preview** (gexis-core and
-  gexis-player `1.20.0+git21.09ef2f1`, installed at George's word 18:59, dry
-  run 2 upgraded, 0 removed): a core restart restarted no plugin; the reboot
-  at 19:00:17 started the plugins 0.6-1.2 s after the core and before their
-  files again (Soloist: no key yet), the files came at 19:00:34 and the core
-  restarted Beszel, Plexamp and Soloist; Soloist announced at 19:01:01, no
-  failed unit, NRestarts 0. Soloist's restart waited out the core's own
-  ~21 s pause at its start, there before the fix too (this morning's boot:
-  files 10:25:00, plugins served from 10:25:25). Next: George's look from
-  the Spotify app, then the 1.20.1 notes for his approval.
 - **Not checked:** iOS's handling of `interactive-widget` (the mini player
   on the phone's keyboard); Android's is.
 
