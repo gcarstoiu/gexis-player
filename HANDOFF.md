@@ -79,9 +79,8 @@ router, a USB SSD).
 Phase 39. Findings 158-160 and 166, ADR-0186-0189 and ADR-0192; results and
 scripts in `~/projects/scratch/ph37/`, the release drafts in `ph37/release/`.
 Its story is in the archive (2026-12-07 block). The research builds'
-branches `ph37-research` and `ph37-research-2` (one commit each, never
-released; worktree `~/projects/gexis-player-ph37`) are George's to keep or
-delete.
+branches `ph37-research` and `ph37-research-2` deleted at George's word
+(2026-12-07), here and on GitHub, with their worktree.
 
 **Phase 39, the equaliser and multiroom through the amplifiers**
 (`ph-amp-measure`, added 2026-12-06 by George): Phase 37's acceptance 5
@@ -101,7 +100,10 @@ confirmed by George 2026-11-21.
 **The plugin catalogue**: `gcarstoiu/gexis-plugins` (local
 `~/projects/gexis-plugins`; `tools/publish.sh` with
 `GEXIS_CATALOGUE_GNUPGHOME=~/projects/gexis-catalogue-key`), serial 12; its
-pull requests are George's to merge, or Claude's at his word. The key's
+pull requests are George's to merge, or Claude's at his word. Its listing
+check runs on `pull_request_target` only through a repository Actions
+policy (ADR-0168, amended 2026-12-07: GitHub blocks that event in public
+repositories by default from 2026-12-02). The key's
 master and revocation certificate wait in
 `~/projects/gexis-catalogue-key-for-george` until George has them. The
 mocked-screen checks (`~/projects/scratch/dpad`, `ph24`, `ph26/sources`)
@@ -119,16 +121,16 @@ a group, the plugin off and on, Roon Bridge's own update.
 
 **sofapi runs hot** (2026-11-21): 78 °C with no page; a Home Assistant page with one camera was closed for the heat twice (Finding 157). ADR-0176 P8 kept as it is; George is bringing the temperature down.
 
-**The players** (2026-12-07): **sofapi** on a preview of `next` since
-2026-12-06 21:43 at George's word (gexis-core and gexis-ui
-1.19.1+git87.d2488e2, gexis-player git90.061f056: 1.20.0's code but for
-Squeezelite's and Shairport Sync's revisions; the core up, NRestarts 0); it
-can take 1.20.0 from its channel at George's word. Room correction on,
+**The players** (2026-12-07): **sofapi** on 1.20.0 from Testing through
+its updater (George's word; 10:25, restarted for the kernel 6.18.65; the
+core and Soloist up, NRestarts 0, no warnings; its `gexis-ui`, the preview's
+at the same version, file for file the release's). Room correction on,
 Spotify Soloist 0.1.8 on with George's key, a USB isolator on its DAC's
 cable, its DAC's PCM filter *Sharp roll-off* since 24 Nov. On 23 Nov its
 DAC fell silent after an install while the stream ran; a USB replug brought
-it back (Lesson 98, cause open). Old package kits in its home folder
-(`preview-*`, 1.7 GB; 21 % of its card used). **shelvespi** on 1.19.1 from Testing (read
+it back (Lesson 98, cause open). Its old package kits removed (1.7 GB; 18 %
+of its card used); the updater's cache keeps 821 MB to go back with, and the
+kernels 6.18.50 and 6.18.60 stay installed (nothing removes old kernels). **shelvespi** on 1.19.1 from Testing (read
 2026-12-04). **guestpi** and **bedroompi** on 1.18.2 when last read
 (2 Dec). All on Testing. AirPlay on at guestpi only; sofapi's Plexamp
 library lent, its Beszel agent 0.21.2-1. Each has its own Lyrion server.
