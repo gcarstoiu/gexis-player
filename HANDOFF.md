@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-06 (on R2D2).
+Last updated: 2026-12-07 (on R2D2).
 
 ## Start here
 
@@ -20,25 +20,27 @@ and the ideas as Must / Should / Could. It follows `docs/DEVELOPMENT.md`'s
 phases; change it when a phase opens, closes or moves, and show George first. History: `docs/HANDOFF-ARCHIVE.md`
 (search it; never read it whole).
 
-**Testing: 1.19.1** (2026-12-03, serial 79, read back with a good
-signature; notes approved by George): Spotify's *Starting volume* also
-under Spotify Soloist's settings, the one value (ADR-0190 D7). PR #114
-merged by George 2026-12-04; `main` into `docs` and `next`;
-`release-1.19.1` and `soloist-start-volume` deleted. Before it on Testing:
-**1.19.0** (2026-12-02, serial 78, PR #113: Phase 38, a plugin may stand in
-for a built-in source, `replaces`) and **1.18.3** (serial 77, PR #112: a
-skip or seek in a group no longer stutters, ADR-0166). Plugin catalogue
-**serial 12** (Spotify Soloist 0.1.4).
-
-**Stable: 1.19.1** (promoted 2026-12-05 at George's word, over waiting
-for 1.20.0: Stable users get Spotify Soloist's way round Spotify's
-refusals now; Stable serial 20, read back from `gh release download
-channels` with a good signature; `releases/latest` is r1.19.1, its image,
-checksum and signature served). README names it in PR #115, merged by
-George 2026-12-05 (`main` into `docs` and `next` 2026-12-06, `readme-1.19.1`
-deleted). Before it on Stable: 1.18.2 (archive, 2026-12-05 block). AirPlay
-stays *Limited testing*. The integration's **0.7.1** (the card's transport
-under the cover at 345 px and under) released 2026-11-21 as Latest.
+**Testing and Stable: 1.20.0** (2026-12-07, at George's word: Testing
+serial 80, Stable serial 21, both read back from `gh release download
+channels` with a good signature; `releases/latest` is r1.20.0, its image,
+checksum and signature served; notes approved by George 2026-12-06):
+Phase 37, ADR-0194's takeover volume, the equaliser's 3 dB margin (a hidden
+setting), the three Lyrion fixes, the stage's missed stop, AirPlay 0.1.1.
+Release run 47764477246; the first, 47761130214, refused Squeezelite -4
+and Shairport Sync 5.6.3-1 (the same files, `Depends` raised by Debian's
+ffmpeg 7.1.6): raised to -5 and 5.6.3-2 (c117b03a), the tag moved there
+(BUILD-TRAPS), so `gexis-core` is `1.19.1+git91.0f8b34e`. **PR #116**
+(`release-1.20.0`: the tag and README's *1.20.0 is the current release*)
+for George to merge; then `main` into `docs` and `next`, the branch and
+its worktree `~/projects/scratch/release-1.20.0` removed, the routine
+clean-up. **Push `next` only once #116's checks have finished**
+(BUILD-TRAPS). **Spotify Soloist 0.1.8** released 2026-12-07
+(`gexis-soloist` v0.1.8, `main` fast-forwarded to `app-level`), for players
+on 1.20.0 and later; **catalogue PR gexis-plugins #22** for George, then
+`tools/publish.sh` (serial 13). Plugin catalogue **serial 12** until then
+(Spotify Soloist 0.1.4). AirPlay stays *Limited testing*. The
+integration's **0.7.1** (the card's transport under the cover at 345 px and
+under) released 2026-11-21 as Latest.
 
 **Phase 38, Spotify's own receiver** (`ph-soloist`, ADR-0190; started
 2026-12-01 at the highest priority, George): Spotify refuses go-librespot's
@@ -47,12 +49,14 @@ Testing in 1.19.0 and 1.19.1; the plugin `gcarstoiu/gexis-soloist` 0.1.4
 (local `~/projects/gexis-soloist`) in the catalogue. Records: Findings
 161-164, ADR-0190 (D1-D8 George's, C1-C10, B1-B19), ADR-0162 amended,
 Lesson 99; research in `~/projects/scratch/room-research/`, working files
-in `~/projects/scratch/spotify-keys/`. **sofapi:** the preview
-`preview-room-lyrion` (35984810 since 2026-12-06 14:14, below), the plugin
-0.1.8 (`app-level`, not released; ADR-0190 B19) on with George's key
-since 2026-12-06 18:25. **Testing now offers 1.19.1, newer than
-that preview but without Phase 37**: sofapi stays on previews until 1.20.0.
-`preview-soloist` is deleted once Phase 37 and 38 are released. Recorded,
+in `~/projects/scratch/spotify-keys/`. **sofapi:** a preview of
+`next` since 2026-12-06 21:43 at George's word (gexis-core and gexis-ui
+1.19.1+git87.d2488e2, gexis-player git90.061f056; dry run 3 upgraded,
+nothing removed; the core up, NRestarts 0) - 1.20.0's code but for the two
+revisions; the plugin 0.1.8 (released 2026-12-07; ADR-0190 B19) on with
+George's key since 2026-12-06 18:25. It can take 1.20.0 itself from its
+channel, at George's word. `preview-soloist` can go now that Phase 37 and
+38 are released. Recorded,
 not fixed: Squeezelite's change of rate at once refused 2 in 10 with the
 equaliser's stage on (a 5 s silence); the stage's restart at go-librespot's
 seeks. Later: a second account, the hand-over to the phone, P4 (a refused
@@ -205,8 +209,8 @@ met (George, 2026-12-04: the swapped pair and the reversed speaker left
 untried on sofapi, the made-up room's tests count); 2 met (George,
 2026-12-06: five positions 20 sweeps, three took 23); **5 moved to Phase 39**
 (George, 2026-12-06), below; the meter postponed (a Should on the wiki
-Roadmap). **The phase closes with 1.20.0 on Stable** (George, 2026-12-06:
-prepare the release and its promotion). **On sofapi** since 2026-12-04 16:57: the preview
+Roadmap). **Closed 2026-12-07 with 1.20.0 on Stable** (George, 2026-12-06:
+release it and promote it). **On sofapi** since 2026-12-04 16:57: the preview
 `preview-room-lyrion` (1e25bdad, worktree
 `~/projects/scratch/gexis-preview-room-lyrion`: Phase 37 with ADR-0192, the
 two Lyrion fixes, the stage fix, ADR-0193's core); shelvespi only at George's word.
@@ -218,8 +222,9 @@ locally, pyflakes only the two known imports. Drafts in
 `~/projects/scratch/ph37/release/` brought up to date 2026-12-06 (the notes
 with ADR-0194, the margin and Soloist 0.1.8; the PR; the Roadmap rebuilt
 from the live page with 37 under *Recently closed*, 39 under *Next* ahead of
-33). Waiting on George: the notes, the Roadmap, a preview of `next` on
-sofapi; then tag, build, sign, PR, promotion. **`fix-eq-margin` is a seventh branch** for 1.20.0:
+33). Notes and Roadmap approved by George 2026-12-06; the preview on sofapi
+the same evening; tagged, built, signed and promoted 2026-12-07 (top). The
+wiki Roadmap pushed (b5a5c4f). **`fix-eq-margin` is a seventh branch** for 1.20.0:
 merged into `preview-room-lyrion` (e48f7b8d) with two conflicts resolved by
 hand - `eq_engine.py` against `fix-stage-missed-stop` (both constants and
 fields kept; the clip count on the 2 s check only, not the quick one; the
