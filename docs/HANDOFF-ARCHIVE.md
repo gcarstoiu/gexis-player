@@ -10026,3 +10026,31 @@ day.
   ~21 s pause at its start, there before the fix too (this morning's boot:
   files 10:25:00, plugins served from 10:25:25). Next: George's look from
   the Spotify app, then the 1.20.1 notes for his approval.
+
+## 2026-12-07 — after 1.20.1: Phase 38's and Phase 37's closing blocks and the 1.20.0 summary (moved verbatim)
+
+**Phase 38 closed 2026-12-07** (George; `ph-soloist`, ADR-0190): the
+hand-over to the phone tried by him and fine; a second account and P4 (a
+refused account playing) not at hand - P4 a watch item, nothing public
+claims it. The plugin `gcarstoiu/gexis-soloist` (local
+`~/projects/gexis-soloist`). The equaliser's stage's two stops left as they
+are: issues #117 (Squeezelite's change of rate at once, refused 2 in 10, a
+5 s silence) and #118 (the restart at go-librespot's seeks). Its block is
+in the archive (2026-12-07, Phase 38 closed).
+
+**Released in 1.20.0 (2026-12-07)**, their stories in the archive (2026-12-07
+block): Lyrion's three bugs (Finding 165, ADR-0191); the stage's missed
+stop (ADR-0162, 2026-12-04); the takeover volume, the level playing leads
+(ADR-0194; AirPlay 0.1.1 keeps the sender's level, untried with an Apple
+device); the equaliser's 3 dB margin and its hidden setting `eq_margin`
+(ADR-0162 C2-C3). **The stutter at a skip** closed for now (George,
+2026-12-06: none heard with Soloist 0.1.7/0.1.8); the stage's stops and
+returns are logged with their gaps, to match the next hiccup to its cause.
+
+**Phase 37, room measurement reworked** (`ph-room-measurement`), closed
+2026-12-07 with 1.20.0 on Stable (George): acceptance 1-4 met, 5 moved to
+Phase 39. Findings 158-160 and 166, ADR-0186-0189 and ADR-0192; results and
+scripts in `~/projects/scratch/ph37/`, the release drafts in `ph37/release/`.
+Its story is in the archive (2026-12-07 block). The research builds'
+branches `ph37-research` and `ph37-research-2` deleted at George's word
+(2026-12-07), here and on GitHub, with their worktree.
