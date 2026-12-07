@@ -6,6 +6,12 @@
 Every release of Gexis Player and its notes, newest first. The player
 shows the last 10 under Settings → System → Change logs.
 
+## 1.20.1 — 7 December 2026
+
+### Fixed
+
+- Spotify Soloist could be missing from the Spotify app after the player restarted, until it was switched off and on; it now starts with its key.
+
 ## 1.20.0 — 7 December 2026
 
 ### New
