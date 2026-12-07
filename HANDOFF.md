@@ -127,9 +127,16 @@ cable, its DAC's PCM filter *Sharp roll-off* since 24 Nov. On 23 Nov its
 DAC fell silent after an install while the stream ran; a USB replug brought
 it back (Lesson 98, cause open). Its old package kits removed (1.7 GB; 18 %
 of its card used); the updater's cache keeps 821 MB to go back with, and the
-kernels 6.18.50 and 6.18.60 stay installed (nothing removes old kernels). **shelvespi** on 1.19.1 from Testing (read
-2026-12-04). **guestpi** and **bedroompi** on 1.18.2 when last read
-(2 Dec). All on Testing. AirPlay on at guestpi only; sofapi's Plexamp
+kernels 6.18.50 and 6.18.60 stay installed (nothing removes old kernels). **shelvespi**, **guestpi** and **bedroompi** on 1.20.0 through
+their updaters (George's word, 2026-12-07, 14:15-14:21; they had found
+nothing at 03:30, before 1.20.0 reached Testing; each dry run 19
+upgrades, nothing removed, no kernel change; the core up, NRestarts 0).
+All on Testing. **Open, small:** bedroompi's backlight (`10-0045`) refused
+a brightness write with an I/O error at the core's start, the core's and
+`systemd-backlight`'s at the same second - also at its boot on 3 Dec and at
+03:02 on 4 Dec, nothing in between; it reads 255/255, power on; cause not
+looked into. shelvespi's uploaded renderer waits, failed, for its package
+since its boot on 2 Dec (exit 78, by design). AirPlay on at guestpi only; sofapi's Plexamp
 library lent, its Beszel agent 0.21.2-1. Each has its own Lyrion server.
 Lyrion stops on a player that leaves its sync (Lyrion's own).
 
