@@ -387,12 +387,17 @@ configuration from the environment like most daemons do.
   `0600`, in systemd's `EnvironmentFile` syntax. Your unit reads it with
   `EnvironmentFile=-/run/gexis/plugins/<id>.env` — the `-` so a plugin with
   nothing set still starts.
-- **The file is written before your unit is started**, and again whenever one of
-  those values changes; the unit is then restarted **if it is enabled** — whatever
-  state its process is in. Enabled means somebody asked for it to run, and a
-  plugin switched on before it was configured is sitting in `failed` *because*
-  the value just typed was missing. A value changed while the plugin is switched
-  **off** writes the file and starts nothing.
+- **The file is written before the player starts your unit**, and again whenever
+  one of those values changes; the unit is then restarted **if it is enabled** —
+  whatever state its process is in. Enabled means somebody asked for it to run,
+  and a plugin switched on before it was configured is sitting in `failed`
+  *because* the value just typed was missing. A value changed while the plugin is
+  switched **off** writes the file and starts nothing.
+- **At boot your unit can start before the file is there**: systemd starts it
+  with the player's own process, about ten seconds before the file is written.
+  From 1.20.1 the player then restarts it once, as soon as the file is written
+  (ADR-0088 as amended). Up to 1.20.0 it did not, so a plugin that waits for a
+  value instead of exiting kept waiting until it was switched off and on.
 - **A value nobody has given writes no line at all**, so the variable is unset
   rather than empty. `false` *is* written, because a toggle that is off is a
   decision.
