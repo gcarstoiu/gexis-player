@@ -56,7 +56,7 @@ receiver, Spotify Soloist, can be added as a plugin.
 
 ## 💾 Download and install
 
-**Gexis Player 1.19.1** is the current release. You need a Raspberry Pi 4 and a
+**Gexis Player 1.20.0** is the current release. You need a Raspberry Pi 4 and a
 microSD card of 32 GB or more. A DAC gives the best sound (the
 [hardware list](docs/HARDWARE.md) says which are tested), but the Pi's own
 HDMI (to a sound bar or AV receiver) or headphone jack works too; an HDMI
