@@ -1443,6 +1443,24 @@ undefined names before a preview is built, and after an install the core is
 watched past its restart (its restarts counted), not only its start time
 read. A test now refuses a name imported twice into `__main__`.
 
+**102. A count of warnings filtered by the journal's priority** (2026-12-07,
+the update of shelvespi, guestpi and bedroompi to 1.20.0 through their
+updaters). After the installs, the check a few minutes on counted the
+core's warnings and errors since its start with `journalctl -u gexis-core
+--since <start> -p warning`: none on all four players. A failed unit on
+bedroompi (`systemd-backlight@backlight:10-0045`) led to its journal, and
+there was the core's own `gexis_core.standby WARNING brightness: could not
+set the backlight to 100%: [Errno 5] Input/output error`, four seconds
+after the start. The core's unit has `StandardOutput=journal`; the journal
+stores every line written to stdout at priority 6 (info), read back in the
+line's JSON as `PRIORITY 6`, so `-p warning` leaves out every line the core
+writes, whatever level its logger gave it. Counted again by the level in
+the line, sofapi had one warning (the music share open again) and
+bedroompi the backlight's. **Rule:** the core's warnings and errors are
+counted by the level text in its lines (` WARNING `, ` ERROR `,
+` CRITICAL `), with `aiohttp.access` left out; `-p` only for services that
+log to syslog or journald with a priority.
+
 ## Common shape
 
 Every case had a *plausible* substitute for the real target — the build

@@ -271,6 +271,39 @@ def test_an_uploaded_plugin_switched_on_and_not_running_is_started():
     assert out == started == ["u@qobuz"]
 
 
+def test_a_plugin_that_read_its_environment_too_early_is_restarted():
+    """#120 (ADR-0088 as amended): the core is `Type=simple`, so at boot the
+    plugins' units start about ten seconds before their files are written,
+    and Spotify Soloist waited for its key ever after. Restarted at the core's
+    start: those whose file was just written and whose unit is running."""
+    from types import SimpleNamespace
+    from gexis_core.__main__ import _restart_started_early
+    p = lambda pid: SimpleNamespace(id=pid, unit=f"u@{pid}")
+    states = {"u@soloist": "active", "u@beszel": "activating", "u@idle": "inactive", "u@failed": "failed"}
+    restarted = []
+    out = _restart_started_early([p("soloist"), p("beszel"), p("idle"), p("failed")],
+                                 state=states.get, restart=restarted.append)
+    assert out == restarted == ["u@soloist", "u@beszel"]
+    # A start that wrote no file (a core restart without a reboot) restarts nothing.
+    assert _restart_started_early([], state=states.get, restart=restarted.append) == []
+    assert restarted == ["u@soloist", "u@beszel"]
+
+
+def test_the_core_start_restarts_the_early_units_before_starting_the_idle_ones(monkeypatch):
+    """One thread, in order, so a unit is never restarted and started at once;
+    and `main` hands it what the environment pass wrote."""
+    import inspect
+    import gexis_core.__main__ as core_main
+    calls = []
+    monkeypatch.setattr(core_main, "_restart_started_early", lambda w: calls.append(("restart", w)))
+    monkeypatch.setattr(core_main, "_start_uploaded", lambda i: calls.append(("start", i)))
+    core_main._plugin_units_at_start(["installed"], ["written"])
+    assert calls == [("restart", ["written"]), ("start", ["installed"])]
+    source = inspect.getsource(core_main.main)
+    assert "written = [plugin for plugin in installed_plugins if _plugin_env(plugin)]" in source
+    assert "asyncio.to_thread(_plugin_units_at_start, installed_plugins, written)" in source
+
+
 def test_a_plugin_switched_on_without_its_package_is_not_retried():
     """A day of restarts every 3 s on sofapi: restored switched on, without
     its package. The run script says so and exits 78, which both units do

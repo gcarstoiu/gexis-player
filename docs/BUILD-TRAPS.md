@@ -32,6 +32,11 @@ traps below are a local build's, kept for when GitHub is unavailable.
   `GEXIS_BUILD_CACHE` set) puts it in the mirror.
 - **`workflow_dispatch` needs the workflow on `main`**: previews by hand work
   only once a release PR has brought `release.yml` there.
+- **`pull_request_target` is blocked in public repositories** from
+  2026-12-02 unless an Actions policy allows it: the run ends in
+  `startup_failure` with no job, and *Re-run* is refused. gexis-plugins'
+  listing check has its policy (ADR-0168, amended 2026-12-07); any new
+  workflow on that event needs one too.
 
 - **Tag annotated, like every release before**: `git tag -a vX -m "Gexis
   Player X"` (1.16.0's was lightweight; `build.sh` reads tags with `--tags`,
@@ -58,7 +63,14 @@ traps below are a local build's, kept for when GitHub is unavailable.
   `packaging/revisions.json`** (its test fails otherwise, as #110's did), run
   the suite, then move the tag: the failed run uploaded nothing (*Upload,
   unsigned* skipped), so delete the tag here and on GitHub, tag the new
-  commit and push.
+  commit and push. **Again in 1.20.0** (2026-12-07), Squeezelite and
+  Shairport Sync: their files byte for byte the same, only `Depends` raised
+  (`libavcodec61 (>= 7:7.1.6)`, was 7.1.5) - Debian's ffmpeg update since
+  the last release moved `dpkg-shlibdeps`' floor. Any package of ours
+  linked against a Debian library can do this at any release. The tag then
+  sits after the notes, so `gexis-core` is versioned `+gitN` from the
+  previous tag (1.18.2's too); the release players read is `gexis-player`'s,
+  HEAD's, and comes out right.
 
 **Building**
 - **R2D2's `/` fills up** (moved from HANDOFF, 2026-11-10): Docker's
