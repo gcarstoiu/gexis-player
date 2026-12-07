@@ -84,21 +84,20 @@ a group, the plugin off and on, Roon Bridge's own update.
 
 **sofapi runs hot** (2026-11-21): 78 °C with no page; a Home Assistant page with one camera was closed for the heat twice (Finding 157). ADR-0176 P8 kept as it is; George is bringing the temperature down.
 
-**The players** (2026-12-07): **sofapi** on 1.20.0 from Testing through
-its updater (George's word; 10:25, restarted for the kernel 6.18.65; the
-core and Soloist up, NRestarts 0, no warnings; its `gexis-ui`, the preview's
-at the same version, file for file the release's); since 18:59 on the #120
-preview (gexis-core and gexis-player `1.20.0+git21.09ef2f1`, 1.20.1's code),
-which its updater replaces with 1.20.1. Room correction on,
+**The players** (2026-12-07): **sofapi**, **guestpi** and **shelvespi** on
+1.20.1 through their updaters (George's word, 20:32-20:35; each dry run 2
+upgrades, gexis-core and gexis-player, nothing removed, no kernel change;
+dpkg clean, the core up, NRestarts 0, no warnings, no plugin restarted, no
+failed unit; sofapi's Soloist announced again). **bedroompi** on 1.20.0,
+unreachable since about 18:00 (no route to host); its updater takes
+1.20.1 when it is back. sofapi: kernel 6.18.65 since 10:25, the #120
+preview 18:59-20:32, rebooted 19:00 for the fix's test. Room correction on,
 Spotify Soloist 0.1.8 on with George's key, a USB isolator on its DAC's
 cable, its DAC's PCM filter *Sharp roll-off* since 24 Nov. On 23 Nov its
 DAC fell silent after an install while the stream ran; a USB replug brought
 it back (Lesson 98, cause open). Its old package kits removed (1.7 GB; 18 %
 of its card used); the updater's cache keeps 821 MB to go back with, and the
-kernels 6.18.50 and 6.18.60 stay installed (nothing removes old kernels). **shelvespi**, **guestpi** and **bedroompi** on 1.20.0 through
-their updaters (George's word, 2026-12-07, 14:15-14:21; they had found
-nothing at 03:30, before 1.20.0 reached Testing; each dry run 19
-upgrades, nothing removed, no kernel change; the core up, NRestarts 0).
+kernels 6.18.50 and 6.18.60 stay installed (nothing removes old kernels).
 All on Testing. **Open, small:** bedroompi's backlight (`10-0045`) refused
 a brightness write with an I/O error at the core's start, the core's and
 `systemd-backlight`'s at the same second - also at its boot on 3 Dec and at
