@@ -111,7 +111,9 @@ a group, the plugin off and on, Roon Bridge's own update.
 **The players** (2026-12-07): **sofapi** on 1.20.0 from Testing through
 its updater (George's word; 10:25, restarted for the kernel 6.18.65; the
 core and Soloist up, NRestarts 0, no warnings; its `gexis-ui`, the preview's
-at the same version, file for file the release's). Room correction on,
+at the same version, file for file the release's); since 18:59 on the #120
+preview (gexis-core and gexis-player `1.20.0+git21.09ef2f1`, 1.20.1's code),
+which its updater replaces with 1.20.1. Room correction on,
 Spotify Soloist 0.1.8 on with George's key, a USB isolator on its DAC's
 cable, its DAC's PCM filter *Sharp roll-off* since 24 Nov. On 23 Nov its
 DAC fell silent after an install while the stream ran; a USB replug brought
