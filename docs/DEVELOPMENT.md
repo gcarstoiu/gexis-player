@@ -2859,7 +2859,7 @@ per file on Pis other than 4 GB, and temperatures with a case (HARDWARE.md).
 
 ### Phase 13f — Lyrion's own menus, plugins included
 
-**Closed 2026-10-12 for the release; George's look moved to Phase 33** (`ph-lyrion-menus`)
+**Closed 2026-10-12 for the release; George's look moved to a phase of its own, now 40** (`ph-lyrion-menus`)
 (George: *"create a separate phase for this at the end of the current phase
 list"*). It ships as built, behind *Extended navigation* (ADR-0118); the hidden
 library's hour was measured (Finding 118).
@@ -2908,6 +2908,13 @@ development."*). Each has an **ID** (`ph-…`) that never changes; other
 documents refer to a phase by its ID, and its number is only its place in the
 order. A new phase takes the next number and an ID of its own. Closed phases
 keep the numbers they had.
+
+**The numbers follow the order** (George, 2026-12-07, restating the rule):
+an open phase that comes after another carries a higher number, so that
+whoever reads the roadmap never skips back. When the order changes, the open
+phases are renumbered; a number a closed phase holds is never reused, and a
+number left behind stays unused. Renumbered that day: Lyrion's own menus 33
+→ 40 and Glass 36 → 41, after Phase 39; 33 and 36 are unused.
 
 ### Phase 14 — First use in two parts
 
@@ -4144,27 +4151,6 @@ consumes. **Popular tracks do remain ListenBrainz's**, 404 on that server.
 its own catalogue groupings (*Singles & EPs*, *Live Albums*, *Compilations*).
 All are there; none is asked for by anything today.
 
-### Phase 33 — Lyrion's own menus: the look
-
-**ID:** `ph-lyrion-menus` · numbered 33 on 2026-11-03, after Plexamp and Beszel to the catalogue (George); numbered 32 on 2026-11-02, after releases built on GitHub (George); numbered 31 on 2026-11-01, after the Roon plugin (George); numbered 30 on 2026-10-26 (29 from 2026-10-25, 25 earlier that day, 24 from 2026-10-21, 23 from 2026-10-20, 22 from 2026-10-19, 21 from 2026-10-15, 20 from 2026-10-14, 19 from 2026-10-13; was 16).
-
-**Added 2026-10-12** (George, taking it out of the first public release:
-*"create a separate phase for this at the end of the current phase list"*).
-Phase 13f built Lyrion's own menu tree, plugins included, and it ships behind
-*Extended navigation* (ADR-0118; Finding 110 for what the tree holds, Finding
-118 for the hidden library's hour). What it never had is George's look: it
-had no written acceptance criteria, so how it should look and behave is
-decided here.
-
-**Acceptance (draft):**
-
-1. George goes through Lyrion's own menus on the panel and the phone, *My
-   Apps* and at least one plugin's menu included, and says what changes.
-2. What he asks for is built, each change that alters the navigation's design
-   recorded in ADR-0118 first.
-3. Whether *Extended navigation* stays an option or becomes the default is
-   his decision, recorded in ADR-0022's inventory.
-
 ### Phase 34 — Room correction in time
 
 **ID:** `ph-room-correction-time` · added 2026-11-07 as 34, split from `ph-room-correction-full` (George).
@@ -4302,120 +4288,6 @@ not measured.
 3. With the switch off the player refuses, and Home Assistant offers nothing.
 4. Live cameras while music plays at 192 kHz with room correction: no
    dropouts - recorded as a finding.
-
-### Phase 36 — Glass in place of the visualiser's engines
-
-**ID:** `ph-glass` · added 2026-11-13 as 36 (George).
-
-**Added 2026-11-13** (George, after Glass was checked again that day). The
-visualiser moves to Glass, foonerd's Rust engine for PeppyMeter themes (MIT;
-[Finding 133](findings/133-glass-against-our-visualiser.md): cheaper than
-ours on every skin measured, at a third of the memory). The engines it runs
-today come from foonerd's forks of PeppyMeter, PeppySpectrum and
-peppy_screensaver, archived on 2026-10-04: they still download at their
-pinned commits, with no fixes to come. George also asked what an engine of
-our own would mean, so that the player does not rest on one maintainer.
-
-**Glass on 2026-11-13** (read from GitHub, not measured): 0.11.47, one
-contributor, 819 commits since 2026-09-24, 325 releases, one issue filed. It
-is built around Volumio (its plugin, manager page and state channel), and its
-audio tap is a project of its own since 2026-11-01 (`foonerd/evotap`, with a
-written contract).
-
-**An investigation first, as a finding**: what each way of holding the
-engine costs, its code counted rather than estimated:
-- **Glass as foonerd releases it**, pinned like any other input, and what we
-  would follow or carry ourselves as it changes;
-- **a fork of our own**: which parts we keep (the theme reader, the drawing,
-  the analyser, the tap) and which we leave (the Volumio plugin, the manager,
-  the remotes); Rust in our build; what keeping it has cost upstream so far;
-- **an engine written by us**, with Glass's design and
-  [Finding 134](findings/134-where-the-visualisers-time-goes.md) as the guide.
-
-For each, the licences (Glass MIT, its analyser Apache-2.0, the themes
-GPL-3.0) and how a fix made upstream would reach us.
-
-**An ADR before anything is built**, after the finding. It must settle:
-- which of the three (George);
-- the tap: Glass's in the output chain for every output (ADR-0055, ADR-0124,
-  Finding 116), or peppyalsa feeding Glass; bit-perfect in front of a real
-  card and at a stream's end (Findings 003 and 004); its cost at 192 kHz
-  (Finding 133: 10.4 % against peppyalsa's 1.5 %);
-- the player's state to the engine from the core, not from Volumio;
-- start, stop, standby, the dashboard and Home Assistant's page under the
-  core (ADR-0026's screen ownership);
-- what ours draws that Glass does not, or not the same way: the skins'
-  fonts, badges, fanart (ADR-0112), the ticker and smooth rotation
-  (ADR-0097), the meters following the volume (ADR-0146), the ballistics
-  (ADR-0058);
-- every skin pack we ship (ADR-0111), at every size, and the previews
-  (ADR-0050);
-- a player that updates keeps its skin and settings;
-- the settings, for ADR-0022's inventory.
-
-**Acceptance (draft):**
-
-1. The finding and the ADR, decided by George.
-2. Every skin we ship draws whole at each size, as ours did - checked with
-   made-up data.
-3. Cheaper than ours on a Pi 4 at matched work, its tap included, by Finding
-   133's method, at 44.1 and 192 kHz.
-4. Bit-perfect with the tap in front of the card on every output, a stream's
-   end included.
-5. Standby, the dashboard, Home Assistant's page, touch and the phone's
-   visualiser button behave as before.
-6. Nothing in the build fetched from an archived repository.
-
-
-### Parked
-
-Phases taken out of the order. Each keeps its ID and its record; picked up
-again, it takes the next free number.
-
-**MPD: real multichannel** (`ph-mpd`, was Phase 15) - **parked 2026-10-19**
-(George: *"Park it. Really too much risk for a small benefit."*). Findings
-121 and 128 measured it; ADR-0151 says why it was parked. As it stood:
-
-#### MPD: real multichannel (as planned before parking)
-
-**ID:** `ph-mpd` · numbered 14 on 2026-10-13 (was 17), 15 from 2026-10-15.
-**In progress from 2026-10-19**: its ADR first.
-
-**Added 2026-10-13** (George: *"have another phase for mpd right after"* the
-first public release, after Finding 121 showed Lyrion delivers two channels
-and ADR-0145 folded multichannel down to stereo meanwhile). MPD decodes and
-plays up to 8 channels, in ALSA's channel order, and DSD natively, as DoP or
-converted per channel (read in its source, 2026-10-12). It plays on the
-machine it runs on - clients only control it - so it would run on the player:
-on its own library, or as a *satellite* of a central MPD that holds the
-database (`database { plugin "proxy" }`, the music on a share).
-
-**An ADR before anything is built**, to understand the ramifications first
-(George: *"we would need to understand the ramifications"*). It must settle:
-- MPD on the player alone, or a satellite of a central library - and what
-  that means beside Lyrion's own library;
-- how it is controlled (upmpdcli as a UPnP/OpenHome renderer and its apps,
-  MPD clients, the panel) and whether it is a source in the arbitration like
-  the others;
-- the chain at 6-8 channels: the meter, the software volume stage and HDMI's
-  conversion layer have only carried two;
-- DSD: native to a DAC that takes it, PCM over HDMI (the Pi sends no one-bit
-  audio);
-- **where MPD is chosen at first use.** Setup's reordering and split
-  (George, 2026-10-13: *"Phase 14 also comes with a reordering and splitting
-  of the setup process to accommodate this new source"*) became its own phase
-  first, Phase 14 (`ph-first-use`, George 2026-10-15); MPD adds *Music on this
-  player or a share* to its question *Where is your music?* (ADR-0149).
-
-**Acceptance (draft):**
-
-1. A 5.1 and a 7.1 file reach an AV receiver over HDMI as 6 and 8 channels,
-   each channel where its name says, measured as Finding 121 measured two.
-2. A multichannel DSD file reaches the receiver as multichannel PCM, and a
-   stereo DSD file a DSD DAC natively.
-3. Volume, arbitration and now playing behave as for the other sources.
-4. First-time setup takes in MPD in its new order, and a player set up without
-   it is unchanged.
 
 ### Phase 37 — Room measurement reworked
 
@@ -4706,6 +4578,140 @@ radio may play for the hour (George, 2026-12-01).
 3. Whatever the sessions find is fixed, or kept as it is by George's
    decision, before the phase closes.
 
+### Phase 40 — Lyrion's own menus: the look
+
+**ID:** `ph-lyrion-menus` · numbered 40 on 2026-12-07, after the equaliser and multiroom through the amplifiers, so that the numbers follow the order (George); numbered 33 on 2026-11-03, after Plexamp and Beszel to the catalogue (George); numbered 32 on 2026-11-02, after releases built on GitHub (George); numbered 31 on 2026-11-01, after the Roon plugin (George); numbered 30 on 2026-10-26 (29 from 2026-10-25, 25 earlier that day, 24 from 2026-10-21, 23 from 2026-10-20, 22 from 2026-10-19, 21 from 2026-10-15, 20 from 2026-10-14, 19 from 2026-10-13; was 16).
+
+**Added 2026-10-12** (George, taking it out of the first public release:
+*"create a separate phase for this at the end of the current phase list"*).
+Phase 13f built Lyrion's own menu tree, plugins included, and it ships behind
+*Extended navigation* (ADR-0118; Finding 110 for what the tree holds, Finding
+118 for the hidden library's hour). What it never had is George's look: it
+had no written acceptance criteria, so how it should look and behave is
+decided here.
+
+**Acceptance (draft):**
+
+1. George goes through Lyrion's own menus on the panel and the phone, *My
+   Apps* and at least one plugin's menu included, and says what changes.
+2. What he asks for is built, each change that alters the navigation's design
+   recorded in ADR-0118 first.
+3. Whether *Extended navigation* stays an option or becomes the default is
+   his decision, recorded in ADR-0022's inventory.
+
+### Phase 41 — Glass in place of the visualiser's engines
+
+**ID:** `ph-glass` · numbered 41 on 2026-12-07, after Lyrion's own menus, so that the numbers follow the order (George); added 2026-11-13 as 36 (George).
+
+**Added 2026-11-13** (George, after Glass was checked again that day). The
+visualiser moves to Glass, foonerd's Rust engine for PeppyMeter themes (MIT;
+[Finding 133](findings/133-glass-against-our-visualiser.md): cheaper than
+ours on every skin measured, at a third of the memory). The engines it runs
+today come from foonerd's forks of PeppyMeter, PeppySpectrum and
+peppy_screensaver, archived on 2026-10-04: they still download at their
+pinned commits, with no fixes to come. George also asked what an engine of
+our own would mean, so that the player does not rest on one maintainer.
+
+**Glass on 2026-11-13** (read from GitHub, not measured): 0.11.47, one
+contributor, 819 commits since 2026-09-24, 325 releases, one issue filed. It
+is built around Volumio (its plugin, manager page and state channel), and its
+audio tap is a project of its own since 2026-11-01 (`foonerd/evotap`, with a
+written contract).
+
+**An investigation first, as a finding**: what each way of holding the
+engine costs, its code counted rather than estimated:
+- **Glass as foonerd releases it**, pinned like any other input, and what we
+  would follow or carry ourselves as it changes;
+- **a fork of our own**: which parts we keep (the theme reader, the drawing,
+  the analyser, the tap) and which we leave (the Volumio plugin, the manager,
+  the remotes); Rust in our build; what keeping it has cost upstream so far;
+- **an engine written by us**, with Glass's design and
+  [Finding 134](findings/134-where-the-visualisers-time-goes.md) as the guide.
+
+For each, the licences (Glass MIT, its analyser Apache-2.0, the themes
+GPL-3.0) and how a fix made upstream would reach us.
+
+**An ADR before anything is built**, after the finding. It must settle:
+- which of the three (George);
+- the tap: Glass's in the output chain for every output (ADR-0055, ADR-0124,
+  Finding 116), or peppyalsa feeding Glass; bit-perfect in front of a real
+  card and at a stream's end (Findings 003 and 004); its cost at 192 kHz
+  (Finding 133: 10.4 % against peppyalsa's 1.5 %);
+- the player's state to the engine from the core, not from Volumio;
+- start, stop, standby, the dashboard and Home Assistant's page under the
+  core (ADR-0026's screen ownership);
+- what ours draws that Glass does not, or not the same way: the skins'
+  fonts, badges, fanart (ADR-0112), the ticker and smooth rotation
+  (ADR-0097), the meters following the volume (ADR-0146), the ballistics
+  (ADR-0058);
+- every skin pack we ship (ADR-0111), at every size, and the previews
+  (ADR-0050);
+- a player that updates keeps its skin and settings;
+- the settings, for ADR-0022's inventory.
+
+**Acceptance (draft):**
+
+1. The finding and the ADR, decided by George.
+2. Every skin we ship draws whole at each size, as ours did - checked with
+   made-up data.
+3. Cheaper than ours on a Pi 4 at matched work, its tap included, by Finding
+   133's method, at 44.1 and 192 kHz.
+4. Bit-perfect with the tap in front of the card on every output, a stream's
+   end included.
+5. Standby, the dashboard, Home Assistant's page, touch and the phone's
+   visualiser button behave as before.
+6. Nothing in the build fetched from an archived repository.
+
+
+### Parked
+
+Phases taken out of the order. Each keeps its ID and its record; picked up
+again, it takes the next free number.
+
+**MPD: real multichannel** (`ph-mpd`, was Phase 15) - **parked 2026-10-19**
+(George: *"Park it. Really too much risk for a small benefit."*). Findings
+121 and 128 measured it; ADR-0151 says why it was parked. As it stood:
+
+#### MPD: real multichannel (as planned before parking)
+
+**ID:** `ph-mpd` · numbered 14 on 2026-10-13 (was 17), 15 from 2026-10-15.
+**In progress from 2026-10-19**: its ADR first.
+
+**Added 2026-10-13** (George: *"have another phase for mpd right after"* the
+first public release, after Finding 121 showed Lyrion delivers two channels
+and ADR-0145 folded multichannel down to stereo meanwhile). MPD decodes and
+plays up to 8 channels, in ALSA's channel order, and DSD natively, as DoP or
+converted per channel (read in its source, 2026-10-12). It plays on the
+machine it runs on - clients only control it - so it would run on the player:
+on its own library, or as a *satellite* of a central MPD that holds the
+database (`database { plugin "proxy" }`, the music on a share).
+
+**An ADR before anything is built**, to understand the ramifications first
+(George: *"we would need to understand the ramifications"*). It must settle:
+- MPD on the player alone, or a satellite of a central library - and what
+  that means beside Lyrion's own library;
+- how it is controlled (upmpdcli as a UPnP/OpenHome renderer and its apps,
+  MPD clients, the panel) and whether it is a source in the arbitration like
+  the others;
+- the chain at 6-8 channels: the meter, the software volume stage and HDMI's
+  conversion layer have only carried two;
+- DSD: native to a DAC that takes it, PCM over HDMI (the Pi sends no one-bit
+  audio);
+- **where MPD is chosen at first use.** Setup's reordering and split
+  (George, 2026-10-13: *"Phase 14 also comes with a reordering and splitting
+  of the setup process to accommodate this new source"*) became its own phase
+  first, Phase 14 (`ph-first-use`, George 2026-10-15); MPD adds *Music on this
+  player or a share* to its question *Where is your music?* (ADR-0149).
+
+**Acceptance (draft):**
+
+1. A 5.1 and a 7.1 file reach an AV receiver over HDMI as 6 and 8 channels,
+   each channel where its name says, measured as Finding 121 measured two.
+2. A multichannel DSD file reaches the receiver as multichannel PCM, and a
+   stereo DSD file a DSD DAC natively.
+3. Volume, arbitration and now playing behave as for the other sources.
+4. First-time setup takes in MPD in its new order, and a player set up without
+   it is unchanged.
 
 ## Test tiers
 

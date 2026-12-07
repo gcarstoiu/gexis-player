@@ -81,7 +81,7 @@ branches `ph37-research` and `ph37-research-2` deleted at George's word
 
 **Phase 39, the equaliser and multiroom through the amplifiers**
 (`ph-amp-measure`, added 2026-12-06 by George): Phase 37's acceptance 5
-made a phase of its own, next after it (wiki Roadmap: *Next*, ahead of 33).
+made a phase of its own, next after it (wiki Roadmap: *Next*, ahead of 40).
 Two sessions with George present, each a finding - B, the equaliser through
 sofapi's amplifier, CamillaDSP's capture peak included; C, multiroom with
 shelvespi for an hour of radio - prepared in
@@ -178,8 +178,10 @@ complete.
 ## Phases
 
 **Next: 39**, the equaliser and multiroom through the amplifiers (above),
-George present; 38's later steps beside it. Then 33 (Lyrion's own menus:
-the look) and 36 (Glass, a finding first); MPD parked. Closed: 0-32, 34,
+George present; 38's later steps beside it. Then 40 (Lyrion's own menus:
+the look) and 41 (Glass, a finding first), renumbered from 33 and 36 on
+2026-12-07 so that the numbers follow the order (George; 33 and 36 left
+unused); MPD parked. Closed: 0-32, 34,
 35 and 37 - 37 on 2026-12-07 with 1.20.0 on Stable, 32 on 2026-11-21 with
 1.18.1, 34 the same day without being built (Finding 155). Each phase has a stable ID; what a closed
 phase left is in its *Closed* paragraph in `docs/DEVELOPMENT.md` and on the
