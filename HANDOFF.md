@@ -129,8 +129,8 @@ All on Testing. **Open, small:** bedroompi's backlight (`10-0045`) refused
 a brightness write with an I/O error at the core's start, the core's and
 `systemd-backlight`'s at the same second - also at its boot on 3 Dec and at
 03:02 on 4 Dec, nothing in between; it reads 255/255, power on; cause not
-looked into (issue #119). shelvespi's uploaded renderer waits, failed, for its package
-since its boot on 2 Dec (exit 78, by design). AirPlay on at guestpi only; sofapi's Plexamp
+looked into (issue #119). shelvespi's uploaded renderer, waiting for its package since
+its boot on 2 Dec (exit 78), has it again since 2026-12-07. AirPlay on at guestpi only; sofapi's Plexamp
 library lent, its Beszel agent 0.21.2-1. Each has its own Lyrion server.
 Lyrion stops on a player that leaves its sync (Lyrion's own).
 
@@ -146,6 +146,15 @@ screen change may miss full-screen (the HMTECH 10.1"; to-do
 `first-start-fullscreen`).
 
 **Open:**
+- **#120, a plugin started at boot misses its settings** (2026-12-07,
+  George: fix it for a 1.20.1). The core is `Type=simple`, so the plugins'
+  units start about ten seconds before their environment files are written;
+  Spotify Soloist on sofapi waited for its key from the 10:24 boot until its
+  unit was restarted by hand at 18:22 (announced again, NRestarts 0). ADR-0088
+  amended and the plugin contract with it; the fix on `fix-plugin-env-boot`
+  (worktree `~/projects/gexis-player-fix-plugin-env`, 3773 tests pass), its
+  preview built on GitHub. Next: George's go-ahead to install it on sofapi
+  and reboot it, then the 1.20.1 notes for his approval.
 - **Not checked:** iOS's handling of `interactive-widget` (the mini player
   on the phone's keyboard); Android's is.
 
