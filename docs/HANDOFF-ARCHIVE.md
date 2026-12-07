@@ -9763,3 +9763,26 @@ George 2026-11-21; `main` into `docs` and `next`. AirPlay stays *Limited
 testing*. The
 integration's **0.7.1** (the card's transport under the cover at 345 px and
 under) released 2026-11-21 as Latest.
+
+## 2026-12-07 — 1.20.0 on Testing and Stable; the 1.19.1 blocks it replaced (moved verbatim)
+
+**Testing: 1.19.1** (2026-12-03, serial 79, read back with a good
+signature; notes approved by George): Spotify's *Starting volume* also
+under Spotify Soloist's settings, the one value (ADR-0190 D7). PR #114
+merged by George 2026-12-04; `main` into `docs` and `next`;
+`release-1.19.1` and `soloist-start-volume` deleted. Before it on Testing:
+**1.19.0** (2026-12-02, serial 78, PR #113: Phase 38, a plugin may stand in
+for a built-in source, `replaces`) and **1.18.3** (serial 77, PR #112: a
+skip or seek in a group no longer stutters, ADR-0166). Plugin catalogue
+**serial 12** (Spotify Soloist 0.1.4).
+
+**Stable: 1.19.1** (promoted 2026-12-05 at George's word, over waiting
+for 1.20.0: Stable users get Spotify Soloist's way round Spotify's
+refusals now; Stable serial 20, read back from `gh release download
+channels` with a good signature; `releases/latest` is r1.19.1, its image,
+checksum and signature served). README names it in PR #115, merged by
+George 2026-12-05 (`main` into `docs` and `next` 2026-12-06, `readme-1.19.1`
+deleted). Before it on Stable: 1.18.2 (archive, 2026-12-05 block). AirPlay
+stays *Limited testing*. The integration's **0.7.1** (the card's transport
+under the cover at 345 px and under) released 2026-11-21 as Latest.
+

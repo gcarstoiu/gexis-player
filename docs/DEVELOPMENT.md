@@ -4421,9 +4421,10 @@ database (`database { plugin "proxy" }`, the music on a share).
 
 **ID:** `ph-room-measurement` · added 2026-11-20 as 37 (George).
 
-**To close with 1.20.0 on Stable** (George, 2026-12-06): acceptance 5's two
-sessions moved to a phase of their own, Phase 39, next after this one, and
-acceptance 2 met; every criterion then met or moved.
+**Closed 2026-12-07** (George, with 1.20.0 on Stable, serial 21; Testing
+serial 80, PR #116): acceptance 5's two sessions moved to a phase of their
+own, Phase 39, next after this one, and acceptance 2 met (George,
+2026-12-06); every criterion met or moved.
 
 **Paused 2026-12-01** (George: Phase 38 first, at the highest priority).
 Where it stopped: everything below built on `ph-room-measurement` and on
