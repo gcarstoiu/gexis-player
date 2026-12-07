@@ -249,7 +249,8 @@ async def test_a_change_of_volume_type_moves_the_give_back_with_the_control(card
     rock = eq.PRESET["rock"].gains
     await bridge.write_hardware(DAC.raw(-20.0))
     await engine.configure("sndrpihifiberry", rock)
-    assert give_back() == ROCK and card.values["DAC"] == DAC.raw(-20.0) + ROCK.steps
+    stage = GiveBack("DAC", 8.0, DAC)   # Rock's 5 dB and the margin (D3, 2026-12-05)
+    assert give_back() == stage and card.values["DAC"] == DAC.raw(-20.0) + stage.steps
 
     vol.use_scale(soft)
     bridge.set_mixer_name(outputs.SOFTVOL_CONTROL)
@@ -258,7 +259,7 @@ async def test_a_change_of_volume_type_moves_the_give_back_with_the_control(card
     await set_raw(outputs.SOFTVOL_CONTROL, soft.raw(-20.0), scale=soft)    # `_start_software_volume`
     await set_raw("DAC", DAC.top, scale=DAC)
     engine._watch.cancel()
-    given = GiveBack(outputs.SOFTVOL_CONTROL, 5.0, soft)
+    given = GiveBack(outputs.SOFTVOL_CONTROL, 8.0, soft)   # Rock's 5 dB and the margin
     assert give_back() == given
     assert card.values[outputs.SOFTVOL_CONTROL] == soft.raw(-20.0) + given.steps
     assert card.values["DAC"] == DAC.top

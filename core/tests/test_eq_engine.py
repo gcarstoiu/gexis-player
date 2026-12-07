@@ -142,7 +142,7 @@ async def test_a_stream_starts_it_at_its_own_rate_lowered_first(monkeypatch, tmp
     await rig.engine._look()
     names = [s[0] for s in rig.camilla.sent if s[0] != "close"]
     assert names[:2] == ["SetFaderVolume", "SetConfigJson"], "the room before the boost"
-    assert rig.camilla.sent[1] == ("SetFaderVolume", [1, -5.0])
+    assert rig.camilla.sent[1] == ("SetFaderVolume", [1, -8.0]), "Rock's 5 dB and the margin"
     config = json.loads(next(a for n, a in rig.camilla.sent if n == "SetConfigJson"))
     assert config["devices"]["samplerate"] == 96000
     assert config["devices"]["capture"]["format"] == "S24_4_RJ_LE"
@@ -159,7 +159,7 @@ async def test_a_dragged_band_is_patched_and_the_headroom_moves_first(monkeypatc
     rig.camilla.sent.clear()
     await rig.engine.configure("sndrpihifiberry", (0, 0, 6, 0, 0, 0, 0, 0, 0, 0))
     await rig.settle()
-    assert rig.camilla.sent[0] == ("SetFaderVolume", [1, -6.0]), "a rising headroom first"
+    assert rig.camilla.sent[0] == ("SetFaderVolume", [1, -9.0]), "a rising headroom first"
     assert rig.camilla.sent[1] == ("PatchConfig", {"filters": {"band_125": {"parameters": {"gain": 6}}}})
     rig.camilla.sent.clear()
     await rig.engine.configure("sndrpihifiberry", eq.FLAT)
@@ -292,7 +292,7 @@ async def test_while_nothing_plays_the_headroom_is_given_back_at_once(monkeypatc
     await rig.engine.configure("sndrpihifiberry", eq.PRESET["rock"].gains)
     await rig.engine.configure("sndrpihifiberry", eq.PRESET["late"].gains)
     await rig.engine.configure("sndrpihifiberry", eq.PRESET["late"].gains)
-    assert [s for s in rig.camilla.sent if s[0] == "give"] == [("give", 5.0), ("give", 6.0)], "once a change"
+    assert [s for s in rig.camilla.sent if s[0] == "give"] == [("give", 8.0), ("give", 9.0)], "once a change"
     await rig.engine.configure(None, eq.FLAT)
     assert rig.camilla.sent[-1] == ("give", 0.0), "off: taken back, after CamillaDSP stopped"
 
@@ -308,7 +308,7 @@ async def test_a_restart_or_a_move_tells_the_volume_again_at_the_same_headroom(m
     await rig.engine.configure("sndrpihifiberry", rock, restart=True)
     await rig.engine.configure("vc4hdmi0", rock)
     await rig.engine.configure("vc4hdmi0", rock)
-    assert [s for s in rig.camilla.sent if s[0] == "give"] == [("give", 5.0)] * 3
+    assert [s for s in rig.camilla.sent if s[0] == "give"] == [("give", 8.0)] * 3
 
 
 async def test_a_rising_headroom_is_given_back_after_the_lowering_and_a_falling_one_before(monkeypatch, tmp_path):
@@ -323,7 +323,7 @@ async def test_a_rising_headroom_is_given_back_after_the_lowering_and_a_falling_
     await rig.engine.configure("sndrpihifiberry", (0, 0, 6, 0, 0, 0, 0, 0, 0, 0))
     await rig.settle()
     assert [s[0] for s in rig.camilla.sent] == ["SetFaderVolume", "PatchConfig", "give"]
-    assert rig.camilla.sent[-1] == ("give", 6.0)
+    assert rig.camilla.sent[-1] == ("give", 9.0)
     rig.camilla.sent.clear()
     await rig.engine.configure("sndrpihifiberry", eq.FLAT)
     await rig.settle()
@@ -338,8 +338,8 @@ async def test_a_stream_starts_with_the_headroom_already_given_back(monkeypatch,
     rig.amixer = contents()
     await rig.engine._look()
     sent = [s for s in rig.camilla.sent if s[0] != "close"]
-    assert sent[0] == ("give", 5.0) and [s[0] for s in sent[1:3]] == ["SetFaderVolume", "SetConfigJson"]
-    assert [s for s in sent if s[0] == "give"] == [("give", 5.0)]
+    assert sent[0] == ("give", 8.0) and [s[0] for s in sent[1:3]] == ["SetFaderVolume", "SetConfigJson"]
+    assert [s for s in sent if s[0] == "give"] == [("give", 8.0)]
 
 
 async def test_a_volume_that_cannot_give_back_does_not_stop_the_equaliser(monkeypatch, tmp_path):
@@ -454,6 +454,143 @@ async def test_the_watch_asks_between_the_loopback_s_events(monkeypatch, tmp_pat
         await task
     assert len(checks) >= 3
 
+# ---- A stop too short to see, caught at once (Finding 164, 2026-12-04) ------------------
+
+class Lines:
+    """`alsactl monitor`'s output: the lines put in, then quiet."""
+
+    def __init__(self):
+        self.queue: asyncio.Queue = asyncio.Queue()
+
+    async def readline(self):
+        return await self.queue.get()
+
+
+def _watched(rig, monkeypatch, check_s=30.0):
+    """The rig with the engine's real watch on a fake monitor."""
+    engine = rig.engine
+    monkeypatch.setattr(engine, "_watching", EqEngine._watching.__get__(engine))
+    monkeypatch.setattr(eq_engine, "CHECK_S", check_s)
+    lines = Lines()
+
+    class Monitor:
+        returncode = None
+        stdout = lines
+
+        def kill(self):
+            self.returncode = -9
+
+    async def exec_(*args, **kwargs):
+        return Monitor()
+    monkeypatch.setattr(eq_engine.asyncio, "create_subprocess_exec", exec_)
+    return lines
+
+
+EVENT = b"node hw:Loopback, #59 (3,0,0,PCM Slave Active,0) VALUE\n"
+
+
+def _states(rig):
+    return [n for n, _ in rig.camilla.sent if n == "GetState"]
+
+
+async def test_a_stop_too_short_to_see_is_caught_at_once(monkeypatch, tmp_path, caplog):
+    """sofapi, 2026-12-04 10:29: the look after the loopback's event found the
+    stream as it was, CamillaDSP had stopped under it, and nothing asked
+    again until the check every 2 s - about 2 s of silence."""
+    caplog.set_level("INFO", logger="gexis_core.eq_engine")
+    rig = Rig(monkeypatch, tmp_path)
+    lines = _watched(rig, monkeypatch)
+    rig.amixer = contents()
+    await rig.engine.configure("sndrpihifiberry", eq.FLAT)
+    await asyncio.sleep(0.3)
+    assert len(_configs(rig)) == 1, "the stream started at the first look"
+    rig.camilla.state = "Inactive"
+    await lines.queue.put(EVENT)
+    await asyncio.sleep(0.2)
+    assert len(_configs(rig)) == 2, "started on the stream again, long before the 30 s check"
+    assert "caught" in caplog.text and "had stopped" not in caplog.text
+    await rig.engine.configure(None, eq.FLAT)
+
+
+async def test_after_a_look_that_saw_nothing_wrong_camilladsp_is_left_running(monkeypatch, tmp_path):
+    rig = Rig(monkeypatch, tmp_path)
+    lines = _watched(rig, monkeypatch)
+    rig.amixer = contents()
+    await rig.engine.configure("sndrpihifiberry", eq.FLAT)
+    await asyncio.sleep(0.3)
+    rig.camilla.state = "Running"
+    await lines.queue.put(EVENT)
+    await asyncio.sleep(0.4)
+    assert len(_states(rig)) == len(eq_engine.QUICK_S), "asked at each quick time"
+    assert len(_configs(rig)) == 1
+    await rig.engine.configure(None, eq.FLAT)
+
+
+async def test_a_look_that_started_the_stream_is_not_checked_quickly(monkeypatch, tmp_path):
+    """A fresh start may read Inactive for a moment; starting it again then
+    would be a stop of its own."""
+    rig = Rig(monkeypatch, tmp_path)
+    lines = _watched(rig, monkeypatch)
+    await rig.engine.configure("sndrpihifiberry", eq.FLAT)
+    await asyncio.sleep(0.3)
+    rig.camilla.state = "Inactive"
+    rig.amixer = contents()
+    await lines.queue.put(EVENT)
+    await asyncio.sleep(0.4)
+    assert len(_configs(rig)) == 1 and not _states(rig)
+    await rig.engine.configure(None, eq.FLAT)
+
+
+async def test_the_quick_check_runs_one_at_a_time_and_again_for_a_later_event(monkeypatch, tmp_path):
+    rig = Rig(monkeypatch, tmp_path)
+    lines = _watched(rig, monkeypatch)
+    rig.amixer = contents()
+    await rig.engine.configure("sndrpihifiberry", eq.FLAT)
+    await asyncio.sleep(0.3)
+    rig.camilla.state = "Running"
+    await lines.queue.put(EVENT)
+    await lines.queue.put(EVENT)
+    await asyncio.sleep(0.05)
+    assert rig.engine._quick is not None and not rig.engine._quick.done()
+    await lines.queue.put(EVENT)
+    await lines.queue.put(EVENT)
+    await asyncio.sleep(0.9)
+    assert len(_states(rig)) == 2 * len(eq_engine.QUICK_S), \
+        "one for the events before it began, one more for those while it ran"
+    await rig.engine.configure(None, eq.FLAT)
+
+
+async def test_the_check_every_2_s_says_it_found_the_stop(monkeypatch, tmp_path, caplog):
+    rig = Rig(monkeypatch, tmp_path)
+    await rig.engine.configure("sndrpihifiberry", eq.FLAT)
+    rig.amixer = contents()
+    await rig.engine._look()
+    rig.camilla.state = "Inactive"
+    assert await rig.engine._check_running()
+    assert "had stopped under the 44100 Hz stream; started on it again by the check every" in caplog.text
+
+
+async def test_each_stop_and_return_is_logged_with_its_gap(monkeypatch, tmp_path, caplog):
+    caplog.set_level("INFO", logger="gexis_core.eq_engine")
+    rig = Rig(monkeypatch, tmp_path)
+    await rig.engine.configure("sndrpihifiberry", eq.FLAT)
+    rig.amixer = contents()
+    assert await rig.engine._look()
+    rig.amixer = contents(active="off")
+    assert await rig.engine._look()
+    await asyncio.sleep(0.05)
+    rig.amixer = contents()
+    assert await rig.engine._look()
+    assert not await rig.engine._look(), "as before"
+    rig.amixer = contents(rate=48000)
+    assert await rig.engine._look()
+    text = caplog.text
+    assert "the 44100 Hz stream stopped" in text
+    back = [l for l in text.splitlines() if "stream again" in l]
+    assert len(back) == 1 and int(back[0].split(", ")[1].split(" ms")[0]) >= 40
+    assert "the 44100 Hz stream gave way to 48000 Hz S32_LE at once" in text
+
+
 # ---- ADR-0175: room correction in the same stage ------------------------------------
 
 ROOM = ([(42.0, -4.0, 8.6), (86.0, -8.0, 5.7)], [(87.0, -6.0, 5.0)])
@@ -487,6 +624,42 @@ async def test_hear_it_without_is_patched_at_once(monkeypatch, tmp_path):
     assert ("restart", eq_engine.UNIT) not in rig.units
 
 
+async def test_the_speakers_delay_starts_with_the_stream_and_is_patched_at_once(monkeypatch, tmp_path):
+    """ADR-0185 D2: the nearer speaker's delay is in the stream's
+    configuration, and *Hear it without* takes it out in the running
+    CamillaDSP - a value, no restart."""
+    rig = Rig(monkeypatch, tmp_path)
+    aligned = eq.RoomPlay(cuts=ROOM, delay=(0.0, 0.42))
+    await rig.engine.configure("sndrpihifiberry", eq.FLAT, room=aligned)
+    rig.amixer = contents()
+    await rig.engine._look()
+    config = json.loads(next(a for n, a in rig.camilla.sent if n == "SetConfigJson"))
+    assert config["filters"]["room_r_delay"]["parameters"]["delay"] == 0.42
+    rig.camilla.sent.clear()
+    await rig.engine.configure("sndrpihifiberry", eq.FLAT, room=eq.RoomPlay(cuts=ROOM))
+    await rig.settle()
+    assert rig.camilla.sent == [("PatchConfig", {"filters": {"room_r_delay": {"parameters": {"delay": 0.0}}}})]
+    assert ("restart", eq_engine.UNIT) not in rig.units
+
+
+async def test_the_speakers_level_starts_with_the_stream_and_is_patched_at_once(monkeypatch, tmp_path):
+    """ADR-0187 D2: the louder speaker's cut is in the stream's
+    configuration, and *Hear it without* takes it out in the running
+    CamillaDSP - a value, no restart."""
+    rig = Rig(monkeypatch, tmp_path)
+    matched = eq.RoomPlay(cuts=ROOM, level=(-1.5, 0.0))
+    await rig.engine.configure("sndrpihifiberry", eq.FLAT, room=matched)
+    rig.amixer = contents()
+    await rig.engine._look()
+    config = json.loads(next(a for n, a in rig.camilla.sent if n == "SetConfigJson"))
+    assert config["filters"]["room_l_level"]["parameters"] == {"gain": -1.5, "scale": "dB"}
+    rig.camilla.sent.clear()
+    await rig.engine.configure("sndrpihifiberry", eq.FLAT, room=eq.RoomPlay(cuts=ROOM))
+    await rig.settle()
+    assert rig.camilla.sent == [("PatchConfig", {"filters": {"room_l_level": {"parameters": {"gain": 0.0}}}})]
+    assert ("restart", eq_engine.UNIT) not in rig.units
+
+
 async def test_the_rooms_raises_are_lowered_for_and_given_back(monkeypatch, tmp_path):
     """ADR-0177 item 7: a stream starts lowered by the room's raise, which
     the volume gives back; under *Bass* or *Without* the same - one headroom
@@ -497,7 +670,7 @@ async def test_the_rooms_raises_are_lowered_for_and_given_back(monkeypatch, tmp_
     await rig.engine.configure("sndrpihifiberry", eq.FLAT, room=full)
     rig.amixer = contents()
     await rig.engine._look()
-    assert ("SetFaderVolume", [1, -3.0]) in rig.camilla.sent and ("give", 3.0) in rig.camilla.sent
+    assert ("SetFaderVolume", [1, -6.0]) in rig.camilla.sent and ("give", 6.0) in rig.camilla.sent
     config = json.loads(next(a for n, a in rig.camilla.sent if n == "SetConfigJson"))
     assert config["filters"]["room_l_9"]["parameters"] == {"type": "Peaking", "freq": 480.0, "gain": 3.0, "q": 1.4}
     rig.camilla.sent.clear()
@@ -533,3 +706,79 @@ async def test_the_adapter_s_missing_rates_are_converted_as_the_card_says(monkey
         assert d["samplerate"] == plays and d.get("capture_samplerate", rate) == rate, rate
         rig.amixer = contents(active="off")
         await rig.engine._look()
+
+
+# ---- D3 as amended 2026-12-05: clipped samples counted -------------------------
+
+
+async def test_clipped_samples_are_summed_across_restarts_and_logged_every_ten_minutes(monkeypatch, tmp_path, caplog):
+    """CamillaDSP counts for as long as it runs, so the first read is where it
+    stands and a lower count is a restarted CamillaDSP's; a total is logged
+    once per `CLIPS_S`, a count only."""
+    rig = Rig(monkeypatch, tmp_path)
+    await rig.engine.configure("sndrpihifiberry", eq.PRESET["rock"].gains)
+    rig.amixer = contents()
+    await rig.engine._look()
+    clock = [1000.0]
+    monkeypatch.setattr(eq_engine.time, "monotonic", lambda: clock[0])
+    counts = iter([324, 327, 329, 2, 2])
+    answers = {"GetState": "Running"}
+
+    async def cmd(name, arg=None):
+        rig.camilla.sent.append((name, arg))
+        return next(counts) if name == "GetClippedSamples" else answers.get(name)
+    monkeypatch.setattr(rig.camilla, "cmd", cmd)
+    caplog.set_level("WARNING", logger="gexis_core.eq_engine")
+    for _ in range(4):
+        await rig.engine._check_running()
+        clock[0] += 120
+    assert not [r for r in caplog.records if "clipped" in r.getMessage()], "not before ten minutes"
+    clock[0] += 240
+    await rig.engine._check_running()
+    logged = [r.getMessage() for r in caplog.records if "clipped" in r.getMessage()]
+    assert logged == ["equaliser: 7 samples clipped in the last 12 minutes"], "5 after 324, then 2 from a restart"
+
+
+async def test_no_clips_nothing_logged_and_a_stopped_stage_is_not_asked(monkeypatch, tmp_path, caplog):
+    rig = Rig(monkeypatch, tmp_path)
+    await rig.engine.configure("sndrpihifiberry", eq.FLAT)
+    rig.amixer = contents()
+    await rig.engine._look()
+    clock = [1000.0]
+    monkeypatch.setattr(eq_engine.time, "monotonic", lambda: clock[0])
+    rig.camilla.state = "Running"
+    caplog.set_level("WARNING", logger="gexis_core.eq_engine")
+    for _ in range(3):
+        await rig.engine._check_running()     # the fake answers None: ignored
+        clock[0] += 600
+    assert not [r for r in caplog.records if "clipped" in r.getMessage()]
+    rig.camilla.sent.clear()
+    rig.camilla.state = "Paused"
+    await rig.engine._check_running()
+    assert ("GetClippedSamples", None) not in rig.camilla.sent
+
+
+async def test_a_new_configuration_does_not_count_the_clips_again(monkeypatch, tmp_path, caplog):
+    """sofapi, 2026-12-06: CamillaDSP's 324, from before, came back at every
+    stream's configuration and was added each time - 648, 324 and 1296 logged
+    while nothing clipped."""
+    rig = Rig(monkeypatch, tmp_path)
+    await rig.engine.configure("sndrpihifiberry", eq.PRESET["rock"].gains)
+    rig.amixer = contents()
+    await rig.engine._look()
+    clock = [1000.0]
+    monkeypatch.setattr(eq_engine.time, "monotonic", lambda: clock[0])
+    answers = {"GetState": "Running", "GetClippedSamples": 324}
+
+    async def cmd(name, arg=None):
+        rig.camilla.sent.append((name, arg))
+        return answers.get(name)
+    monkeypatch.setattr(rig.camilla, "cmd", cmd)
+    caplog.set_level("WARNING", logger="gexis_core.eq_engine")
+    for _ in range(4):
+        await rig.engine._check_running()
+        await rig.engine._start_stream(eq_engine.Stream(44100, "S32_LE", 2))
+        clock[0] += 200
+    await rig.engine._check_running()
+    assert [name for name, _ in rig.camilla.sent].count("SetConfigJson") >= 4, "a configuration per stream"
+    assert not [r for r in caplog.records if "clipped" in r.getMessage()]

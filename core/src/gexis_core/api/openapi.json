@@ -107,7 +107,7 @@
           "Equaliser"
         ],
         "summary": "The equaliser for the output in use",
-        "description": "Whether the equaliser is on for the output in use, the setting it uses and its ten bands, how far the music is lowered so a boost cannot clip, the presets and the owner's own settings. Each output (the DAC, HDMI, optical) keeps its own; the owner's settings are shared. The same object is `equaliser` on `/state`. Off, the output is bit-perfect.",
+        "description": "Whether the equaliser is on for the output in use, the setting it uses and its ten bands, how far the music is lowered so it does not clip, the presets and the owner's own settings. Each output (the DAC, HDMI, optical) keeps its own; the owner's settings are shared. The same object is `equaliser` on `/state`. Off, the output is bit-perfect.",
         "x-gexis-stability": "internal",
         "x-gexis-adr": [
           "ADR-0162"
@@ -393,13 +393,14 @@
         "x-gexis-stability": "internal",
         "x-gexis-adr": [
           "ADR-0175",
-          "ADR-0177"
+          "ADR-0177",
+          "ADR-0188"
         ],
         "tags": [
           "Room correction"
         ],
         "summary": "Room correction for the output in use",
-        "description": "Whether room correction is on for the output in use, how far it reaches (`reach`: the bass alone, or the full range) and whether *Hear it without* is set (every correction at 0 dB, to compare), the last measurement with its chart (each speaker's average before, its positions, the target and the after, measured or expected, from 15 Hz to 20 kHz - to 500 Hz for a measurement kept before ADR-0177, which reaches the bass only), the measurement microphone and its calibration, whether a measurement can start, and a measurement in progress with what it has worked out so far. Each output keeps its own. The summary of it is `room` on `/state`. Off with the equaliser also off, the output is bit-perfect.",
+        "description": "Whether room correction is on for the output in use, how far it reaches (`reach`: the bass alone, or the full range) and whether *Hear it without* is set (every correction at 0 dB, to compare), the last measurement with its chart (each speaker's average before, its positions, the target and the after, measured or expected, from 15 Hz to 20 kHz - to 500 Hz for a measurement kept before ADR-0177, which reaches the bass only), the speakers' alignment (ADR-0188: its own switch, its delay and level heard with room correction on or off) and whether a check since the last measurement left the bass's cuts behind (`stale`), the measurement microphone and its calibration, whether a measurement can start, and a measurement in progress with what it has worked out so far. Each output keeps its own. The summary of it is `room` on `/state`. Off with the equaliser also off, the output is bit-perfect.",
         "responses": {
           "200": {
             "description": "Room correction.",
@@ -438,13 +439,14 @@
         "x-gexis-stability": "internal",
         "x-gexis-adr": [
           "ADR-0175",
-          "ADR-0177"
+          "ADR-0177",
+          "ADR-0188"
         ],
         "tags": [
           "Room correction"
         ],
-        "summary": "Switch room correction, choose how far it reaches, or Hear it without",
-        "description": "For the output in use: `on` switches it (with the equaliser off, the output is reopened - a moment of silence); `reach` is `bass` (the cuts below 250 Hz alone) or `full` (the broad corrections above it too), heard at once and kept; `without` sets every correction to 0 dB to compare, heard at once, and is kept like `on`. Only after a measurement; `reach` and `without` only while on, `full` only from a measurement made to 20 kHz; none while the room is being measured.",
+        "summary": "Switch room correction or the speakers' alignment, its reach, Hear it without",
+        "description": "For the output in use: `on` switches it (with the equaliser off, the output is reopened - a moment of silence); `reach` is `bass` (the cuts below 250 Hz alone) or `full` (the broad corrections above it too), heard at once and kept; `speakers` switches the speakers' alignment, once checked (ADR-0188: the delay and level heard whatever room correction does); `without` sets every correction to 0 dB and the alignment to nothing, to compare, heard at once, and is kept like `on`. Only after a measurement; `reach` only while on, `without` only while room correction or the alignment is on, `full` only from a measurement made to 20 kHz; none while the room is being measured.",
         "requestBody": {
           "required": true,
           "content": {
@@ -503,7 +505,7 @@
           "Room correction"
         ],
         "summary": "Give the measurement microphone's calibration file",
-        "description": "The text of the 90\u00b0 calibration file from miniDSP's page for the microphone, and the file's name. Checked as one - a sensitivity line naming the microphone's serial, then frequency and dB columns covering the bass - and kept by the serial; the last given is the one used.",
+        "description": "The text of the 90° calibration file from miniDSP's page for the microphone, and the file's name. Checked as one - a sensitivity line naming the microphone's serial, then frequency and dB columns covering the bass - and kept by the serial; the last given is the one used.",
         "requestBody": {
           "required": true,
           "content": {
@@ -526,7 +528,7 @@
             }
           },
           "400": {
-            "description": "A request room correction refuses, with the sentence to show: not a calibration file, the 0\u00b0 one, no serial in it.",
+            "description": "A request room correction refuses, with the sentence to show: not a calibration file, the 0° one, no serial in it.",
             "content": {
               "application/json": {
                 "schema": {
@@ -553,13 +555,14 @@
         "operationId": "room_correction_run",
         "x-gexis-stability": "internal",
         "x-gexis-adr": [
-          "ADR-0175"
+          "ADR-0175",
+          "ADR-0188"
         ],
         "tags": [
           "Room correction"
         ],
-        "summary": "Measure the room, or answer a measurement's step",
-        "description": "`measure` begins a measurement on the output in use: what plays stops and nothing else can play until it ends. Then the phone's buttons: `start` (the microphone placed), `next` (*Measure here*, at each new position), `check` (*Check it*), `skip` (the check), `keep` (*Keep it*: stored and switched on), `discard`, `again` (*Try again*, after too quiet), `cancel` (at any step), and `done` once its end has been shown. A step waiting for a button for 10 minutes is cancelled. The steps are `room.run` on `/state`.",
+        "summary": "Measure the room, check the speakers alone, or answer a step",
+        "description": "`measure` begins a measurement on the output in use, `speakers` the speaker check alone (ADR-0188): what plays stops and nothing else can play until it ends. Then the phone's buttons: `start` (the microphone placed), `next` (*Measure here*, at each new position), `check` (*Check it*), `skip` (the check), `keep` (*Keep it*: stored and switched on; after the check alone, the alignment kept), `keep_and_measure` (after a check alone that leaves the measurement behind: the alignment kept, then on into a measurement), `discard`, `again` (*Try again*, after too quiet), `cancel` (at any step), and `done` once its end has been shown. A step waiting for a button for 10 minutes is cancelled. The steps are `room.run` on `/state`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1303,7 +1306,7 @@
           "Idle screen"
         ],
         "summary": "Get the next background picture for the idle or home screen",
-        "description": "One route for every background source: the background setting (`idle_background`, or `waiting_background` with `for=home`) decides whether the answer is one of the player's own pictures (ADR-0133), an artist picture from the library, a downloaded Pixabay picture, a picture put on the device, or none (Black). With `w` and `h`, each picture is also placed for that screen by what it shows (ADR-0120): `place` gives its vertical position and width, and a picture too big for the screen is passed over for the next, up to four times. A picture never repeats the one already on screen when there is another (ADR-0047 \u00a72e). When the picture changes is the panel's to count; nothing in the core holds a timer. A source that cannot answer is a 200 with a reason in `error`.",
+        "description": "One route for every background source: the background setting (`idle_background`, or `waiting_background` with `for=home`) decides whether the answer is one of the player's own pictures (ADR-0133), an artist picture from the library, a downloaded Pixabay picture, a picture put on the device, or none (Black). With `w` and `h`, each picture is also placed for that screen by what it shows (ADR-0120): `place` gives its vertical position and width, and a picture too big for the screen is passed over for the next, up to four times. A picture never repeats the one already on screen when there is another (ADR-0047 §2e). When the picture changes is the panel's to count; nothing in the core holds a timer. A source that cannot answer is a 200 with a reason in `error`.",
         "x-gexis-stability": "internal",
         "x-gexis-adr": [
           "ADR-0120",
@@ -1590,7 +1593,7 @@
           "Idle screen"
         ],
         "summary": "Get the forecast the idle screen draws",
-        "description": "The current conditions and the daily forecast for the `weather_location` setting, from Open-Meteo (ADR-0047 \u00a72). Asked by the panel rather than pushed; the core keeps a forecast for fifteen minutes, so a redraw costs nothing and a setting change is picked up on the next ask. The `idle_forecast` setting chooses one day (`Today only`) or three (`3 days`). A refusal is a 200 with a reason in `error`, not an error status: weather switched off, no location set, a place that could not be found, or the forecast unavailable.",
+        "description": "The current conditions and the daily forecast for the `weather_location` setting, from Open-Meteo (ADR-0047 §2). Asked by the panel rather than pushed; the core keeps a forecast for fifteen minutes, so a redraw costs nothing and a setting change is picked up on the next ask. The `idle_forecast` setting chooses one day (`Today only`) or three (`3 days`). A refusal is a 200 with a reason in `error`, not an error status: weather switched off, no location set, a place that could not be found, or the forecast unavailable.",
         "x-gexis-stability": "internal",
         "x-gexis-adr": [
           "ADR-0047"
@@ -1641,7 +1644,7 @@
                           "min": 6.8
                         }
                       ],
-                      "unit": "\u00b0C",
+                      "unit": "°C",
                       "wind_unit": "km/h",
                       "credit": {
                         "text": "Weather data by Open-Meteo.com",
@@ -1696,7 +1699,7 @@
           "Library"
         ],
         "summary": "Play, queue or add a library item to a playlist",
-        "description": "The one route for what a client does to the library (ADR-0038 \u00a75): play an album, artist, track or playlist (in order, or shuffled), append it to the queue, or add its tracks to a library playlist; with kind `queue`, jump to, remove or clear queue positions. Lyrion powers the player on itself when loading (ADR-0038 \u00a74). A 200 means the command was sent; what happened is read from /state (ADR-0037 \u00a71).",
+        "description": "The one route for what a client does to the library (ADR-0038 §5): play an album, artist, track or playlist (in order, or shuffled), append it to the queue, or add its tracks to a library playlist; with kind `queue`, jump to, remove or clear queue positions. Lyrion powers the player on itself when loading (ADR-0038 §4). A 200 means the command was sent; what happened is read from /state (ADR-0037 §1).",
         "requestBody": {
           "required": true,
           "description": "The item and the action.",
@@ -1730,7 +1733,7 @@
             }
           },
           "404": {
-            "description": "Unknown kind or action; the item does not exist (Lyrion acted on no tracks); action playlist without playlist_id, or playlist_id is not a library playlist.",
+            "description": "Unknown kind or action; the item does not exist (Lyrion acted on no tracks); action playlist without playlist_id, or playlist_id is not a library playlist. An item looked up before the command and no longer in the library (a page opened before a rescan) answers with \"gone\": true, and nothing was sent to Lyrion.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1784,7 +1787,7 @@
           "Library"
         ],
         "summary": "What the artist page shows below the discography",
-        "description": "Biography, picture, similar artists and the popular recordings this library holds, for the artist page (ADR-0038 \u00a72). Lyrion's own plugin answers first from the id, then the key-free providers (Wikipedia, ListenBrainz, popular, fanart) fill what it leaves, keyed on the name (ADR-0040 \u00a71). The picture is the artwork sweep's when it has one, then fanart's, then Lyrion's (ADR-0075). Without an id, Lyrion's plugin is not asked and popular is empty.",
+        "description": "Biography, picture, similar artists and the popular recordings this library holds, for the artist page (ADR-0038 §2). Lyrion's own plugin answers first from the id, then the key-free providers (Wikipedia, ListenBrainz, popular, fanart) fill what it leaves, keyed on the name (ADR-0040 §1). The picture is the artwork sweep's when it has one, then fanart's, then Lyrion's (ADR-0075). Without an id, Lyrion's plugin is not asked and popular is empty.",
         "parameters": [
           {
             "name": "name",
@@ -1855,7 +1858,7 @@
           "Library"
         ],
         "summary": "Photos for a batch of artists",
-        "description": "A photo URL per artist id, for the artists a screen is about to draw rather than the whole library (Finding 035). The artwork sweep's fanart portrait answers first and Lyrion's artist-information plugin only for the rest (ADR-0068, ADR-0059; ADR-0040 \u00a71). An artist with neither is null.",
+        "description": "A photo URL per artist id, for the artists a screen is about to draw rather than the whole library (Finding 035). The artwork sweep's fanart portrait answers first and Lyrion's artist-information plugin only for the rest (ADR-0068, ADR-0059; ADR-0040 §1). An artist with neither is null.",
         "parameters": [
           {
             "name": "ids",
@@ -1931,7 +1934,7 @@
           "Library"
         ],
         "summary": "Read a library list",
-        "description": "Reads only, for the designed screens: the core runs typed Lyrion queries and returns the fields the screens draw; the client never sends a Lyrion command (ADR-0038 \u00a75). Lists are cached until Lyrion's lastscan changes. `counts` is the root's cards, `strip` the home strip in the shape the home_strip setting names, `new` the newest albums (ten), `artists` a page of album artists, `playlists` the library playlists (never a plugin's).",
+        "description": "Reads only, for the designed screens: the core runs typed Lyrion queries and returns the fields the screens draw; the client never sends a Lyrion command (ADR-0038 §5). Lists are cached until Lyrion's lastscan changes. `counts` is the root's cards, `strip` the home strip in the shape the home_strip setting names, `new` the newest albums (ten), `artists` a page of album artists, `playlists` the library playlists (never a plugin's).",
         "parameters": [
           {
             "name": "what",
@@ -2019,7 +2022,7 @@
             }
           },
           "404": {
-            "description": "No such read (an unlisted combination of what/id/sub), or the album or playlist does not exist - a rescan renumbers every id (Finding 029 \u00a74).",
+            "description": "No such read (an unlisted combination of what/id/sub), or the album or playlist does not exist - a rescan renumbers every id (Finding 029 §4).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2062,7 +2065,7 @@
           "Library"
         ],
         "summary": "Read one album or playlist",
-        "description": "Reads only, for the designed screens: the core runs typed Lyrion queries and returns the fields the screens draw; the client never sends a Lyrion command (ADR-0038 \u00a75). Lists are cached until Lyrion's lastscan changes. `albums/{id}` is an album with its tracks in track order; `playlists/{id}` a page of a library playlist's tracks (offset/limit). An artist has no read of its own: use its sub-reads.",
+        "description": "Reads only, for the designed screens: the core runs typed Lyrion queries and returns the fields the screens draw; the client never sends a Lyrion command (ADR-0038 §5). Lists are cached until Lyrion's lastscan changes. `albums/{id}` is an album with its tracks in track order; `playlists/{id}` a page of a library playlist's tracks (offset/limit). An artist has no read of its own: use its sub-reads.",
         "parameters": [
           {
             "name": "what",
@@ -2139,7 +2142,7 @@
             }
           },
           "404": {
-            "description": "No such read (an unlisted combination of what/id/sub), or the album or playlist does not exist - a rescan renumbers every id (Finding 029 \u00a74).",
+            "description": "No such read (an unlisted combination of what/id/sub), or the album or playlist does not exist - a rescan renumbers every id (Finding 029 §4).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2182,7 +2185,7 @@
           "Library"
         ],
         "summary": "Read an artist's albums or genres",
-        "description": "Reads only, for the designed screens: the core runs typed Lyrion queries and returns the fields the screens draw; the client never sends a Lyrion command (ADR-0038 \u00a75). Lists are cached until Lyrion's lastscan changes. `artists/{id}/albums` is the artist's discography, newest first (undated last, same year by title), each with Lyrion's release_type; `artists/{id}/genres` their genre names, without Lyrion's \"No Genre\". An unknown artist id answers an empty list, not 404.",
+        "description": "Reads only, for the designed screens: the core runs typed Lyrion queries and returns the fields the screens draw; the client never sends a Lyrion command (ADR-0038 §5). Lists are cached until Lyrion's lastscan changes. `artists/{id}/albums` is the artist's discography, newest first (undated last, same year by title), each with Lyrion's release_type; `artists/{id}/genres` their genre names, without Lyrion's \"No Genre\". An unknown artist id answers an empty list, not 404.",
         "parameters": [
           {
             "name": "what",
@@ -2364,7 +2367,7 @@
             }
           },
           "404": {
-            "description": "Unknown action; unknown handle; the item cannot do that action; or the Lyrion player has not been resolved yet.",
+            "description": "Unknown action; unknown handle; the item cannot do that action; or the Lyrion player has not been resolved yet. An album, artist, track or playlist the action names that is no longer in the library answers with \"gone\": true, and nothing was sent to Lyrion.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3229,7 +3232,7 @@
           "Panel"
         ],
         "summary": "Report the panel's first painted frame",
-        "description": "The panel reports that it has drawn its first frame, which ends the boot animation (ADR-0043 \u00a73). It is deliberately not tied to the kiosk service going active, which happens a second or two before anything is drawn. Always answers 200, whether or not there was a splash to drop; the core's own on-painted hook runs only for a request from loopback. No body is read.",
+        "description": "The panel reports that it has drawn its first frame, which ends the boot animation (ADR-0043 §3). It is deliberately not tied to the kiosk service going active, which happens a second or two before anything is drawn. Always answers 200, whether or not there was a splash to drop; the core's own on-painted hook runs only for a request from loopback. No body is read.",
         "x-gexis-stability": "internal",
         "x-gexis-adr": [
           "ADR-0043"
@@ -4125,7 +4128,7 @@
           "Radio"
         ],
         "summary": "Browse one level of Lyrion's radio tree",
-        "description": "One level of Lyrion's radio tree, browsed by handle, never by command (ADR-0038 \u00a75, ADR-0030). No handle is the root. Podcasts and items that ask for typed text (such as a search) are left out. Handles are opaque, bounded in number and not kept across restarts.",
+        "description": "One level of Lyrion's radio tree, browsed by handle, never by command (ADR-0038 §5, ADR-0030). No handle is the root. Podcasts and items that ask for typed text (such as a search) are left out. Handles are opaque, bounded in number and not kept across restarts.",
         "parameters": [
           {
             "name": "at",
@@ -4192,7 +4195,7 @@
           "Radio"
         ],
         "summary": "Play or queue a radio station",
-        "description": "Plays a station, or adds it to the queue; only a handle this core issued for a station does anything (ADR-0038 \u00a75). Where the station carries its own stream URL that is played directly.",
+        "description": "Plays a station, or adds it to the queue; only a handle this core issued for a station does anything (ADR-0038 §5). Where the station carries its own stream URL that is played directly.",
         "requestBody": {
           "required": true,
           "description": "The station's handle and the action.",
@@ -5135,7 +5138,7 @@
           "Playback"
         ],
         "summary": "Pause Lyrion as the device goes down",
-        "description": "Called by the shutdown (gexis-park.service) so that nothing resumes by itself after a restart: the Lyrion player is paused, keeping its queue and position. With `?stop=all`, used before an update installs (ADR-0110 \u00a74), whoever is playing is stopped first. Loopback only.",
+        "description": "Called by the shutdown (gexis-park.service) so that nothing resumes by itself after a restart: the Lyrion player is paused, keeping its queue and position. With `?stop=all`, used before an update installs (ADR-0110 §4), whoever is playing is stopped first. Loopback only.",
         "parameters": [
           {
             "name": "stop",
@@ -5313,7 +5316,7 @@
           "Reports"
         ],
         "summary": "Get a pre-filled GitHub issue link for the report",
-        "description": "The problem's GitHub issue form, filled in with what happened, how often, the version, what was taken out and the log's last errors, kept under GitHub's length (ADR-0138 \u00a73). The file is attached by hand.",
+        "description": "The problem's GitHub issue form, filled in with what happened, how often, the version, what was taken out and the log's last errors, kept under GitHub's length (ADR-0138 §3). The file is attached by hand.",
         "responses": {
           "200": {
             "description": "The link.",
@@ -5349,7 +5352,7 @@
           "Reports"
         ],
         "summary": "Start preparing a problem report in the background",
-        "description": "Starts the problem report in the background; its checklist is ticked as it goes and read from `/report/status` (ADR-0138 \u00a71). The file and the issue link follow once it is ready. A body that is not an object is treated as empty.",
+        "description": "Starts the problem report in the background; its checklist is ticked as it goes and read from `/report/status` (ADR-0138 §1). The file and the issue link follow once it is ready. A body that is not an object is treated as empty.",
         "requestBody": {
           "required": false,
           "content": {
@@ -5405,7 +5408,7 @@
           "Reports"
         ],
         "summary": "Read how far the problem report has got",
-        "description": "The state of the report being prepared and its checklist (ADR-0138 \u00a71); once ready, the file's name, size, contents and what was taken out. A ready report is dropped after an hour.",
+        "description": "The state of the report being prepared and its checklist (ADR-0138 §1); once ready, the file's name, size, contents and what was taken out. A ready report is dropped after an hour.",
         "responses": {
           "200": {
             "description": "The state.",
@@ -5561,7 +5564,7 @@
           "Settings"
         ],
         "summary": "List every setting, grouped as the Settings screen shows them",
-        "description": "Answers every row of the settings registry (ADR-0035), including the ones the screen will not draw: each row carries `visible` and the panel only obeys it (ADR-0044 \u00a76). Lists that are one cheap local read - paired Bluetooth devices, backups (ADR-0083), shares and USB folders (ADR-0115) - arrive with their items; the others carry `discover: true` and are fetched from `/settings/{key}/items`. The header's name, hostname and address come with it (ADR-0048 \u00a75). Fetched again whenever the live state's settings revision moves.",
+        "description": "Answers every row of the settings registry (ADR-0035), including the ones the screen will not draw: each row carries `visible` and the panel only obeys it (ADR-0044 §6). Lists that are one cheap local read - paired Bluetooth devices, backups (ADR-0083), shares and USB folders (ADR-0115) - arrive with their items; the others carry `discover: true` and are fetched from `/settings/{key}/items`. The header's name, hostname and address come with it (ADR-0048 §5). Fetched again whenever the live state's settings revision moves.",
         "responses": {
           "200": {
             "description": "The settings.",
@@ -5785,7 +5788,7 @@
           "Settings"
         ],
         "summary": "List the items of a list row",
-        "description": "What a list row's sheet shows (ADR-0044 \u00a71): a Wi-Fi scan, paired Bluetooth devices, the Lyrion servers found (this player's own first), the backups in the share - read every time (ADR-0083) - the music shares' servers announcing themselves (ADR-0115, kept a minute) or the USB drives and folders. A Wi-Fi list without NetworkManager answers no items and an `error`.",
+        "description": "What a list row's sheet shows (ADR-0044 §1): a Wi-Fi scan, paired Bluetooth devices, the Lyrion servers found (this player's own first), the backups in the share - read every time (ADR-0083) - the music shares' servers announcing themselves (ADR-0115, kept a minute) or the USB drives and folders. A Wi-Fi list without NetworkManager answers no items and an `error`.",
         "parameters": [
           {
             "name": "key",
@@ -6040,7 +6043,7 @@
           "Setup"
         ],
         "summary": "The answers saved so far in setup, to resume from",
-        "description": "Part 1 of first use (ADR-0149) saves each step in the core as it is completed, so a page that reopens resumes from here (ADR-0104 \u00a74). The Wi-Fi password is never returned, only has_password. Loading this also tells the panel that a phone reached the page (page_opened). Answers only while setup is running.",
+        "description": "Part 1 of first use (ADR-0149) saves each step in the core as it is completed, so a page that reopens resumes from here (ADR-0104 §4). The Wi-Fi password is never returned, only has_password. Loading this also tells the panel that a phone reached the page (page_opened). Answers only while setup is running.",
         "parameters": [],
         "responses": {
           "200": {
@@ -6086,7 +6089,7 @@
           "Setup"
         ],
         "summary": "Save one or more setup answers",
-        "description": "Merges the given answers into those saved and answers all of them, as GET does (ADR-0104 \u00a74). Every key is optional; an unknown key or a value of the wrong type refuses the whole request. A screen and headless are one choice (ADR-0109): a screen sets headless false, headless true drops the screen and the visualiser answer. Changing ssid or password clears the last join's error. Answers only while setup is running.",
+        "description": "Merges the given answers into those saved and answers all of them, as GET does (ADR-0104 §4). Every key is optional; an unknown key or a value of the wrong type refuses the whole request. A screen and headless are one choice (ADR-0109): a screen sets headless false, headless true drops the screen and the visualiser answer. Changing ssid or password clears the last join's error. Answers only while setup is running.",
         "parameters": [],
         "responses": {
           "200": {
@@ -6290,7 +6293,7 @@
           "Setup"
         ],
         "summary": "Start applying the setup answers",
-        "description": "Starts applying setup's answers and answers at once with 202 (ADR-0104 \u00a74): the settings first, then the Wi-Fi country from the time zone, then the network join, which loses the phone's page. With start restore, the uploaded backup is put back with what was changed in setup over it, then the player restarts (ADR-0131). A new player is then owed part 2 of first use (ADR-0149). A second call while applying answers keep_question false and starts nothing.",
+        "description": "Starts applying setup's answers and answers at once with 202 (ADR-0104 §4): the settings first, then the Wi-Fi country from the time zone, then the network join, which loses the phone's page. With start restore, the uploaded backup is put back with what was changed in setup over it, then the player restarts (ADR-0131). A new player is then owed part 2 of first use (ADR-0149). A second call while applying answers keep_question false and starts nothing.",
         "parameters": [],
         "responses": {
           "202": {
@@ -6407,7 +6410,7 @@
           "Setup"
         ],
         "summary": "Each audio output and whether it has its own volume control",
-        "description": "For the Volume choice under the Output step: each output by its name as Settings lists it, and whether it has a hardware volume control of its own. Without one, Hardware volume cannot be chosen, as in Settings (ADR-0127 \u00a72). Answers only while setup is running.",
+        "description": "For the Volume choice under the Output step: each output by its name as Settings lists it, and whether it has a hardware volume control of its own. Without one, Hardware volume cannot be chosen, as in Settings (ADR-0127 §2). Answers only while setup is running.",
         "parameters": [],
         "responses": {
           "200": {
@@ -6556,7 +6559,7 @@
           "Setup"
         ],
         "summary": "Whether setup is needed and the setup network's state",
-        "description": "Answers ADR-0104 \u00a75's inputs: whether this device needs setup and the state of the setup network (gexis-setup). The setup network's password is only ever included for a loopback caller (the panel, ADR-0035 \u00a76); to any caller over the network it is always null. Without a setup network manager the answer is {\"needed\": false, \"network\": \"unmanaged\"}. Every /setup/ request from a phone also marks the setup page as in use.",
+        "description": "Answers ADR-0104 §5's inputs: whether this device needs setup and the state of the setup network (gexis-setup). The setup network's password is only ever included for a loopback caller (the panel, ADR-0035 §6); to any caller over the network it is always null. Without a setup network manager the answer is {\"needed\": false, \"network\": \"unmanaged\"}. Every /setup/ request from a phone also marks the setup page as in use.",
         "parameters": [],
         "responses": {
           "200": {
@@ -6770,7 +6773,7 @@
           "Panel"
         ],
         "summary": "Say whether the caller is the panel or a remote device",
-        "description": "Answers whether the request came from the panel or from another device. The panel always arrives on loopback (127.0.0.1 or ::1) and anything else is a phone or a computer on the LAN (ADR-0035 \u00a76). The web UI asks once so the same page knows which surface it is drawing.",
+        "description": "Answers whether the request came from the panel or from another device. The panel always arrives on loopback (127.0.0.1 or ::1) and anything else is a phone or a computer on the LAN (ADR-0035 §6). The web UI asks once so the same page knows which surface it is drawing.",
         "x-gexis-stability": "internal",
         "x-gexis-adr": [
           "ADR-0035"
@@ -6838,7 +6841,7 @@
           "Panel"
         ],
         "summary": "Open the touchpad relay WebSocket",
-        "description": "Upgrades to a WebSocket that lets a phone act as the panel's touchpad and keyboard (ADR-0121). A connection from loopback is the panel; any other is a phone (ADR-0035 \u00a76). A phone may send move, tap, text, key, scroll and zoom messages, which the core relays unchanged to every connected panel; the panel may send over, focus, ring (the D-pad's ring is on a text field, ADR-0164) and untyped (a character the Home Assistant dashboard could not be given), relayed to every connected phone. Anything else, any non-text frame and any frame over 2048 bytes is dropped, and while the Phone touchpad setting (`phone_touchpad`) is off every relayed message is dropped too. A `{\"t\":\"ping\"}` from either side is always answered to the sender alone with `{\"t\":\"pong\"}`; when a phone disconnects, every panel is sent `{\"t\":\"gone\",\"phones\":<n>}`. The socket is separate from `/state`, which stays publish-only (ADR-0028); the server sends a WebSocket heartbeat every 20 seconds.",
+        "description": "Upgrades to a WebSocket that lets a phone act as the panel's touchpad and keyboard (ADR-0121). A connection from loopback is the panel; any other is a phone (ADR-0035 §6). A phone may send move, tap, text, key, scroll and zoom messages, which the core relays unchanged to every connected panel; the panel may send over, focus, ring (the D-pad's ring is on a text field, ADR-0164) and untyped (a character the Home Assistant dashboard could not be given), relayed to every connected phone. Anything else, any non-text frame and any frame over 2048 bytes is dropped, and while the Phone touchpad setting (`phone_touchpad`) is off every relayed message is dropped too. A `{\"t\":\"ping\"}` from either side is always answered to the sender alone with `{\"t\":\"pong\"}`; when a phone disconnects, every panel is sent `{\"t\":\"gone\",\"phones\":<n>}`. The socket is separate from `/state`, which stays publish-only (ADR-0028); the server sends a WebSocket heartbeat every 20 seconds.",
         "x-gexis-stability": "internal",
         "x-gexis-adr": [
           "ADR-0121",
@@ -6883,7 +6886,7 @@
           "Playback"
         ],
         "summary": "Send a transport command to the active renderer",
-        "description": "Sends play, pause, next, previous, shuffle, repeat or seek to whichever renderer holds the device - never to a renderer by name, since a command to one that is not active would be an acquisition (ADR-0037 \u00a71). The command must be declared by the active renderer and listed in the state's `controls.available` right now (ADR-0037 \u00a72). `shuffle`, `repeat` and `seek` take a JSON body; the others take none. `seek` needs a known duration, and a position past it is the end (ADR-0164 C2). A 200 means the command was sent; its effect arrives on /state.",
+        "description": "Sends play, pause, next, previous, shuffle, repeat or seek to whichever renderer holds the device - never to a renderer by name, since a command to one that is not active would be an acquisition (ADR-0037 §1). The command must be declared by the active renderer and listed in the state's `controls.available` right now (ADR-0037 §2). `shuffle`, `repeat` and `seek` take a JSON body; the others take none. `seek` needs a known duration, and a position past it is the end (ADR-0164 C2). A 200 means the command was sent; its effect arrives on /state.",
         "parameters": [
           {
             "name": "command",
@@ -7134,7 +7137,7 @@
           "Panel"
         ],
         "summary": "Whether the Home Assistant dashboard is up, and whether it can be shown",
-        "description": "The dashboard set in `dashboard_url` (ADR-0156), checked as the idle page is: unconfigured, unreachable within 5 seconds, an HTTP error status, or headers that forbid framing make it not embeddable, and `message` says what to set and where - in Home Assistant, framing is *Send X-Frame-Options* off (Settings \u2192 System \u2192 Network; `use_x_frame_options: false` under `http` before 2026.10, Finding 132). The player changes nothing in Home Assistant. Asked by the panel each time it puts the dashboard up. Headers only: whether Home Assistant lets the player in without a login is not checked.",
+        "description": "The dashboard set in `dashboard_url` (ADR-0156), checked as the idle page is: unconfigured, unreachable within 5 seconds, an HTTP error status, or headers that forbid framing make it not embeddable, and `message` says what to set and where - in Home Assistant, framing is *Send X-Frame-Options* off (Settings → System → Network; `use_x_frame_options: false` under `http` before 2026.10, Finding 132). The player changes nothing in Home Assistant. Asked by the panel each time it puts the dashboard up. Headers only: whether Home Assistant lets the player in without a login is not checked.",
         "x-gexis-stability": "stable",
         "x-gexis-adr": [
           "ADR-0156"
@@ -7153,7 +7156,7 @@
                   "url": "http://homeassistant.local:8123/lovelace/0",
                   "embeddable": false,
                   "reason": "refuses framing",
-                  "message": "Home Assistant does not allow its pages to be shown inside another page. In Home Assistant, turn off Send X-Frame-Options (Settings \u2192 System \u2192 Network \u2192 HTTP server \u2192 More options), or set use_x_frame_options: false under http before version 2026.10."
+                  "message": "Home Assistant does not allow its pages to be shown inside another page. In Home Assistant, turn off Send X-Frame-Options (Settings → System → Network → HTTP server → More options), or set use_x_frame_options: false under http before version 2026.10."
                 }
               }
             }
@@ -7300,7 +7303,7 @@
           "Panel"
         ],
         "summary": "Show a page from Home Assistant, take it down, or keep one loaded",
-        "description": "**`show`** puts the page at `url` over whatever the screen shows - the music's screens, the idle screen, the dashboard, the visualiser - with the music playing on, for `seconds` (10 to 3600; 600 when left out), and wakes a screen in standby (ADR-0176). The address is checked first as the dashboard's is, and a page that cannot be framed or does not answer is refused with the sentence to show (422). A show while a page is up replaces it; the same `id` again starts its time again (a second ring). Refused while *Pages from Home Assistant* is off (403), on a player with no screen or while the room is being measured (409).\n\n**`hide`** takes it down, with `{\"id\"}` only that page. A touch on the screen, any D-pad key (`/panel/key`), the time limit, the heat (80 \u00b0C or the firmware throttling) and the switch turned off take it down too; `panel.page.closed` on `/state` says which. What was on the screen comes back - the visualiser and standby included - unless a person asked the panel for something else meanwhile, which takes the page down first.\n\n**`preload`** keeps the page at `url` loaded and hidden, so that a `show` of the same address only reveals it, at once and without loading it again (ADR-0176's amendment). Checked and refused as a show is; the same address again loads it afresh; `{\"url\": null}` or `\"\"` clears it, allowed even with the switch off. Every way a page goes only hides it again. The player saves the address and loads it again after a restart; it is unloaded while the switch is off or the player is headless. `panel.page.preloaded` says whether one is kept; the address is never on `/state`.",
+        "description": "**`show`** puts the page at `url` over whatever the screen shows - the music's screens, the idle screen, the dashboard, the visualiser - with the music playing on, for `seconds` (10 to 3600; 600 when left out), and wakes a screen in standby (ADR-0176). The address is checked first as the dashboard's is, and a page that cannot be framed or does not answer is refused with the sentence to show (422). A show while a page is up replaces it; the same `id` again starts its time again (a second ring). Refused while *Pages from Home Assistant* is off (403), on a player with no screen or while the room is being measured (409).\n\n**`hide`** takes it down, with `{\"id\"}` only that page. A touch on the screen, any D-pad key (`/panel/key`), the time limit, the heat (80 °C or the firmware throttling) and the switch turned off take it down too; `panel.page.closed` on `/state` says which. What was on the screen comes back - the visualiser and standby included - unless a person asked the panel for something else meanwhile, which takes the page down first.\n\n**`preload`** keeps the page at `url` loaded and hidden, so that a `show` of the same address only reveals it, at once and without loading it again (ADR-0176's amendment). Checked and refused as a show is; the same address again loads it afresh; `{\"url\": null}` or `\"\"` clears it, allowed even with the switch off. Every way a page goes only hides it again. The player saves the address and loads it again after a restart; it is unloaded while the switch is off or the player is headless. `panel.page.preloaded` says whether one is kept; the address is never on `/state`.",
         "x-gexis-stability": "stable",
         "x-gexis-adr": [
           "ADR-0176"
@@ -8544,6 +8547,140 @@
           "ADR-0169"
         ]
       }
+    },
+    "/room-correction/history/{id}": {
+      "get": {
+        "operationId": "room_correction_history_entry",
+        "x-gexis-stability": "internal",
+        "x-gexis-adr": [
+          "ADR-0189"
+        ],
+        "tags": [
+          "Room correction"
+        ],
+        "summary": "One measurement in the history, opened",
+        "description": "A measurement from `history` in `GET /room-correction`, by its `id`: its `chart` as its own check measured it, its figures (`peaks_down`, `within`, `worse`, `taken`, `dips`) and its corrections (`cuts`, `above`).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{8}-\\d{6}-(room|speakers)(-\\d+)?$"
+            },
+            "example": "20261125-114257-room"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The measurement.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A request room correction refuses, with the sentence to show: no microphone, no calibration, in a group, an update installing, not being measured.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Room correction is not wired up (a core without it): `room correction is not wired up`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/room-correction/restore": {
+      "post": {
+        "operationId": "room_correction_restore",
+        "x-gexis-stability": "internal",
+        "x-gexis-adr": [
+          "ADR-0189"
+        ],
+        "tags": [
+          "Room correction"
+        ],
+        "summary": "Go back to a measurement in the history",
+        "description": "Its correction plays at once in place of the one kept, the switches as they were (ADR-0189 C3). `alignment` `its` brings back the speakers' alignment it was measured with, `today` keeps today's - room correction then says it no longer fits exactly (`stale`) when the two are far enough apart. Not while a run measures.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "alignment": {
+                    "type": "string",
+                    "enum": [
+                      "its",
+                      "today"
+                    ],
+                    "default": "its"
+                  }
+                }
+              },
+              "example": {
+                "id": "20261112-201500-room",
+                "alignment": "its"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done; the page's state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomCorrection"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A request room correction refuses, with the sentence to show: no microphone, no calibration, in a group, an update installing, not being measured.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Room correction is not wired up (a core without it): `room correction is not wired up`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -8640,7 +8777,7 @@
           },
           "headroom_db": {
             "type": "number",
-            "description": "How far the music is lowered before the bands so the boost cannot clip, in 0.5 dB steps; 0 with no boost."
+            "description": "How far the music is lowered before the bands so that it does not clip: the curve's highest point in 0.5 dB steps, and 3 dB more whenever a band is off 0 dB; 0 with every band at 0."
           },
           "gives_back": {
             "type": "boolean",
@@ -9114,7 +9251,7 @@
           },
           "unit": {
             "type": "string",
-            "description": "Temperature unit as the provider gives it, e.g. `\u00b0C`."
+            "description": "Temperature unit as the provider gives it, e.g. `°C`."
           },
           "wind_unit": {
             "type": "string",
@@ -9208,7 +9345,7 @@
         }
       },
       "LibraryActionResult": {
-        "description": "What Lyrion reported. A 200 means the command was sent; what happened is read from /state (ADR-0037 \u00a71).",
+        "description": "What Lyrion reported. A 200 means the command was sent; what happened is read from /state (ADR-0037 §1).",
         "oneOf": [
           {
             "type": "object",
@@ -9238,7 +9375,7 @@
       },
       "LibraryAlbum": {
         "type": "object",
-        "description": "An album as the library screens draw it (library.py `_album`). Ids are Lyrion's own and are renumbered by a full rescan (Finding 029 \u00a74).",
+        "description": "An album as the library screens draw it (library.py `_album`). Ids are Lyrion's own and are renumbered by a full rescan (Finding 029 §4).",
         "required": [
           "id",
           "title",
@@ -9296,7 +9433,7 @@
               "string",
               "null"
             ],
-            "description": "Lyrion's own release type, taken as given (e.g. ALBUM, EP, COMPILATION), for grouping a discography (ADR-0038 \u00a71a)."
+            "description": "Lyrion's own release type, taken as given (e.g. ALBUM, EP, COMPILATION), for grouping a discography (ADR-0038 §1a)."
           },
           "artwork": {
             "type": [
@@ -9412,7 +9549,7 @@
       },
       "LibraryArtistPage": {
         "type": "object",
-        "description": "One page of album artists, in Lyrion's order (ADR-0038 \u00a71a).",
+        "description": "One page of album artists, in Lyrion's order (ADR-0038 §1a).",
         "required": [
           "count",
           "offset",
@@ -9513,7 +9650,7 @@
               "string",
               "null"
             ],
-            "description": "Where the biography came from, shown on screen as licences require (ADR-0040 \u00a74), e.g. Lyrion or Wikipedia."
+            "description": "Where the biography came from, shown on screen as licences require (ADR-0040 §4), e.g. Lyrion or Wikipedia."
           },
           "biography_url": {
             "type": [
@@ -10253,7 +10390,7 @@
           "summary": {
             "type": "string",
             "examples": [
-              "Connected \u00b7 1000 Mb/s \u00b7 192.0.2.10"
+              "Connected · 1000 Mb/s · 192.0.2.10"
             ],
             "description": "`No link`, or `Connected` with the speed and address."
           }
@@ -10388,7 +10525,7 @@
               [
                 [
                   "Signal",
-                  "-52 dBm \u00b7 78 %"
+                  "-52 dBm · 78 %"
                 ],
                 [
                   "Address",
@@ -10599,7 +10736,7 @@
         }
       },
       "PanelTouchpadGone": {
-        "description": "Sent by the core to every panel when a phone's touchpad socket closes, so the panel zooms back out (ADR-0121 \u00a72).",
+        "description": "Sent by the core to every panel when a phone's touchpad socket closes, so the panel zooms back out (ADR-0121 §2).",
         "type": "object",
         "required": [
           "t",
@@ -10952,7 +11089,7 @@
       },
       "PlaybackControls": {
         "type": "object",
-        "description": "The active renderer's transport commands that would work now, and its shuffle and repeat (ADR-0037 \u00a72).",
+        "description": "The active renderer's transport commands that would work now, and its shuffle and repeat (ADR-0037 §2).",
         "required": [
           "available",
           "shuffle",
@@ -11370,7 +11507,7 @@
       },
       "PlaybackQueue": {
         "type": "object",
-        "description": "The active renderer's queue (ADR-0038 \u00a71). Lyrion only.",
+        "description": "The active renderer's queue (ADR-0038 §1). Lyrion only.",
         "required": [
           "items",
           "index",
@@ -12192,7 +12329,7 @@
         }
       },
       "ReportsStatus": {
-        "description": "The problem report being prepared (ADR-0138 \u00a71): its state and checklist, and once ready the file's name, size, contents and what was taken out. A ready report is kept an hour; after that, and before any, only `state: idle`.",
+        "description": "The problem report being prepared (ADR-0138 §1): its state and checklist, and once ready the file's name, size, contents and what was taken out. A ready report is kept an hour; after that, and before any, only `state: idle`.",
         "type": "object",
         "required": [
           "state"
@@ -12389,7 +12526,7 @@
         }
       },
       "SettingsCondition": {
-        "description": "A row's `onlyWhen` (ADR-0044 \u00a73): one `[key, value]` pair, or a list of pairs that must all hold. The value is a literal the key must hold, the string `*any*` (holds anything non-empty), `{\"not\": value}` (shown unless the key holds that value) or `{\"in\": [values]}` (shown while the key holds one of them). The core has already worked the answer out into the row's `visible`; this is for clients that want the rule.",
+        "description": "A row's `onlyWhen` (ADR-0044 §3): one `[key, value]` pair, or a list of pairs that must all hold. The value is a literal the key must hold, the string `*any*` (holds anything non-empty), `{\"not\": value}` (shown unless the key holds that value) or `{\"in\": [values]}` (shown while the key holds one of them). The core has already worked the answer out into the row's `visible`; this is for clients that want the rule.",
         "oneOf": [
           {
             "type": "array",
@@ -12422,7 +12559,7 @@
         ]
       },
       "SettingsDevice": {
-        "description": "The Settings header (ADR-0048 \u00a75): the stored name, and the system's own hostname and address - which disagree after a rename until the restart.",
+        "description": "The Settings header (ADR-0048 §5): the stored name, and the system's own hostname and address - which disagree after a rename until the restart.",
         "type": "object",
         "required": [
           "name",
@@ -12823,7 +12960,7 @@
         }
       },
       "SettingsListItem": {
-        "description": "One item of a `list` row (ADR-0044 \u00a71): a Wi-Fi network, a paired Bluetooth device, a Lyrion server, a backup, a music share or a USB folder. `name`, `meta`, `bars` and `state` are always there; the rest depend on the list.",
+        "description": "One item of a `list` row (ADR-0044 §1): a Wi-Fi network, a paired Bluetooth device, a Lyrion server, a backup, a music share or a USB folder. `name`, `meta`, `bars` and `state` are always there; the rest depend on the list.",
         "type": "object",
         "required": [
           "name",
@@ -12844,7 +12981,7 @@
             ],
             "description": "The line under the name.",
             "examples": [
-              "Connected \u00b7 72 Mb/s"
+              "Connected · 72 Mb/s"
             ]
           },
           "bars": {
@@ -13010,7 +13147,7 @@
         }
       },
       "SettingsRow": {
-        "description": "One setting as `/settings` publishes it (ADR-0035, ADR-0044 \u00a76): every registry field except `default`, with what the core works out added. The panel draws only rows with `visible: true`; a client that wants the whole inventory (ADR-0022) has it. Fields beyond the ones always present depend on the row's type and are present only when they apply.",
+        "description": "One setting as `/settings` publishes it (ADR-0035, ADR-0044 §6): every registry field except `default`, with what the core works out added. The panel draws only rows with `visible: true`; a client that wants the whole inventory (ADR-0022) has it. Fields beyond the ones always present depend on the row's type and are present only when they apply.",
         "type": "object",
         "required": [
           "key",
@@ -13091,7 +13228,7 @@
               "screens",
               "boards"
             ],
-            "description": "The source the options are drawn from (ADR-0044 \u00a74)."
+            "description": "The source the options are drawn from (ADR-0044 §4)."
           },
           "optionLabels": {
             "type": "object",
@@ -13174,7 +13311,7 @@
                 }
               }
             ],
-            "description": "A warning shown before the change: about the row, or per option of a choice (ADR-0044 \u00a72)."
+            "description": "A warning shown before the change: about the row, or per option of a choice (ADR-0044 §2)."
           },
           "confirm": {
             "type": "string",
@@ -13355,7 +13492,7 @@
       },
       "SetupAnswers": {
         "type": "object",
-        "description": "The answers setup has saved so far, which a page resumes from (ADR-0104 \u00a74). Only the keys answered are present, plus has_password. The Wi-Fi password itself is never returned.",
+        "description": "The answers setup has saved so far, which a page resumes from (ADR-0104 §4). Only the keys answered are present, plus has_password. The Wi-Fi password itself is never returned.",
         "required": [
           "has_password"
         ],
@@ -13484,7 +13621,7 @@
               "restore",
               null
             ],
-            "description": "A new player or a restore from a backup (ADR-0131 \u00a71)."
+            "description": "A new player or a restore from a backup (ADR-0131 §1)."
           },
           "step": {
             "type": "string",
@@ -13636,7 +13773,7 @@
       },
       "SetupBackupReview": {
         "type": "object",
-        "description": "What an uploaded backup would bring (ADR-0131 \u00a73-4), without anything put back yet.",
+        "description": "What an uploaded backup would bring (ADR-0131 §3-4), without anything put back yet.",
         "properties": {
           "name": {
             "type": [
@@ -13874,11 +14011,11 @@
         "properties": {
           "option": {
             "type": "string",
-            "description": "Its name as Settings lists it; an unplugged one ends \" \u2014 nothing connected\"."
+            "description": "Its name as Settings lists it; an unplugged one ends \" — nothing connected\"."
           },
           "hardware": {
             "type": "boolean",
-            "description": "It has a volume control of its own, so Hardware volume can be chosen (ADR-0127 \u00a72)."
+            "description": "It has a volume control of its own, so Hardware volume can be chosen (ADR-0127 §2)."
           }
         }
       },
@@ -14068,7 +14205,7 @@
       },
       "SetupStatus": {
         "type": "object",
-        "description": "Whether setup is needed and the setup network's state (ADR-0104 \u00a75). The setup network's password is never included for a caller over the network: password is null except for a loopback caller (the panel), and the /state broadcast never carries it. When no setup network manager runs, only needed (false) and network (\"unmanaged\") are present.",
+        "description": "Whether setup is needed and the setup network's state (ADR-0104 §5). The setup network's password is never included for a caller over the network: password is null except for a loopback caller (the panel), and the /state broadcast never carries it. When no setup network manager runs, only needed (false) and network (\"unmanaged\") are present.",
         "required": [
           "needed",
           "network"
@@ -14271,7 +14408,7 @@
           },
           "meters": {
             "type": "boolean",
-            "description": "Whether the visualiser can have levels on this output (ADR-0055 \u00a76)."
+            "description": "Whether the visualiser can have levels on this output (ADR-0055 §6)."
           },
           "sources": {
             "type": "array",
@@ -14301,7 +14438,7 @@
                 "$ref": "#/components/schemas/PlaybackControls"
               }
             ],
-            "description": "What the active renderer can do right now (ADR-0037 \u00a72), or null when nobody is active."
+            "description": "What the active renderer can do right now (ADR-0037 §2), or null when nobody is active."
           },
           "queue": {
             "oneOf": [
@@ -15340,11 +15477,11 @@
               "object",
               "null"
             ],
-            "description": "The last measurement: `date`, `day`, `checked` (false when its check was skipped), `range` (`full`, or `bass` for one kept before ADR-0177); in full also `year`, `positions`, `peaks_down`, `within` and `room_within` (the design's *within N dB of the speaker's own balance*, after and before, the larger of the two speakers, null for a bass-only measurement), `nothing_to_cut`, `nothing_above` and `worse`."
+            "description": "The last measurement: `date`, `day`, `checked` (false when its check was skipped), `range` (`full`, or `bass` for one kept before ADR-0177); in full also `year`, `positions`, `peaks_down`, `within` and `room_within` (the design's *within N dB of the speaker's own balance*, after and before, the larger of the two speakers, null for a bass-only measurement), `nothing_to_cut`, `nothing_above`, `worse` and `dips` (ADR-0187 D8: each dip the bass keeps, `freq`, `depth` under the target, `cause` - cancel, local, wall or null - `speaker` and `distance_m` for a wall)."
           },
           "row": {
             "type": "string",
-            "description": "The Settings row's state: *Not measured yet*, *Full range \u00b7 measured 3 November*, *Bass \u00b7 measured 3 November*, *Bass \u00b7 measured for the bass only* (a measurement kept before ADR-0177), *Without \u00b7 comparing, no correction*, *Off*."
+            "description": "The Settings row's state: *Not measured yet*, *Full range · measured 3 November*, *Bass · measured 3 November*, *Bass · measured for the bass only* (a measurement kept before ADR-0177), *Without · comparing, no correction*, *Off*, *Off · speakers aligned*, *Speakers aligned* (ADR-0188: the alignment alone plays)."
           },
           "dsd": {
             "type": "boolean",
@@ -15355,14 +15492,14 @@
               "object",
               "null"
             ],
-            "description": "A measurement in progress: `step` (place, level, measure, move, countdown, correction, nothing, checking, result), `position` from 1 to `positions` (how many the run measures, 3), `speaker` L, R or both (the two together), `sweep`, `noise`, `level_db`, `aim_db`, `count`, `checking`, `progress` 0-1, `done`, `expected`, `too_quiet`."
+            "description": "A measurement in progress: `step` (place, level, timing, far, polarity, swapped, ready, measure, move, countdown, correction, nothing, checking, result; `setup` true through the speaker check - timing, far, polarity, swapped, ready and its moves - with `right_db`, how much louder the right speaker was, and `sides`, right or unsure), `position` from 1 to `positions` (how many the run measures, 5), `speaker` L, R or both (the two together) - in `timing` too, the speaker each short sweep comes from - `sweep` and `sweeps` (the one playing and how many its set takes: 2, the check more), `sets` (what the position sweeps, in order: L and R; both too at the check's head, or where a timing mark was missed - otherwise both are added from the two), `noise`, `level_db`, `aim_db`, `count`, `checking`, `progress` 0-1, `done`, `expected`, `too_quiet` (under 45 dB at the seat: `again`), `short` (short of `aim_db`: `again`, or `next` to carry on - ADR-0187 D12); `mode` (`measure`, or `speakers` for the speaker check alone, which ends at `ready`) and `stale` (at `ready`, the check alone leaves the kept measurement behind)."
           },
           "ended": {
             "type": [
               "object",
               "null"
             ],
-            "description": "How the last measurement ended (`how`: kept, discarded, done, cancelled, failed), until `done`."
+            "description": "How the last run ended (`how`: kept, discarded, done, cancelled, failed; `mode`: measure or speakers), until `done`."
           },
           "microphone": {
             "type": "object",
@@ -15390,7 +15527,7 @@
               "object",
               "null"
             ],
-            "description": "Over the measurement's grid (1/24 octave from 15 Hz, to 20 kHz; to 500 Hz for one kept before ADR-0177): `freqs`, `limit` (250), `range`, `after_kind` (measured or expected), and for L and R `before`, `target` (the bass's rise joined at the limit to the speaker's own slope), `after` (every correction), `after_bass` (the cuts alone, for `reach` bass), `positions`, `cuts`, `above`, `peaks_down`, `within`, `room_within` - dB relative to the target's level at the limit; `both`, the two speakers together as heard, the same with no corrections and `after` empty until the check measures it."
+            "description": "Over the measurement's grid (1/24 octave from 15 Hz, to 20 kHz; to 500 Hz for one kept before ADR-0177): `freqs`, `limit` (250), `range`, `after_kind` (measured or expected), and for L and R `before`, `target` (the bass's rise joined at the limit to the speaker's own slope), `after` (every correction), `after_bass` (the cuts alone, for `reach` bass), `positions`, `cuts`, `above`, `peaks_down`, `within`, `room_within` - dB relative to the target's level at the limit - and `ringing` (ADR-0187 D7: per third octave at the head, `hz`, `before` and `after`, dB 0.2 s after the arrival against the first 50 ms before the correction; `after` measured or, with `after_kind` expected, the before through the corrections); `dips`, as `measured` has them; `both`, the two speakers together as heard, the same with no corrections and `after` empty until the check measures it."
           },
           "cuts": {
             "type": "object",
@@ -15417,6 +15554,17 @@
               "null"
             ],
             "description": "What a measurement would stop: `source` by name, and `dsd`."
+          },
+          "speakers": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The speakers' alignment (ADR-0188), null until checked: `on`, `date` and `day` checked, `plays` (something delayed or turned down), `distance_cm` (how much further the right speaker is than the left; null: not timed), `delay_ms` and `level_db` (each speaker's), `sides` (right, unsure or null) and `right_db` (how much louder the right was; null: not read)."
+          },
+          "stale": {
+            "type": "boolean",
+            "description": "The speakers were checked after the last measurement and moved enough that its bass's cuts can miss (ADR-0188 D2): measure again."
           }
         }
       },
@@ -15438,6 +15586,10 @@
               "full"
             ],
             "description": "How far it reaches (ADR-0177): the bass alone, or the full range."
+          },
+          "speakers": {
+            "type": "boolean",
+            "description": "The speakers' alignment on or off (ADR-0188)."
           }
         }
       },
@@ -15453,7 +15605,7 @@
           },
           "name": {
             "type": "string",
-            "description": "The file's name, which says whether it is the 90\u00b0 one."
+            "description": "The file's name, which says whether it is the 90° one."
           }
         }
       },
@@ -15467,16 +15619,25 @@
             "type": "string",
             "enum": [
               "measure",
+              "speakers",
               "start",
               "next",
               "check",
               "skip",
               "keep",
+              "keep_and_measure",
               "discard",
               "again",
               "cancel",
               "done"
             ]
+          },
+          "speakers": {
+            "type": "string",
+            "enum": [
+              "kept"
+            ],
+            "description": "With `measure`: measure without checking the speakers, nothing having changed since their last check (ADR-0192 D1); refused when they were never checked."
           }
         }
       },

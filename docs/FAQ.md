@@ -51,8 +51,9 @@ volume is set in the DAC's own hardware, not by changing the samples. Three
 exceptions: over HDMI the sound is not bit-perfect; with *Settings → Audio →
 Volume* on *Software* it is not bit-perfect below 100 %; and Plexamp lowers its
 volume inside its own software, so below 100 in the Plexamp app it is not
-bit-perfect either. With the equaliser or room correction on, the sound is
-changed on purpose, so it is not bit-perfect; with both off, it is as before.
+bit-perfect either. With the equaliser, room correction or the speakers'
+alignment on, the sound is changed on purpose, so it is not bit-perfect;
+with all of them off, it is as before.
 
 **Is there an equaliser?**
 Yes: *Settings → Audio → Equaliser*, and from the volume drawer, the bar's
@@ -64,14 +65,16 @@ until switched on. Every source plays through it.
 
 **Does the equaliser make the music quieter?**
 Not at most volumes. A band that rises would clip a loud passage, so the
-music is lowered first by as much as the bands rise together, and the volume
-then gives the same amount back: a setting plays as loud as *Flat* at the
-same volume, and going back to *Flat* changes nothing but the bands. Only
-near the top of the volume is there not that much left to give, so there
-the setting plays a little quieter than *Flat* - up to the lowering at 100 %.
-The note under the bands says how much is lowered and up to which volume it
-is given back (*Lowered by 5 dB so the boost cannot clip; the volume gives
-it back up to 65%*). Cutting instead of boosting lowers nothing. With
+music is lowered first by as much as the bands rise together, and 3 dB more:
+filters, cuts included, make the peaks of loud music a little taller than
+the curve shows. The volume then gives the same amount back: a setting plays
+as loud as *Flat* at the same volume, and going back to *Flat* changes
+nothing but the bands. Only near the top of the volume is there not that
+much left to give, so there the setting plays a little quieter than *Flat* -
+up to the lowering at 100 %. The note under the bands says how much is
+lowered and up to which volume it is given back (*Lowered by 8 dB so it does
+not clip; the volume gives it back up to 49%*). Cutting only lowers by the
+3 dB; with every band at 0 nothing is lowered. With
 *Volume* on *Fixed* the player has no volume to give it back with: the music
 plays that much quieter, and the amplifier is turned up to match.
 
@@ -81,18 +84,30 @@ plays, and is back for the next PCM one. Room correction does the same.
 
 **Can the player correct my room?**
 Yes: *Settings → Audio → Room correction*. With a measurement microphone at
-your seat, the player plays sweeps through your speakers at three positions
-around your head. In the bass it cuts the peaks the room adds below 250 Hz,
+your seat, the player first checks your speakers - left and right the right
+way round, wired the same way - and delays the nearer one and turns down the
+louder one so both reach you together and equally loud; then it plays sweeps
+through them at five positions around your head. In the bass it cuts the peaks the room adds below 250 Hz,
 towards a gentle rise below about 80 Hz - only cuts: a dip stays, since more
 power does not fill it. Above the bass it evens out the room's broad bumps
 and dips by 3 dB at most, up or down, and keeps the balance your speakers
 have. *Bass* or *Full range* chooses how far it reaches, heard at once;
 each output keeps its own, and *Hear it without* compares with none at all.
+The speaker check also runs on its own, in about two minutes (*Check the
+speakers*): the delay and the level it sets have their own switch and play
+with room correction on or off. After a measurement, the result shows how
+the bass's ringing changed and explains the dips it leaves.
+
+**Can I go back to an earlier room measurement?**
+Yes. On the phone, *Earlier* under the room page's three steps keeps every
+measurement and speaker check; open one and **Go back to this one**. The one
+playing is kept too, so you can come back to it.
 
 **What does *Limited testing* beside Full range mean?**
 Room correction above the bass has so far been tried in one room. It is
 designed to change little - 3 dB at most, broad - and the check after a
-measurement says if any position ends further from the target, but it has
+measurement takes out any correction that leaves the positions further from
+the target, and says if one still ends further, but it has
 not yet met many rooms and speakers. *Bass* keeps the bass correction alone,
 and a problem report (*Settings → System*) helps.
 
@@ -161,9 +176,14 @@ what limits the volume.
 *Settings → Sources → Spotify Connect → Starting volume* (default 60 %) is the
 loudest Spotify starts at when it takes over, whatever the Spotify app was
 last set to; with Spotify Soloist on, the same setting is under *Settings →
-Sources → Spotify Soloist*. A lower level is kept; a higher one comes down to the setting.
-For the first few seconds the player holds that level even if the phone sends
-its own, higher one. (Spotify's loudness normalisation is off on the player,
+Sources → Spotify Soloist*. Spotify starts at the level that was playing:
+lower than the setting, it stays there; higher, it comes down to the setting.
+The phone's slider moves to it, and for the first three seconds nothing the
+phone sends changes the sound - Spotify sends the phone's own level a moment
+after it connects. If the phone still shows another level after them, its
+slider is moved once more; a change made on the phone in those seconds is
+undone. AirPlay, which cannot move the iPhone's slider, starts at the
+iPhone's own level instead, no louder than the setting. (Spotify's loudness normalisation is off on the player,
 so at full volume it is as loud as Lyrion.) Like *Maximum volume*, it does
 not apply with *Volume* set to *Fixed*.
 

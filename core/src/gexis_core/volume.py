@@ -199,8 +199,9 @@ def hardware_silence() -> int:
 
 # ---- ADR-0162 D3 as amended: the equaliser's lowering, given back -------------
 #
-# **The equaliser lowers the music before its bands, so a boost cannot clip;
-# the volume control after it cuts that much less** (George, 2026-10-26).
+# **The equaliser lowers the music before its bands, so it does not clip;
+# the volume control after it cuts that much less** (George, 2026-10-26;
+# 3 dB more than the curve since 2026-12-05, the hidden setting `eq_margin`).
 # Lowered and given back, a setting plays as loud as Flat at the same level:
 # nobody turns the volume up for a preset and finds Flat louder afterwards.
 #

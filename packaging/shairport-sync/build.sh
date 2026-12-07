@@ -21,7 +21,7 @@ SOURCE_SHA256=5622daeda8347946eabe795be2f1cb96a528468b7c0e604305ef40067c63771f
 # it was pinned.
 ARCHIVE_SHA256=f5b3b66f57197f11526de2e3c1c22e24ed6552e247242bf0ec89e5d3d7410dd5
 # The revision is ours: raised with every change to the build (LESSONS 53).
-VERSION="${TAG}-1"
+VERSION="${TAG}-2"
 PKG=gexis-shairport-sync
 STAGE=/tmp/pkg/debian/$PKG
 SRC=/tmp/shairport-sync

@@ -139,6 +139,10 @@ class Capabilities:
     #: had (an app's leftover), so the core gives it the
     #: DAC's level, capped by `start_max`, as it does Spotify.
     volume_handed: bool = False
+    #: **ADR-0193: what it reports at a takeover is its app's level** (the
+    #: phone's), so the core starts it there, no louder than `start_max`,
+    #: instead of at the level playing before. Only with `volume_handed`.
+    app_level: bool = False
     #: Transport commands this renderer accepts through our own control
     #: channel (ADR-0037), from `TRANSPORT_COMMANDS`, each implemented as a
     #: coroutine method of the same name and reached by

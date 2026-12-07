@@ -199,6 +199,9 @@ def test_registry_keys_are_the_designs_keys_apart_from_recorded_deviations():
         # ADR-0175 (George, 2026-11-05): room correction's row, drawn in
         # design/source/29, not in the design's Settings.
         "room_correction",
+        # ADR-0162 (George, 2026-12-06): the equaliser's margin, a hidden
+        # setting - inventoried in ADR-0022, never drawn.
+        "eq_margin",
         # ADR-0055, 2026-09-23: the design has no output picker, because
         # the design did not know the device has four playback outputs and
         # that two of them cannot be turned down.
@@ -650,7 +653,9 @@ def test_the_shipped_registry_hides_the_inventoried_rows_and_shows_the_rest():
     # 18 since ADR-0158 D5 (2026-10-23): Screen brightness is surfaced where
     # the player can set the backlight.
     # 17 since ADR-0171 (2026-11-01): the theme is surfaced, with its themes.
-    assert len(kept) == 17, "ADR-0022's amendment: inventoried, not surfaced (17: the theme surfaced, 2026-11-01)"
+    # 18 since ADR-0162's amendment (George, 2026-12-06): the equaliser's
+    # margin, a hidden setting.
+    assert len(kept) == 18, "ADR-0022's amendment: inventoried, not surfaced (18: the equaliser's margin, 2026-12-06)"
     # Every one of them is still served by the API.
     assert all(r.get("key") for r in kept)
     # 54 at the start of 9d, plus the two rows the design has and the plan
@@ -709,8 +714,9 @@ def test_the_shipped_registry_hides_the_inventoried_rows_and_shows_the_rest():
     # Equaliser, which opens its own page (ADR-0162, 2026-10-25). **131**: Room
     # correction, beside it (ADR-0175, 2026-11-05). **132**: Pages from Home
     # Assistant, under the dashboard's rows (ADR-0176, 2026-11-07). **134**:
-    # Internet radio's switch and country (ADR-0180, 2026-11-14).
-    assert len(rows) == 134
+    # Internet radio's switch and country (ADR-0180, 2026-11-14). **135**: the
+    # equaliser's margin, hidden (ADR-0162, 2026-12-06).
+    assert len(rows) == 135
     # 59 since 2026-09-25: `backup` was surfaced and `restore` arrived with
     # it (ADR-0083), so the shown count gains two while the hidden one loses
     # one. **58 since 2026-09-26**, less the threshold row. **60 since
