@@ -153,8 +153,16 @@ screen change may miss full-screen (the HMTECH 10.1"; to-do
   unit was restarted by hand at 18:22 (announced again, NRestarts 0). ADR-0088
   amended and the plugin contract with it; the fix on `fix-plugin-env-boot`
   (worktree `~/projects/gexis-player-fix-plugin-env`, 3773 tests pass), its
-  preview built on GitHub. Next: George's go-ahead to install it on sofapi
-  and reboot it, then the 1.20.1 notes for his approval.
+  preview built on GitHub. **sofapi on the preview** (gexis-core and
+  gexis-player `1.20.0+git21.09ef2f1`, installed at George's word 18:59, dry
+  run 2 upgraded, 0 removed): a core restart restarted no plugin; the reboot
+  at 19:00:17 started the plugins 0.6-1.2 s after the core and before their
+  files again (Soloist: no key yet), the files came at 19:00:34 and the core
+  restarted Beszel, Plexamp and Soloist; Soloist announced at 19:01:01, no
+  failed unit, NRestarts 0. Soloist's restart waited out the core's own
+  ~21 s pause at its start, there before the fix too (this morning's boot:
+  files 10:25:00, plugins served from 10:25:25). Next: George's look from
+  the Spotify app, then the 1.20.1 notes for his approval.
 - **Not checked:** iOS's handling of `interactive-widget` (the mini player
   on the phone's keyboard); Android's is.
 
