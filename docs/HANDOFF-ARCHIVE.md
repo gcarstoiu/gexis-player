@@ -9975,3 +9975,20 @@ pruned (the one left is held by two stopped containers); nothing in
 (Phase 38's story, the 1.18.3 and 1.19.0 blocks and the routine's last line
 archived verbatim); README's Roadmap brought to the wiki's; the ADR indexes
 complete; nothing new under §3 since the last run.
+
+## 2026-12-07 — Phase 38 closed: its HANDOFF block (moved verbatim)
+
+**Phase 38, Spotify's own receiver** (`ph-soloist`, ADR-0190; started
+2026-12-01 at the highest priority, George): Spotify refuses go-librespot's
+key request for some accounts (go-librespot #279, Spotify-side). The core's
+part out since 1.19.0; the plugin `gcarstoiu/gexis-soloist` (local
+`~/projects/gexis-soloist`): **0.1.8 in the catalogue** since 2026-12-07
+(serial 13; for 1.20.0 and later, 0.1.4 still offered to older players). Records: Findings
+161-164, ADR-0190 (D1-D8 George's, C1-C10, B1-B19), ADR-0162 amended,
+Lesson 99; research in `~/projects/scratch/room-research/`, working files
+in `~/projects/scratch/spotify-keys/`. Recorded,
+not fixed: Squeezelite's change of rate at once refused 2 in 10 with the
+equaliser's stage on (a 5 s silence); the stage's restart at go-librespot's
+seeks. Later: a second account, the hand-over to the phone, P4 (a refused
+account playing; nothing public claims it until then). The story to
+2026-12-03 is in the archive (2026-12-04 block), to 1.20.0 in ADR-0190.

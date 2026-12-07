@@ -40,20 +40,14 @@ AirPlay stays *Limited testing*. The
 integration's **0.7.1** (the card's transport under the cover at 345 px and
 under) released 2026-11-21 as Latest.
 
-**Phase 38, Spotify's own receiver** (`ph-soloist`, ADR-0190; started
-2026-12-01 at the highest priority, George): Spotify refuses go-librespot's
-key request for some accounts (go-librespot #279, Spotify-side). The core's
-part out since 1.19.0; the plugin `gcarstoiu/gexis-soloist` (local
-`~/projects/gexis-soloist`): **0.1.8 in the catalogue** since 2026-12-07
-(serial 13; for 1.20.0 and later, 0.1.4 still offered to older players). Records: Findings
-161-164, ADR-0190 (D1-D8 George's, C1-C10, B1-B19), ADR-0162 amended,
-Lesson 99; research in `~/projects/scratch/room-research/`, working files
-in `~/projects/scratch/spotify-keys/`. Recorded,
-not fixed: Squeezelite's change of rate at once refused 2 in 10 with the
-equaliser's stage on (a 5 s silence); the stage's restart at go-librespot's
-seeks. Later: a second account, the hand-over to the phone, P4 (a refused
-account playing; nothing public claims it until then). The story to
-2026-12-03 is in the archive (2026-12-04 block), to 1.20.0 in ADR-0190.
+**Phase 38 closed 2026-12-07** (George; `ph-soloist`, ADR-0190): the
+hand-over to the phone tried by him and fine; a second account and P4 (a
+refused account playing) not at hand - P4 a watch item, nothing public
+claims it. The plugin `gcarstoiu/gexis-soloist` (local
+`~/projects/gexis-soloist`). The equaliser's stage's two stops left as they
+are: issues #117 (Squeezelite's change of rate at once, refused 2 in 10, a
+5 s silence) and #118 (the restart at go-librespot's seeks). Its block is
+in the archive (2026-12-07, Phase 38 closed).
 
 **Released in 1.20.0 (2026-12-07)**, their stories in the archive (2026-12-07
 block): Lyrion's three bugs (Finding 165, ADR-0191); the stage's missed
@@ -81,7 +75,7 @@ branches `ph37-research` and `ph37-research-2` deleted at George's word
 
 **Phase 39, the equaliser and multiroom through the amplifiers**
 (`ph-amp-measure`, added 2026-12-06 by George): Phase 37's acceptance 5
-made a phase of its own, next after it (wiki Roadmap: *Next*, ahead of 40).
+made a phase of its own, the phase now that 38 is closed.
 Two sessions with George present, each a finding - B, the equaliser through
 sofapi's amplifier, CamillaDSP's capture peak included; C, multiroom with
 shelvespi for an hour of radio - prepared in
@@ -135,7 +129,7 @@ All on Testing. **Open, small:** bedroompi's backlight (`10-0045`) refused
 a brightness write with an I/O error at the core's start, the core's and
 `systemd-backlight`'s at the same second - also at its boot on 3 Dec and at
 03:02 on 4 Dec, nothing in between; it reads 255/255, power on; cause not
-looked into. shelvespi's uploaded renderer waits, failed, for its package
+looked into (issue #119). shelvespi's uploaded renderer waits, failed, for its package
 since its boot on 2 Dec (exit 78, by design). AirPlay on at guestpi only; sofapi's Plexamp
 library lent, its Beszel agent 0.21.2-1. Each has its own Lyrion server.
 Lyrion stops on a player that leaves its sync (Lyrion's own).
@@ -184,12 +178,13 @@ complete.
 
 ## Phases
 
-**Next: 39**, the equaliser and multiroom through the amplifiers (above),
-George present; 38's later steps beside it. Then 40 (Lyrion's own menus:
+**Now: 39**, the equaliser and multiroom through the amplifiers (above),
+George present. Then 40 (Lyrion's own menus:
 the look) and 41 (Glass, a finding first), renumbered from 33 and 36 on
 2026-12-07 so that the numbers follow the order (George; 33 and 36 left
 unused); MPD parked. Closed: 0-32, 34,
-35 and 37 - 37 on 2026-12-07 with 1.20.0 on Stable, 32 on 2026-11-21 with
+35, 37 and 38 - 38 on 2026-12-07 (George; its later steps not at hand
+but the hand-over to the phone), 37 the same day with 1.20.0 on Stable, 32 on 2026-11-21 with
 1.18.1, 34 the same day without being built (Finding 155). Each phase has a stable ID; what a closed
 phase left is in its *Closed* paragraph in `docs/DEVELOPMENT.md` and on the
 to-do list.

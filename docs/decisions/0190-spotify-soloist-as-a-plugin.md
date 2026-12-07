@@ -418,3 +418,12 @@ sofapi's logs were read for times, levels and kinds of line only.
   Lyrion 1.3-1.4 s; the equaliser's stage not caught stopping.
 - **0.1.8** carries 0.1.7 and B19.
 
+
+## Closed (George, 2026-12-07)
+
+Phase 38 closed. The hand-over to a phone, untested until then (see
+*Consequences*), was tried by George on sofapi and worked. A second account
+and P4 stay unshown, neither at hand; P4 is a watch item, and nothing public
+claims that a refused account plays until it is shown. The equaliser's
+stage's two stops left as they are (ADR-0162, Finding 164) are GitHub
+issues #117 and #118.
