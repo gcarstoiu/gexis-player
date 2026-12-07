@@ -13,6 +13,9 @@ comes straight from LMS), [0027](0027-lms-power-as-arbitration-mechanism.md)
 (one process, REST), [0033](0033-idle-and-home.md) (Home is the no-renderer
 screen), [0037](0037-transport-commands.md) (a `200` means sent; the result is
 read from `/state`)
+**Amended by:** [0191](0191-lyrion-artists-list-gone-ids-and-compilations.md)
+(2026-12-03) — Album Artists under Lyrion's one artists list, ids that have
+gone, compilations an artist only appears on
 
 ## Context
 

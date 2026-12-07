@@ -386,7 +386,13 @@ tracked.
 queries (albums, artists, genres, playlists) and returns only the fields the
 screens draw. The panel never sends an LMS command. Lists are cached in memory
 until LMS's `lastscan` changes (checked at most once a minute), because a
-rescan renumbers every id. Artwork URLs are LMS's own resizer, requested at a
+rescan renumbers every id. **An id is looked up before it is played or
+added** (`exists`, ADR-0191): Lyrion 9.1.1's load stops the music and empties
+the queue before it looks the id up, then closes the connection on an album
+or artist that has gone (Finding 165), so a page opened before a rescan gets
+a 404 marked `gone` instead, and the queue stays as it was. A closed
+connection is `LibraryRefused`; a load is never sent twice. Extended
+navigation's actions take the same lookup. Artwork URLs are LMS's own resizer, requested at a
 ladder of sizes matched to what is drawn (ADR-0070). A queue the daemon itself
 changed is re-read at once rather than waiting for LMS's push (ADR-0071). A
 queue row's picture (`adapters/lms.py:_row_artwork`) is a stream's own
@@ -394,6 +400,17 @@ queue row's picture (`adapters/lms.py:_row_artwork`) is a stream's own
 a track from Spotty or another streaming app, not yet played, has a `coverid` whose cover is LMS's
 generic placeholder (`coverart: 0`). A library track keeps its `coverid`
 cover.
+
+**Album artists follow Lyrion's *one list of artists*** (ADR-0191, Finding
+165). `useUnifiedArtistsList` is read with `lastscan`, and a change drops the
+cache. Off, the six album-artist queries send `role_id:ALBUMARTIST` (LMS adds
+ARTIST itself); on, `role_id:ALBUMARTIST,ARTIST`, and Various Artists, which
+LMS then leaves out of any role query, is added first from its own list
+(`artists 0 1`, keyed `" "`), later pages shifted by one. An artist's albums
+are asked for with the compilation flag and the artist's roles
+(`tags:…wR`): a compilation they are not album artist of becomes
+`release_type` `COMPILATION`, sorted after their own albums. Their genre
+tags come from their own albums, one `genres album_id:` each.
 
 **Lyrion's radio** (`radio.py:RadioBrowser`) and **Lyrion's menus**
 (`menus.py:LyrionMenus`, ADR-0118) are SlimBrowse walkers built on one idea:

@@ -302,13 +302,39 @@ Settings → Audio → Room correction on the panel, the bars and the phone (on
 the panel and bars *Measure again* opens a sheet with a QR code to the phone
 page at `#room`, which opens it there); `RoomFlow.svelte` is the phone's
 measurement, from *Before* to *Keep it*, showing the run the core holds
-(`room.run` on `/state`), so a page opened mid-run picks it up; `RoomRun.svelte`
+(`room.run` on `/state`), so a page opened mid-run picks it up (*Before*
+asks whether the speakers changed when an alignment read them, and the
+work after the sweeps lists its parts, ADR-0192); `RoomRun.svelte`
 covers the panel and the bars while it runs, display only;
 `RoomChart.svelte` and `RoomSeat.svelte` are the chart (its two panes side by
 side on the panel and the bars, one under the other at full width on the
-phone, ADR-0185 D4) and the seat drawing;
+phone, ADR-0185 D4; the shading between before and the core's `corrected`,
+the after a line of its own; *Left* and *Right* tabs only, each speaker
+alone in the bass too, with a line in the legend saying the bass is cut for
+both, ADR-0186 D4-D5) and the seat drawing (ADR-0187 D10: from above and
+from the side, the move across the floor then the height played in turn by
+SVG animation on the *move* screens, still elsewhere and with reduced
+motion);
 `RoomQuick.svelte` is the *Room* control in the volume drawer, the bar's tray
-and the phone's volume row. The summary comes from `/state`'s `room`
+and the phone's volume row. The phone's page is three steps on one rail
+(ADR-0189 D1, George's B): *Playing now* (pills for what is heard, *Hear it
+without*), then 1 *Speakers* (ADR-0188: its own switch, the alignment's rows,
+*Check the speakers*, which opens the flow's *Before* for the check alone,
+`want`), 2 *Room* (the switch, the reach, the corrections, amber with
+*Measure again* when `stale`) and 3 *Checked* (the chart, and `RoomLeft`'s
+ringing and dips cards, shared with the flow's screens); it shows never
+measured too (C1), the flow's back returning to it. Under the steps,
+*Earlier* (D2, H2): `history` less the entry playing, a measurement opening
+in place with its chart (`roomEntry`) and a dialog before going back
+(`restoreRoom`, asking which alignment when `differs`). The flow takes the check alone
+through three steps to *Keep*, the dips card on the correction (ADR-0187 D8)
+and the ringing card on the result (D7, the four bands that rang most,
+`ringBands`). The panel's header and the bar's side column carry the two
+switches, named, the alignment's delay and cut under its name on the panel
+(`speakersShort`); the stale note goes in the last measurement's card, and
+the button to the phone says *Measure or check* (ADR-0188 C6, P1-P3). That
+card's corrections scroll when they outgrow it, faded at its foot while
+more lies below (George, 2026-11-26). The summary comes from `/state`'s `room`
 (`lib/room.svelte.js`), the curves from `GET /room-correction`, read again
 whenever the summary moves. The design's colours are `--rc-*` in
 `styles/tokens.css`, recoloured for each theme by `scripts/themes.mjs`.

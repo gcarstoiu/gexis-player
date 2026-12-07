@@ -42,6 +42,7 @@ import asyncio
 import json
 import logging
 import re
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Awaitable, Callable
@@ -62,6 +63,20 @@ RAMP_S = eq.HEADROOM_RAMP_MS / 1000 + 0.03
 #: How often, while a stream plays through it, CamillaDSP is asked whether it
 #: still runs (`_check_running`).
 CHECK_S = 2.0
+#: **A stop too short to see, caught at once** (Finding 164, ADR-0162 as
+#: amended 2026-12-04): a stop of the loopback's playback side of 3 ms or
+#: less is over before the look its event brings, which finds the stream as
+#: it was, while CamillaDSP, watching the same control, stops 5-20 ms later.
+#: After such a look CamillaDSP is asked at these times (s) after it, and
+#: started again on the stream if it has stopped; `CHECK_S` stays behind
+#: them. Before, the music stayed silent until that check: about 2 s.
+QUICK_S = (0.03, 0.1, 0.3)
+#: **How often the stage's clipped samples are logged**, when there were any
+#: (ADR-0162 D3 as amended 2026-12-05): CamillaDSP counts them from each
+#: configuration it loads, one per stream, so the count is read with every
+#: check and summed; a total every 10 minutes is enough to see a clip that
+#: remains, and says nothing of the music.
+CLIPS_S = 600.0
 
 #: ALSA's `snd_pcm_format_t`, as *PCM Slave Format* reports it, for the
 #: formats a renderer sends (asound.h).
@@ -226,13 +241,32 @@ class EqEngine:
         self._card: str | None = None
         self._gains: tuple[int, ...] = eq.FLAT
         self._room = eq.room_stage(None)
+        self._delays = eq.room_delays(None)   # each speaker's, ms (ADR-0185 D2)
+        self._levels = eq.room_levels(None)   # each speaker's, dB (ADR-0187 D2)
         self._lift = None   # room correction's filters as measured, for the headroom
         self._watch: asyncio.Task | None = None
         self._stream: Stream | None = None
-        self._applied: tuple | None = None   # (gains, headroom, room): what CamillaDSP has now
+        self._applied: tuple | None = None   # (gains, headroom, room, delays, levels): what CamillaDSP has now
         self._push: asyncio.Task | None = None
         self._forward: asyncio.subprocess.Process | None = None
         self._status: dict = {}
+        #: One look or restart at a time: the quick check runs beside the
+        #: watch's own looks.
+        self._looking = asyncio.Lock()
+        #: The quick check after a look that found the stream as it was
+        #: (`QUICK_S`): one at a time, run again when another such look
+        #: comes meanwhile.
+        self._quick: asyncio.Task | None = None
+        self._quick_again = False
+        #: When the loopback last said something, and when the stream last
+        #: stopped (the event loop's clock): the log's gaps.
+        self._event_at: float | None = None
+        self._gone_at: float | None = None
+        #: CamillaDSP's count at the last check (None: not read since the
+        #: core started); the sum since `_clips_since`.
+        self._clips_seen: int | None = None
+        self._clips = 0
+        self._clips_since: float | None = None
 
     # -- what the core calls ------------------------------------------------
 
@@ -241,6 +275,8 @@ class EqEngine:
         CamillaDSP, which reads ALSA's configuration only when it starts."""
         gains = eq.gains_from(gains)
         self._room = eq.room_stage(room)
+        self._delays = eq.room_delays(room)
+        self._levels = eq.room_levels(room)
         self._lift = eq.room_lift(room)
         if card is None:
             if self._card is not None or self._watch is not None:
@@ -310,6 +346,9 @@ class EqEngine:
         if self._watch is not None:
             self._watch.cancel()
             self._watch = None
+        if self._quick is not None:
+            self._quick.cancel()
+            self._quick = None
         await self._end_stream()
         await self._camilla.close()
         await self._systemctl("stop", UNIT)
@@ -344,7 +383,9 @@ class EqEngine:
                     if not line:
                         break
                     if b"PCM Slave" in line:
-                        await self._look()
+                        self._event_at = asyncio.get_running_loop().time()
+                        if not await self._look():
+                            self._soon()
             except asyncio.CancelledError:
                 proc.kill()
                 raise
@@ -354,54 +395,142 @@ class EqEngine:
             logger.warning("equaliser: the loopback's monitor exited; again in 2 s")
             await asyncio.sleep(2)
 
-    async def _look(self) -> None:
+    async def _look(self) -> bool:
+        """What plays into the loopback, followed: False when it reads as
+        before."""
+        async with self._looking:
+            return await self._looked()
+
+    async def _looked(self) -> bool:
         stream = parse_contents(await self._run("amixer", "-D", LOOPBACK, "contents"))
         if stream == self._stream:
-            return
+            return False
+        was = self._stream
         await self._end_stream()
         self._stream = stream
+        self._log_change(was, stream)
         if stream is None or self._card is None:
             self._set_status()
-            return
+            return True
         if stream.dsd:
             await self._forward_dsd(stream)
         else:
             await self._start_stream(stream)
         self._set_status()
+        return True
 
-    async def _check_running(self) -> None:
+    def _ms_since(self, at: float | None) -> str:
+        if at is None:
+            return "?"
+        return f"{(asyncio.get_running_loop().time() - at) * 1000:.0f}"
+
+    def _log_change(self, was: Stream | None, now: Stream | None) -> None:
+        """**Each stop of the stream and its return, with the gap** (Finding
+        164's follow-up, 2026-12-04): a hiccup heard can be matched to what
+        the loopback did - gone and back (a close and an open, or a stop
+        long enough to see) - or to CamillaDSP stopping under it
+        (`_check_running`)."""
+        if was is not None and now is None:
+            self._gone_at = asyncio.get_running_loop().time()
+            logger.info("equaliser: the %d Hz stream stopped", was.rate)
+        elif was is None and now is not None and self._gone_at is not None:
+            logger.info("equaliser: a %d Hz stream again, %s ms after the last one stopped",
+                        now.rate, self._ms_since(self._gone_at))
+            self._gone_at = None
+        elif was is not None and now is not None:
+            logger.info("equaliser: the %d Hz stream gave way to %d Hz %s at once", was.rate, now.rate, now.fmt)
+
+    def _soon(self) -> None:
+        """The quick check (`QUICK_S`) after a look that found the stream as
+        it was."""
+        if self._quick is not None and not self._quick.done():
+            self._quick_again = True
+            return
+        self._quick = asyncio.create_task(self._quickly())
+
+    async def _quickly(self) -> None:
+        while True:
+            self._quick_again = False
+            waited = 0.0
+            for at in QUICK_S:
+                await asyncio.sleep(at - waited)
+                waited = at
+                if await self._check_running(quick=True):
+                    break
+            if not self._quick_again:
+                return
+
+    async def _check_running(self, quick: bool = False) -> bool:
         """**CamillaDSP still runs under the stream it was given** (sofapi,
         2026-11-15). Leaving a group, Lyrion's stream stopped and started
         again between two looks at the loopback, which then read as it had;
         CamillaDSP, watching the same control, had stopped for good
         (`stop_on_inactive`), and the music played into nothing until a
-        pause. Asked every `CHECK_S` while a stream plays; when it has
-        stopped and the loopback still carries that stream, it is started
-        on it again."""
-        stream = self._stream
-        if stream is None or stream.dsd or self._applied is None or self._card is None:
-            return
+        pause. Asked every `CHECK_S` while a stream plays, and `quick`ly
+        after a look that found the stream as it was (`QUICK_S`); when it
+        has stopped and the loopback still carries that stream, it is
+        started on it again. True when it was."""
+        async with self._looking:
+            stream = self._stream
+            if stream is None or stream.dsd or self._applied is None or self._card is None:
+                return False
+            try:
+                state = await self._camilla.cmd("GetState")
+            except (ConnectionError, RuntimeError):
+                return False
+            if state == "Running" and not quick:
+                await self._count_clips()
+            if state != "Inactive" or stream is not self._stream:
+                return False
+            now = parse_contents(await self._run("amixer", "-D", LOOPBACK, "contents"))
+            if now != stream:
+                await self._looked()
+                return False
+            since = self._ms_since(self._event_at)
+            if quick:
+                logger.info("equaliser: CamillaDSP stopped under the %d Hz stream, caught %s ms after "
+                            "the loopback's event; started on it again", stream.rate, since)
+            else:
+                logger.warning("equaliser: CamillaDSP had stopped under the %d Hz stream; started on it "
+                               "again by the check every %g s, %s ms after the loopback's last event",
+                               stream.rate, CHECK_S, since)
+            self._applied = None
+            await self._start_stream(stream)
+            self._set_status()
+            return True
+
+    async def _count_clips(self) -> None:
+        """CamillaDSP's clipped samples, summed and logged every `CLIPS_S`
+        when there were any (ADR-0162 D3 as amended 2026-12-05)."""
         try:
-            state = await self._camilla.cmd("GetState")
+            count = await self._camilla.cmd("GetClippedSamples")
         except (ConnectionError, RuntimeError):
             return
-        if state != "Inactive" or stream is not self._stream:
+        if not isinstance(count, int) or isinstance(count, bool) or count < 0:
             return
-        now = parse_contents(await self._run("amixer", "-D", LOOPBACK, "contents"))
-        if now != stream:
-            await self._look()
-            return
-        logger.warning("equaliser: CamillaDSP had stopped under the %d Hz stream; started on it again",
-                       stream.rate)
-        self._applied = None
-        await self._start_stream(stream)
-        self._set_status()
+        # **CamillaDSP 4.1.3 counts for as long as it runs**, through every
+        # configuration loaded (sofapi, 2026-12-06: 324 at each read, its
+        # process up since 2 December). Read first, it is where the count
+        # stands - the unit outlives the core; lower than last time,
+        # CamillaDSP was restarted and counts from 0.
+        if self._clips_seen is not None:
+            self._clips += count - self._clips_seen if count >= self._clips_seen else count
+        self._clips_seen = count
+        now = time.monotonic()
+        if self._clips_since is None:
+            self._clips_since = now
+        elif now - self._clips_since >= CLIPS_S:
+            if self._clips:
+                logger.warning("equaliser: %d samples clipped in the last %.0f minutes",
+                               self._clips, (now - self._clips_since) / 60)
+            self._clips, self._clips_since = 0, now
 
     async def _start_stream(self, stream: Stream) -> None:
         gains = self._gains
         headroom = eq.headroom_db(gains, self._lift)
-        room = self._room
-        config = eq.camilla_config(stream.rate, stream.fmt, stream.channels, gains, outputs.EQ_OUT, room)
+        room, delays, levels = self._room, self._delays, self._levels
+        config = eq.camilla_config(stream.rate, stream.fmt, stream.channels, gains, outputs.EQ_OUT, room, delays,
+                                   levels)
         to = playing_rate(self._card, stream.rate, self._takes_rate)
         if to != stream.rate:
             config["devices"].update(samplerate=to, capture_samplerate=stream.rate,
@@ -414,7 +543,7 @@ class EqEngine:
         try:
             await self._camilla.cmd("SetFaderVolume", [eq.HEADROOM_FADER, -headroom])
             await self._camilla.cmd("SetConfigJson", json.dumps(config))
-            self._applied = (gains, headroom, room)
+            self._applied = (gains, headroom, room, delays, levels)
             logger.info("equaliser: %d Hz %s, %d channels, lowered %.1f dB",
                         stream.rate, stream.fmt, stream.channels, headroom)
         except (ConnectionError, RuntimeError) as exc:
@@ -457,8 +586,9 @@ class EqEngine:
     async def _pushing(self) -> None:
         while self._applied is not None and self._stream is not None and not self._stream.dsd:
             gains, headroom, room = self._gains, eq.headroom_db(self._gains, self._lift), self._room
-            old_gains, old_headroom, old_room = self._applied
-            if (gains, headroom, room) == (old_gains, old_headroom, old_room):
+            delays, levels = self._delays, self._levels
+            old_gains, old_headroom, old_room, old_delays, old_levels = self._applied
+            if (gains, headroom, room, delays, levels) == self._applied:
                 return
             try:
                 if headroom > old_headroom:
@@ -474,13 +604,17 @@ class EqEngine:
                             freq, gain, q = now
                             changed[eq.room_filter_name(channel, slot)] = {
                                 "parameters": {"freq": freq, "gain": gain, "q": q}}
+                    if delays[channel] != old_delays[channel]:
+                        changed[eq.room_delay_name(channel)] = {"parameters": {"delay": delays[channel]}}
+                    if levels[channel] != old_levels[channel]:
+                        changed[eq.room_level_name(channel)] = {"parameters": {"gain": levels[channel]}}
                 if changed:
                     await self._camilla.cmd("PatchConfig", {"filters": changed})
                 if headroom < old_headroom:
                     await self._camilla.cmd("SetFaderVolume", [eq.HEADROOM_FADER, -headroom])
                 else:
                     await self._give(headroom)
-                self._applied = (gains, headroom, room)
+                self._applied = (gains, headroom, room, delays, levels)
             except (ConnectionError, RuntimeError) as exc:
                 logger.warning("equaliser: a change did not reach CamillaDSP (%s)", exc)
                 return

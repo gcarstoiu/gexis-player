@@ -10,21 +10,28 @@
   2026-11-05): the 90° file from miniDSP's page, chosen here.
 -->
 <script>
-  import { BOTH, chartSpan, correctionGroups, correctionsHeading, correctionsWho, correctionTail, cutFreq, cutGain,
-    dips, giveCalibration, MOVES, outputShort, POSITIONS, resultWords, runRoom, sideName, sides,
-    worseLine } from '../../lib/room.svelte.js';
+  import { alignedLine, bandWord, BOTH, capitalised, chartSpan, checkRows, correctionGroups, correctionsHeading,
+    correctionsWho, correctionTail, cutFreq, countWord, cutGain, dipRows, dips, giveCalibration, levelLine, MOVES,
+    outputShort, POSITIONS, resultWords, ringBands, ringDb, ringWidth, runRoom, sideName, sides,
+    worseLine, takenLine, asksAboutSpeakers, checkedWhen, keptFacts, workHead, workLead,
+    workRows } from '../../lib/room.svelte.js';
   import RoomChart from './RoomChart.svelte';
   import RoomSeat from './RoomSeat.svelte';
 
   //: `full`: GET /room-correction; `onback`: to Settings · Audio; `onpage`:
-  //: to the page (after Keep it, or Back from Before once measured).
-  let { full, onback, onpage, flat = false } = $props();
+  //: to the page (after Keep it, or Back from Before once measured);
+  //: `want`: what Before starts - the measurement, or the speaker check on
+  //: its own (ADR-0188).
+  let { full, onback, onpage, flat = false, want = 'measure' } = $props();
 
   const MINIDSP = 'https://www.minidsp.com/products/acoustic-measurement/umik-1';
   const run = $derived(full?.run ?? null);
   const ended = $derived(full?.ended ?? null);
   let error = $state(null);
   let sending = $state(false);
+  //: ADR-0192 D1: *Something has changed* chosen (the speakers checked
+  //: first); *Nothing has changed* when the screen opens.
+  let changed = $state(false);
   let ch = $state('L');
   let reading = $state(false);
   //: A file refused (the design's *Choose another file* rows): which way.
@@ -58,6 +65,14 @@
   const counting = $derived(run?.step === 'countdown');
   const n = $derived(run?.position ?? 1);
   const checking = $derived(!!run?.checking);
+  //: ADR-0187: the speaker check's screens, before any measuring.
+  const setup = $derived(!!run?.setup);
+  //: ADR-0188: the speaker check on its own - three steps, ending on
+  //: Keep; `stale`: what it found leaves the kept measurement behind.
+  const alone = $derived(run ? run.mode === 'speakers' : ended ? ended.mode === 'speakers' : want === 'speakers');
+  const stale = $derived(!!run?.stale);
+  const unread = $derived(screenName === 'ready' && run?.distance_cm == null);
+  const kept = $derived(full?.measured ?? null);
   const pending = $derived(full?.pending ?? null);
   const speaker = $derived(pending?.chart?.speakers?.[ch] ?? null);
   const freqs = $derived(pending?.chart?.freqs ?? []);
@@ -65,15 +80,21 @@
   //: How many positions this run measures (an older core says nothing: five).
   const count = $derived(run?.positions ?? (run ? 5 : POSITIONS));
   const tooQuiet = $derived(run?.step === 'level' && run.too_quiet);
+  //: ADR-0192 D1, C1: Before asks whether the speakers changed since
+  //: their last check; a run measured with them as kept counts four steps.
+  const asks = $derived(!alone && !inRun && asksAboutSpeakers(full?.speakers));
+  const keptRun = $derived(!!run?.kept);
+  //: ADR-0187 D12 (George, 2026-11-25): short of the aim, it asks.
+  const short = $derived(run?.step === 'level' && !!run.short);
 
   // ---- the buttons ---------------------------------------------------------------
 
-  async function send(action) {
+  async function send(action, extra = {}) {
     if (sending) return;
     sending = true;
     error = null;
     try {
-      await runRoom(action);
+      await runRoom(action, extra);
     } catch (e) {
       error = e.message;
     } finally {
@@ -97,8 +118,9 @@
     if (toPage) onpage?.();
     else onback?.();
   }
-  //: How a run that has ended takes this page: kept, to the page; discarded
-  //: or nothing to cut, back to Audio; cancelled, its own screen. An end
+  //: How a run that has ended takes this page: kept, discarded or nothing to
+  //: cut, to the page (ADR-0189 C1: there never measured too); cancelled,
+  //: its own screen. An end
   //: this page did not see happen (the page opened after it) is cleared
   //: quietly, and Before shows.
   let sawRun = $state(false);
@@ -112,7 +134,7 @@
     handled = how;
     if (how !== 'kept' && how !== 'discarded' && how !== 'done') return;
     if (!sawRun) sayDone();
-    else doneAndLeave(how === 'kept');
+    else doneAndLeave(true);
   });
 
   async function pick(event) {
@@ -174,60 +196,120 @@
     } else if (why === 'busy') {
       out.push({ kind: 'warn', name: 'An update is installing', sub: 'Measure once it has finished.' });
     } else {
-      // ADR-0177 decision 4: the times from Finding 144's run.
+      // George, 2026-11-23: about 20 minutes, the check and the moves
+      // included (Finding 159's run, without the together sweeps); the
+      // check alone about two (ADR-0188 D1).
+      // ADR-0192 C3: about 18 without the speaker check (Finding 166).
+      const long = alone ? 'About two minutes' : asks && !changed ? 'About 18 minutes' : 'About 20 minutes';
       out.push({ kind: 'wait', name: 'A quiet room',
-        sub: playing?.dsd ? 'About five minutes. DSD is playing: it stops when you start.'
-          : playing?.source ? `About five minutes. ${playing.source} is playing: it stops when you start.`
-            : 'About five minutes, music stops' });
+        sub: playing?.dsd ? `${long}. DSD is playing: it stops when you start.`
+          : playing?.source ? `${long}. ${playing.source} is playing: it stops when you start.`
+            : `${long}, music stops` });
     }
     return out;
   });
 
   // ---- each screen's words -------------------------------------------------------
 
-  const moveText = (k) => `${k === 1 ? 'Back where your head was' : MOVES[k]}, at the same height, still pointing at the ceiling. Step back, then tap Measure here.`;
-  //: The correction for the speaker shown (Both: the left's list says so).
-  const groups = $derived(correctionGroups(ch, speaker));
-  const counts = $derived(ch === BOTH ? correctionGroups('L', pending?.chart?.speakers?.L) : groups);
-  const resultPair = $derived(resultWords({ speaker, both: ch === BOTH, expectedMark: screenName === 'result' && !!run?.expected }));
+  const moveText = (k) => (setup
+    ? `${MOVES[k]}, still pointing at the ceiling.${k === 2 ? ' From there the left speaker should sound nearer.' : ''} Step back, then tap Check here.`
+    : `${MOVES[k]}, still pointing at the ceiling. Step back, then tap Measure here.`);
+  //: The correction for the speaker shown.
+  const groups = $derived(correctionGroups(speaker));
+  const resultPair = $derived(resultWords({ speaker, expectedMark: screenName === 'result' && !!run?.expected }));
   const worse = $derived(screenName === 'result' && !run?.expected && pending?.worse?.length ? worseLine(pending.worse) : '');
+  const taken = $derived(screenName === 'result' && !run?.expected ? takenLine(pending?.taken) : '');
+  //: ADR-0185 C2: more than 1 ms apart (`far_cm`).
+  const farHead = $derived.by(() => {
+    const d = run?.distance_cm ?? 0;
+    return [`The ${d > 0 ? 'right' : 'left'} speaker is ${Math.round(Math.abs(d))} cm further away`,
+      `The correction delays the ${d > 0 ? 'left' : 'right'} one so both reach your seat together. But more than ${run?.far_cm ?? 34} cm usually means a speaker or the seat is out of place: move it and check again, or ${alone ? 'carry on' : 'measure anyway'}.`];
+  });
+  //: ADR-0187 D1 (the screens George chose, 2026-11-23): what the speaker
+  //: check found wrong, and what to do - the check runs again from there.
+  const found = {
+    polarity: ['One speaker is wired the other way round',
+      'Its + and − are swapped compared with the other speaker, which thins the bass and blurs the centre.',
+      'Turn the amplifier off, swap the two wires at one speaker, then check again.'],
+    swapped: ['Left and right look swapped',
+      'From position 2, to the left of your head, the right speaker sounded nearer: the left channel plays from the right speaker.',
+      'Swap the two speaker cables at the amplifier, then check again. If the microphone went to the right of your head instead, just check again.'],
+  };
+  //: The speaker check's line above the heading, where the positions'
+  //: tracker is while measuring.
+  const checkLabel = $derived(!setup ? '' : screenName === 'ready' ? 'Speaker check · done'
+    : screenName === 'timing' && n === 1 ? 'Speaker check · at your head'
+      : (screenName === 'timing' || screenName === 'move') && n === 2 ? 'Speaker check · left and right' : 'Speaker check');
+  const amber = $derived(tooQuiet || short || ['far', 'polarity', 'swapped'].includes(screenName));
   const head = $derived.by(() => {
     switch (screenName) {
-      case 'before': return ['Correct what your room adds to the sound', "The player plays sweeps through your speakers and listens with a measurement microphone at your seat. It cuts the peaks your room adds to the bass, and above the bass evens out the room's broad bumps and dips by 3 dB at most, so your speakers keep their own balance."];
+      case 'before': return alone
+        ? ['Check your speakers', "Short whistles from each speaker, heard with the microphone at your head and then to its left: how far each is, whether they are wired the same way and how loud each is. The nearer is delayed and the louder turned down, with room correction on or off."]
+        : ['Correct what your room adds to the sound', "The player plays sweeps through your speakers and listens with a measurement microphone at your seat. It cuts the peaks your room adds to the bass, and above the bass evens out the room's broad bumps and dips by 3 dB at most, so your speakers keep their own balance."];
       case 'place': return ['Put the microphone where your head is', ''];
       case 'level': return tooQuiet
         ? [`Only ${run.level_db ?? '—'} dB at the seat`, "At the player's maximum level. Turn the amplifier up a little and try again."]
+        : short ? [`Only ${run.level_db ?? '—'} dB at the seat`,
+          `At the player's maximum level, short of the ${run.aim_db ?? 60}\u00a0dB aimed for. Turn the amplifier up a little and try again, or carry on at this level: the room's noise then weighs more in the measurement.`]
         : ['Finding the level', run.aim_db == null ? 'Listening to the room first.'
           : `Soft noise, getting louder until the microphone hears about ${run.aim_db} dB.`];
+      case 'timing': return [setup ? (n === 1 ? 'Checking your speakers' : 'Left and right') : `Position ${n} of ${count}`, ''];
+      case 'far': return farHead;
+      case 'polarity':
+      case 'swapped': return found[screenName].slice(0, 2);
+      case 'ready': return ['Your speakers are ready', ''];
       case 'measure': return [`Position ${n} of ${count}`, ''];
-      case 'move': return [checking && n === 1 ? 'Move it back to position 1' : `Move it to position ${n}`, ''];
-      case 'correction': return [correctionsHeading(counts[0].rows.length, counts[1].rows.length), ''];
+      case 'move': return [setup && n === 1 ? 'Back to your head' : stays ? 'Position 1, where your head is'
+        : n === 1 && (checking || done.length === 0) ? 'Move it back to position 1' : `Move it to position ${n}`, ''];
+      case 'working': return [workHead(checking), workLead(checking)];
+      case 'correction': return [correctionsHeading(groups[0].rows.length, groups[1].rows.length), ''];
       case 'nothing': return ['Nothing to correct', ''];
       case 'checking': return [`Checking at position ${n}`, ''];
       case 'result': return resultPair;
-      case 'cancelled': return ['Measuring cancelled', 'Nothing changed: the output is as it was. Music can play again.'];
+      case 'cancelled': return [alone ? 'Check cancelled' : 'Measuring cancelled', 'Nothing changed: the output is as it was. Music can play again.'];
       default: return ['', ''];
     }
   });
-  const crumb = $derived({
-    before: `Settings · Audio · ${outputShort(full?.output)}`, cancelled: `Settings · Audio · ${outputShort(full?.output)}`,
+  const crumb = $derived(alone && ['place', 'level', 'timing', 'far', 'polarity', 'swapped', 'ready', 'move'].includes(screenName)
+    ? (screenName === 'place' ? 'Step 1 of 3' : screenName === 'level' ? 'Step 2 of 3' : 'Step 3 of 3') : keptRun ? {
+    // ADR-0192 C2: the speakers as kept - the microphone, the level, the
+    // positions, the result.
     place: 'Step 1 of 4', level: 'Step 2 of 4', measure: checking ? 'Checking' : 'Step 3 of 4',
-    move: checking ? 'Checking' : 'Step 3 of 4', correction: 'Step 4 of 4', nothing: 'Step 4 of 4',
-    checking: 'Checking', result: 'Step 4 of 4',
+    move: checking ? 'Checking' : 'Step 3 of 4', working: checking ? 'Checking' : 'Step 4 of 4',
+    correction: 'Step 4 of 4', nothing: 'Step 4 of 4', checking: 'Checking', result: 'Step 4 of 4',
+  }[screenName] ?? '' : {
+    before: `Settings · Audio · ${outputShort(full?.output)}`, cancelled: `Settings · Audio · ${outputShort(full?.output)}`,
+    place: 'Step 1 of 5', level: 'Step 2 of 5', timing: 'Step 3 of 5', far: 'Step 3 of 5', polarity: 'Step 3 of 5',
+    swapped: 'Step 3 of 5', ready: 'Step 3 of 5',
+    measure: checking ? 'Checking' : 'Step 4 of 5',
+    move: checking ? 'Checking' : setup ? 'Step 3 of 5' : 'Step 4 of 5', correction: 'Step 5 of 5', nothing: 'Step 5 of 5',
+    checking: 'Checking', result: 'Step 5 of 5', working: checking ? 'Checking' : 'Step 5 of 5',
   }[screenName] ?? '');
   const tail = $derived.by(() => {
     if (screenName === 'place') return { text: `Music stops now, on every source.${full?.screen ? " The player's screen shows that it is measuring." : ''}`, ink: 'quiet' };
-    if (screenName === 'correction' && ch === BOTH) return { text: 'The two together, as you hear them: the bass is corrected from these, the same on both speakers. Check it measures them with the correction on.', ink: 'quiet' };
-    if (screenName === 'correction') return { text: correctionTail(dips(speaker, freqs), speaker), ink: 'quiet' };
+    if (screenName === 'correction') {
+      // ADR-0187 D8: the dips in a card of their own, when the player
+      // names them; the closing words then say only what is done above.
+      return { text: correctionTail(dips(speaker, freqs), speaker, { dipCard: dipCard.length > 0 }), ink: 'quiet' };
+    }
     if (screenName === 'nothing') return { text: 'Your room is already near the target, in the bass and above it, so there is nothing worth correcting. Room correction stays off.', ink: 'body' };
     if (screenName === 'result' && !run?.expected) return worse ? null : { text: 'No position is worse than before.', ink: 'ink' };
     if (screenName === 'result') return { text: 'The check was skipped: this is what the correction should do. Measure again to check it.', ink: 'body' };
     return null;
   });
   const track = $derived(Array.from({ length: count }, (_, k) => k + 1)
-    .map((i) => ({ n: i, state: i < n ? 'done' : i === n ? 'now' : 'next' })));
-  const showTracker = $derived(['measure', 'move', 'checking'].includes(screenName));
-  const showSeat = $derived(['place', 'measure', 'move', 'checking'].includes(screenName));
+    .map((i) => ({ n: i, state: i < n || screenName === 'working' ? 'done' : i === n ? 'now' : 'next' })));
+  const showTracker = $derived(!setup && ['timing', 'measure', 'move', 'checking', 'working'].includes(screenName));
+  //: ADR-0192 C2: measured with the speakers as kept, the microphone is at
+  //: the head already when position 1 comes.
+  const stays = $derived(keptRun && !checking && n === 1 && done.length === 0);
+  const showSeat = $derived(['place', 'timing', 'measure', 'move', 'checking'].includes(screenName));
+  //: ADR-0185: the speakers' timing, once read - during the run, and with
+  //: the correction it brings.
+  const aligned = $derived(['measure', 'correction', 'nothing', 'result'].includes(screenName)
+    ? (screenName === 'measure' ? alignedLine(run?.distance_cm)
+      : [alignedLine(pending?.distance_cm, pending?.delay_ms), levelLine(pending?.level_db)].filter(Boolean).join(' ') || null)
+    : null);
   const done = $derived(run?.done ?? []);
   //: The scale round the aim, as the design's 50 · 75 · 85 is round 75.
   const aim = $derived(run?.aim_db ?? 65);
@@ -237,12 +319,30 @@
   const foot = $derived.by(() => {
     const cancel = ['Cancel', () => send('cancel')];
     switch (screenName) {
-      case 'before': return [null, null, ['Measure', () => send('measure'), !full?.can_measure]];
+      case 'before': return [null, null, alone ? ['Check the speakers', () => send('speakers'), !full?.can_measure]
+        : ['Measure', () => send('measure', asks && !changed ? { speakers: 'kept' } : {}), !full?.can_measure]];
       case 'place': return [cancel, null, ['Start', () => send('start')]];
-      case 'level': return [cancel, null, tooQuiet ? ['Try again', () => send('again')] : null];
-      case 'measure': return [cancel, null, null];
+      case 'level': return [cancel, short ? ['Carry on anyway', () => send('next'), false, true] : null,
+        tooQuiet || short ? ['Try again', () => send('again')] : null];
+      case 'timing':
+      case 'measure':
+      case 'working': return [cancel, null, null];
+      case 'far': return [['Check again', () => send('again')], null, [alone ? 'Carry on' : 'Measure anyway', () => send('next')]];
+      case 'polarity':
+      case 'swapped': return [cancel, null, ['Check again', () => send('again')]];
+      case 'ready':
+        // ADR-0188: on its own the list ends on Keep; when it leaves the
+        // measurement behind, Keep or Keep and measure; nothing read,
+        // nothing to keep.
+        if (!alone) return [['Check again', () => send('again')], null, ['Measure', () => send('next')]];
+        if (unread) return [['Discard', () => finish('discard')], null, ['Check again', () => send('again')]];
+        if (stale) return [['Discard', () => finish('discard')], ['Keep', () => finish('keep'), false, true],
+          ['Keep and measure', () => send('keep_and_measure')]];
+        return [['Discard', () => finish('discard')], ['Check again', () => send('again'), false, true],
+          ['Keep', () => finish('keep')]];
       case 'move': return counting ? [cancel, checking ? ['Skip', () => send('skip'), false, true] : null, null]
-        : [cancel, checking ? ['Skip', () => send('skip'), false, true] : null, ['Measure here', () => send('next')]];
+        : [cancel, checking ? ['Skip', () => send('skip'), false, true] : null,
+          [setup ? 'Check here' : 'Measure here', () => send('next')]];
       case 'correction': return [['Discard', () => finish('discard')], null, ['Check it', () => send('check')]];
       case 'nothing': return [null, null, ['Done', () => finish('done')]];
       case 'checking': return [cancel, ['Skip', () => send('skip')], null];
@@ -253,21 +353,34 @@
   });
   //: Back from *Measuring cancelled* says the end has been shown, as Done
   //: does: the page went back to it at its next change (the review of 1.16.1).
-  const back = () => (screenName === 'cancelled' ? doneAndLeave(!!full?.measured)
-    : full?.measured ? onpage?.() : onback?.());
+  //: ADR-0189 C1: the page is there never measured too, so back is to it.
+  const back = () => (screenName === 'cancelled' ? doneAndLeave(true) : onpage?.());
 
-  //: A row while a position is measured (R16-R18): each speaker, then both.
-  const SWEPT = ['L', 'R', BOTH];
+  //: ADR-0187 D7-D8 (George's choices B and B, 2026-11-23): the ringing
+  //: for the speaker shown, on the result; the dips the bass keeps, on the
+  //: correction.
+  const rings = $derived(ringBands(speaker));
+  const dipCard = $derived(dipRows(pending?.dips));
+
+  //: A row while a position is measured (R16-R18): what the position
+  //: sweeps, as the player says - each speaker; both too at the check's
+  //: head, or where a mark was missed (ADR-0187 D4: both are otherwise
+  //: added from the two, not played).
+  const swept = $derived(run?.sets?.length ? run.sets : ['L', 'R']);
   function speakerRow(k) {
     const now = run?.speaker;
-    const doneK = SWEPT.indexOf(now) > SWEPT.indexOf(k);
+    const doneK = swept.indexOf(now) > swept.indexOf(k);
     const nowK = now === k;
     const noise = nowK && run?.noise;
+    //: How many the set takes: two, the check more for playing lower
+    //: (ADR-0185 C3; George, 2026-11-23: it said *sweep 3 of 2*).
+    const many = run?.sweeps || 2;
+    const words = capitalised(countWord(many));
     return {
       name: { L: 'Left speaker', R: 'Right speaker', both: 'Both speakers' }[k],
       kind: doneK ? 'ok' : nowK ? (noise ? 'warn' : 'playing') : 'wait',
-      sub: doneK ? 'Two sweeps, they agree' : nowK ? (noise ? 'A noise spoiled this sweep. Measuring it again.' : `Playing · sweep ${run.sweep || 1} of 2`)
-        : k === BOTH ? 'Two sweeps together, after the right' : 'Two sweeps, after the left',
+      sub: doneK ? `${words} sweeps, they agree` : nowK ? (noise ? 'A noise spoiled this sweep. Measuring it again.' : `Playing · sweep ${run.sweep || 1} of ${many}`)
+        : k === BOTH ? `${words} sweeps together, after the right` : `${words} sweeps, after the left`,
       amber: noise,
     };
   }
@@ -275,7 +388,7 @@
 
 {#snippet mark(kind)}
   <span class="mark mark--{kind}" aria-hidden="true">
-    {#if kind === 'ok'}<span class="tick"></span>{/if}
+    {#if kind === 'ok'}<svg class="tick" viewBox="0 0 26 26"><path d="M8.5 13.3l3.2 3.1 5.8-6.6" /></svg>{/if}
     {#if kind === 'warn'}!{/if}
     {#if kind === 'playing'}<span class="bars"><i></i><i></i><i></i></span>{/if}
   </span>
@@ -289,7 +402,7 @@
         <button class="back" type="button" aria-label="Back" data-dpad-back onclick={back}><span></span></button>
       {/if}
       <div class="top__text">
-        <div class="title">{inRun ? 'Measure the room' : 'Room correction'}</div>
+        <div class="title">{inRun ? (alone ? 'Check the speakers' : 'Measure the room') : 'Room correction'}</div>
         <div class="crumb">{crumb}</div>
       </div>
     </div>
@@ -302,13 +415,18 @@
       {#if showTracker}
         <div class="tracker">
           <div class="tracker__bar">{#each track as t (t.n)}<span class="seg seg--{t.state}"></span>{/each}</div>
-          <span class="tracker__text">{checking || screenName === 'checking' ? `Checking · position ${n} of ${count}` : `Position ${n} of ${count}`}</span>
+          <span class="tracker__text">{screenName === 'working' ? (checking ? `Checked at all ${countWord(count)} positions` : `All ${countWord(count)} positions measured`)
+            : checking || screenName === 'checking' ? `Checking · position ${n} of ${count}` : `Position ${n} of ${count}`}</span>
         </div>
+      {/if}
+
+      {#if checkLabel}
+        <div class="tracker"><span class="tracker__text">{checkLabel}</span></div>
       {/if}
 
       {#if head[0]}
         <div class="headblock">
-          <div class="head" class:is-amber={tooQuiet}>{head[0]}</div>
+          <div class="head" class:is-amber={amber}>{head[0]}</div>
           {#if screenName === 'result' && run?.expected}<span class="flag">Not checked</span>{/if}
           {#if head[1]}<div class="lead">{head[1]}</div>{/if}
         </div>
@@ -343,20 +461,44 @@
           {/each}
           <input class="file" type="file" accept=".txt,text/plain" bind:this={fileInput} onchange={pick} />
         </div>
-        <div class="card power is-dim">
-          <div class="power__text"><div class="power__title">Room correction</div><div class="power__note">Measure first</div></div>
-          <span class="switch"><span></span></span>
-        </div>
+        {#if asks}
+          <!-- ADR-0192 D1 (George, 2026-12-04: A): asked, not checked again. -->
+          <div class="card ask">
+            <span class="ask__label">Your speakers</span>
+            <div class="ask__when">{checkedWhen(full.speakers)}</div>
+            <div class="facts">{#each keptFacts(full.speakers) as f (f)}<span class="fact">{f}</span>{/each}</div>
+            <div class="ask__rule"></div>
+            <div class="ask__q" id="ask-q">Has anything changed since?</div>
+            <div class="choices" role="radiogroup" aria-labelledby="ask-q">
+              <button type="button" class="choice" class:is-on={!changed} role="radio" aria-checked={!changed} onclick={() => (changed = false)}>
+                <span class="radio"></span>
+                <span class="choice__text"><span class="choice__name">Nothing has changed</span>
+                  <span class="choice__sub">The room is measured with the speakers as they are. About 18 minutes.</span></span>
+              </button>
+              <button type="button" class="choice" class:is-on={changed} role="radio" aria-checked={changed} onclick={() => (changed = true)}>
+                <span class="radio"></span>
+                <span class="choice__text"><span class="choice__name">Something has changed</span>
+                  <span class="choice__sub">A speaker moved or turned, a cable, the amplifier or your seat. The speakers are checked first. About 20 minutes.</span></span>
+              </button>
+            </div>
+          </div>
+        {/if}
+        {#if !alone}
+          <div class="card power is-dim">
+            <div class="power__text"><div class="power__title">Room correction</div><div class="power__note">Measure first</div></div>
+            <span class="switch"><span></span></span>
+          </div>
+        {/if}
       {/if}
 
       {#if screenName === 'level'}
         <div class="card level">
           <div class="level__read">
-            <span class="level__db" class:is-amber={tooQuiet}>{run.level_db ?? '—'}</span>
+            <span class="level__db" class:is-amber={tooQuiet || short}>{run.level_db ?? '—'}</span>
             <span class="level__unit">dB at the seat</span>
           </div>
           <div class="track">
-            <div class="track__fill" class:is-amber={tooQuiet} style="width:{run.level_db == null ? '0%' : levelPct(run.level_db)}"></div>
+            <div class="track__fill" class:is-amber={tooQuiet || short} style="width:{run.level_db == null ? '0%' : levelPct(run.level_db)}"></div>
             <div class="track__aim" style="left:{levelPct(aim)}"></div>
           </div>
           <div class="scale"><span>{aim - 25}</span><span class="scale__aim">{aim} dB · the aim</span><span>{aim + 10}</span></div>
@@ -365,24 +507,97 @@
       {/if}
 
       {#if showSeat}
-        <RoomSeat active={screenName === 'place' ? 1 : n} done={screenName === 'place' ? [] : done}
-                  playing={screenName === 'measure' || screenName === 'checking' ? run?.speaker : null}
-                  arrow={screenName === 'move' && n > 1} />
+        <RoomSeat active={screenName === 'place' ? 1 : n} done={screenName === 'place' || setup ? [] : done}
+                  playing={['timing', 'measure', 'checking'].includes(screenName) ? run?.speaker : null}
+                  moving={screenName === 'move'} />
       {/if}
 
       {#if screenName === 'place'}
         <div class="after">On a stand at ear height, pointing at the ceiling. Then keep the room quiet throughout: the sweeps rise from a low rumble to a high whistle.</div>
       {:else if screenName === 'move' && !counting}
-        <div class="after">{moveText(n)}</div>
+        <div class="after">{stays ? 'The microphone stays where it is, still pointing at the ceiling. Step back, then tap Measure here.' : moveText(n)}</div>
       {:else if screenName === 'checking'}
-        <div class="after">Sweeps with the correction on, from each speaker and both together.</div>
+        <div class="after">{n === 1 ? 'Sweeps with the correction on, from each speaker and both together.' : 'Sweeps with the correction on, from each speaker.'}</div>
+      {/if}
+
+      {#if screenName === 'timing'}
+        <div class="card speakers">
+          <div class="check">
+            {@render mark('playing')}
+            <div class="check__text">
+              <div class="check__name">Short whistles</div>
+              <div class="check__sub">{n === 1 ? 'The left, the right, then the left again.' : 'From here, to the left of your head, the left speaker should sound nearer.'}</div>
+            </div>
+          </div>
+          {#if n === 1}
+            {#each [['How far each speaker is', 'From the same whistles.'], ['Wired the same way', 'From the same whistles.'], ['How loud each is', 'From the same whistles.']] as [name, sub] (name)}
+              <div class="check check--rule">
+                {@render mark('wait')}
+                <div class="check__text"><div class="check__name">{name}</div><div class="check__sub">{sub}</div></div>
+              </div>
+            {/each}
+          {/if}
+        </div>
+        <div class="note">A few seconds. Keep quiet until the whistles stop.</div>
+      {/if}
+
+      {#if screenName === 'polarity' || screenName === 'swapped'}
+        <div class="after">{found[screenName][2]}</div>
+      {/if}
+
+      {#if screenName === 'working'}
+        <!-- ADR-0192 D2 (George, 2026-12-04: A): the parts ticked off. -->
+        <div class="card checks" aria-live="polite">
+          {#each workRows(run.parts, checking) as r, i (r.key)}
+            <div class="check" class:check--rule={i > 0}>
+              {@render mark(r.state === 'done' ? 'ok' : r.state === 'now' ? 'busy' : 'wait')}
+              <div class="check__text">
+                <div class="check__name" class:is-next={r.state === 'next'}>{r.name}</div>
+                {#if r.sub}<div class="check__sub">{r.sub}</div>{/if}
+              </div>
+            </div>
+          {/each}
+        </div>
+      {/if}
+
+      {#if screenName === 'ready'}
+        <div class="card speakers">
+          {#each checkRows(run, alone && stale ? kept : null) as r, i (r.name)}
+            <div class="check" class:check--rule={i > 0}>
+              {@render mark(r.kind)}
+              <div class="check__text">
+                <div class="check__name" class:is-amber={r.kind === 'warn'}>{r.name}</div>
+                <div class="check__sub">{r.sub}</div>
+              </div>
+            </div>
+          {/each}
+        </div>
+        {#if !alone}
+          <div class="after">Moved a speaker or a cable? Check again before measuring.</div>
+        {:else if stale}
+          <!-- ADR-0188 D2: the check leaves the kept measurement behind. -->
+          <div class="worse worse--stale" role="status">
+            <span class="worse__mark">!</span>
+            <span class="worse__text">
+              <span class="worse__title">Room correction no longer fits exactly</span>
+              <span>It was measured on {kept?.day} with the speakers as they were then. In the bass the two now add up differently, so its cuts can miss. Measure again for it to fit.</span>
+            </span>
+          </div>
+        {:else if !unread}
+          <div class="after">Keep it, and this output plays with the delay and the level from now on, room correction on or off.{kept ? ' Room correction stays as it was measured.' : ''}</div>
+          <div class="note">Moved a speaker or a cable? Check again first.</div>
+        {/if}
+      {/if}
+
+      {#if aligned && screenName === 'measure'}
+        <div class="after">{aligned}</div>
       {/if}
 
       <!-- The check as the measuring (George, 2026-11-19): a sweep it plays
            again is said, as it is while measuring (ADR-0185 D4). -->
       {#if screenName === 'measure' || screenName === 'checking'}
         <div class="card speakers">
-          {#each SWEPT as k, i (k)}
+          {#each swept as k, i (k)}
             {@const s = speakerRow(k)}
             <div class="check" class:check--rule={i > 0}>
               {@render mark(s.kind)}
@@ -403,13 +618,13 @@
       {#if counting}
         <div class="count">
           <span class="count__ring">{run.count}</span>
-          <span class="count__text">Sweeps in {run.count}. Stay where you are and keep quiet.</span>
+          <span class="count__text">{setup ? 'Whistles' : 'Sweeps'} in {run.count}. Stay where you are and keep quiet.</span>
         </div>
       {/if}
 
       {#if ['correction', 'nothing', 'result'].includes(screenName) && pending}
         <div class="segs" role="group" aria-label="Speaker">
-          {#each sides(pending.chart) as k (k)}
+          {#each sides() as k (k)}
             <button type="button" class="segbtn" class:is-sel={ch === k} aria-pressed={ch === k} onclick={() => (ch = k)}>{sideName(k)}</button>
           {/each}
         </div>
@@ -445,10 +660,56 @@
         </div>
       {/if}
 
+      {#if screenName === 'correction' && dipCard.length}
+        <div class="card dipcard">
+          <div class="dipcard__head">
+            <span class="dipcard__title">Dips left as they are</span>
+            <span class="dipcard__lead">In the bass only cuts: more power does not fill a dip. What causes each, and what may help:</span>
+          </div>
+          {#each dipCard as d (d.freq)}
+            <div class="dip">
+              <div class="dip__top"><span class="dip__f">{d.freq}</span><span class="dip__db">{d.depth}</span></div>
+              {#if d.tag}<span class="dip__tag dip__tag--{d.tone}">{d.tag}</span>{/if}
+              <span class="dip__text">{d.text}</span>
+            </div>
+          {/each}
+        </div>
+      {/if}
+
+      {#if screenName === 'result' && rings.length}
+        <!-- ADR-0187 D7: what is left of a note 0.2 s later, before and after. -->
+        <div class="card ringcard">
+          <div class="ringcard__head">
+            <span class="ringcard__title">Ringing in the bass</span>
+            <span class="ringcard__lead">What is left of a note 0.2 s later. Shorter is cleaner.</span>
+          </div>
+          {#each rings as r (r.hz)}
+            <div class="band">
+              <span class="band__hz">{bandWord(r.hz)}</span>
+              <span class="band__bars">
+                <span class="band__bar band__bar--before" style="width:{ringWidth(r.before)}"></span>
+                {#if r.after != null}<span class="band__bar band__bar--after" style="width:{ringWidth(r.after)}"></span>{/if}
+              </span>
+              <span class="band__db">{ringDb(r.before)}<br />{ringDb(r.after)}</span>
+            </div>
+          {/each}
+          <div class="ringcard__key">
+            <span class="key"><span class="key__swatch key__swatch--before"></span>Before</span>
+            <span class="key"><span class="key__swatch key__swatch--after"></span>{run?.expected ? 'After, expected' : 'After, measured'}</span>
+          </div>
+        </div>
+      {/if}
+
       {#if worse}
         <div class="worse" role="status"><span class="worse__mark">!</span><span>{worse}</span></div>
       {/if}
+      {#if taken}
+        <div class="tail tail--quiet">{taken}</div>
+      {/if}
 
+      {#if aligned && screenName !== 'measure'}
+        <div class="tail tail--quiet">{aligned}</div>
+      {/if}
       {#if tail}
         <div class="tail tail--{tail.ink}">{tail.text}</div>
       {/if}
@@ -456,7 +717,7 @@
     </div>
 
     {#if foot[0] || foot[1] || foot[2]}
-      <div class="foot">
+      <div class="foot" class:foot--tight={!!(foot[0] && foot[1] && foot[2])}>
         {#if foot[0]}<button type="button" class="btn btn--quiet" onclick={foot[0][1]} disabled={sending}>{foot[0][0]}</button>{/if}
         {#if foot[1]}<button type="button" class="btn btn--second" class:btn--fit={foot[1][3]} onclick={foot[1][1]} disabled={sending}>{foot[1][0]}</button>{/if}
         {#if foot[2]}<button type="button" class="btn btn--primary" class:is-dim={foot[2][2]} disabled={foot[2][2] || sending}
@@ -710,15 +971,18 @@
   .mark--ok {
     background: var(--c-lms-16);
   }
+  /* George, 2026-11-25: the tick off the circle's centre - drawn centred on
+     the circle's own box. */
   .tick {
     position: absolute;
-    left: 9px;
-    top: 5px;
-    width: 6px;
-    height: 11px;
-    border-right: 2.5px solid var(--accent-lms);
-    border-bottom: 2.5px solid var(--accent-lms);
-    transform: rotate(45deg);
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: var(--accent-lms);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
   .mark--wait {
     border: 2px dashed var(--c-ink-40);
@@ -814,6 +1078,115 @@
   }
   .file {
     display: none;
+  }
+  /* ADR-0192 D1: the question, as drawn (1A). */
+  .ask {
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .ask__label {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-quiet);
+  }
+  .ask__when {
+    font-size: 18px;
+    font-weight: 650;
+    line-height: 1.25;
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .fact {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    min-height: 26px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    background: var(--c-ink-08);
+    color: var(--c-ink-78);
+  }
+  .ask__rule {
+    height: 1px;
+    background: var(--ink-line);
+  }
+  .ask__q {
+    font-size: 17px;
+    font-weight: 650;
+  }
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .choice {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    width: 100%;
+    padding: 15px 16px;
+    border-radius: var(--r-md);
+    box-sizing: border-box;
+    border: 1px solid var(--c-ink-16);
+    background: var(--c-ink-05);
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .choice.is-on {
+    border-color: var(--c-lms-50);
+    background: var(--c-lms-16);
+  }
+  .radio {
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+    border-radius: 50%;
+    border: 2px solid var(--c-ink-40);
+    box-sizing: border-box;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .choice.is-on .radio {
+    border-color: var(--accent-lms);
+  }
+  .choice.is-on .radio::after {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    background: var(--accent-lms);
+  }
+  .choice__text {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .choice__name {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .choice__sub {
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--ink-quiet);
+  }
+  .check__name.is-next {
+    color: var(--ink-quiet);
+    font-weight: 500;
   }
   .power {
     display: flex;
@@ -1079,6 +1452,151 @@
     line-height: 1.4;
     text-wrap: pretty;
   }
+  .worse--stale {
+    background: var(--rc-without-fill);
+  }
+  .worse__text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 14px;
+    color: var(--c-ink-78);
+  }
+  .worse__title {
+    font-size: 16.5px;
+    font-weight: 700;
+    color: var(--rc-without);
+  }
+  /* ADR-0187 D8: a card per dip (George's B, 2026-11-23). */
+  .dipcard__head,
+  .ringcard__head {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .dipcard__head {
+    padding: 14px 16px 4px;
+  }
+  .dipcard__title,
+  .ringcard__title {
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .dipcard__lead,
+  .ringcard__lead {
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--ink-quiet);
+    text-wrap: pretty;
+  }
+  .dip {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 16px;
+  }
+  .dip + .dip {
+    border-top: 1px solid var(--c-ink-08);
+  }
+  .dip__top {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-family: var(--font-mono);
+  }
+  .dip__f {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .dip__db {
+    font-size: 13px;
+    color: var(--ink-quiet);
+  }
+  .dip__tag {
+    align-self: flex-start;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    border-radius: var(--r-pill);
+    padding: 3px 10px;
+  }
+  .dip__tag--blue {
+    background: var(--rc-dip-cancel-fill);
+    color: var(--rc-dip-cancel);
+  }
+  .dip__tag--amber {
+    background: var(--rc-without-fill);
+    color: var(--rc-without);
+  }
+  .dip__tag--grey {
+    background: var(--c-ink-08);
+    color: var(--c-ink-78);
+  }
+  .dip__text {
+    font-size: 14.5px;
+    line-height: 1.45;
+    color: var(--c-ink-78);
+    text-wrap: pretty;
+  }
+  /* ADR-0187 D7: the ringing as a small card (George's B, 2026-11-23). */
+  .ringcard {
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .band {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr) 70px;
+    gap: 10px;
+    align-items: center;
+  }
+  .band__hz {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--c-ink-78);
+  }
+  .band__bars {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .band__bar {
+    height: 9px;
+    border-radius: var(--r-pill);
+  }
+  .band__bar--before,
+  .key__swatch--before {
+    background: var(--rc-before);
+  }
+  .band__bar--after,
+  .key__swatch--after {
+    background: var(--rc-after);
+  }
+  .band__db {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.35;
+    text-align: right;
+    color: var(--ink-quiet);
+    font-variant-numeric: tabular-nums;
+  }
+  .ringcard__key {
+    display: flex;
+    gap: 16px;
+  }
+  .key {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    color: var(--c-ink-78);
+  }
+  .key__swatch {
+    width: 18px;
+    height: 9px;
+    border-radius: var(--r-pill);
+  }
   .worse__mark {
     width: 22px;
     height: 22px;
@@ -1183,6 +1701,9 @@
     background: var(--accent-lms);
     color: var(--ink-on-accent);
     border: 0;
+  }
+  .foot--tight .btn {
+    padding: 0 14px;
   }
   .btn.is-dim {
     opacity: 0.4;

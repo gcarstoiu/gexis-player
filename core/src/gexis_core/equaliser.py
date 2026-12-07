@@ -134,23 +134,72 @@ def peak_db(gains, fs: float = 48000, extra=()) -> float:
     return max(0.0, max(map(sum, zip(*curves)), default=0.0))
 
 
+#: **The margin above the curve** (ADR-0162 D3 as amended 2026-12-05,
+#: George): CamillaDSP clipped 119 samples in 50 minutes on sofapi through a
+#: correction lowered by its curve's 2.5 dB. The curve bounds steady tones
+#: only - narrow cuts ring, and filters shift phase, so loud music mastered
+#: at full scale peaks higher; 3 dB is the margin CamillaDSP's author and
+#: Roon advise. Practically never clipping, not never. **A hidden setting,
+#: `eq_margin`** (George, 2026-12-06): 0-6 dB in 0.5 dB steps, this by
+#: default; the core reads it when it starts (`set_margin`, ADR-0162 C3)
+#: and restarts for a new value.
+MARGIN_DB = 3.0
+MARGIN_MAX_DB = 6.0
+_margin = MARGIN_DB
+
+
+def set_margin(value) -> float:
+    """The margin from the setting `eq_margin`, read once at the core's
+    start: a number from 0 to `MARGIN_MAX_DB`, to the nearest 0.5 dB;
+    anything else is `MARGIN_DB`."""
+    global _margin
+    if isinstance(value, bool) or not isinstance(value, (int, float)) \
+            or not 0 <= value <= MARGIN_MAX_DB:
+        value = MARGIN_DB
+    _margin = round(value * 2) / 2
+    headroom_db.cache_clear()
+    return _margin
+
+
+def margin_db() -> float:
+    return _margin
+
+
 @functools.lru_cache(maxsize=256)
-def headroom_db(gains: tuple[int, ...], lift: tuple | None = None) -> float:
-    """**How far the signal is lowered before the bands** (ADR-0162 D3):
-    the combined curve's highest point at the worst rate, rounded up to
+def curve_headroom_db(gains: tuple[int, ...], lift: tuple | None = None) -> float:
+    """The combined curve's highest point at the worst rate, rounded up to
     0.5 dB; nothing when the curve does not rise. Rounded strictly up, so
     the lowering is never less than the boost (the design's drawing allows
-    0.05 dB the other way).
-
-    `lift`: room correction's filters for each speaker as measured
-    (`room_lift`), joining the curve whatever of them plays (ADR-0177 item
-    7) - the bands alone are the most when the room's play less."""
+    0.05 dB the other way). Enough for sine waves: a room run's check
+    sweeps play this much lower."""
     peak = max(peak_db(gains, fs) for fs in RATES)
     for channel in lift or ():
         peak = max(peak, max(peak_db(gains, fs, channel) for fs in RATES))
     if peak <= 0.05:
         return 0.0
     return math.ceil(peak * 2 - 1e-9) / 2
+
+
+def filtered(gains, lift: tuple | None = None) -> bool:
+    """Whether any filter in the stage does anything: a band off 0 dB, or
+    one of room correction's as measured."""
+    return any(gains) or any(g for channel in lift or () for _, g, _ in channel)
+
+
+@functools.lru_cache(maxsize=256)
+def headroom_db(gains: tuple[int, ...], lift: tuple | None = None) -> float:
+    """**How far the signal is lowered before the bands** (ADR-0162 D3):
+    the curve's highest point (`curve_headroom_db`) and the margin more
+    whenever a filter is in the stage - bands that only cut too, which ring
+    as much (amended 2026-12-05). Nothing with every band at 0 and no
+    correction.
+
+    `lift`: room correction's filters for each speaker as measured
+    (`room_lift`), joining the curve whatever of them plays (ADR-0177 item
+    7) - the bands alone are the most when the room's play less."""
+    if not filtered(gains, lift):
+        return 0.0
+    return curve_headroom_db(gains, lift) + _margin
 
 
 # ---- the state ---------------------------------------------------------------
@@ -404,14 +453,49 @@ class RoomPlay:
     bass's cuts, the broad corrections above it, and `lift` - every filter
     as measured, which the headroom is taken from whatever plays (ADR-0177
     item 7). No `lift`: no headroom for it (a run's check plays its sweeps
-    lower instead)."""
+    lower instead). `delay`: each speaker's, in ms, so both arrive at the
+    seat together (ADR-0185 D2); `level`: each speaker's, in dB, the louder
+    turned down to the quieter (ADR-0187 D2) - a cut, so no headroom."""
     cuts: tuple = ((), ())
     above: tuple = ((), ())
     lift: tuple | None = None
+    delay: tuple = (0.0, 0.0)
+    level: tuple = (0.0, 0.0)
 
 
 def room_filter_name(channel: int, slot: int) -> str:
     return f"room_{ROOM_CHANNELS[channel]}_{slot + 1}"
+
+
+def room_delay_name(channel: int) -> str:
+    return f"room_{ROOM_CHANNELS[channel]}_delay"
+
+
+def room_level_name(channel: int) -> str:
+    return f"room_{ROOM_CHANNELS[channel]}_level"
+
+
+#: The most a speaker is turned down to match the other (ADR-0187 D2): far
+#: past any pair that plays together; a reading beyond it is not a level.
+MAX_LEVEL_DB = 12.0
+
+
+def room_levels(room) -> tuple[float, float]:
+    """**Each speaker's level** (dB, ADR-0187 D2) from `room`: a
+    `RoomPlay`'s, else none; cuts only. In the pipeline always, at 0 dB when
+    unused, as the delay is."""
+    if isinstance(room, RoomPlay) and room.level:
+        return tuple(max(-MAX_LEVEL_DB, min(0.0, float(g))) for g in room.level)[:2]
+    return (0.0, 0.0)
+
+
+def room_delays(room) -> tuple[float, float]:
+    """**Each speaker's delay** (ms, ADR-0185 D2) from `room`: a `RoomPlay`'s,
+    else none. In the pipeline always, at 0 ms when unused, so a new
+    measurement or *Hear it without* changes a value, never its shape."""
+    if isinstance(room, RoomPlay) and room.delay:
+        return tuple(max(0.0, float(d)) for d in room.delay)[:2]
+    return (0.0, 0.0)
 
 
 def room_slots(cuts, above=()) -> tuple[tuple[float, float, float], ...]:
@@ -449,13 +533,15 @@ def room_lift(room) -> tuple | None:
     return tuple(tuple((float(f), float(g), float(q)) for f, g, q in channel) for channel in room.lift)
 
 
-def camilla_config(rate: int, fmt: str, channels: int, gains, playback: str, room=None) -> dict:
+def camilla_config(rate: int, fmt: str, channels: int, gains, playback: str, room=None, delays=None,
+                   levels=None) -> dict:
     """**CamillaDSP's configuration for one stream**: captured from the
     loopback at the stream's own rate, format and channels (the renderer
     opened it first and set them), lowered on the headroom fader, then the
     ten bands, then room correction's filters for each speaker (`room`, as
-    `room_stage` takes it), played to `playback` (the rest of the output's
-    chain).
+    `room_stage` takes it) after its delay (`delays`, ms, or `room`'s) and
+    its level (`levels`, dB, or `room`'s), played to `playback` (the rest of
+    the output's chain).
 
     Rate adjust tunes the loopback's clock to the card's (*PCM Rate Shift*),
     which passes the samples through unchanged; `stop_on_inactive` lets the
@@ -470,8 +556,12 @@ def camilla_config(rate: int, fmt: str, channels: int, gains, playback: str, roo
         filters[filter_name(i)] = {"type": "Biquad",
                                    "parameters": {"type": "Peaking", "freq": centre, "gain": gain, "q": Q}}
     pipeline = [{"type": "Filter", "names": ["headroom"] + [filter_name(i) for i in range(len(BANDS))]}]
+    delays = room_delays(room) if delays is None else tuple(delays)
+    levels = room_levels(room) if levels is None else tuple(levels)
     for channel, slots in enumerate(room_stage(room)[:min(channels, len(ROOM_CHANNELS))]):
-        names = []
+        names = [room_delay_name(channel), room_level_name(channel)]
+        filters[names[0]] = {"type": "Delay", "parameters": {"delay": delays[channel], "unit": "ms"}}
+        filters[names[1]] = {"type": "Gain", "parameters": {"gain": levels[channel], "scale": "dB"}}
         for slot, (freq, gain, q) in enumerate(slots):
             name = room_filter_name(channel, slot)
             filters[name] = {"type": "Biquad",

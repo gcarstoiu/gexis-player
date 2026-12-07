@@ -9,6 +9,8 @@ decision), [ADR-0106](0106-plugins-you-install-and-update.md) (what a plugin
 is today), [ADR-0022](0022-settings.md) (every setting inventoried). On
 [Finding 110](../findings/110-what-lyrion-s-own-menus-hold.md).
 **Phase:** 13f (`docs/DEVELOPMENT.md`).
+**Amended by:** [ADR-0191](0191-lyrion-artists-list-gone-ids-and-compilations.md)
+(2026-12-03, C6) — an album, artist, track or playlist id looked up before a load.
 
 ## Context
 

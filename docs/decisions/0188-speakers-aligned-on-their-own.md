@@ -8,6 +8,8 @@ D1 (the setup check, until now a step of the measurement only) and
 D2 (the delay kept with the measurement, heard only with room correction
 on). **Relates to:** ADR-0175 (room correction's stage and *Hear it
 without*).
+**Amended by:** [ADR-0192](0192-room-run-asks-about-the-speakers-and-shows-its-work.md)
+(2026-12-04: a measurement after a check asks whether anything changed).
 
 ## Context
 

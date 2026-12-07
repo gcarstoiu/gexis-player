@@ -47,6 +47,9 @@ DECLARED = {
     # volume_handed: the rate a renderer reports is the file's own, so the
     # visualiser shows it (ADR-0036 as amended).
     "sample_rate_is_source",
+    # Added 2026-12-04, within contract version 1, optional beside
+    # volume_handed: its report at a takeover is its app's level (ADR-0193).
+    "app_level",
 }
 
 #: What an adapter must implement. `run` carries both acquisition edges, so a

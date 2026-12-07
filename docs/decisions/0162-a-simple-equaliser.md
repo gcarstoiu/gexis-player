@@ -3,7 +3,10 @@
 **Status:** **Built** — 2026-10-26, on `ph-equaliser`, in 1.7.0 (Stable, 2026-10-27; Phase 20 closed by George the same day), not yet measured
 (Amended 2026-12-02, Claude, Finding 164: the stage stops at every stop of
 the loopback, a skip's too; held in the engine it refused Squeezelite's
-change of rate, so it was not kept; the Soloist plugin's sink runs on instead)
+change of rate, so it was not kept; the Soloist plugin's sink runs on instead;
+amended 2026-12-04, Claude: a stop the look misses caught within about 60 ms;
+amended 2026-12-05, George: D3 lowers 3 dB more than the curve, practically never clipping;
+the margin a hidden setting, George 2026-12-06)
 through a card (below, *Built*). C1-C18 confirmed by George on 2026-10-26;
 D3 amended the same day (the volume gives the headroom back), after his
 question on it. The settings confirmed by
@@ -330,3 +333,109 @@ check.
   (go-librespot's seeks); and, as shipped since D6, Squeezelite's change
   of rate at once refused 2 times in 10 while the stage is on (Finding
   164), not yet seen in a player's log.
+
+## Amended 2026-12-04: a missed stop caught at once
+
+George still heard, now and then, on sofapi alone with Spotify Soloist
+(0.1.4, its sink kept running) and room correction on, both a short hiccup
+and a gap of a second or two at a skip or the next song (2026-12-04). The
+log had one *CamillaDSP had stopped under the 44100 Hz stream* that
+morning (10:29), the about 2 s case of the amendment above: a stop of the
+loopback's playback side of 3 ms or less, over before the look its event
+brings, so the stream reads as it was while CamillaDSP has stopped, until
+the check every 2 s.
+
+- **Caught at once** (Claude's technical call): after a look that finds
+  the stream as it was, CamillaDSP is asked again 30, 100 and 300 ms later
+  (`eq_engine.QUICK_S`) and started on the stream if it has stopped; the
+  check every 2 s stays behind it. One such check at a time, run again for
+  an event that comes while it runs; looks and restarts take turns (a
+  lock), since the check now runs beside the watch. A look that started the
+  stream is not checked so: a fresh start may read *Inactive* for a moment.
+- **Measured** on sofapi's spare `Roon` loopback, Finding 164's replica
+  (a frame counter, a test CamillaDSP, the engine itself run against it),
+  stops by drop and close of 0-3 ms, ten with each engine (two runs of
+  five, 2026-12-04, nothing heard):
+  - **as installed** (the preview `preview-soloist`): seven of ten stops
+    left CamillaDSP stopped until the check, 2120-2139 ms of silence each
+    (Finding 164: 2071-2092 ms); a 3 ms drop once seen at its look (88 ms);
+    the two drops of 0 ms passed without a stop;
+  - **with the quick check** (`fix-stage-missed-stop` 050eca40): each of
+    the eight stops CamillaDSP made was caught 33-63 ms after the
+    loopback's event, 124-156 ms of silence, about 90 ms of it the new
+    place's start; a drop and a close of 0 ms passed without a stop.
+- **Logged, to match a hiccup to its cause:** each stop of the stream and
+  its return with the gap between them (*the 44100 Hz stream stopped*, *a
+  44100 Hz stream again, N ms after the last one stopped*), and a restart
+  under the stream with how it was found (*caught N ms after the
+  loopback's event*, or the check every 2 s, still a warning).
+- **Left as they are:** the restart at a stop the look does see (some
+  60 ms of music, Finding 164), and Squeezelite's change of rate at once.
+  The hiccup George heard is not yet matched to a cause; the new lines are
+  there to match the next one.
+- **Matched 2026-12-06:** two of the three restarts *caught N ms after the
+  loopback's event* that day were stutters George heard. Their cause was
+  Spotify Soloist's sink restarting its device when its period grew (seen
+  on a replica); the plugin now keeps one period
+  ([ADR-0190](0190-spotify-soloist-as-a-plugin.md) B18). The stage is
+  unchanged.
+
+## Amended 2026-12-05: 3 dB more than the curve (George)
+
+D3 promised that nothing clips. On sofapi, CamillaDSP clipped 119 samples in
+50 minutes of Spotify through the room correction (2026-12-04), lowered by
+2.5 dB: events of 1-3 samples, up to 1.3 dB over full scale. The curve's
+highest point bounds steady tones only. Narrow cuts ring, and every filter
+shifts phase, so the parts of loud music, often mastered at full scale
+already, add up to taller peaks. A simulation of four narrow cuts in the bass
+and no boost, lowered by nothing under D3, reached +1.34 dBFS on such music
+(research of 2026-12-05, not committed; its sources in
+`~/projects/scratch/room-research/`). No lowering read off the curve can
+promise *never*.
+
+- **Decided (George, 2026-12-05): 3 dB more than the curve's highest point**,
+  the margin CamillaDSP's author and Roon advise, whenever a filter is in
+  the stage. Bands that only cut get the 3 dB too, though D3 lowered them by
+  nothing. Chosen over 1 dB (Volumio's, short of the 1.3 dB seen), the worst
+  case (about 6 dB more), the volume before the filters (ADR-0052's hardware
+  volume reversed), Spotify's normalisation (his decision of 2026-10-05
+  reversed), gentler cuts (a less exact correction) and a limiter (a soft
+  clip colours every loud passage; a look-ahead one is not in CamillaDSP).
+  D3's *never clipping* becomes *practically never*: music already over full
+  scale as it arrives can still clip.
+- **What it costs.** The volume gives the 3 dB back as it gives the rest
+  (D3 as amended 2026-10-26), so a setting plays as loud as before up to
+  the gentler top. That top is twice the lowering wide, so it widens by
+  6 dB of the control: with a correction lowered 2.5 dB, from about the top
+  19 % of the slider to about 38 %, where it plays up to 5.5 dB quieter than
+  with the stage off (2.5 dB before). Under *Fixed* the music plays 3 dB
+  quieter, and the equaliser's row says so.
+- **C1 (Claude): added after the rounding to 0.5 dB**, to the worst of every
+  rate, for the bands and room correction alike (ADR-0177 item 7). Nothing
+  when no filter is in the stage (every band at 0 and no correction): the
+  margin is for the filters, and none means no ringing. The room run's
+  check sweeps keep their own lowering (sine waves, which the curve does
+  bound).
+- **C2 (Claude): the stage's clipped samples counted in the log.**
+  CamillaDSP's count is read with the check every 2 s while it runs, and
+  what it rose by is logged every 10 minutes when it rose (a count, no
+  music): a clip that remains is seen. **Corrected 2026-12-06:** built on the
+  belief that CamillaDSP 4.1.3 counts from each configuration it loads, the
+  first build added its whole count again at every stream. On sofapi it
+  logged 648, 324 and 1296 while CamillaDSP's count stood at 324, from
+  before the margin (its process up since 2 December): **nothing clipped
+  with the margin** in that day's listening. CamillaDSP counts for as long
+  as it runs; the core's first read is where the count stands, and a lower
+  one means CamillaDSP restarted (`fix-eq-margin`, cbae3205).
+  In acceptance 5's session B, CamillaDSP's capture peak tells music that
+  arrives over full scale from overs the filters make.
+- **The margin a hidden setting (George, 2026-12-06)**, asked whether it
+  should stay a fixed value or become a setting: `eq_margin`, under Audio,
+  0-6 dB in 0.5 dB steps, 3 by default, not shown in Settings (`surfaced:
+  false`, as `idle_close`), so it is changed through the API and kept in
+  backups. 0 is D3 before this amendment. **C3 (Claude):** the core reads it
+  when it starts and restarts to use a new value (`restart: "core"`, as
+  `lms_server`): every headroom - the stage's lowering, the volume's give-back
+  and the number in the equaliser's row - comes from the one value, read
+  where they are made, and a rare change does not earn a live path.
+  ADR-0022's row appended the same day.

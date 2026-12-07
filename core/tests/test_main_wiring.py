@@ -572,3 +572,75 @@ def test_every_built_in_renderer_s_unit_is_stopped_before_the_chain_is_rewritten
 
     for adapter in (LmsAdapter, SpotifyAdapter, BluetoothAdapter, RadioAdapter):
         assert adapter.unit_name in RENDERER_UNITS, adapter.__name__
+
+
+def test_an_app_s_level_before_the_volume_step_is_kept_not_applied():
+    """ADR-0193: the app's level arriving before the takeover's volume step is
+    kept for it, ahead of the hold and of the DAC."""
+    report = _closure("report_renderer_volume")
+    assert report.index("app_levels.pending(") < report.index("start_guard.held(")
+    assert report.index("app_levels.pending(") < report.index("volume_bridge.write_hardware(")
+
+
+def test_a_handed_level_is_held_whether_or_not_the_dac_came_down():
+    """ADR-0193, the gap: with the level before under the cap the core armed no
+    hold, and a level arriving after the plugin's own 1 s reached the DAC."""
+    hand = _closure("hand_level_to")
+    assert hand.count("start_guard.handed(") == 2
+    assert "if lowered:\n            start_guard.told(" not in hand
+    assert hand.index("_app_level(adapter)") < hand.index("lowered = False")
+
+
+def test_the_app_s_level_is_taken_after_the_steps_are_asked():
+    """A report that came while the steps were asked is in `app_levels`; the
+    pending mark goes only once the step can no longer miss it."""
+    start = _closure("_start_at_app_level")
+    assert start.index("get_volume_steps()") < start.index("app_levels.done(") < start.index("app_levels.take(")
+
+
+def test_no_name_is_imported_twice_into_the_core_s_main_module():
+    """ADR-0193's first build imported the module `start_level` and, further
+    down, `volume.start_level`: the second won, `main()` raised at its first
+    use, and the core restarted in a loop on sofapi. Importing the module
+    and every test passed - none of them runs `main()`."""
+    import collections
+    tree = ast.parse((Path(__file__).resolve().parents[1] / "src" / "gexis_core" / "__main__.py").read_text())
+    names = collections.Counter()
+    for node in tree.body:
+        if isinstance(node, ast.ImportFrom):
+            names.update(a.asname or a.name for a in node.names)
+        elif isinstance(node, ast.Import):
+            names.update(a.asname or a.name for a in node.names if a.asname or "." not in a.name)
+    assert not [name for name, count in names.items() if count > 1]
+
+
+def test_a_quiet_hold_comes_before_anything_that_moves_the_sound():
+    """ADR-0194 C2 and C4: inside the hold, and the phone's rounding after it,
+    a renderer's report reaches neither the remote nor the DAC."""
+    report = _closure("report_renderer_volume")
+    quiet, rounding = report.index("start_guard.quiet("), report.index("start_guard.rounding(")
+    assert report.index("app_levels.pending(") < quiet < rounding < report.index("start_guard.held(")
+    assert rounding < report.index("remote.report(") < report.index("volume_bridge.write_hardware(")
+
+
+def test_every_hand_over_holds_quietly_and_closes_the_hold():
+    """ADR-0194 C1, C3: both of `hand_level_to`'s holds are quiet, and each is
+    closed by one tell when it is over; Bluetooth's and a restart's are not."""
+    hand = _closure("hand_level_to")
+    assert hand.count("quiet=True") == 2 and hand.count("_close_hold_later(") == 2
+    assert "quiet=True" not in _closure("_hold_the_level_playing")
+    close = _closure("_close_hold")
+    assert close.index("start_guard.wait_over(") < close.index("start_guard.finish(")
+    assert close.index("start_guard.finish(") < close.index("STEP_POINTS") < close.index("adapter.set_volume(")
+    # Recorded before the send: the renderer's echo came back first (sofapi, 2026-12-06).
+    assert close.index("start_guard.retold(") < close.index("adapter.set_volume(")
+    assert "volume_bridge.write_hardware(" not in close, "the sound does not move"
+
+
+def test_the_equaliser_s_margin_is_read_before_any_headroom():
+    """ADR-0162 C3: `eq_margin` set once, right after the settings' migrations
+    and before the equaliser's engine or any give-back is made."""
+    src = MAIN.read_text()
+    at = src.index('eq_set_margin(settings_store.get("eq_margin"')
+    assert src.index("settings_migrations.migrate(settings_store)") < at
+    assert at < src.index("give_back_for(") and at < src.index("EqEngine(")

@@ -437,6 +437,20 @@
         "default": "Off"
       },
       {
+        "key": "eq_margin",
+        "type": "number",
+        "label": "Equaliser margin",
+        "marks": "N",
+        "note": "How much more than the curve's highest point the equaliser and room correction lower the music whenever a filter is in the stage, so loud music does not clip (ADR-0162). Hidden: set through the API; the core restarts to use it.",
+        "min": 0,
+        "max": 6,
+        "step": 0.5,
+        "unit": "dB",
+        "default": 3,
+        "surfaced": false,
+        "restart": "core"
+      },
+      {
         "key": "room_correction",
         "type": "readonly",
         "kind": "room",

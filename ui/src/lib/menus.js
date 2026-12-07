@@ -5,11 +5,12 @@
 // command: it asks for a list by handle, and for an item to be played,
 // added or played next by handle.
 import { writable } from 'svelte/store';
+import { failed } from './library.js';
 
 async function call(path, init) {
   const response = await fetch(path, init);
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.error ?? `HTTP ${response.status}`);
+  if (!response.ok) throw failed(response, body);
   return body;
 }
 

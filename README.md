@@ -56,7 +56,7 @@ receiver, Spotify Soloist, can be added as a plugin.
 
 ## 💾 Download and install
 
-**Gexis Player 1.19.1** is the current release. You need a Raspberry Pi 4 and a
+**Gexis Player 1.20.0** is the current release. You need a Raspberry Pi 4 and a
 microSD card of 32 GB or more. A DAC gives the best sound (the
 [hardware list](docs/HARDWARE.md) says which are tested), but the Pi's own
 HDMI (to a sound bar or AV receiver) or headphone jack works too; an HDMI
@@ -207,7 +207,7 @@ or removed from Settings, with its progress shown in the switch itself.
 | | |
 |---|---|
 | 🔊 **Sources** | Spotify Connect · AirPlay 2 (Shairport Sync) · Lyrion (squeezelite) · Bluetooth (A2DP) · Plexamp · Roon (Roon Bridge) · internet radio (mpv), from a public directory, with your own favourites · plugins, your own or from the catalogue |
-| 🎚️ **Sound** | Bit-perfect, tested up to 24/192 on DAC boards and to 768 kHz on a USB DAC · native DSD on a DAC that takes it · hardware, software or fixed volume · a maximum level for every source · a starting volume Spotify never exceeds · a ten-band equaliser with presets and your own settings, for each output, off (and bit-perfect) until you switch it on · room correction measured from the phone with a UMIK-1 at three positions round your seat: the peaks the room adds to the bass cut, and above the bass its broad bumps and dips evened out by 3 dB at most (in limited testing), with an A/B to compare |
+| 🎚️ **Sound** | Bit-perfect, tested up to 24/192 on DAC boards and to 768 kHz on a USB DAC · native DSD on a DAC that takes it · hardware, software or fixed volume · a maximum level for every source · a starting volume Spotify never exceeds · a ten-band equaliser with presets and your own settings, for each output, off (and bit-perfect) until you switch it on · room correction measured from the phone with a UMIK-1 at five positions round your seat, after a check of the speakers' wiring, distance and level - which also runs on its own, its delay and level with their own switch: the peaks the room adds to the bass cut, and above the bass its broad bumps and dips evened out by 3 dB at most (in limited testing), with an A/B to compare and every measurement kept to go back to |
 | 🔀 **Handover** | One source at a time, never mixed · takeover in any direction · the previous source released before the next one plays |
 | 📡 **Multiroom** | Players joined into a group play the same music in sync, for every source · music started on any of them plays on all · each keeps its own level and equaliser, and an *All* slider moves them together · Lyrion's own sync for Lyrion, and Lyrion's synced players grouped too · groups last until undone, restarts included |
 | 🖼️ **Now playing** | Artwork · synced or plain lyrics · artist information and photos · the Lyrion queue |
@@ -294,15 +294,17 @@ Rough, and subject to change:
   cameras when the doorbell rings. Internet radio, with or without a Lyrion
   server: a public directory and favourites, on the screen and the phone.
   Artist and album information, covers and lyrics from your own Plex server
-  first.
-- 🔜 **Next:** Spotify's own receiver, Soloist, checked as a second way into
-  Spotify Connect for the accounts Spotify refuses; then room correction's
-  measurement reworked: a check of the
-  speakers before measuring, five microphone positions around the seat, and
-  a check afterwards that takes out what does not help.
-- 🎨 **Later:** a fresh look for Lyrion's own menus, then a new engine for
-  the visualiser.
-- 💭 **Maybe:** the DAC's own filter and polarity options.
+  first. Spotify's own receiver, Soloist, as a plugin from the catalogue.
+  Room correction's measurement reworked: a check of the speakers before
+  measuring, five microphone positions around the seat, and a check
+  afterwards that takes out what does not help.
+- 🔜 **Next:** the equaliser and multiroom measured through real amplifiers
+  in two rooms; then a fresh look for Lyrion's own menus.
+- 🎨 **Later:** a new engine for the visualiser.
+- 💭 **Maybe:** ideas such as album shuffle, balance, the amplifier switched
+  on and off with the music, an input such as a turntable as a source, and
+  the Raspberry Pi 5; the full list is on the
+  [Roadmap](https://github.com/gcarstoiu/gexis-player/wiki/Roadmap).
 
 ## 📜 Legal
 

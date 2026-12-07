@@ -473,15 +473,34 @@ ADR-0053 and ADR-0054:
 4. **A renderer's value is never sent back to it.** The panel's 101 positions
    cannot represent AVRCP's 128 values exactly, so echoing a renderer's own
    value back creates a ratchet. `RemoteVolume.report()` is inbound only.
-5. **A first report above the level playing is answered, not followed**
-   (`start_guard.py`). After a takeover that hands a starting volume
-   (Spotify, a plugin declaring `volume_handed`), after a takeover by a phone
-   that has not yet said its level, and for 30 s after a change of output
-   restarts the renderers, a report louder than the level playing is answered
-   by sending that level back through the renderer's own channel (its API, or
-   the phone's AVRCP level). A phone's remembered level or a restarted
-   go-librespot's 100 is not a hand on the slider. The level sent is ours, never
-   the renderer's own value, so rule 4 holds.
+5. **The level playing leads at a takeover** (`start_guard.py`, ADR-0194).
+   A renderer handed its level (Spotify, Spotify Soloist, a plugin declaring
+   `volume_handed`) gets the level playing, capped at `start_max`, at once;
+   for 3 s after that nothing it reports moves the sound or is answered - a
+   *quiet* hold, armed whether or not the DAC came down. When they are up,
+   `_close_hold` hands the level once more if the renderer's last report lay
+   more than a phone step (7 of 100) from the level playing, so the phone
+   ends showing what plays. The first report within a step of a level handed,
+   in the 6 s after it, is the phone rounding it to its own steps (60 came
+   back as 56 on sofapi) and is not followed. Spotify's servers send the
+   phone's level 0.4 s before to 2 s after a takeover; a restarted
+   go-librespot says 100. The level handed is ours, never the renderer's own
+   value, so rule 4 holds.
+6. **A first report above the level playing is answered, not followed** -
+   the *answering* hold, after a takeover by a phone over Bluetooth that has
+   not yet said its level, and for 30 s after a change of output restarts
+   the renderers: a report louder than the level playing is answered by
+   sending that level back through the renderer's own channel (its API, or
+   the phone's AVRCP level); a quieter one is followed.
+7. **AirPlay starts at the sender's level** (`start_level.py`, ADR-0193,
+   kept for AirPlay by ADR-0194 D2, as it declares `app_level`): AirPlay
+   cannot move the Apple device's slider, so the sender's level, which comes
+   with the plugin's `acquire` as the session opens, is where it starts. The
+   DAC goes to the lower of it and `start_max` in one step, up or down, and
+   `start_max` is handed back only when the sender was above it, answered
+   once more if a higher one repeats within 3 s. Not yet known, the DAC is
+   no louder than `start_max` while the core waits up to 3 s for the first
+   report.
 
 ```mermaid
 flowchart TB
@@ -529,8 +548,8 @@ Mechanics behind the picture:
   (`acquire_volume()`), and that value is applied. Renderers whose answer is
   not meaningful (go-librespot under `external_volume`, plugins declaring
   `volume_handed`) are instead *handed* the level already playing, capped at
-  `start_max` (`hand_level_to()`, ADR-0054 §5). The start guard answers a
-  louder first report by handing the level again, and follows a quieter one.
+  `start_max` (`hand_level_to()`, ADR-0054 §5), and held quietly for 3 s
+  (rule 5); AirPlay starts at the sender's level instead (rule 7).
 - **Ceiling.** `max_ceiling` (a percentage) shifts the top of every scale down
   rather than clipping, so 100 in any app means the ceiling (ADR-0052 §3).
 - **Mute** remembers the level and writes silence, the bottom of the
@@ -715,7 +734,12 @@ renderer → pcm.output (meter, peppyalsa; integers only) → hw:Loopback,0,0
   stream again if it stopped while the loopback still carries it: a stream
   that stops and starts within one look leaves the controls as they were
   (sofapi, 2026-11-15, leaving a group: Lyrion played into nothing until a
-  pause). Measured: 12-24 ms off a stream's start
+  pause). A stop that short (3 ms or less, Finding 164) is caught sooner:
+  after a look that finds the stream as it was, CamillaDSP is asked again
+  30, 100 and 300 ms later (`QUICK_S`), so it costs a fraction of a second
+  rather than the 2 s until the next check. Each stop of the stream and its
+  return is logged with the gap between them, and a restart under the
+  stream with how it was found. Measured: 12-24 ms off a stream's start
   and up to a chunk off its end, nothing inside it - so at every change of
   rate and every resume after a pause (Squeezelite lets the device go 1 s
   into one). A rate the card lacks is converted to its highest
@@ -732,8 +756,18 @@ renderer → pcm.output (meter, peppyalsa; integers only) → hw:Loopback,0,0
 - **The headroom** (D3) is the combined curve's peak at the worst of every
   rate the stage runs at (`equaliser.RATES`, 44.1 to 768 kHz: near half the
   lower rates the top bands narrow, so a treble boost peaks higher at the
-  higher ones), rounded up to 0.5 dB, on the fader Aux1 of a `Volume`
-  filter that ramps over 200 ms. It is set before each stream starts; when
+  higher ones), rounded up to 0.5 dB, and `MARGIN_DB` (3 dB) more whenever
+  a filter does anything (D3 as amended 2026-12-05: the curve bounds steady
+  tones only, and narrow cuts ring; 119 clipped samples in 50 minutes on
+  sofapi with the curve alone), on the fader Aux1 of a `Volume` filter that
+  ramps over 200 ms. The margin is a hidden setting, `eq_margin` (0-6 dB in
+  0.5 dB steps, not shown in Settings), read when the core starts; a new
+  value restarts the core. With every band at 0 and no correction it is 0. The
+  room run's check sweeps play the curve's peak lower, without the margin
+  (`curve_headroom_db`). CamillaDSP's clipped samples are read with the
+  check every 2 s while it runs (its count starts again with each stream's
+  configuration), summed, and logged every 10 minutes when there were any
+  (`eq_engine.CLIPS_S`). It is set before each stream starts; when
   it rises the fader moves first and the bands follow the ramp.
 - **The volume gives the headroom back** (D3 as amended): the level control
   after CamillaDSP - the card's own or the software stage - cuts that much
@@ -779,7 +813,7 @@ is on for the output in use (`outputs.eq_in_path` asks both), and with both
 off nothing below exists - bit-perfect, as before.
 
 ```text
-hw:Loopback,1,0 → CamillaDSP (headroom fader, ten bands, then fourteen filters on the left and fourteen on the right) → gexis_eq_out → card
+hw:Loopback,1,0 → CamillaDSP (headroom fader, ten bands, then on each speaker its delay and fourteen filters) → gexis_eq_out → card
 ```
 
 - **The filters** are Peaking filters, fourteen slots for each speaker
@@ -792,6 +826,13 @@ hw:Loopback,1,0 → CamillaDSP (headroom fader, ten bands, then fourteen filters
   0 dB) and a new measurement are each a `PatchConfig`, heard at once; with
   the equaliser off, switching it on or off reopens the output as the
   equaliser's switch does. Native DSD goes past it with the equaliser.
+- **The speakers' delay** (ADR-0185 D2): a `Delay` filter first in each
+  speaker's step (`room_l_delay`, `room_r_delay`, in ms), at 0 ms unless
+  the measurement timed the speakers apart - then the nearer one's, so both
+  arrive at the seat together. Played at either reach, out with *Hear it
+  without*; patched like the filters. A group's timing (ADR-0166 D7) is
+  unchanged: it reckons with CamillaDSP's hold, not its filters, and the
+  further speaker is not delayed.
 - **The headroom** (ADR-0177 item 7): the broad corrections may raise, so
   every filter of the measurement joins the curve the signal is lowered by
   before the bands (`equaliser.headroom_db(gains, lift)`, the same rule as
@@ -821,32 +862,127 @@ hw:Loopback,1,0 → CamillaDSP (headroom fader, ten bands, then fourteen filters
   the aim there, with the microphone following it, the sweeps are set the
   rest of the way from its last reading, until their peaks reach −1.5 dBFS
   (about −8 dBFS in the band for a sweep to 20 kHz, which has less of itself
-  there than one to 1 kHz had). Short of the aim at that, a level
-  from 45 dB and 15 dB above the noise is taken; below, *too quiet*. Once
+  there than one to 1 kHz had). Short of the aim at that by more than
+  1.5 dB, the run stops and asks (`short`, ADR-0187 D12): *Try again*, or
+  *Carry on anyway*, which takes a level from 45 dB and 15 dB above the
+  noise; below that, *too quiet*, *Try again* only. Once
   the noise is clearly heard, four steps that do not move the reading end
   it.
+- **The speaker check** (ADR-0187 D1-D2, C1-C2), after the level and
+  before any measuring sweep, its own step (`setup` in the run's state):
+  at the head the speakers timed, their polarity and their level, then at
+  position 2 left and right; what it finds wrong is said with what to do
+  and the check runs again (*Check again*, from the head), and *ready*
+  lists what was found and set. **The speakers timed** (ADR-0185 C1): one recording - so playback and capture start once, and nothing
+  between them varies - of a 0.5 s sweep from 500 Hz to 20 kHz on the left,
+  the right, then the left again, a second apart, after a quarter of a
+  second of silence (`room_dsp.timing_signal`, two channels in one `aplay`;
+  a playback's first tens of milliseconds are partly lost while the chain
+  starts, Finding 158). Deconvolved with the one sweep, the three
+  arrivals sit a slot apart; the right's is lined up with the first left's
+  by cross-correlation over the first 2.5 ms, to a fraction of a sample,
+  and half the second left's lag - the DAC's and the microphone's clocks
+  drifting apart over the two slots - is taken off. The correlation's sign
+  is the polarity. A reading counts only if each arrival stands 20 dB over
+  the rest of its slot and the left heard twice matches (0.8); two readings
+  must agree within 1 cm and on the polarity, up to six, or nothing is
+  said and nothing delayed. **The level** (C2) comes from the same
+  recording: each arrival's power over 500 Hz-4 kHz in 6 ms from half a
+  millisecond before it (Finding 158), the right's against the mean of the
+  two lefts (`Timing.right_db`); two readings must agree within 0.25 dB
+  (`LEVEL_AGREE_DB`), or nothing is matched. At position 1 opposite
+  polarity is said (`polarity`) and waits for *Check again*; otherwise the
+  nearer speaker is delayed and the louder turned down by the whole
+  difference (D2) on the stage from there on - a CamillaDSP `Gain` after
+  each speaker's `Delay`, `room_l_level` and `room_r_level`, at 0 dB when
+  unused, a cut so no headroom, at most 12 dB (`equaliser.MAX_LEVEL_DB`) -
+  so the sweeps measure what will play, and the measurement keeps both
+  (`level`). **The alignment on its own** (ADR-0188): kept per output
+  beside the measurement (`speakers`: on, the date, each speaker's delay
+  and level, the distance, left and right, the level as read), its own
+  switch; the stage plays its delay and level whenever it is on, room
+  correction on or off - the stage is in the path for it when it has
+  something to delay or turn down - and *Hear it without* sets both to
+  nothing. A kept measurement keeps its check as the alignment, switched
+  on; one stored before keeps its delay and level as the alignment,
+  switched as room correction was. The check also runs alone (a run with
+  `mode` `speakers`: the level, then this check, ending on *Keep*). **When
+  the correction no longer fits** (ADR-0188 C4, `room_correction.pair_moves_db`):
+  the change in the delay between the speakers and in their levels against
+  the measurement's, as the most a pair adding in phase would move from
+  20 to 250 Hz; over 1 dB (`STALE_DB`) the check says so and the page
+  keeps a note until the room is measured again. More than 1 ms (34 cm)
+  apart *far* waits for *Check again* or *Measure anyway*. At position 2, 40 cm to the left, the left must be
+  10 cm nearer than at 1 - it moves by about 2 × 40 cm × sin of half the
+  speakers' angle, 21 cm at ±15° - or, 10 cm the other way, *swapped*
+  waits for *Check again*; in between, *ready* says left and right were
+  not told apart (`sides`). The measuring then starts at the head.
+  While the three short sweeps play, the run's state names the speaker
+  each comes from (`speaker`), a slot apart from when the signal starts
+  (`room_mic.Audio.lead_s`).
 - **The sweeps**: a logarithmic sweep from 10 Hz to 20 kHz (Phase 30), 8 s
   so the bass keeps the time in each octave the 5 s to 1 kHz of Phase 29
   gave it, at the level found; the room's response is the recording's
   spectrum over the sweep's, windowed to a second from the arrival, the
   calibration file subtracted, smoothed to 1/6 octave on a 1/24-octave grid
-  from 15 Hz to 20 kHz (`room_dsp.py`, numpy). Two sweeps per speaker and position that differ by
-  more than 1.5 dB below 250 Hz are repeated, up to six. After each speaker
-  alone, **both together** (George, 2026-11-05), 6 dB lower each so the two
-  adding in the bass are no louder than one: before in the run and after
-  in the check (`both` in the chart). **The bass is designed from them**
+  from 15 Hz to 20 kHz (`room_dsp.py`, numpy). **Each sweep after a timing
+  mark** (ADR-0187 C4): in the same playback, the timing step's short sweep
+  on the left a second before it (`room_dsp.marked`); deconvolved with the
+  sweep where it plays, the mark's trace lands seconds before the arrival,
+  outside the window, and the mark's own arrival is read for each sweep
+  (`room_dsp.mark_at`), so the left's and the right's responses at a
+  position share one reference. **Repeats** (ADR-0185 C3):
+  the quiet room, listened to for 3 s, is the noise every sweep is judged
+  by - turned into the noise a sweep's curve holds (`room_dsp.noise_curve`:
+  noise of its spectrum, as long as the recording, through the same
+  deconvolution, window and smoothing), so each point's signal over noise
+  is read as measured. Two sweeps per speaker and position are compared
+  below 250 Hz only where both stand 20 dB over it (noise alone moves a
+  curve under 1 dB there): more than 1.5 dB apart there, they were
+  disturbed and are repeated, up to six. Elsewhere they are not repeated
+  but averaged: the two closest and every other that agrees with both go
+  into the power average, and where every position's average still stands
+  under 10 dB over the noise, nothing is fitted (`trust`). The check, its
+  sweeps lower by what the corrections raise beyond the sweeps' own room
+  under their cap, takes that many more, up to five; the run's state says
+  how many a set takes (`sweeps`). Every
+  comparison is logged as numbers (C4); a run's logs settled the limits
+  (Finding 158). **Both together**
+  (George, 2026-11-05; `both` in the chart) are **added, not played**
+  (ADR-0187 D4, George 2026-11-23, Finding 159): each speaker's kept sweeps
+  placed by their marks (`room_dsp.placed`, a 1 s window from 10 ms before
+  the mark's arrival, moved by its fraction of a sample), averaged as
+  waves, the two summed; their noise is both recordings'
+  (`room_dsp.pair_noise`). The check's head also plays both, 6 dB lower each
+  so the two adding in the bass are no louder than one, and logs how far
+  the added pair lies from it (`room_dsp.pair_gaps`: on sofapi within the
+  repeats from 30 Hz to 1.6 kHz, 1-3 dB louder added from 2 kHz, unused
+  above the bass). Where a kept sweep found no mark, both are played at
+  that position as before; the run's state lists what a position sweeps
+  (`sets`). **The bass is designed from them**
   (ADR-0175's amendment, George, 2026-11-17; Finding 151): the cuts go on
   both speakers alike; above the bass the corrections stay each speaker's.
+- **Five positions** (ADR-0187 D3): the head; 40 cm to its left and 15 cm
+  up; 40 cm to its right and 15 cm down; 30 cm in front; 30 cm above - a
+  guide, placed by eye. **The head counts as much as the other four
+  together** (D5, Finding 158; `room_dsp.head_counts_more`): it is repeated
+  so it is half the set, in every power average and in every vote of the
+  positions below; the curves kept and drawn are the five as measured. A
+  measurement keeps its own number of positions.
 - **The target** (ADR-0177 items 2-3): above 250 Hz the speaker's own
-  slope, a straight line on a log axis fitted to the three positions' power
+  slope, a straight line on a log axis fitted to the positions' power
   average at 1/3 octave from 300 Hz to 10 kHz; below it +3 dB below about
   80 Hz on the line's level at 250 Hz, so the two meet. A measurement made
   before Phase 30 keeps the level it took from its own average an octave
   above 250 Hz.
 - **The bass's cuts** (`room_dsp.together`, given to each speaker's
-  `room_dsp.design`): the power average of the three positions with both
-  speakers playing (the head and 40 cm to either side; a measurement keeps
-  its own number); a cut fitted to each peak above the target in turn (up to eight,
+  `room_dsp.design`): the power average of the positions with both
+  speakers playing, **read in finer detail** (ADR-0187 C5, Finding 158):
+  each such sweep is also kept on a 1/96-octave grid to 500 Hz
+  (`FINE_GRID`), smoothed to 1/48 octave below 100 Hz, widening to 1/24 at
+  250 Hz (`response_fine`), and the cuts are fitted there against the
+  target carried over - so a narrow peak is cut to its height and width;
+  a cut fitted to each peak above the target in turn (up to eight,
   12 dB at most, Q 1 to 15, 20-250 Hz), then all fitted together by damped
   least squares with dips and everything above 250 Hz left as they are; a
   cut that leaves more than half the positions more than 1 dB further from
@@ -860,30 +996,83 @@ hw:Loopback,1,0 → CamillaDSP (headroom fader, ten bands, then fourteen filters
   from 300 Hz to 14 kHz; else up to six, from 250 Hz to 14 kHz, each and all
   together within ±3 dB, Q 0.5 to 2, a third of an octave apart - one at a
   time at the largest gap left, then all together by damped least squares;
-  where the three positions' standard deviation is above 1.5 dB the gap
+  where the positions' standard deviation is above 1.5 dB the gap
   counts for less, not at all from 3 dB, so the correction is held near
   none there; and, as for the cuts, one that leaves most positions more
   than 1 dB further from the target at its frequency is made smaller.
   Nothing above 14 kHz.
 - **The check** measures the positions again through the stage with the
-  full range on - the correction a new measurement starts with - and its
-  sweeps lower by the broad corrections' highest point, since no headroom is
-  taken while a run measures (the response is the recording over what was
-  played, so its level is the room's). What *Bass* gives is the measured
-  after with the broad corrections' response taken out (`after_bass`). A
-  position more than 1 dB further from the target at any cut's frequency
-  with both speakers playing, or at a broad correction's with its own
-  speaker (read at 1/3 octave), is named.
+  full range on - the correction a new measurement starts with. No headroom
+  is taken while a run measures (the response is the recording over what
+  was played, so its level is the room's), so its sweeps play lower by the
+  broad corrections' highest point less the room they already have under
+  their cap (ADR-0187, 2026-11-25): at the run's level where they have
+  room. What *Bass* gives is the measured after with the broad corrections'
+  response taken out (`after_bass`). A position more than 1 dB further from
+  the target at any cut's frequency with both speakers playing, or at a
+  broad correction's with its own speaker (read at 1/3 octave), is named;
+  the log says which speaker or pair, at which filter's frequency. Each
+  position's checked curve is kept with the measurement (`checks`, per
+  speaker and for the pair).
+- **What the check takes out** (ADR-0187 D11, C11 and C13, `room_dsp.take_out`): on
+  each speaker's checked curves, each broad correction's response taken
+  back out (exact for filters in series), the five positions' gap from the
+  target at its frequency (1/3 octave, the head as much as the other four)
+  with and without it; the one whose removal helps most goes, then the rest
+  again, while one helps by a tenth of a decibel or more. What is left plays
+  and is kept, its after, *within* and positions further worked out from
+  the same curves (`checks` without what was taken); what was taken is kept
+  as `taken` and logged. The bass's cuts are not judged so.
+- **The work after the sweeps** (ADR-0192 C4-C5): after the measuring
+  sweeps (`Run._work_out`: the bass, each speaker above it, the ringing,
+  the dips) and after the check's (`Run._compare`: D11's judging, the
+  ringing, the places further), each part in a worker thread
+  (`asyncio.to_thread`), the run's state `working` published between
+  parts, so the core answers throughout (on 4 December it stood still for
+  16 s and 12 s). The check's after is the places' power average with the
+  head as half, as the design's before (ADR-0192 C7).
+- **The ringing** (ADR-0187 C6-D7, `room_dsp.ringing`): each speaker's
+  kept sweeps at the head averaged as waves, in third octaves from 20 to
+  250 Hz (a Gaussian a sixth of an octave each side, zero phase); the
+  level 0.1, 0.2 and 0.3 s after the arrival, over ±10 ms, against the
+  first 50 ms before the correction in that band (Finding 158), and the
+  decay time from Schroeder's curve - all logged. Shown at 0.2 s where the
+  before stands 6 dB over the response's own floor (0.55-0.8 s); after is
+  the check's head, or with the check skipped the before through the
+  corrections (`room_dsp.through`). Each response is transformed once and
+  each band filtered once, its energy reused for the decay, whose envelope
+  is a running sum (ADR-0192 C6: the same numbers, about six times
+  faster).
+- **The dips** (ADR-0187 C9-D8, `room_dsp.dips`): low points of the pair,
+  positions averaged with the head's weight, 3 dB or more under the
+  target from 20 to 250 Hz, three at most, a sixth of an octave apart. The
+  cause: `cancel` where the speakers' power sum stands 6 dB over the pair
+  at most positions; `local` where the dip's depth spreads 10 dB or more
+  between positions; `wall` where one speaker alone (or both) has a notch
+  there at most positions - 3 dB under its level a third of an octave
+  either side - and a quarter wavelength is under 1.5 m, its `distance_m`.
+- **The joint cuts against each speaker** (ADR-0187 C7,
+  `room_dsp.joint_under`), logged: how much further under the target the
+  cuts take the speakers' power sum, levelled to the pair by the median
+  difference, where it was within 6 dB.
 
 The state is kept in the settings database (`_room_correction`): for each
-output `on`, `without`, `reach` (`bass` or `full`) and the last measurement
+output `on`, `without`, `reach` (`bass` or `full`), the last measurement
 (its `range`, `bass_from` - `both` - its cuts and broad corrections, its curves to a hundredth of a
-decibel); and each microphone's calibration by its serial, the last given in
+decibel, each speaker's `ringing` and the `dips`) and the speakers'
+alignment (`speakers`, ADR-0188); and each microphone's calibration by its serial, the last given in
 use - the whole file; one kept to 2 kHz before Phase 30 is asked for again
 (`calibration.again`). A measurement from before Phase 30 has no `range`: it
 is the bass's, curves to 500 Hz, and holds its output at `bass`. `/state`
 carries a summary as `room`; the curves and a measurement in progress are
-`GET /room-correction` ([api.md](api.md)).
+`GET /room-correction` ([api.md](api.md)). **The history** (ADR-0189,
+`room_history`): every measurement kept (whole, its check's curves
+included, with the alignment it was made with) and every speaker check
+kept on its own, a JSON file each under `/var/lib/gexis/room-history/<card>/`,
+named by time and kind; the settings keep which one plays (`entry`,
+`speakers_entry`). A measurement kept before the history began is entered
+once at start. Going back writes the settings only; a factory reset removes
+the folder.
 
 ## Multiroom: a group of players
 

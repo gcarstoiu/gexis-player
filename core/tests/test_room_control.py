@@ -34,7 +34,7 @@ class Store:
 
 
 class Rig:
-    def __init__(self, mic="found", store=None):
+    def __init__(self, mic="found", store=None, history=None):
         self.store = store or Store()
         self.calls = []
         self.eq = False
@@ -64,32 +64,43 @@ class Rig:
             take=hook("take"), release=hook("release"), loud=hook("loud"), quiet=hook("quiet"),
             eq_on=lambda card: self.eq, grouped=lambda: self.grouped, find_mic=find,
             audio=lambda mic, cal: self.audio, publish=self.summaries.append, today=lambda: "2026-11-05",
-            run_options={"sleep": fast, "sweep_s": 1.0})
+            run_options={"sleep": fast, "sweep_s": 1.0}, history=history)
 
     def names(self):
         return [c[0] for c in self.calls]
 
-    async def run_to(self, step, position=None, checking=None):
+    async def run_to(self, step, position=None, checking=None, setup=None):
         run = self.control.run
         for _ in range(6000):
             s = run.state
             if s.step == step and (position is None or s.position == position) and \
-                    (checking is None or s.checking == checking) and run.waiting:
+                    (checking is None or s.checking == checking) and (setup is None or s.setup == setup) \
+                    and run.waiting:
                 return s
             if not run.running:
                 raise AssertionError(f"ended: {run.ended}")
             await asyncio.sleep(0.01)
-        raise AssertionError(f"never reached {step}")
+        raise AssertionError(f"never reached {step}: {run.state}")
+
+    async def past_check(self):
+        """ADR-0187: the speaker check - left and right at position 2, the
+        list - then each position from the head."""
+        await self.run_to("move", 2, setup=True)
+        self.audio.position = 2
+        await self.control.tap("next")
+        await self.run_to("ready")
+        await self.control.tap("next")
+        for n in range(1, rc.POSITIONS + 1):
+            await self.run_to("move", n, setup=False)
+            self.audio.position = n
+            await self.control.tap("next")
 
     async def measure(self, keep=True, skip=False):
         await self.control.calibration(CAL, "7071234_90deg.txt")
         await self.control.start()
         await self.run_to("place")
         await self.control.tap("start")
-        for n in range(2, rc.POSITIONS + 1):
-            await self.run_to("move", n)
-            self.audio.position = n
-            await self.control.tap("next")
+        await self.past_check()
         await self.run_to("correction")
         if skip:
             await self.control.tap("check")
@@ -104,6 +115,111 @@ class Rig:
         await self.run_to("result")
         await self.control.tap("keep" if keep else "discard")
         await asyncio.wait_for(self.control.run.wait(), 10)
+
+
+async def check_alone(rig, tap="keep", louder=1.0):
+    """ADR-0188: the speaker check on its own, to its list, then `tap`."""
+    await rig.control.calibration(CAL, "7071234_90deg.txt")
+    rig.audio.position = 1
+    rig.audio.loudness = (louder, 1.0)
+    await rig.control.start("speakers")
+    await rig.run_to("place")
+    await rig.control.tap("start")
+    await rig.run_to("move", 2, setup=True)
+    rig.audio.position = 2
+    await rig.control.tap("next")
+    state = await rig.run_to("ready")
+    if tap:
+        await rig.control.tap(tap)
+    return state
+
+
+async def test_the_speakers_checked_on_their_own():
+    """ADR-0188 D1, C3: the check alone - three steps, its list, *Keep* -
+    stores the alignment, switched on, and heard after the run with room
+    correction never measured."""
+    rig = Rig()
+    rig.audio.delays = {n: (0.0080, 0.0086) for n in range(1, 6)}
+    rig.audio.delays[2] = (0.0074, 0.0092)
+    state = await check_alone(rig, louder=10 ** (1.5 / 20))
+    assert state.mode == "speakers" and state.setup and not state.stale
+    assert rig.summaries and any(x["run"] and x["run"]["mode"] == "speakers" for x in rig.summaries if x)
+    await asyncio.wait_for(rig.control.run.wait(), 10)
+    assert rig.control.run.ended["how"] == "kept"
+    s = rig.control.snapshot()
+    a = s["speakers"]
+    assert a["on"] and a["sides"] == "right" and a["date"] == "2026-11-05" and a["right_db"] < -1.0
+    assert a["delay_ms"][0] == pytest.approx(0.6, abs=0.03) and a["delay_ms"][1] == 0.0
+    assert a["level_db"][0] < -1.0 and a["level_db"][1] == 0.0, "the louder left turned down"
+    assert s["measured"] is None and s["row"] == "Speakers aligned" and not s["stale"]
+    play = rig.control.stage(DAC.card)
+    assert play.delay[0] == pytest.approx(0.6, abs=0.03) and play.cuts == ((), ())
+    assert rig.control.in_path(DAC.card)
+
+
+async def test_discard_and_nothing_read():
+    """ADR-0188 C3: *Discard* keeps nothing; nothing read, no *Keep*."""
+    rig = Rig()
+    await check_alone(rig, tap="discard")
+    await asyncio.wait_for(rig.control.run.wait(), 10)
+    assert rig.control.run.ended["how"] == "discarded" and rig.control.snapshot()["speakers"] is None
+
+
+async def test_a_check_that_leaves_the_correction_behind_and_keep_and_measure():
+    """ADR-0188 D2, C3-C4: a speaker moved since the room was measured -
+    *Keep*, *Keep and measure* or *Discard*; *Keep and measure* stores the
+    alignment and goes on into the measurement, not checking again."""
+    rig = Rig()
+    await rig.measure()
+    kept = rig.control.state().output(DAC.card).measured
+    rig.audio.delays = {n: (0.0080, 0.0088) for n in range(1, 6)}
+    rig.audio.delays[2] = (0.0074, 0.0094)
+    state = await check_alone(rig, tap=None)
+    assert state.stale and state.mode == "speakers"
+    await rig.control.tap("again")
+    await asyncio.sleep(0.05)
+    assert rig.control.run.state.step == "ready", "no Check again here: the screen's three buttons"
+    await rig.control.tap("keep_and_measure")
+    await rig.run_to("move", 1, setup=False)
+    assert rig.control.run.state.mode == "measure"
+    here = rig.control.state().output(DAC.card)
+    assert here.speakers.delay[0] == pytest.approx(0.8, abs=0.05) and here.stale
+    assert here.measured == kept, "room correction as it was until measured again"
+    for n in range(1, rc.POSITIONS + 1):
+        await rig.run_to("move", n, setup=False)
+        rig.audio.position = n
+        await rig.control.tap("next")
+    await rig.run_to("correction")
+    await rig.control.tap("check")
+    await rig.run_to("move", 1, checking=True)
+    await rig.control.tap("skip")
+    await rig.run_to("result")
+    await rig.control.tap("keep")
+    await asyncio.wait_for(rig.control.run.wait(), 10)
+    here = rig.control.state().output(DAC.card)
+    assert not here.stale and here.measured.delay == here.speakers.delay
+
+
+@pytest.mark.parametrize("skip", [False, True])
+async def test_the_ringing_and_the_dips_come_with_the_measurement(skip):
+    """ADR-0187 D7-D8: each speaker's ringing at the head, after measured -
+    or expected when the check was skipped - and the dips with their
+    causes, kept and charted."""
+    rig = Rig()
+    await rig.measure(skip=skip)
+    s = rig.control.snapshot()
+    rings = s["chart"]["speakers"]["L"]["ringing"]
+    assert rings and all(r["after"] is not None for r in rings), "the made-up room's modes ring"
+    assert {r["hz"] for r in rings} <= set(rc_dsp().RING_BANDS)
+    assert s["chart"]["after_kind"] == ("expected" if skip else "measured")
+    assert isinstance(s["measured"]["dips"], list) and s["chart"]["dips"] == s["measured"]["dips"]
+    for d in s["measured"]["dips"]:
+        assert d["depth"] >= 3 and d["cause"] in ("cancel", "local", "wall", None)
+
+
+def rc_dsp():
+    from gexis_core import room_dsp
+    return room_dsp
 
 
 def test_the_day_as_the_screens_say_it():
@@ -183,6 +299,13 @@ async def test_a_run_kept_switches_it_on():
     play = rig.control.stage("sndrpihifiberry")
     assert play.cuts[0] and play.above[0] and play.lift, "the corrections on the stage, with their headroom"
     assert rig.control.frozen() is None and not rig.control.in_path("vc4hdmi0")
+    # ADR-0185: the speakers' timing, read in the made-up room - the same.
+    assert s["measured"]["distance_cm"] == pytest.approx(0.0, abs=1.0)
+    assert rig.control.summary()["measured"]["delay_ms"] == [pytest.approx(0.0, abs=0.05)] * 2
+    # ADR-0187 D2: the made-up speakers read within a fraction of a dB: the
+    # louder one turned down by it.
+    level = rig.control.summary()["measured"]["level_db"]
+    assert min(level) > -1.0 and max(level) == 0.0
 
 
 async def test_while_it_runs_the_player_is_held_and_the_equaliser_flat():
@@ -197,13 +320,13 @@ async def test_while_it_runs_the_player_is_held_and_the_equaliser_flat():
     with pytest.raises(RoomError, match="Not while"):
         await rig.control.update({"on": False})
     await rig.control.tap("cancel")
-    assert rig.control.summary()["ended"] == {"how": "cancelled", "why": "cancel"}, "shown at once"
+    assert rig.control.summary()["ended"] == {"how": "cancelled", "why": "cancel", "mode": "measure"}, "shown at once"
     assert rig.control.summary()["run"] is None
     await rig.control.run.wait()
     assert rig.control.frozen() is None and not rig.control.in_path("sndrpihifiberry")
     assert ("reopen", "room correction measured") in rig.calls, "the stage taken out again"
     assert rig.names()[-1] == "release"
-    assert rig.control.summary()["ended"] == {"how": "cancelled", "why": "cancel"}
+    assert rig.control.summary()["ended"] == {"how": "cancelled", "why": "cancel", "mode": "measure"}
     await rig.control.tap("done")
     assert rig.control.summary()["ended"] is None
 
@@ -255,10 +378,7 @@ async def test_done_on_nothing_to_correct_ends_the_run():
     await rig.control.start()
     await rig.run_to("place")
     await rig.control.tap("start")
-    for n in range(2, rc.POSITIONS + 1):
-        await rig.run_to("move", n)
-        rig.audio.position = n
-        await rig.control.tap("next")
+    await rig.past_check()
     await rig.run_to("nothing")
     await rig.control.tap("done")
     await asyncio.wait_for(rig.control.run.wait(), 5)
@@ -277,11 +397,14 @@ async def test_off_and_on_and_without():
     assert rig.names() == ["sync"], "compared at once, no reopening"
     assert rig.control.stage("sndrpihifiberry").cuts[0][0][1] == 0.0
     s = await rig.control.update({"on": False})
+    assert not s["on"] and s["without"], "the speakers' alignment still on (ADR-0188)"
+    assert s["row"] == "Without · comparing, no correction"
+    s = await rig.control.update({"speakers": False})
     assert not s["on"] and not s["without"] and s["row"] == "Off"
     assert rig.names()[-1] == "reopen", "the equaliser off: the stage leaves the path"
     with pytest.raises(RoomError, match="Only while"):
         await rig.control.update({"without": True})
-    await rig.control.update({"on": True})
+    await rig.control.update({"on": True, "speakers": True})
     assert rig.control.snapshot()["row"] == "Full range · measured 5 November"
 
 
@@ -327,10 +450,7 @@ async def test_the_pending_measurement_is_shown_before_it_is_kept():
     await rig.control.start()
     await rig.run_to("place")
     await rig.control.tap("start")
-    for n in range(2, rc.POSITIONS + 1):
-        await rig.run_to("move", n)
-        rig.audio.position = n
-        await rig.control.tap("next")
+    await rig.past_check()
     await rig.run_to("correction")
     s = rig.control.snapshot()
     assert s["pending"]["chart"]["after_kind"] == "expected" and s["pending"]["cuts"]["L"]
@@ -434,7 +554,14 @@ async def test_a_second_measure_here_is_not_kept_for_the_next_position(when):
     await rig.control.start()
     await rig.run_to("place")
     await rig.control.tap("start")
-    await rig.run_to("move", 2)
+    await rig.run_to("move", 2, setup=True)
+    rig.audio.position = 2
+    await rig.control.tap("next")
+    await rig.run_to("ready")
+    await rig.control.tap("next")
+    await rig.run_to("move", 1, setup=False)
+    await rig.control.tap("next")
+    await rig.run_to("move", 2, setup=False)
     rig.audio.position = 2
     await rig.control.tap("next")
     if when != "at_once":
@@ -475,6 +602,8 @@ def _as_before(m, both=True, phase29=False):
     m["checked"], m["worse"] = True, [[3, 2.3]]
     m["speakers"]["L"]["cuts"] = [{"freq": 121.0, "gain": -11.1, "q": 2.1}]
     m["speakers"]["R"]["cuts"] = [{"freq": 63.0, "gain": -5.0, "q": 4.0}]
+    for sp in m["speakers"].values():
+        sp.pop("checks", None)      # kept from 2026-11-25 only
     if not both:
         del m["speakers"][rc.BOTH]
     if phase29:
@@ -531,3 +660,112 @@ async def test_a_redesign_that_fails_never_stops_the_start(monkeypatch):
     monkeypatch.setattr(room_run, "redesign", broken)
     again = Rig(store=rig.store)
     assert again.control.state().output(DAC.card).measured.bass_from == rc.EACH
+
+
+# ---- ADR-0189: the history ------------------------------------------------------------
+
+def _clock():
+    import datetime
+    at = [datetime.datetime(2026, 11, 25, 11, 0)]
+
+    def now():
+        at[0] += datetime.timedelta(minutes=7)
+        return at[0]
+    return now
+
+
+async def test_every_measurement_is_kept_and_one_can_be_gone_back_to(tmp_path):
+    """ADR-0189 D2, C2-C3: each measurement kept is an entry, newest first,
+    the one playing marked; going back plays the older one's correction,
+    the switches as they were, and marks it."""
+    from gexis_core.room_history import History
+    rig = Rig(history=History(tmp_path, now=_clock()))
+    await rig.measure()
+    first = rig.control.state().output(DAC.card)
+    await rig.measure()
+    rows = rig.control.snapshot()["history"]
+    assert [r["kind"] for r in rows] == ["room", "room"] and rows[0]["id"] > rows[1]["id"]
+    assert [r["playing"] for r in rows] == [True, False]
+    assert rows[1]["time"] and rows[1]["checked"] is True and rows[1]["differs"] is False
+    opened = rig.control.history_entry(rows[1]["id"])
+    assert opened["chart"] is not None and opened["checked"] is True
+    await rig.control.restore(rows[1]["id"], "its")
+    here = rig.control.state().output(DAC.card)
+    assert here.entry == rows[1]["id"] and here.measured.as_dict() == first.measured.as_dict()
+    assert here.on and here.aligning and not here.stale
+    assert [r["playing"] for r in rig.control.snapshot()["history"]] == [False, True]
+    with pytest.raises(RoomError):
+        await rig.control.restore("../../etc/passwd", "its")
+    with pytest.raises(RoomError):
+        await rig.control.restore(rows[0]["id"], "neither")
+
+
+async def test_a_speaker_check_on_its_own_is_kept_and_marked_while_it_plays(tmp_path):
+    """ADR-0189 C2, C4: the check alone is an entry of its own, with its
+    delay and level; its alignment marked while it plays."""
+    from gexis_core.room_history import History
+    rig = Rig(history=History(tmp_path, now=_clock()))
+    await rig.measure()
+    await check_alone(rig, louder=1.5)
+    await asyncio.wait_for(rig.control.run.wait(), 10)
+    rows = rig.control.snapshot()["history"]
+    assert [r["kind"] for r in rows] == ["speakers", "room"]
+    assert rows[0]["aligned"] is True and rows[0]["level_db"] is not None
+
+
+async def test_a_measurement_kept_before_the_history_is_its_first_entry(tmp_path):
+    """ADR-0189 C2: once, dated by the measurement, its time unknown."""
+    from gexis_core.room_history import History
+    rig = Rig()
+    await rig.measure()
+    again = Rig(store=rig.store, history=History(tmp_path, now=_clock()))
+    rows = again.control.snapshot()["history"]
+    assert len(rows) == 1 and rows[0]["playing"] and rows[0]["time"] is None
+    assert rows[0]["date"] == rig.control.state().output(DAC.card).measured.date
+    third = Rig(store=again.store, history=History(tmp_path, now=_clock()))
+    assert len(third.control.snapshot()["history"]) == 1, "never twice"
+
+
+def test_entry_time():
+    """ADR-0192 C1: the check's time from its history entry, that day only."""
+    from gexis_core.room_control import _entry_time
+    assert _entry_time("20261204-100325-speakers", "2026-12-04") == "10:03"
+    assert _entry_time("20261204-100325-room-2", "2026-12-04") == "10:03"
+    assert _entry_time("20261203-100325-speakers", "2026-12-04") is None
+    assert _entry_time(None, "2026-12-04") is None
+    assert _entry_time("garbage", "2026-12-04") is None
+
+
+async def test_measuring_with_the_speakers_as_kept():
+    """ADR-0192 D1, C2: after a check kept, `speakers: "kept"` measures
+    without checking them; the measurement keeps that alignment. Never
+    checked, it is refused."""
+    rig = Rig()
+    await rig.control.calibration(CAL, "7071234_90deg.txt")
+    with pytest.raises(RoomError, match="not been checked"):
+        await rig.control.start("measure", "kept")
+    with pytest.raises(RoomError, match="Unknown"):
+        await rig.control.start("speakers", "kept")
+    await check_alone(rig, "keep")
+    checked = rig.control.state().output(rig.control._card()).speakers
+    assert checked is not None and checked.distance_cm is not None
+    await rig.control.start("measure", "kept")
+    await rig.run_to("place")
+    await rig.control.tap("start")
+    for n in range(1, rc.POSITIONS + 1):
+        await rig.run_to("move", n, setup=False)
+        assert rig.control.run.state.kept
+        rig.audio.position = n
+        await rig.control.tap("next")
+    await rig.run_to("correction")
+    await rig.control.tap("check")
+    for n in range(1, rc.POSITIONS + 1):
+        await rig.run_to("move", n, checking=True)
+        rig.audio.position = n
+        await rig.control.tap("next")
+    await rig.run_to("result")
+    await rig.control.tap("keep")
+    await asyncio.wait_for(rig.control.run.wait(), 10)
+    here = rig.control.state().output(rig.control._card())
+    assert here.measured.delay == checked.delay and here.measured.level == checked.level
+    assert here.speakers.delay == checked.delay and here.speakers.on
