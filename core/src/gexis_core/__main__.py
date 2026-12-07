@@ -265,6 +265,36 @@ def _start_uploaded(installed, *, enabled=None, state=None, start=None) -> list[
     return started
 
 
+def _restart_started_early(written, *, state=None, restart=None) -> list[str]:
+    """**ADR-0088 as amended 2026-12-07 (#120).** Restart each plugin unit
+    already running whose environment file this start has just written new
+    or changed: it read the file before it was there, or as it was. At boot
+    that is every plugin with values - the core is `Type=simple`, so the units
+    ordered after it start with its process, about ten seconds before this
+    runs - and Spotify Soloist, which waits for its key rather than exiting,
+    never got it. `restart_if_enabled`'s restart: off stays off. A unit not
+    running reads the file when it starts; the units restarted."""
+    state = state or _unit_state
+    restart = restart or _restart_if_enabled
+    restarted = []
+    for plugin in written:
+        if state(plugin.unit) in ("active", "activating"):
+            restart(plugin.unit)
+            restarted.append(plugin.unit)
+    if restarted:
+        logger.info("plugins: restarted %s, started before their environment was written",
+                    ", ".join(restarted))
+    return restarted
+
+
+def _plugin_units_at_start(installed, written) -> None:
+    """The plugins' units at the core's start, in one thread and in order:
+    those that read their environment too early, then those switched on and
+    not running (see the call in `main`)."""
+    _restart_started_early(written)
+    _start_uploaded(installed)
+
+
 async def restart_if_enabled(unit: str) -> None:
     """`systemd.restart_if_enabled` off the event loop, for the same reason
     `set_unit_enabled` is: it stops a process, and how long that takes is the
@@ -3497,14 +3527,14 @@ async def main() -> None:
     if lyrion_too_small and any(p.id == "lyrion-server" for p in installed_plugins):
         settings.restrict("lyrion-server.enabled", {True: lyrion_too_small})
 
-    # **Every plugin's environment, before anything of theirs is started**
-    # (ADR-0088). `/run` is tmpfs, so on a fresh boot none of these files
-    # exists and the units that read them are ordered after this daemon. A
-    # plugin whose values are unchanged gets no write and no restart; one whose
-    # file is simply absent gets written and is *not* restarted here, because it
-    # has not been started yet either.
-    for plugin in installed_plugins:
-        _plugin_env(plugin)
+    # **Every plugin's environment** (ADR-0088). `/run` is tmpfs, so on a
+    # fresh boot none of these files exists. The units that read them are
+    # ordered after this daemon, but it is `Type=simple`: systemd started them
+    # with its process, about ten seconds ago, so they read no file (#120).
+    # Each one whose file is written new or changed now is restarted below if
+    # it is running; a plugin whose values are unchanged gets no write and no
+    # restart, so a core restart without a reboot touches no plugin.
+    written = [plugin for plugin in installed_plugins if _plugin_env(plugin)]
 
     # **An uploaded plugin switched on is running once the core is**
     # (2026-10-12, a renderer uploaded to sofapi never ran): an upload
@@ -3516,7 +3546,7 @@ async def main() -> None:
         if plugin.id in blocked_at_start:
             settings_store.set(f"{plugin.id}.enabled", False)
             await set_unit_enabled(plugin.unit, False)
-    asyncio.ensure_future(asyncio.to_thread(_start_uploaded, installed_plugins))
+    asyncio.ensure_future(asyncio.to_thread(_plugin_units_at_start, installed_plugins, written))
 
     # The fourth corpus word was `Random` until 2026-09-22 and is `All`
     # now; a device that stored the old one is moved over rather than left
