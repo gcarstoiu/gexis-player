@@ -6,6 +6,41 @@
 Every release of Gexis Player and its notes, newest first. The player
 shows the last 10 under Settings → System → Change logs.
 
+## 1.20.0 — 7 December 2026
+
+### New
+
+- Room correction measures at five places around the seat instead of three, and a drawing shows where to hold the microphone, one move at a time.
+- Before measuring, a speaker check finds left and right swapped or a speaker wired the wrong way round, and lines the two speakers up in time and level.
+- When the speakers were checked before, Measure the room shows that check and asks whether anything has changed; if nothing has, it measures without checking them again.
+- Check the speakers runs that check on its own; the speakers' alignment has its own switch and plays with room correction on or off.
+- After the correction, a check measures again and takes out any correction that leaves the places further from the target.
+- While the correction is worked out, a screen lists each part and ticks it off as it is done.
+- The result shows how long the bass rings before and after, and each dip left as it is, with its likely cause and what may help.
+- The room page shows three steps - Speakers, Room, Checked - and keeps every measurement and speaker check; any earlier measurement can be gone back to.
+- A run that cannot reach 60 dB at the seat stops and asks: try again with the amplifier turned up, or carry on at the level reached.
+- Spotify starts at the level that was playing, never louder than Starting volume, and the phone's slider moves to it; what the phone sends in the first three seconds no longer changes the sound.
+- AirPlay starts at the Apple device's own level when that is lower than Starting volume.
+
+### Fixed
+
+- Just after a takeover, the phone's volume slider no longer jumps back and forth while the player sets the level.
+- With the equaliser or room correction on, a loud passage could clip; they now lower the music 3 dB more than their highest point whenever a band does anything, cuts included, and the volume gives it back.
+- A skip with the equaliser or room correction on could leave about two seconds of silence; such a stop is now caught within a fraction of a second.
+- Play or Shuffle on an album, artist, track or playlist that a Lyrion rescan removed stopped the music and reported Lyrion unreachable; the panel now says the item is no longer in the library, and the queue is left as it was.
+- With Lyrion's one list of artists on, Artists lost the artists without an album-artist tag, and Various Artists.
+- An artist's page listed compilations they only appear on among their own albums; these now form a Compilations group after them.
+- Spotify Soloist 0.1.8: choosing the player in the Spotify app while another source played could stay silent until the next track, or not start at all.
+- Spotify Soloist 0.1.8: when another source takes the player, the Spotify app lets go of it instead of still showing it as the device playing.
+- Spotify Soloist 0.1.8: a short stutter at some track changes.
+
+### Good to know
+
+- A measurement takes about 20 minutes, or about 18 without the speaker check.
+- A room correction measured before is kept as it is, as the first entry of the room page's history; measuring again brings the new measurement.
+- The panel's last measurement card scrolls when its list is long.
+- Spotify Soloist 0.1.8 is in the plugin catalogue: Settings → Plugins shows Update to 0.1.8 on its row.
+
 ## 1.19.1 — 3 December 2026
 
 ### New
