@@ -4461,6 +4461,16 @@ and H2).
 
 **ID:** `ph-soloist` · added 2026-12-01 as 38 (George).
 
+**Closed 2026-12-07** (George): the core's part on Stable since 1.19.1, the
+plugin's 0.1.8 in the catalogue (serial 13) for 1.20.0 and later. Of the
+later steps, the hand-over to the phone was tried by George and worked; a
+second account and P4 (an account Spotify refuses on go-librespot, playing
+through Soloist) were not at hand and are not shown - P4 a watch item on
+the to-do list, and nothing public claims it. The equaliser's stage's two
+stops left as they are (Finding 164, ADR-0162) are GitHub issues #117
+(Squeezelite's change of rate at once) and #118 (the restart at a seek of
+any other source).
+
 **Started 2026-12-01** (George, at the highest priority, Phase 37 paused),
 after desk research on why moOde removed librespot: Spotify refuses, per
 account, the old key request that librespot and go-librespot both use
