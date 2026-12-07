@@ -333,6 +333,23 @@ two mock-ups, he chose:
 - **Both in this phase**, before 1.10.0 (George, the same day).
 Ours keep coming with the release, signed with the release key (ADR-0106).
 
+## Amended: GitHub's default policy on `pull_request_target` (George, 2026-12-07)
+
+From 2026-12-02 GitHub enforces a default Actions policy that blocks
+workflows triggered by `pull_request_target` in a public repository with no
+event policy of its own. The listing check then ended in `startup_failure`
+with no job, twice (Spotify Soloist 0.1.8, gexis-plugins #22), and `main`'s
+required check `check` could not pass. George chose to allow it for the
+check alone: a repository Actions policy, *Listing check on
+pull_request_target (ADR-0168)*, active, its condition `workflow_path`
+`.github/workflows/check.yml`, its one rule `restrict_action_events`
+allowing only `pull_request_target`. The check itself is unchanged: main's
+workflow and tools, `contents: read`, no secrets, no credentials kept, the
+pull request's head fetched and read as data, never run. Not chosen:
+`pull_request`, which would run the pull request's own copy of the check.
+Seen: #22's check ran and passed with the policy in place (2026-12-07). The
+policy is read with `gh api repos/gcarstoiu/gexis-plugins/actions/policies`.
+
 ## Settings (ADR-0022)
 
 None. A switch to hide *More plugins* was offered and declined (George,

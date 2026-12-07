@@ -32,6 +32,11 @@ traps below are a local build's, kept for when GitHub is unavailable.
   `GEXIS_BUILD_CACHE` set) puts it in the mirror.
 - **`workflow_dispatch` needs the workflow on `main`**: previews by hand work
   only once a release PR has brought `release.yml` there.
+- **`pull_request_target` is blocked in public repositories** from
+  2026-12-02 unless an Actions policy allows it: the run ends in
+  `startup_failure` with no job, and *Re-run* is refused. gexis-plugins'
+  listing check has its policy (ADR-0168, amended 2026-12-07); any new
+  workflow on that event needs one too.
 
 - **Tag annotated, like every release before**: `git tag -a vX -m "Gexis
   Player X"` (1.16.0's was lightweight; `build.sh` reads tags with `--tags`,
