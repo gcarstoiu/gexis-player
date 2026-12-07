@@ -27,8 +27,10 @@ checksum and signature served; notes approved by George 2026-12-07): the
 fix for #120 (ADR-0088 amended), `fix-plugin-env-boot` merged on `next`
 after its preview on sofapi. Release run 47887957009, nothing refused; the
 tag on the notes commit (77e2d7d8), so `gexis-core` is `1.20.1`. **PR #121**
-(`release-1.20.1`, the tag plus README's version) open for George to merge;
-it closes #120. 1.20.0 earlier the same day: its block in the archive. **Spotify Soloist 0.1.8** released 2026-12-07
+(`release-1.20.1`, the tag plus README's version) merged by George
+2026-12-07, closing #120; `main` merged into `docs` and `next`, the release
+branch and `fix-plugin-env-boot` removed, the routine clean-up run the same
+day. 1.20.0 earlier the same day: its block in the archive. **Spotify Soloist 0.1.8** released 2026-12-07
 (`gexis-soloist` v0.1.8, `main` fast-forwarded to `app-level`), for players
 on 1.20.0 and later, in the plugin catalogue since 2026-12-07 (gexis-plugins
 #22, merged by George; **serial 13**, read back with a good signature).
@@ -36,38 +38,12 @@ AirPlay stays *Limited testing*. The
 integration's **0.7.1** (the card's transport under the cover at 345 px and
 under) released 2026-11-21 as Latest.
 
-**Phase 38 closed 2026-12-07** (George; `ph-soloist`, ADR-0190): the
-hand-over to the phone tried by him and fine; a second account and P4 (a
-refused account playing) not at hand - P4 a watch item, nothing public
-claims it. The plugin `gcarstoiu/gexis-soloist` (local
-`~/projects/gexis-soloist`). The equaliser's stage's two stops left as they
-are: issues #117 (Squeezelite's change of rate at once, refused 2 in 10, a
-5 s silence) and #118 (the restart at go-librespot's seeks). Its block is
-in the archive (2026-12-07, Phase 38 closed).
-
-**Released in 1.20.0 (2026-12-07)**, their stories in the archive (2026-12-07
-block): Lyrion's three bugs (Finding 165, ADR-0191); the stage's missed
-stop (ADR-0162, 2026-12-04); the takeover volume, the level playing leads
-(ADR-0194; AirPlay 0.1.1 keeps the sender's level, untried with an Apple
-device); the equaliser's 3 dB margin and its hidden setting `eq_margin`
-(ADR-0162 C2-C3). **The stutter at a skip** closed for now (George,
-2026-12-06: none heard with Soloist 0.1.7/0.1.8); the stage's stops and
-returns are logged with their gaps, to match the next hiccup to its cause.
-
 **The feature-request review** (2026-12-03) is done: every decision in
 `~/projects/scratch/room-research/feature-review-decisions.md`, the ideas
 on the wiki Roadmap (Should and Could), FAQ answers added. Left: Music
 Assistant over AirPlay (blocked: R2D2 lets only SSH in), Lyrion add-on
 trials (George's OK at the time), George's hardware checks (a WPA3-only
 router, a USB SSD).
-
-**Phase 37, room measurement reworked** (`ph-room-measurement`), closed
-2026-12-07 with 1.20.0 on Stable (George): acceptance 1-4 met, 5 moved to
-Phase 39. Findings 158-160 and 166, ADR-0186-0189 and ADR-0192; results and
-scripts in `~/projects/scratch/ph37/`, the release drafts in `ph37/release/`.
-Its story is in the archive (2026-12-07 block). The research builds'
-branches `ph37-research` and `ph37-research-2` deleted at George's word
-(2026-12-07), here and on GitHub, with their worktree.
 
 **Phase 39, the equaliser and multiroom through the amplifiers**
 (`ph-amp-measure`, added 2026-12-06 by George): Phase 37's acceptance 5
@@ -144,6 +120,9 @@ screen change may miss full-screen (the HMTECH 10.1"; to-do
 `first-start-fullscreen`).
 
 **Open:**
+- **#117 and #118** (Phase 38): the equaliser's stage's two stops left as
+  they are - Squeezelite's change of rate at once, and go-librespot's
+  seeks. P4 (a refused account playing) a watch item on the to-do list.
 - **Not checked:** iOS's handling of `interactive-widget` (the mini player
   on the phone's keyboard); Android's is.
 
@@ -167,12 +146,15 @@ in Claude's memory, not here) holds the open items with their detail.
 
 **Routine clean-up** (`docs/ROUTINE-CLEANUP.md`, George 2026-10-12): after
 every merged release PR, otherwise weekly on Sunday evening. **Last run:
-2026-12-07, after 1.20.0's PR #116**: the eight merged branches' worktrees
-and the two preview branches removed here and on GitHub (merges only, all
-in `main`), `app-level` in `gexis-soloist`; no dangling images; nothing in
-`image/deploy/`, `packaging/out/` or sofapi's `/tmp/pv`; HANDOFF trimmed
-(the blocks released in 1.20.0 archived verbatim); the ADR indexes
-complete.
+2026-12-07, after 1.20.1's PR #121**: `fix-plugin-env-boot` and its worktree
+and the signing worktree removed (`release-1.20.1` by GitHub); two dangling
+images (209 MB); the old preview kits of 1.16.2-1.17.0 on guestpi and
+shelvespi (about 300 MB each); nothing in `image/deploy/`, `packaging/out/`
+or the players' `/tmp` (bedroompi unreachable); HANDOFF trimmed (Phase 37's
+and 38's closing blocks and the 1.20.0 summary archived verbatim); the ADR
+indexes complete (187); nothing to replace in tracked files (the examples
+192.168.1.20 and 10.42.0.1 are the user-facing and setup ones); README's
+roadmap brought to the wiki's.
 
 ## Phases
 
