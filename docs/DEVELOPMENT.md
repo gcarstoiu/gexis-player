@@ -4610,6 +4610,10 @@ on the phone. Acceptance 3: Simple stays the default (ADR-0022). Built
 from the mock-ups, the bars from Radio's bar layouts, and seen by George
 on a preview before any release (acceptance 2).
 
+**Built 2026-12-08** on `ph-lyrion-menus` (ADR-0118, *Built*: Claude's
+choices C1-C10), checked against Lyrion 9.1.1 with a made-up library and
+on a mocked core. Left: the preview, and George's look on sofapi.
+
 **Added 2026-10-12** (George, taking it out of the first public release:
 *"create a separate phase for this at the end of the current phase list"*).
 Phase 13f built Lyrion's own menu tree, plugins included, and it ships behind
