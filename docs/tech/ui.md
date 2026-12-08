@@ -493,7 +493,21 @@ drawn per kind:
   `LyrionLevel.svelte` draws one level. "What an entry opens decides its
   shape": branches become tinted-disc tiles, albums and playlists a cover
   grid, and tracks and stations leaf rows. A leaf row reveals Play / Play
-  next / Add on the first tap. An album or playlist with a cover opens as
+  next / Add / More on the first tap. **Phase 40 (ADR-0118 K-S)** brought the
+  levels up to Radio's: a count over a list (`kickerOf`), a chevron on every
+  row that opens, `ListEnd` under a list wholly read, a folder's folders and
+  files apart; a stream is Radio's `StationRow` with its heart
+  (`lib/hearts.svelte.js`, the favourites store shared with Radio); an
+  artist row's portrait is asked for only once it is in view
+  (`lib/portraits.js`); search has Radio's clear button, lit matches and
+  counted groups. **One set of row actions** (`lib/RowActs.svelte`: words,
+  short words or 44 px glyphs by the room a row has) serves the library's
+  own rows too, and **More** (`MoreSheet.svelte`) is Lyrion's context menu
+  sorted by the core, opened from a row, an album page or a search result;
+  Library and BarLibrary host it, links going to the library's own pages
+  for its own rows and to Lyrion's levels for its menus. On a bar, a
+  sideways list fades where there is more (`sideways.fadeEdges`), and
+  Lyrion's stations are Radio's `StationCard`s. An album or playlist with a cover opens as
   the album page (`layout === 'album'`); when its tracks' artists differ, each
   row shows the artist under the title, taken from the second line before
   the album (Spotty's `Artist • Album`; other apps use `Artist - Album`).

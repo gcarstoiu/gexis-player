@@ -321,9 +321,9 @@
     ? `End of ${label ?? page?.title ?? 'the list'} · ${kickerOf(page)}` : null);
 </script>
 
-{#snippet actionsFor(row, short = false)}
+{#snippet actionsFor(row, look = 'words')}
   <!-- One set with the library's (ADR-0118 N): Play · Play next · Add · More. -->
-  <RowActs look={short ? 'short' : 'words'} can={row.can ?? []} more={!!row.more}
+  <RowActs {look} can={row.can ?? []} more={!!row.more}
     onplay={() => onact?.(row, 'play')} onnext={() => onact?.(row, 'next')} onadd={() => onact?.(row, 'add')}
     onmore={() => onsheet?.(row)} />
 {/snippet}
@@ -353,7 +353,7 @@
       {#if r.subtitle}<span class="row__sub">{r.subtitle}</span>{/if}
     </span>
     {#if isSel}
-      {@render actionsFor(r)}
+      {@render actionsFor(pc.plays != null ? { ...r, label: pc.label } : r)}
     {:else if r._unnamed}
       <span class="row__meta">{r._unnamed}</span>
     {:else if pc.plays != null}
@@ -603,8 +603,14 @@
         <div class="albumpage__acts">
           {#if album.none}<div class="albumpage__none">{ctx.app ?? 'The service'} can’t stream this album</div>{/if}
           {#if ctx.from?.can?.includes('play')}<button class="big big--play" type="button" onclick={() => onact?.(ctx.from, 'play')}><span class="tri tri--l"></span>{album.playlist ? 'Play playlist' : 'Play album'}</button>{/if}
-          {#if ctx.from?.can?.includes('add')}<button class="big" type="button" onclick={() => onact?.(ctx.from, 'add')}><span class="plus plus--l"></span>Add to queue</button>{/if}
-          {#if ctx.from?.more}<button class="big" type="button" onclick={() => onsheet?.(ctx.from)}><span class="dots"><i></i><i></i><i></i></span>More</button>{/if}
+          <!-- More beside Add to queue, a square of its own (ADR-0118 O): the
+               cover keeps the height it has, as on the library's album page. -->
+          {#if ctx.from?.can?.includes('add') || ctx.from?.more}
+            <div class="albumpage__row">
+              {#if ctx.from?.can?.includes('add')}<button class="big big--grow" type="button" onclick={() => onact?.(ctx.from, 'add')}><span class="plus plus--l"></span>{bar && ctx.from?.more ? 'Add' : 'Add to queue'}</button>{/if}
+              {#if ctx.from?.more}<button class="big big--sq" type="button" aria-label="More" onclick={() => onsheet?.(ctx.from)}><span class="dots"><i></i><i></i><i></i></span></button>{/if}
+            </div>
+          {/if}
         </div>
       </div>
       <div class="albumpage__main scroll">
@@ -619,7 +625,7 @@
             {:else}
               <span class="trow__t">{r.label}</span>
             {/if}
-            {#if isSel}{@render actionsFor(r, bar)}{:else if off}<span class="trow__d">Not available</span>{:else if r.duration}<span class="trow__d">{mmss(r.duration)}</span>{/if}
+            {#if isSel}{@render actionsFor(r, bar ? 'glyphs' : 'words')}{:else if off}<span class="trow__d">Not available</span>{:else if r.duration}<span class="trow__d">{mmss(r.duration)}</span>{/if}
           </button>
         {/each}
         {#if !bar}{@render albumFacts()}{/if}
@@ -707,6 +713,10 @@
   .chev--row { width: 9px; height: 9px; border-right: 2.4px solid var(--ink-tab-off); border-top: 2.4px solid var(--ink-tab-off); transform: rotate(45deg); margin: 0 6px 0 2px; flex-shrink: 0; }
   .init--pic { background: var(--bg-well); border-color: var(--ink-line); overflow: hidden; position: relative; }
   .init--pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .albumpage__row { display: flex; gap: 10px; }
+  .big--grow { flex: 1; min-width: 0; }
+  .big--sq { width: 58px; padding: 0; flex-shrink: 0; }
+  .level--bar .big--sq { width: 52px; }
   .dots { display: flex; gap: 4px; }
   .dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--c-ink-90); display: block; }
   .albumpage__artist--link { text-decoration: underline; text-decoration-color: var(--c-artist-35); text-underline-offset: 4px; }

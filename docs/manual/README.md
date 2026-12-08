@@ -186,7 +186,7 @@ The library is your Lyrion server's music. Home offers:
 | Browse | Three columns: artist, album, tracks. |
 | Album Artists | Every album artist, with their portrait. |
 | Playlists | Your Lyrion playlists. |
-| Favourites | Your Lyrion favourites (Extended navigation). |
+| Favourites | Lyrion's favourites, marked *Lyrion's* on the card - not Radio's favourite stations (Extended navigation). |
 | New Music | The newest albums (also the row under the cards). |
 | Radio | Internet radio: your favourite stations and a public directory to browse and search, with *Lyrion's radio* inside it (below). With internet radio switched off, Lyrion's radio directory. |
 | Apps | Lyrion's apps, such as streaming services (Extended navigation). |
@@ -201,8 +201,16 @@ first, and compilations they only have tracks on come after their own. A
 tap on a row shows its actions, and the row turns teal while they show:
 
 - **Play** plays it now;
-- **Add to queue** adds it to the end;
-- **+** adds it to a playlist.
+- **Play next** puts it right after the track that is playing;
+- **Add** adds it to the end of the queue;
+- **More** (**⋯**) opens a sheet: *Add to playlist*, *Add to Lyrion's
+  favourites* (or *Remove*), *Go to the artist* and *Go to the album*, and
+  the details Lyrion keeps - the file's format, bit rate and sample rate, how
+  often it was played.
+
+Every track, album, artist and playlist row has these four, here and in
+Lyrion's own menus (section 4): in words where the row is wide, as symbols
+in Browse's columns and on a bar.
 
 ### Album Artists and the artist page
 
@@ -228,10 +236,11 @@ with their albums. The genres come from their own albums only.
 
 ![Album page](images/panel-album-page.webp)
 
-**Play album** or **Add to queue**, and the tracks with their lengths. A
-track by someone other than the album's artist - a guest on one song, every
-track of a compilation - shows that artist under its title. Tap a track once
-to show its actions, twice to play it.
+**Play album**, **Add to queue** and **More** (**⋯**, the album's sheet),
+and the tracks with their lengths. A track by someone other than the
+album's artist - a guest on one song, every track of a compilation - shows
+that artist under its title. Tap a track to show its actions; **Play**
+plays it.
 
 ### Playlists
 
@@ -293,8 +302,11 @@ opens Now Playing, whose Minimise chevron comes back to Radio. While
 something plays, the mini strip shows at the foot of Radio; tap it for Now
 Playing.
 
-**Lyrion's radio** is Lyrion's radio directory, by category. Tap a station
-once to show **Play** and **Add**, twice to play it.
+**Lyrion's radio** is Lyrion's radio directory, by category, in Radio's own
+look: its folders as rows that open, its stations with their logos and
+what they play now. Tap a station for **Play**. Its heart keeps it among
+Radio's favourite stations, beside the directory's - where Lyrion gives the
+station's address, and while internet radio is on.
 
 ![Lyrion's radio](images/panel-radio.webp)
 
@@ -323,17 +335,33 @@ it is waiting for. A service's playlist opens as a page of its tracks, each
 with its artist under the title (a single artist's album shows titles only),
 and its button says *Play playlist*.
 
-**Search**: tap a search field and type on your phone (section 8); results
-arrive as you type. A service's *Search* opens straight on its field, and
-chosen from the phone's remote it brings up the phone's keyboard. My Music's Search looks for artists, albums, works,
-songs and playlists at once.
+**Lists** look like Radio's: how many there are over the list (*140
+albums*), a chevron on every row that opens, *End of …* under the last one.
+A folder in hand shows its folders, then its files. Artists have their
+portraits where the player has one, read only for the rows in view; the
+others keep their initials.
+
+**More** (**⋯**, section 3) on a row opens Lyrion's own menu for it, sorted:
+*Add to playlist* for the library's own tracks and albums, *Add to Lyrion's
+favourites*, the artist and the album, a service's own entries - for
+example adding an album to that service's favourites, which changes your
+account there - and the details.
+
+**Favourites** are Lyrion's (the card says *Lyrion's*); a station in them
+shows as Radio's, with its heart.
+
+**Search**: tap a search field and type with a keyboard or on your phone
+(section 8); results arrive as you type, the letters you typed lit, each
+kind with how many it found. **×** clears the field. A service's *Search*
+opens straight on its field, and chosen from the phone's remote it brings
+up the phone's keyboard. My Music's Search looks for artists, albums,
+works, songs and playlists at once.
 
 A few things are left out on purpose:
 
 - Lyrion's player settings, alarms and sync;
 - album artists and playlists, which have their own cards on Home;
-- entries that would change your streaming account (for example *Add to
-  favourites*).
+- Transfer Playback, preset buttons, past searches and one-off actions.
 
 An album a service cannot stream in your region shows its tracks as *Not
 available*.
