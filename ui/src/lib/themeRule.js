@@ -69,6 +69,13 @@ const FAMILY = {
   '159,180,232': 'bluetooth', '143,217,168': 'spotify', '224,167,88': 'warn', '200,162,216': 'display',
   '63,90,109': 'weaveA', '46,68,83': 'weaveB', '55,80,95': 'weaveM', '13,21,28': 'ground', '13,21,27': 'ground',
   '143,196,216': 'radio', '232,160,180': 'favourite',
+  //: **The slate tint** (13f's neutral: Flop Tracks, Disks and folders, an
+  //: unnamed genre, the grey state discs; first use's Music). Not one of
+  //: build.js's families - the design's tokens never carry it - so on the
+  //: light themes it stayed pale grey on cream (Phase 40, seen in Bauhaus).
+  //: Recoloured as Deep Teal draws it: the ink a quarter of the way to the
+  //: ground.
+  '176,188,196': 'slate',
 };
 
 //: build.js's makeMap: today's [r, g, b] and alpha to the theme's, or null
@@ -81,6 +88,7 @@ export function colourMap(T) {
   C.lmsHi = mix(C.lms, T.light ? [0, 0, 0] : [255, 255, 255], 0.3);
   C.artistHi = mix(C.artist, T.light ? [0, 0, 0] : [255, 255, 255], 0.3);
   C.weaveM = mix(C.weaveA, C.weaveB, 0.5);
+  C.slate = mix(C.ink, C.base, 0.25);
   const textA = (a) => (T.light ? (a >= 0.45 ? Math.min(1, 0.35 + 0.65 * a) : a * 1.1) : a);
   return (rgb, a, isHex) => {
     const k = rgb.join(',');

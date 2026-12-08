@@ -92,5 +92,16 @@ export function keepView(where, view) {
   }
 }
 
+/** **A row's More** (ADR-0118 O): Lyrion's context menu for a row of its
+ *  menus, sorted - `{title, favourite, links, entries, details}`. */
+export const menuMore = (handle) => call(`/menus/more?at=${encodeURIComponent(handle)}`);
+
+/** The same for one of the library's own rows, by its kind and id - with
+ *  Simple navigation too. */
+export const libraryMore = (kind, id) => call(`/library/more?kind=${encodeURIComponent(kind)}&id=${encodeURIComponent(id)}`);
+
+/** Lyrion's favourite or an app's own entry, from a sheet. */
+export const menuDo = (handle) => post('/menus/do', { handle });
+
 /** Where each letter starts in a list: `{letters: {A: 0, B: 412, ...}}`. */
 export const menuLetters = (handle) => call(`/menus/letters?at=${encodeURIComponent(handle)}`);
