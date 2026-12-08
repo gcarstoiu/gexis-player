@@ -76,7 +76,10 @@ against Lyrion 9.1.1 in a container (`~/projects/scratch/ph40/lms`, Finding
 (`run.sh`): both families, Deep Teal and Bauhaus, the D-pad, text at 130 %.
 Documents on the branch: the manual (three pictures from the demo
 library), the FAQ, the technical guide, the API description, the design
-notes. **Next:** the preview, then George on sofapi. Not read on a real
+notes. Branch pushed (f4397472, *Tests* green, run 48170818868); **the
+preview built** (release run 48170827724, kit in
+`~/projects/scratch/ph40/preview`). **Next:** its install on sofapi at
+George's word, then his look. Not read on a real
 server: Popular Artists' plays (a trailing *(n)* is drawn as *n plays*
 whatever Lyrion sends); an app's own context entries (no app in the test
 Lyrion).
