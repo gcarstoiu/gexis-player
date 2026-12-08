@@ -1795,11 +1795,11 @@
   .card--mymusic { --card: var(--c-radio-rgb); }
   .card--favorites { --card: var(--c-favourite-rgb); }
   .card--apps { --card: var(--c-display-rgb); }
-  .card--other { --card: 176, 188, 196; border-style: dashed; border-color: rgba(176, 188, 196, 0.4); background: rgba(176, 188, 196, 0.08); }
+  .card--other { --card: var(--c-slate-rgb); border-style: dashed; border-color: var(--c-slate-40); background: var(--c-slate-08); }
   .card--mymusic .card__count { color: rgba(var(--c-radio-rgb), 0.9); }
   .card--favorites .card__count { color: rgba(var(--c-favourite-rgb), 0.9); }
   .card--apps .card__count { color: var(--c-display-90); }
-  .card--other .card__count { color: rgba(176, 188, 196, 0.95); }
+  .card--other .card__count { color: var(--c-slate-95); }
   .card.is-busy { opacity: 0.6; }
   /* Two words in a 196 px card: a step down rather than an ellipsis. */
   .card__name--long { font-size: calc(var(--t-card) * 0.82); }

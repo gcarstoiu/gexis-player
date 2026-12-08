@@ -11,7 +11,7 @@ from gexis_core.library import ACTIONS
 from gexis_core.menus import LyrionMenus
 from gexis_core.radio import RadioBrowser, UnknownHandle, lyrion_station
 
-PLAYER = "02:00:00:00:00:01"
+PLAYER = "aa:bb:cc:00:00:02"
 
 TRACKINFO = {
     "title": "Aria",
