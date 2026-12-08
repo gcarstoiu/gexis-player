@@ -4592,6 +4592,12 @@ radio may play for the hour (George, 2026-12-01).
 
 **ID:** `ph-lyrion-menus` · numbered 40 on 2026-12-07, after the equaliser and multiroom through the amplifiers, so that the numbers follow the order (George); numbered 33 on 2026-11-03, after Plexamp and Beszel to the catalogue (George); numbered 32 on 2026-11-02, after releases built on GitHub (George); numbered 31 on 2026-11-01, after the Roon plugin (George); numbered 30 on 2026-10-26 (29 from 2026-10-25, 25 earlier that day, 24 from 2026-10-21, 23 from 2026-10-20, 22 from 2026-10-19, 21 from 2026-10-15, 20 from 2026-10-14, 19 from 2026-10-13; was 16).
 
+**In progress from 2026-12-08** (George), beside Phase 39, whose sessions
+wait for him. First step: the menus as built set against the player's
+design as it is now (Phase 31's Radio, the themes, the library), with
+made-up data, and a list of what they lack, with mock-ups where a topic
+needs design - for George's own pass (acceptance 1).
+
 **Added 2026-10-12** (George, taking it out of the first public release:
 *"create a separate phase for this at the end of the current phase list"*).
 Phase 13f built Lyrion's own menu tree, plugins included, and it ships behind

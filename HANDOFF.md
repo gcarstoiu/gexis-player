@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-07 (on R2D2).
+Last updated: 2026-12-08 (on R2D2).
 
 ## Start here
 
@@ -54,6 +54,17 @@ shelvespi for an hour of radio - prepared in
 `~/projects/scratch/ph37/acc5/PLAN.md` (to-dos `eq-measure`,
 `ph22-measure`). Nothing run on a player yet; shelvespi only at George's word.
 
+**Phase 40, Lyrion's own menus: the look** (`ph-lyrion-menus`), in progress
+from 2026-12-08 beside 39 (George). Its menus walked on the mocked core
+(`~/projects/scratch/ph40`, made-up tree; both families, Deep Teal and
+Bauhaus, the D-pad, text at 130 %): built as 13f drew them, behind today's
+design where Phase 31's Radio moved on. A list of 17 items and five
+mock-ups (Lyrion's radio and its stations, lists, search, a row's actions
+with More, portraits) went to George on a design page; nothing decided or
+built yet. Seen on the mock, not on a server: the slate tint not
+recoloured on the light themes; Favourites' crumb counting the first
+item's kind.
+
 **ADR-0182 in `main`**: `.github/workflows/upstream.yml` runs
 `packaging/upstream-daily.sh` daily (a bump branch for a part packaged here,
 an issue otherwise). *Allow GitHub Actions to create and approve pull
@@ -70,7 +81,9 @@ repositories by default from 2026-12-02). The key's
 master and revocation certificate wait in
 `~/projects/gexis-catalogue-key-for-george` until George has them. The
 mocked-screen checks (`~/projects/scratch/dpad`, `ph24`, `ph26/sources`)
-build from `~/projects/gexis-player-next` unless `WT` names a worktree.
+build from `~/projects/gexis-player-next` unless `WT` names a worktree;
+`ph40` mocks Lyrion's own menus (made-up tree, its own `ui-dist` built
+from `next`).
 
 **Roon** (Phase 26, closed): `gcarstoiu/gexis-roon` (local
 `~/projects/gexis-roon`) 0.2.1, pinned in `packaging/roon/pins.sh`. **Left
@@ -158,8 +171,8 @@ roadmap brought to the wiki's.
 ## Phases
 
 **Now: 39**, the equaliser and multiroom through the amplifiers (above),
-George present. Then 40 (Lyrion's own menus:
-the look) and 41 (Glass, a finding first), renumbered from 33 and 36 on
+George present, and **40** (Lyrion's own menus: the look) from 2026-12-08.
+Then 41 (Glass, a finding first); 40 and 41 renumbered from 33 and 36 on
 2026-12-07 so that the numbers follow the order (George; 33 and 36 left
 unused); MPD parked. Closed: 0-32, 34,
 35, 37 and 38 - 38 on 2026-12-07 (George; its later steps not at hand
