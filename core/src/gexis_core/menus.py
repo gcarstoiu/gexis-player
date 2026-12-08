@@ -18,10 +18,19 @@ What is left out, each by something Lyrion says rather than by its words
 - **Entries that write** (J): a browse command whose action names a
   `nextWindow` other than `nowPlaying` - "go back once done" - is an
   action, not a folder. Qobuz's *Add Release to Qobuz favourites* is one.
+  Left out of the lists; since Phase 40 offered in a row's More (O).
 - **Spotty's Transfer Playback**, whose devices arrive as play items: by
   its icon, the one thing about it that is not a translated word.
 - **Preset buttons** (`set-preset-N`) and one-off actions (`do`): never
-  offered (D). Context menus come in a later iteration.
+  offered in a list (D, Q).
+
+**A row's More** (ADR-0118 N, O; Phase 40): Lyrion's own context menu for
+an item, read and sorted rather than drawn as it comes - what the row's
+buttons already do (play, add, play next) left out; *Save to Favorites*
+as Lyrion's favourites; the links to an artist and an album; the plain
+lines as the item's details, *More Info*'s among them; and an app's own
+entries, which may write to its account. Lyrion's confirmation menus
+(*Cancel* / *Add …*) are answered by the tap in More itself.
 """
 from __future__ import annotations
 
@@ -29,10 +38,10 @@ import logging
 import secrets
 import time
 import unicodedata
-from urllib.parse import quote, unquote
+from urllib.parse import unquote
 
 from gexis_core.library import TARGETS, Gone, LibraryRefused
-from gexis_core.radio import PLAY_TAIL, UnknownHandle, _wants_text
+from gexis_core.radio import PLAY_TAIL, UnknownHandle, _wants_text, lyrion_image, lyrion_station
 
 logger = logging.getLogger("gexis_core.menus")
 
@@ -88,6 +97,19 @@ IMAGE_SIZE = 300
 
 #: A browse is a command ending in one of these.
 BROWSE_TAIL = ("items", "browselibrary")
+
+#: **A library item's context menu** (ADR-0118 O), for the library's own
+#: rows: Lyrion's info menu by the item's id.
+CONTEXT_CMDS = {"track": ["trackinfo", "items"], "album": ["albuminfo", "items"],
+                "artist": ["artistinfo", "items"]}
+#: Context entries left out: what the row's own buttons do, Lyrion's
+#: confirmation's *Cancel*, the cover shown alone, a rescan.
+CONTEXT_SKIP = ("playlistcontrol", "jiveblankcommand", "artwork", "rescan")
+#: Lyrion's info menus: an entry into one is *More Info* (details) or the
+#: cover (left out), never an entry of its own.
+INFO_CMDS = ("trackinfo", "albuminfo", "artistinfo", "genreinfo", "yearinfo", "workinfo")
+#: The most details a sheet carries.
+DETAILS_MOST = 20
 
 
 class MenusUnavailable(Exception):
@@ -380,6 +402,10 @@ class LyrionMenus:
             # search in Qobuz's Search (seen 2026-10-05): nothing to draw.
             return None
         go, params = _resolve(item, base, item.get("goAction") or "go")
+        # **The row's More** (ADR-0118 O): Lyrion's own context menu for the
+        # item, where it offers one.
+        more, more_params = _resolve(item, base, "more", fallback=False)
+        more = {"cmd": list(more["cmd"]), "params": more_params} if more and more.get("cmd") else None
         kind_word = str(item.get("type") or "")
         if go is None or kind_word == "text" or item.get("style") == "itemNoAction":
             text = _text(item)
@@ -401,7 +427,7 @@ class LyrionMenus:
         control = item.get("goAction") == "playControl"
         if plays or control:
             found = self._actions(item, base, go_plays=None if control else (cmd, params))
-            spec = {"kind": "play", "actions": found}
+            spec = {"kind": "play", "actions": found, "more": more}
             if not spec["actions"]:
                 return None
             row = self._shape(item, spec)
@@ -421,7 +447,7 @@ class LyrionMenus:
         actions = self._actions(item, base) if kind_word == "playlist" else {}
         kind = "container" if actions else "folder"
         return self._shape(item, {"kind": kind, "cmd": cmd, "params": params,
-                                  "title": _text(item)[0], "actions": actions})
+                                  "title": _text(item)[0], "actions": actions, "more": more})
 
     def _actions(self, item: dict, base: dict, go_plays=None) -> dict:
         """Play, add to the end and play next, as Lyrion itself offers them
@@ -444,38 +470,42 @@ class LyrionMenus:
         unavailable = text[0].startswith("* ")
         if unavailable:
             text = (text[0][2:].strip(), text[1])
+        image = self._image(item)
+        hint = _hint(item, spec)
+        extra = {}
+        if spec.get("more"):
+            extra["more"] = True
+        if spec["kind"] == "play":
+            # **A stream is a station** (ADR-0118 K): Radio's row and its
+            # heart, by the address Lyrion would save as a favourite.
+            station = lyrion_station((item.get("presetParams") or {}).get("favorites_url"), text[0], image)
+            if station:
+                extra["station"] = station
+        own = _library_item(item, spec, hint)
+        if own:
+            # **The library's own item behind a row** (ADR-0118 N, O, P): Add
+            # to playlist, and an artist's portrait, by its id.
+            extra["library"] = {"kind": own[0], "id": own[1]}
         return {
             **({"unavailable": True} if unavailable else {}),
+            **extra,
             "handle": self._issue(spec),
             "kind": spec["kind"],
             "label": text[0],
             "subtitle": text[1],
-            "image": self._image(item),
+            "image": image,
             "can": sorted((spec.get("actions") or {}).keys()),
             # Lyrion's own id for a menu entry (My Music's), and what an
             # entry in a list is: the panel's looks key on these.
             "id": str(item.get("id") or "") or None,
-            "hint": _hint(item, spec),
+            "hint": hint,
             # The letter Lyrion sorted it under ("Jon Lord" under L): the
             # list's headers follow it, as the rail does.
             "letter": _letter(item.get("textkey")),
         }
 
     def _image(self, item: dict) -> str | None:
-        base = (self._base_url() or "").rstrip("/")
-        if not base:
-            return None
-        icon = item.get("icon-id") or item.get("icon") or item.get("image") \
-            or ((item.get("window") or {}).get("icon-id"))
-        if not icon:
-            return None
-        icon = str(icon)
-        size = IMAGE_SIZE
-        if icon.startswith(("http://", "https://")):
-            return f"{base}/imageproxy/{quote(icon, safe='')}/image_{size}x{size}_o.jpg"
-        if icon.lstrip("-").replace("-", "").isalnum() and "/" not in icon and "." not in icon:
-            return f"{base}/music/{icon}/cover_{size}x{size}_o.jpg"
-        return f"{base}/{icon.lstrip('/')}"
+        return lyrion_image(self._base_url(), item, IMAGE_SIZE)
 
     # --- acting -------------------------------------------------------
 
@@ -507,6 +537,113 @@ class LyrionMenus:
             raise
         logger.info("menus: %s %s", action, chosen["cmd"])
         return {"done": action}
+
+    # --- a row's More (ADR-0118 N, O) ------------------------------------
+
+    async def more(self, handle: str) -> dict:
+        """The More sheet of a row in Lyrion's menus: its context menu, as
+        Lyrion offers it for the item."""
+        chosen = self._spec(handle).get("more")
+        if not chosen:
+            raise UnknownHandle(f"{handle} has no more")
+        return await self._context(list(chosen["cmd"]), dict(chosen["params"]), library=False)
+
+    async def context(self, kind: str, item_id: int) -> dict:
+        """The More sheet of one of the library's own rows, by its id: Lyrion's
+        info menu for it. Its artist links are album and track artists only
+        (a composer's or a conductor's id has no page of the player's own)."""
+        cmd = CONTEXT_CMDS.get(kind)
+        if cmd is None:
+            raise UnknownHandle(f"no more for a {kind}")
+        return await self._context(list(cmd), {TARGETS[kind]: int(item_id)}, library=True)
+
+    async def _context(self, cmd: list, params: dict, *, library: bool) -> dict:
+        """`{title, favourite, links, entries, details}`, each with handles of
+        its own where it does something."""
+        result = await self._call(cmd + [0, PAGE] + _params(params) + ["menu:1"])
+        base = (result.get("base") or {}).get("actions") or {}
+        sheet = {"title": _text({"text": result.get("title")})[0] or None, "favourite": None,
+                 "links": [], "entries": [], "details": []}
+        # An album's own sheet names the album: no link to where it is.
+        own = next((kind for kind, words in CONTEXT_CMDS.items() if words == cmd[:2]), None)
+        seen = {(own, _int_or_none(params.get(TARGETS[own])))} if own else set()
+        for item in result.get("item_loop") or []:
+            label = _text(item)[0]
+            action, aparams = _resolve(item, base, item.get("goAction") or "go")
+            command = list((action or {}).get("cmd") or [])
+            if not command:
+                found = _fact(label)
+                if found:
+                    sheet["details"].append(found)
+                continue
+            head = str(command[0])
+            if head in CONTEXT_SKIP or any("set_preset" in str(word) for word in command):
+                continue
+            if head in INFO_CMDS:
+                # *More Info* opens a level of plain lines: the details. The
+                # cover alone (*Show Artwork*) is the same command without one.
+                if "item_id" in aparams:
+                    sheet["details"] += await self._details(command, aparams)
+                continue
+            if head == "jivefavorites":
+                sheet["favourite"] = {"handle": self._issue({"kind": "do", "cmd": command, "params": aparams}),
+                                      "add": command[1:2] == ["add"]}
+                continue
+            if head == "browselibrary":
+                link = _link(label, aparams)
+                if link is None or (library and "role_id" in aparams):
+                    continue
+                if (link["kind"], link["id"]) in seen:
+                    continue
+                seen.add((link["kind"], link["id"]))
+                link["handle"] = self._issue({"kind": "folder", "cmd": command, "params": aparams,
+                                              "title": link["name"] or label})
+                sheet["links"].append(link)
+                continue
+            if not label:
+                continue
+            # **An app's own entry** (O): a level to open, or something done -
+            # J's "go back once done" among them.
+            opens = _is_browse(command) and action.get("nextWindow") in (None, "", "nowPlaying")
+            spec = ({"kind": "folder", "cmd": command, "params": aparams, "title": label} if opens
+                    else {"kind": "do", "cmd": command, "params": aparams})
+            sheet["entries"].append({"handle": self._issue(spec), "label": label, "opens": opens})
+        sheet["details"] = sheet["details"][:DETAILS_MOST]
+        return sheet
+
+    async def _details(self, command: list, params: dict) -> list[list[str]]:
+        try:
+            result = await self._call(command + [0, PAGE] + _params(params))
+        except MenusUnavailable:
+            return []
+        found = []
+        for item in result.get("item_loop") or []:
+            if (item.get("actions") or {}) or str(item.get("type") or "") not in ("text", ""):
+                continue
+            fact = _fact(_text(item)[0])
+            if fact:
+                found.append(fact)
+        return found
+
+    async def do(self, handle: str) -> dict:
+        """**Something an entry of More does** (O): Lyrion's own command for
+        it. Where Lyrion answers with its confirmation (*Cancel* / *Add …*),
+        the tap in More was the confirmation, so its other entry is run."""
+        spec = self._spec(handle)
+        if spec["kind"] != "do":
+            raise UnknownHandle(f"{handle} does nothing")
+        if not self._player_id():
+            raise UnknownHandle("the Lyrion player has not been resolved yet")
+        result = await self._call(list(spec["cmd"]) + _params(spec["params"]))
+        loop = result.get("item_loop") or []
+        cancel = [i for i in loop if list(((i.get("actions") or {}).get("go") or {}).get("cmd") or [])[:1] == ["jiveblankcommand"]]
+        if cancel and len(loop) == 2:
+            other = next(i for i in loop if i not in cancel)
+            go = (other.get("actions") or {}).get("go") or {}
+            if go.get("cmd"):
+                await self._call(list(go["cmd"]) + _params(go.get("params") or {}))
+        logger.info("menus: did %s", spec["cmd"][:2])
+        return {"done": True}
 
     async def _looked_up(self, kind: str, item_id: int) -> bool:
         try:
@@ -551,6 +688,65 @@ def _plain_ids(chosen: dict) -> list[tuple[str, int]]:
         if kind:
             found.append((kind, item_id))
     return found
+
+
+def _params(params: dict) -> list[str]:
+    """A command's `key:value` words; nothing for a value that is none (Lyrion's
+    confirmation carries `parser: null`)."""
+    return [f"{k}:{v}" for k, v in params.items() if v is not None]
+
+
+def _int_or_none(value) -> int | None:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _fact(line: str) -> list[str] | None:
+    """"Bitrate: 1411kbps" -> ["Bitrate", "1411kbps"]; None for a line that
+    is not one."""
+    key, sep, value = str(line or "").partition(": ")
+    return [key.strip(), value.strip()] if sep and key.strip() and value.strip() else None
+
+
+def _link(label: str, params: dict) -> dict | None:
+    """An artist's or an album's page in a context menu (*Album Artist: X*,
+    *Album: Y*), by what its browse names; a genre or a year is no link here
+    (ADR-0118 O)."""
+    mode = str(params.get("mode") or "")
+    if "album_id" in params and mode == "tracks":
+        kind, key = "album", "album_id"
+    elif "artist_id" in params and mode == "albums":
+        kind, key = "artist", "artist_id"
+    else:
+        return None
+    try:
+        item_id = int(params[key])
+    except (TypeError, ValueError):
+        return None
+    role, _, name = str(label or "").partition(": ")
+    return {"kind": kind, "id": item_id, "label": label, "role": role.strip() if name else None,
+            "name": (name or role).strip()}
+
+
+def _library_item(item: dict, spec: dict, hint: str | None) -> tuple[str, int] | None:
+    """The library's own track, album, artist or playlist a row is, by the id
+    Lyrion's library browse carries - never an app's item."""
+    if spec["kind"] == "play":
+        candidates = [("track", (item.get("commonParams") or {}).get("track_id"))]
+    elif list(spec.get("cmd") or [])[:1] == ["browselibrary"]:
+        params = spec.get("params") or {}
+        candidates = [(kind, params.get(TARGETS[kind])) for kind in ("album", "playlist", "artist")
+                      if kind == hint]
+    else:
+        return None
+    for kind, value in candidates:
+        try:
+            return (kind, int(value)) if value is not None else None
+        except (TypeError, ValueError):
+            return None
+    return None
 
 
 def _resolve(item: dict, base: dict, name: str, fallback: bool = True) -> tuple[dict | None, dict]:

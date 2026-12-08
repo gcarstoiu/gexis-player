@@ -5404,7 +5404,7 @@ async def main() -> None:
         notes=enrichment_cache,
         # ADR-0038 §8: the one SlimBrowse subtree, browsed by handles the
         # core issues.
-        radio=RadioBrowser(library.rpc, lambda: lms.player_id),
+        radio=RadioBrowser(library.rpc, lambda: lms.player_id, base_url=lambda: library.base_url),
         # ADR-0180: the player's own radio, with or without Lyrion.
         stations=radio_service,
         # ADR-0118: Lyrion's own menus, by the same handles, behind
