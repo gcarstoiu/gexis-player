@@ -11,6 +11,10 @@ is today), [ADR-0022](0022-settings.md) (every setting inventoried). On
 **Phase:** 13f (`docs/DEVELOPMENT.md`).
 **Amended by:** [ADR-0191](0191-lyrion-artists-list-gone-ids-and-compilations.md)
 (2026-12-03, C6) — an album, artist, track or playlist id looked up before a load.
+**Amended 2026-12-08** (Phase 40, George, K-U below): brought up to the
+player's design as it is now - Radio's rows, lists and search; one set of
+row actions with More, the library's included; portraits; Simple stays the
+default.
 
 ## Context
 
@@ -159,6 +163,61 @@ album, playlist, genre, folder); Shuffle is not offered.
   buttons.
 - **Remembered searches.**
 - **One-off actions** (`do`) other than playing - none met so far is music.
+
+## Phase 40: up to today's design (George, 2026-12-08)
+
+Phase 40 set the menus as built against the player's design as it stood
+on 2026-12-08 - Phase 31's Radio above all - on a mocked core with a
+made-up tree (both families, Deep Teal and Bauhaus, the D-pad, text at
+130 %). They were built as 13f drew them; what they lacked is what the
+design gained since. George decided, from five mock-ups of the 10.1"
+panel, one question at a time:
+
+- **K. Lyrion's radio takes Radio's station row** (Phase 31's
+  `StationRow`): the station's logo, a line of detail (what it plays now,
+  as Lyrion gives it), select to play; its folders become branch rows,
+  leaving screens.md §8's look. **The heart** shows on a Lyrion station
+  wherever Lyrion gives its stream address, and saves it to the player's
+  own Radio favourites (ADR-0180). Stations in Lyrion's Favourites and in
+  the apps take the same row.
+- **L. Lists take Radio's conventions:** the count as a label over the
+  list, not in the crumb; a chevron on every row that opens; an end line
+  under the last row (*End of <list> · n items*).
+- **M. Search as Radio's:** a clear button in the field, the matched
+  letters lit, each group headed with its count, and Radio's wording - a
+  keyboard or the phone types; the kind chips stay (handover note 4).
+- **N. One set of row actions for the library and Lyrion's menus:** Play ·
+  Play next · Add · More. The library's rows gain Play next and More, and
+  Add to playlist moves into More; Radio keeps Play and the heart. This
+  changes the library's rows (screens.md *Row actions*, ADR-0109's bar
+  rows) as well as 13f's.
+- **O. More** holds Add to playlist, Add to Lyrion's favourites, Go to
+  the artist and to the album, an app's own entries, and the track's
+  details. It takes up D's context menus and lifts J: an app's entries
+  that write to its account are offered, inside More only.
+- **P. Portraits** in Lyrion's artist lists where the player has one,
+  initials otherwise, loaded only for the rows in view (handover note 5,
+  reopened as George had left it).
+- **Q. Still left out** (D): Transfer Playback, preset buttons,
+  remembered searches and one-off actions.
+- **R. Navigation's default stays Simple:** Extended stays an option, as
+  B had it (ADR-0022's inventory).
+- **S. Home's tile for Lyrion's favourites** reads *Favourites*, in the
+  player's spelling, with *Lyrion's · n items* on its second line; More
+  says *Add to Lyrion's favourites*. Radio's Favourites are the player's
+  own.
+- **T. Not on the phone:** the phone stays a remote with Radio; browsing
+  on a player without a screen is Lyrion's own apps' job.
+- **U. Built from the mock-ups**, with no new handover: the bars follow
+  Radio's built bar layouts, and George sees all of it on a preview before
+  any release.
+
+Found on the mock, fixed with the rest (not decisions): the slate tint is
+not recoloured on the light themes; Favourites' crumb names the first
+item's kind; the app album page's artist is still plain text (13f draws
+a link); on the bars, sideways lists run under the rail without Radio's
+fade. To read on a real server, counts only: whether Popular Artists'
+names carry their plays.
 
 ## Questions owed (to George, when 13f starts) - answered above
 

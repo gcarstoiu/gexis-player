@@ -60,10 +60,18 @@ from 2026-12-08 beside 39 (George). Its menus walked on the mocked core
 Bauhaus, the D-pad, text at 130 %): built as 13f drew them, behind today's
 design where Phase 31's Radio moved on. A list of 17 items and five
 mock-ups (Lyrion's radio and its stations, lists, search, a row's actions
-with More, portraits) went to George on a design page; nothing decided or
-built yet. Seen on the mock, not on a server: the slate tint not
-recoloured on the light themes; Favourites' crumb counting the first
-item's kind.
+with More, portraits) went to George on a design page. **Decided the same
+day** (ADR-0118 K-U, one question at a time): all five as drawn, the heart
+on Lyrion's stations included; one set of row actions (Play · Play next ·
+Add · More) for the library too; More with Add to playlist, Lyrion's
+favourites, artist, album, an app's own entries and track details;
+Simple stays the default (ADR-0022); nothing on the phone. **Next: the
+build** on `ph-lyrion-menus`, from the mock-ups, the bars from Radio's bar
+layouts, then a preview on sofapi. Fixed with it, seen only on the mock:
+the slate tint not recoloured on the light themes; Favourites' crumb
+counting the first item's kind; also the app album page's artist link and
+the bars' fade. To read on a real server (counts only): Popular Artists'
+plays.
 
 **ADR-0182 in `main`**: `.github/workflows/upstream.yml` runs
 `packaging/upstream-daily.sh` daily (a bump branch for a part packaged here,
