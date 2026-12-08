@@ -65,13 +65,21 @@ day** (ADR-0118 K-U, one question at a time): all five as drawn, the heart
 on Lyrion's stations included; one set of row actions (Play · Play next ·
 Add · More) for the library too; More with Add to playlist, Lyrion's
 favourites, artist, album, an app's own entries and track details;
-Simple stays the default (ADR-0022); nothing on the phone. **Next: the
-build** on `ph-lyrion-menus`, from the mock-ups, the bars from Radio's bar
-layouts, then a preview on sofapi. Fixed with it, seen only on the mock:
-the slate tint not recoloured on the light themes; Favourites' crumb
-counting the first item's kind; also the app album page's artist link and
-the bars' fade. To read on a real server (counts only): Popular Artists'
-plays.
+Simple stays the default (ADR-0022); nothing on the phone. **Built
+2026-12-08** on `ph-lyrion-menus` (worktree `~/projects/gexis-player-ph40`;
+Claude's choices C1-C10 in ADR-0118): core `/menus/more`, `/library/more`,
+`/menus/do`, library `next`, stations and logos on Lyrion's rows; the
+panel's `RowActs`, `MoreSheet`, Lyrion's levels and radio in Radio's look,
+search, portraits, the bars; slate a theme family (`--c-slate-*`). Checked
+against Lyrion 9.1.1 in a container (`~/projects/scratch/ph40/lms`, Finding
+165's made-up library, TuneIn; `run_real.sh`) and the mocked tree
+(`run.sh`): both families, Deep Teal and Bauhaus, the D-pad, text at 130 %.
+Documents on the branch: the manual (three pictures from the demo
+library), the FAQ, the technical guide, the API description, the design
+notes. **Next:** the preview, then George on sofapi. Not read on a real
+server: Popular Artists' plays (a trailing *(n)* is drawn as *n plays*
+whatever Lyrion sends); an app's own context entries (no app in the test
+Lyrion).
 
 **ADR-0182 in `main`**: `.github/workflows/upstream.yml` runs
 `packaging/upstream-daily.sh` daily (a bump branch for a part packaged here,

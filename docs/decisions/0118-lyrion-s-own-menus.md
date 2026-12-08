@@ -219,6 +219,55 @@ a link); on the bars, sideways lists run under the rail without Radio's
 fade. To read on a real server, counts only: whether Popular Artists'
 names carry their plays.
 
+### Built (2026-12-08, `ph-lyrion-menus`) - Claude's choices
+
+Built the same day, checked against Lyrion 9.1.1 in a container with a
+made-up library and TuneIn's public directory, and on a mocked core with a
+made-up tree (both families, Deep Teal and Bauhaus, the D-pad, text at
+130 %). George left these to Claude (2026-12-08), to be shown to him at the
+end:
+
+- **C1. More is Lyrion's own context menu, sorted by the core** (`more`,
+  `context`): its play, add and play next left out (the row has them), as
+  are presets, the cover shown alone and a rescan; *Save to Favorites* is
+  Lyrion's favourites; a browse to an artist or an album a link (a genre or
+  a year none); *More Info*'s plain lines the details, 20 at most; anything
+  else an app's own entry. Lyrion's confirmation (*Cancel* / *Add …*) is
+  answered by the core: the tap in More was the confirmation.
+- **C2. The library's own rows have More with Simple navigation too**
+  (`/library/more`, by id; `/menus/do` follows the library, not Extended).
+  Their links open the library's own pages; a credit Lyrion gives a
+  `role_id` (a composer) is left out there, having no page of the player's.
+  In Lyrion's menus every artist link stays, opening Lyrion's level, its
+  role named before the name.
+- **C3. J lifted in More only**: an app's entries that write stay out of
+  its lists.
+- **C4. A station is an `http(s)` stream Lyrion would save as a favourite**;
+  the heart keeps it as a station added by its address is kept (the same
+  id), without the playing check *Add by address* makes, since Lyrion's
+  listing is the station. TuneIn's addresses are playlists, which mpv
+  follows (seen 2026-12-08). No hearts while Radio's favourites cannot be
+  read (internet radio off).
+- **C5. The one set, shown as the room allows**: words (48 px) on wide rows,
+  44 px squares in Browse's columns, the artist page's Popular and a bar's
+  rows - the library's 40 px raised to the touch floor. More on an album
+  page is a square beside *Add to queue* (*Add* on a bar), not a third
+  button.
+- **C6. A count over a list on the panel; on a bar it stays in the side
+  column's crumb**, with no room over a list. Folders and files apart only
+  when the folder is read whole (a paged list keeps Lyrion's order).
+- **C7. Portraits as the library's**: the shared cache, asked for 20 at a
+  time as rows come into view.
+- **C8. Slate a family of the theme rule** (`themeRule.js`, tokens
+  `--c-slate-*`), as the ink a quarter of the way to the ground; the
+  app-added tile's slate literals became those tokens.
+- **C9. No link in a sheet back to the page it opens on.** Lyrion's own
+  *Artists* and *Random Mix* in My Music took looks of their own (seen on a
+  Lyrion without Material).
+- **C10. The manual's Home, Browse and album pictures re-shot** from the
+  demo library; its covers changed on 2026-10-15, so those three show the
+  newer covers beside the older pictures.
+
 ## Questions owed (to George, when 13f starts) - answered above
 
 
