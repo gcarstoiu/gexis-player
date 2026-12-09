@@ -133,9 +133,12 @@ under the core, the tap, every pack at every size, the settings.
   live only within one theme, and our packs hold dozens of themes, so a
   rotation mostly lands in another: the next Glass now starts while the
   last still shows, without a fade, and the last goes once the new window
-  is there (two of Glass's windows, at most 3 s). Glass raises its run flag
-  as it starts and takes it down only as it leaves of itself, so ending the
-  last leaves the new one's standing.
+  is there (two of Glass's windows, at most 3 s). The run flag is the two
+  Glasses' one file and a Glass that leaves takes it down - asked to stop,
+  SDL makes even a TERM a leaving, and the first fix had the new Glass
+  follow the old one out and the host start the named skin again (George,
+  the same afternoon) - so the last is ended outright (KILL) and the flag
+  stood up again behind it.
 
 ## As built (2026-12-09)
 
