@@ -3,9 +3,10 @@
 **The switch is cheap because ADR-0009 made it cheap.** Every renderer plays
 to `pcm.output` and the daemon opens its mixer through `ctl.output`, so
 choosing an output is the two lines of `/etc/alsa/conf.d/output.conf` that
-name the card. The visualiser follows for nothing: `pcm.output` is a
-`type meter` wrapped *around* the slave, so whatever the slave becomes, the
-peppyalsa scope taps it (ADR-0011).
+name the card. The visualiser follows for nothing: `pcm.output` is the
+visualiser's tap wrapped *around* the slave, so whatever the slave becomes,
+the tap measures it (ADR-0011; since ADR-0195 Glass's evotap, in-line, where
+ALSA's `type meter` with the peppyalsa scope stood).
 
 **Discovered, not written down.** There is no `dtoverlay=hifiberry-…` in
 `config.txt` on this device - the HAT's EEPROM is read at boot - so the card
@@ -35,9 +36,11 @@ logger = logging.getLogger("gexis_core.outputs")
 CONF_PATH = Path("/etc/alsa/conf.d/output.conf")
 
 #: **What the shipped `output.conf` says**, and what `render` uses when it is
-#: given nothing. Both are peppyalsa's, both are about how the visualisation
+#: given nothing. Both were peppyalsa's, both are about how the visualisation
 #: *moves* rather than what it measures, and both are settings
 #: ([ADR-0058](../../../docs/decisions/0058-the-visualisations-ballistics-are-settings.md)).
+#: **Since ADR-0195 neither reaches `output.conf`**: evotap measures, and
+#: Glass draws with ballistics of its own. Kept so the callers stay as they are.
 DECAY_MS = 400
 SMOOTHING_FACTOR = 90
 
@@ -953,18 +956,18 @@ def _equalised(output: Output, plug: bool) -> tuple[str, str]:
     else:
         out = f"pcm.{EQ_OUT} {{\n    type hw\n    card {card}\n}}"
     head = f'''pcm.output {{
-    type meter
+    type evotap
     slave.pcm {{ type copy slave.pcm {{ type linear slave {{ pcm "hw:{LOOPBACK},0,0" format S32_LE }} }} }}
-    scopes.0 peppyalsa
+    ring "gexis"
 }}
 
 # ADR-0162: the equaliser is on for this output. CamillaDSP captures the
 # loopback and plays the music, equalised, to this - the output's own chain.
 {out}'''
     wait = f'''pcm.output_wait {{
-    type meter
+    type evotap
     slave.pcm {{ type hw card {LOOPBACK} device 0 subdevice 0 nonblock 0 }}
-    scopes.0 peppyalsa
+    ring "gexis"
 }}'''
     return head, wait
 
@@ -1045,15 +1048,15 @@ def render(output: Output, plug: bool, tuning: Tuning = Tuning(), widen: bool = 
         # low volume the needles had nothing. `copy` keeps a buffer of its
         # own with the music as it arrives, byte for byte (Finding 135).
         head = f'''pcm.output {{
-    type meter
+    type evotap
     slave.pcm {{ type copy slave.pcm "gexis_softvol" }}
-    scopes.0 peppyalsa
+    ring "gexis"
 }}
 {_softvol("gexis_softvol", card, output.card)}'''
         wait = f'''pcm.output_wait {{
-    type meter
+    type evotap
     slave.pcm {{ type copy slave.pcm "gexis_softvol_wait" }}
-    scopes.0 peppyalsa
+    ring "gexis"
 }}
 {_softvol("gexis_softvol_wait", card_wait, output.card)}'''
     elif plug:
@@ -1064,7 +1067,9 @@ def render(output: Output, plug: bool, tuning: Tuning = Tuning(), widen: bool = 
         # crash, not the "Spotify disconnects" it looks like from outside -
         # and squeezelite logs `_write_frames:615 mmap_commit error` ten
         # times a second and plays silence. Neither happens with the meter
-        # straight over `hw:`, which is every other output.
+        # straight over `hw:`, which is every other output. (ADR-0195's
+        # evotap does not use that 16-bit helper, but over `plug` it is
+        # untried on a device, so this output keeps no tap.)
         #
         # **The cost is the visualiser's levels on this output**, which is
         # stated rather than discovered: an output that already forfeits
@@ -1083,30 +1088,31 @@ def render(output: Output, plug: bool, tuning: Tuning = Tuning(), widen: bool = 
         # meter 16, 24 and 32 bits on the SMSL, where the meter over `plug`
         # aborted (above).
         head = f'''pcm.output {{
-    type meter
+    type evotap
     slave.pcm {_widened(output.card)}
-    scopes.0 peppyalsa
+    ring "gexis"
 }}'''
         # ADR-0144: with native DSD, Squeezelite's chain goes straight to the
         # card - `type linear` takes PCM only, and Squeezelite sends 32-bit
-        # PCM itself. The meter stays: peppyalsa draws nothing from DSD.
+        # PCM itself. The tap stays: evotap passes DSD through and measures
+        # it by density (ADR-0195).
         wait_slave = (f"{{ type hw card {output.card} nonblock 0 }}" if dsd
                       else _widened(output.card, wait=True))
         wait = f'''pcm.output_wait {{
-    type meter
+    type evotap
     slave.pcm {wait_slave}
-    scopes.0 peppyalsa
+    ring "gexis"
 }}'''
     else:
         head = f'''pcm.output {{
-    type meter
+    type evotap
     slave.pcm "hw:{output.card}"
-    scopes.0 peppyalsa
+    ring "gexis"
 }}'''
         wait = f'''pcm.output_wait {{
-    type meter
+    type evotap
     slave.pcm {{ type hw card {output.card} nonblock 0 }}
-    scopes.0 peppyalsa
+    ring "gexis"
 }}'''
     if group:
         head, wait = _grouped(head, wait, group)
@@ -1134,23 +1140,11 @@ ctl.output {{
     card {output.card}
 }}
 
-pcm_scope.peppyalsa {{
-    type peppyalsa
-    decay_ms {tuning.decay_ms}
-    meter "/run/gexis/meter.fifo"
-    meter_max 100
-    meter_show 0
-    spectrum "/run/gexis/spectrum.fifo"
-    spectrum_max 100
-    spectrum_size 30
-    logarithmic_frequency 1
-    logarithmic_amplitude 1
-    smoothing_factor {tuning.smoothing_factor}
-    window 3
-}}
-
-pcm_scope_type.peppyalsa {{
-    lib /usr/lib/libpeppyalsa.so
+# ADR-0195: the visualiser's tap, evotap (Glass's), in-line in each chain
+# above: the stream passes through byte for byte and is measured into the
+# ring the display reads (`/dev/shm/evometer.gexis.*`).
+pcm_type.evotap {{
+    lib /opt/gexis-glass/lib/libevotap.so
 }}
 '''
 

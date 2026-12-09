@@ -1,0 +1,201 @@
+"""ADR-0195: the visualiser's host, which runs Glass for the Peppy screen.
+Its rules without Glass or a screen: which skin, what Glass is told, what
+the tap is asked for, what the core hears."""
+from __future__ import annotations
+
+import asyncio
+import importlib.util
+import json
+import struct
+from pathlib import Path
+
+import pytest
+
+HOST = (
+    Path(__file__).resolve().parents[2] / "image" / "stage-gexis" / "05-peppy" / "files" / "gexis-glass-host.py"
+)
+
+
+@pytest.fixture()
+def host(tmp_path, monkeypatch):
+    spec = importlib.util.spec_from_file_location("gexis_glass_host", HOST)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    for name, value in {"RUN": tmp_path / "run", "DEMAND": tmp_path / "evotap.demand",
+                        "ATTENUATION": tmp_path / "attenuation", "METER_GAIN": tmp_path / "meter-gain",
+                        "METER_FOLLOW": tmp_path / "meter-follow", "RUN_FLAG": tmp_path / "glass_running",
+                        "PANEL_TOKEN": tmp_path / "token"}.items():
+        monkeypatch.setattr(module, name, value)
+    return module
+
+
+def _png(path: Path, width: int) -> None:
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\0\0\0\rIHDR" + struct.pack(">II", width, 100) + b"\0" * 8)
+
+
+def _packs(root: Path) -> Path:
+    """Two packs of 1280x800: a needle and a legacy spectrum in one, a
+    turntable and a Glass-style spectrum in the other."""
+    one = root / "1280x800" / "catalog"
+    (one / "templates" / "1280x800").mkdir(parents=True)
+    (one / "templates_spectrum" / "1280x800").mkdir(parents=True)
+    (one / "templates" / "1280x800" / "meters.txt").write_text(
+        "[Needles]\nmeter.type = circular\n\n"
+        "[Bars]\nmeter.type = linear\nconfig.extend = True\nspectrum.visible = True\nmeter.visible = False\n"
+        "spectrum.name = Kenwood\nspectrum.size = 900,200\n")
+    (one / "templates_spectrum" / "1280x800" / "spectrum.txt").write_text(
+        "[Kenwood]\norigin.x = 4\nbar.width = 36\nbar.gap = 15\nbgr.filename = k.png\n")
+    _png(one / "templates_spectrum" / "1280x800" / "k.png", 1000)
+    two = root / "1280x800" / "gelo5"
+    (two / "templates" / "1280x800").mkdir(parents=True)
+    (two / "templates_spectrum" / "1280x800").mkdir(parents=True)
+    (two / "templates" / "1280x800" / "meters.txt").write_text(
+        "[Thorens]\nvinyl.filename = v.png\ntonearm.filename = t.png\n\n"
+        "[Studio]\nconfig.extend = True\nspectrum.visible = True\nspectrum.name = studio\n\n"
+        "[Needles]\nmeter.type = circular\n")
+    (two / "templates_spectrum" / "1280x800" / "spectrum.txt").write_text(
+        "[studio]\nstyle = bars\nbins = 128\nchannels = 2\nscale = mel\n")
+    return one / "templates"
+
+
+def test_the_corpus_is_every_pack_with_the_configured_first(host, tmp_path):
+    base = _packs(tmp_path)
+    corpus = host.Corpus.load(base, "1280x800")
+    assert set(corpus.skins) == {"Needles", "Bars", "Thorens", "Studio"}
+    # A name two packs share is the configured pack's.
+    assert corpus.theme["Needles"] == (base, "1280x800")
+    assert corpus.pool("Turntables") == ["Thorens"]
+    assert corpus.pool("Spectrum") == ["Bars"] and corpus.pool("Meters and spectrum") == ["Studio"]
+    assert sorted(corpus.pool("No such word")) == sorted(corpus.skins)
+
+
+def test_a_legacy_spectrum_keeps_its_bar_count_and_the_tap_measures_what_is_shown(host, tmp_path):
+    base = _packs(tmp_path)
+    spectrum_dir = base.parent / "templates_spectrum" / "1280x800"
+    # (1000 - 8 + 15 + 6) // 51 = 19 bars, as the driver counted them.
+    assert host.spectrum_bars(spectrum_dir, "Kenwood") == 19
+    corpus = host.Corpus.load(base, "1280x800")
+    legacy = host.demand_for(corpus.skins["Bars"], spectrum_dir, 19)
+    assert legacy["bins"] == 32 and legacy["scale"] == "log"
+    glass_dir = tmp_path / "1280x800" / "gelo5" / "templates_spectrum" / "1280x800"
+    native = host.demand_for(corpus.skins["Studio"], glass_dir, None)
+    assert (native["bins"], native["scale"], native["channels"]) == (128, "mel", 2)
+    # Needles alone: the smallest bank.
+    assert host.demand_for(corpus.skins["Needles"], spectrum_dir, None)["bins"] == 32
+
+
+def test_glass_is_told_the_skin_its_theme_the_screen_and_the_gain(host, tmp_path):
+    base = _packs(tmp_path)
+    (tmp_path / "attenuation").write_text("20")
+    (tmp_path / "meter-gain").write_text("3")
+    (tmp_path / "meter-follow").write_text("0.5")
+    h = host.Host()
+    h.corpus = host.Corpus.load(base, "1280x800")
+    h.engine = {"screen.width": "1280", "screen.height": "800", "smooth.buffer.size": "6"}
+    h.selection = {"smooth": True, "record_rpm": 45}
+    h.write_config("Bars")
+    meter = (tmp_path / "run" / "meter.txt").read_text()
+    assert "meter = Bars\n" in meter and f"base.folder = {base}\n" in meter
+    assert "meter.folder = 1280x800\n" in meter and "screen.driver = wayland\n" in meter
+    assert "rotation.quality = custom\n" in meter and "rotation.speed = 1.36\n" in meter
+    assert "smooth.buffer.size = 6\n" in meter
+    spectrum = (tmp_path / "run" / "spectrum.txt").read_text()
+    assert "spectrum = Kenwood\n" in spectrum and "size = 19\n" in spectrum
+    assert json.loads((tmp_path / "evotap.demand").read_text())["bins"] == 32
+    # ADR-0146: the needles follow half the 20 dB cut, then the 3 dB gain.
+    assert (tmp_path / "run" / "gain-db").read_text().strip() == "-7.0"
+
+
+def test_the_player_s_state_is_volumio_s_shape(host):
+    state = host.state_for_glass({
+        "source": "lms", "title": "Aria", "artist": "Bach Ensemble", "album": "Goldberg",
+        "artwork": "/artwork/1.jpg", "position": 12.5, "duration": 230.4, "transport": "paused",
+        "sample_rate": 44100, "bit_depth": 16, "volume": 40, "muted": False,
+        "shuffle": True, "repeat": "one"})
+    assert state["status"] == "pause" and state["seek"] == 12500 and state["duration"] == 230
+    assert state["albumart"] == "http://127.0.0.1:8090/artwork/1.jpg"
+    assert (state["samplerate"], state["bitdepth"]) == ("44.1 kHz", "16 bit")
+    assert state["random"] is True and state["repeat"] is True and state["repeatSingle"] is True
+    stopped = host.state_for_glass({})
+    assert stopped["status"] == "stop" and stopped["samplerate"] == "" and stopped["volume"] == 0
+
+
+def test_a_named_skin_is_shown_and_rotation_picks_another(host, tmp_path):
+    h = host.Host()
+    h.corpus = host.Corpus.load(_packs(tmp_path), "1280x800")
+    h.selection = {"corpus": "All", "skin": "Thorens", "rotate": False}
+    assert h.choose() == "Thorens" and h.choose(another=True) == "Thorens"
+    h.selection = {"corpus": "Meters", "rotate": True}
+    h.current = "Needles"
+    assert h.choose(another=True) in h.corpus.pool("Meters")
+
+
+def test_the_channel_greets_glass_and_passes_its_controls_to_the_core(host, monkeypatch):
+    told = []
+    monkeypatch.setattr(host, "tell_core", lambda path, body=None: told.append((path, body)))
+    h = host.Host()
+    h.nowplaying = {"title": "Aria", "transport": "playing", "muted": False,
+                    "next": {"title": "Var. 1", "artist": "B", "album": "G"}}
+
+    async def run():
+        reader = asyncio.StreamReader()
+        for line in ({"kind": "command", "name": "toggle"}, {"kind": "command", "name": "next"},
+                     {"kind": "command", "name": "volume", "value": "toggle"}):
+            reader.feed_data((json.dumps(line) + "\n").encode())
+        reader.feed_eof()
+
+        class Writer:
+            def __init__(self):
+                self.data = b""
+
+            def write(self, data):
+                self.data += data
+
+            async def drain(self):
+                pass
+
+            def close(self):
+                pass
+
+        writer = Writer()
+        await h.serve_channel(reader, writer)
+        return [json.loads(line) for line in writer.data.decode().splitlines()]
+
+    lines = asyncio.run(run())
+    assert [line["kind"] for line in lines] == ["hello", "state", "queue", "power"]
+    assert lines[0]["protocol"] == 1 and lines[1]["state"]["title"] == "Aria"
+    assert [item["title"] for item in lines[2]["items"]] == ["Aria", "Var. 1"]
+    assert told == [("/transport/pause", None), ("/transport/next", None), ("/volume/mute", {"muted": True})]
+
+
+def test_fanart_is_the_core_s_photos_for_the_artist_playing(host):
+    h = host.Host()
+    h.nowplaying = {"artist": "Bach Ensemble", "fanart": ["/var/cache/gexis-core/fanart/1.jpg"]}
+
+    async def ask(artist):
+        body = json.dumps({"endpoint": "glass_artistfanart", "data": {"artist": artist}}).encode()
+        reader = asyncio.StreamReader()
+        reader.feed_data(b"POST /api/v1/pluginEndpoint HTTP/1.1\r\nContent-Length: "
+                         + str(len(body)).encode() + b"\r\n\r\n" + body)
+        reader.feed_eof()
+
+        class Writer:
+            data = b""
+
+            def write(self, data):
+                Writer.data += data
+
+            async def drain(self):
+                pass
+
+            def close(self):
+                pass
+
+        Writer.data = b""
+        await h.serve_player(reader, Writer())
+        return json.loads(Writer.data.split(b"\r\n\r\n", 1)[1])["data"]
+
+    answer = asyncio.run(ask("Bach Ensemble"))
+    assert answer["success"] and answer["images"] == ["/var/cache/gexis-core/fanart/1.jpg"]
+    assert answer["interval_ms"] == 20000 and answer["transition_ms"] == 1000
+    assert asyncio.run(ask("Someone else"))["images"] == []

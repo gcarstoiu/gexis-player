@@ -27,9 +27,10 @@ from pathlib import Path
 
 logger = logging.getLogger("gexis_core.peppy")
 
-#: SDL's default window title for a pygame window. Matched rather than an
-#: app_id because that is what the toplevel actually advertises.
-WINDOW_TITLE = "pygame window"
+#: Glass's window title (ADR-0195; it was SDL's "pygame window" for the
+#: PeppyMeter driver). Matched rather than an app_id because that is what
+#: the toplevel advertises.
+WINDOW_TITLE = "Glass"
 #: A track change is "forced" when the previous track ended this far short of
 #: its duration - our own commands are detectable, a phone's skip is not
 #: (ADR-0036's open question, resolved this way by George).
@@ -45,9 +46,12 @@ DEFAULT_WAYLAND_DISPLAY = "wayland-0"
 #: ADR-0019 as amended 2026-10-07: whether the screen is up, for the driver,
 #: which draws nothing of its own while it reads `0`.
 SHOWN_PATH = Path("/run/gexis/visualiser-shown")
-#: Before a raise, after `1` is written: the driver's slowest hidden frame
-#: (0.2 s) and one of its normal ones, so the first frame shown is finished.
-SHOW_SETTLE_S = 0.25
+#: Before a raise, after `1` is written: how long to wait for Glass's
+#: window. The host sees the flag within a tenth of a second and Glass opens
+#: its window in a third (Finding 133); a slow start is given ten times that.
+SHOW_SETTLE_S = 3.0
+#: How often the window is looked for meanwhile.
+WINDOW_POLL_S = 0.1
 
 
 class PeppyScreen:
@@ -126,6 +130,25 @@ class PeppyScreen:
         except OSError as exc:
             logger.info("peppy: could not write %s (%s)", self._shown_path, exc)
 
+    def _wait_for_window(self) -> None:
+        """Until Glass's window is there, or the settle is over: the host
+        starts Glass when it sees the flag, so the window comes a moment
+        after it (ADR-0195)."""
+        if self._wlrctl is None or not self._settle_s:
+            return
+        deadline = time.monotonic() + self._settle_s
+        while time.monotonic() < deadline:
+            try:
+                found = subprocess.run(
+                    [self._wlrctl, "toplevel", "find", f"title:{self._title}"],
+                    capture_output=True, timeout=2, check=False, env=self._env,
+                ).returncode == 0
+            except (OSError, subprocess.TimeoutExpired):
+                return
+            if found:
+                return
+            time.sleep(WINDOW_POLL_S)
+
     def _raise(self) -> bool:
         """**Full screen on the panel, then raised** (George's photo, sofapi,
         2026-10-21: the visualiser in a 640 x 480 box in the panel's corner).
@@ -145,8 +168,7 @@ class PeppyScreen:
         """Blocks for the settle and a wlrctl call: on the event loop, use
         `show_async`."""
         self._tell(True)
-        if self._settle_s:
-            time.sleep(self._settle_s)
+        self._wait_for_window()
         return self._shown(self._raise())
 
     def hide(self) -> bool:
@@ -162,8 +184,7 @@ class PeppyScreen:
         a 500, sofapi 2026-10-11)."""
         async with self._turn:
             self._tell(True)
-            if self._settle_s:
-                await asyncio.sleep(self._settle_s)
+            await asyncio.to_thread(self._wait_for_window)
             return self._shown(await asyncio.to_thread(self._raise))
 
     async def hide_async(self) -> bool:

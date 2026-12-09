@@ -85,8 +85,8 @@ class TestTheConfigItWrites:
         meters would go dead on every output but the first."""
         for output in (HIFIBERRY, JACK):
             rendered = outputs.render(output, plug=outputs._needs_plug[output.card])
-            assert "scopes.0 peppyalsa" in rendered
-            assert "/run/gexis/meter.fifo" in rendered
+            assert 'type evotap\n    slave.pcm' in rendered and 'ring "gexis"' in rendered
+            assert "pcm_type.evotap" in rendered
 
     def test_a_converted_chain_carries_no_meter(self):
         """**George, 2026-09-23: "Spotify disconnects immediately when I get
@@ -102,8 +102,8 @@ class TestTheConfigItWrites:
         cheaper than a renderer that aborts, and is stated in the row."""
         for output in (HDMI1, HDMI2):
             rendered = outputs.render(output, plug=True)
-            assert "type meter" not in rendered
-            assert "scopes.0 peppyalsa" not in rendered
+            assert "type evotap" not in rendered
+            assert 'ring "gexis"' not in rendered
 
     def test_writing_the_same_config_twice_is_not_a_change(self, tmp_path):
         """The caller restarts every renderer on a change, so 'changed' has
@@ -293,42 +293,28 @@ class TestAnUnanswerableCard:
         assert path.read_text() == "something that works\n"
 
 
-class TestTheBallisticsAreInTheConfig:
-    """ADR-0058: two of the three numbers George asked for are peppyalsa's,
-    and peppyalsa is configured in `output.conf`."""
+class TestTheBallisticsLeaveTheConfig:
+    """ADR-0058's two numbers were peppyalsa's, set in `output.conf`. Since
+    ADR-0195 evotap measures and Glass draws with ballistics of its own:
+    a tuning is still accepted and changes nothing in the file."""
 
-    def test_the_defaults_are_what_the_image_ships(self):
+    def test_a_tuning_changes_nothing(self):
         from gexis_core import outputs
 
-        rendered = outputs.render(HIFIBERRY, plug=False)
-        assert f"decay_ms {outputs.DECAY_MS}" in rendered
-        assert f"smoothing_factor {outputs.SMOOTHING_FACTOR}" in rendered
-
-    def test_a_tuning_reaches_the_file(self):
-        from gexis_core import outputs
-
-        rendered = outputs.render(
+        plain = outputs.render(HIFIBERRY, plug=False)
+        tuned = outputs.render(
             HIFIBERRY, plug=False, tuning=outputs.Tuning(decay_ms=900, smoothing_factor=72)
         )
-        assert "decay_ms 900" in rendered
-        assert "smoothing_factor 72" in rendered
-        # and nothing else moved
-        assert 'slave.pcm "hw:sndrpihifiberry"' in rendered
-        assert "spectrum_size 30" in rendered
+        assert tuned == plain
+        assert "decay_ms" not in plain and "smoothing_factor" not in plain
+        assert 'slave.pcm "hw:sndrpihifiberry"' in plain
 
-    def test_a_converted_chain_defines_the_scope_but_attaches_nothing(self):
-        """No meter on a `plug` chain, so the tuning reaches a scope that is
-        never used. It is still written, because the block is the same text
-        either way - what changes is the `scopes.0` line that hangs it on
-        the PCM."""
+    def test_a_converted_chain_carries_no_tap(self):
         from gexis_core import outputs
 
-        rendered = outputs.render(
-            HIFIBERRY, plug=True, tuning=outputs.Tuning(decay_ms=900, smoothing_factor=72)
-        )
-        assert "scopes.0 peppyalsa" not in rendered
-        assert "type meter" not in rendered
-        assert "decay_ms 900" in rendered
+        rendered = outputs.render(HIFIBERRY, plug=True)
+        assert "type evotap" not in rendered
+        assert 'ring "gexis"' not in rendered
 
 
 class TestTheAlsaDefault:
@@ -440,12 +426,12 @@ def test_software_volume_goes_in_front_of_plug_on_hdmi_with_the_meter_first():
     arrive; the meter straight over `plug` (HDMI on Fixed) still never."""
     out = outputs.with_software_volume(outputs.Output(card="vc4hdmi0", label="HDMI 1", control=None))
     conf = outputs.render(out, True)
-    assert conf.startswith('pcm.output {\n    type meter\n    slave.pcm { type copy slave.pcm "gexis_softvol" }')
+    assert conf.startswith('pcm.output {\n    type evotap\n    slave.pcm { type copy slave.pcm "gexis_softvol" }')
     assert 'slave.pcm { type copy slave.pcm "gexis_softvol_wait" }' in conf
     assert 'type softvol\n    slave.pcm { type plug slave.pcm "hw:vc4hdmi0" }' in conf
     assert 'slave.pcm { type plug slave.pcm { type hw card vc4hdmi0 nonblock 0 } }' in conf
     fixed = outputs.render(outputs.Output(card="vc4hdmi0", label="HDMI 1", control=None), True)
-    assert "type meter" not in fixed.split("pcm_scope.peppyalsa")[0], "no meter straight over plug"
+    assert "type evotap" not in fixed.split("pcm_type.evotap")[0], "no tap straight over plug"
 
 
 def test_the_software_scale_is_exact_and_tops_out_at_0_db():
@@ -827,7 +813,7 @@ def test_the_widened_chain_pads_to_32_bits_under_the_meter_and_the_card_reads_ba
     out = outputs.Output(card="AUDIO", label="SMSL USB DAC", control=None)
     conf = outputs.render(out, False, widen=True)
     head = conf[conf.index("pcm.output {"):conf.index("pcm.output_wait")]
-    assert "type meter" in head and 'type linear slave { pcm "hw:AUDIO" format S32_LE }' in head
+    assert "type evotap" in head and 'type linear slave { pcm "hw:AUDIO" format S32_LE }' in head
     assert "{ type linear slave { pcm { type hw card AUDIO nonblock 0 } format S32_LE } }" in conf
     assert "type plug" not in conf, "widening is not plug: it never changes the rate"
     soft = outputs.render(outputs.with_software_volume(out), False, widen=True)
@@ -899,7 +885,7 @@ def test_with_dsd_squeezelites_chain_skips_the_widening_and_the_others_keep_it()
     wait = conf[conf.index("pcm.output_wait {"):conf.index("ctl.output")]
     assert "type linear" in head, "Bluetooth and Spotify still get 32 bits"
     assert "type linear" not in wait and "{ type hw card AUDIO nonblock 0 }" in wait
-    assert "type meter" in wait, "the meter stays: peppyalsa draws nothing from DSD"
+    assert "type evotap" in wait, "the tap stays: evotap passes DSD through (ADR-0195)"
 
 
 def test_write_turns_dsd_on_only_when_fixed(monkeypatch, tmp_path):
@@ -1029,9 +1015,9 @@ def test_with_the_equaliser_the_renderers_play_into_the_loopback(tmp_path):
     out = outputs.Output(card="sndrpihifiberry", label="HiFiBerry", control="DAC")
     conf = outputs.render(out, False, eq=True)
     head, wait = _parts(conf)
-    assert "scopes.0 peppyalsa" in head and 'pcm "hw:Loopback,0,0"' in head, "the meter before it (D4)"
+    assert 'ring "gexis"' in head and 'pcm "hw:Loopback,0,0"' in head, "the meter before it (D4)"
     assert "pcm.gexis_eq_out {\n    type hw\n    card sndrpihifiberry\n}" in head
-    assert "{ type hw card Loopback device 0 subdevice 0 nonblock 0 }" in wait and "type meter" in wait
+    assert "{ type hw card Loopback device 0 subdevice 0 nonblock 0 }" in wait and "type evotap" in wait
     assert "ctl.output {\n    type hw\n    card sndrpihifiberry\n}" in conf, "the card's own controls, as ever"
     path = tmp_path / "output.conf"
     path.write_text(conf)
@@ -1060,7 +1046,7 @@ def test_with_the_equaliser_output_takes_integers_and_output_wait_anything():
 def test_with_the_equaliser_hdmi_keeps_its_meter_and_converts_after_it():
     out = outputs.Output(card="vc4hdmi0", label="HDMI 1", control=None)
     head, wait = _parts(outputs.render(out, True, eq=True))
-    assert "type meter" in head and "type meter" in wait
+    assert "type evotap" in head and "type evotap" in wait
     assert 'pcm.gexis_eq_out {\n    type plug\n    slave.pcm "hw:vc4hdmi0"\n}' in head
 
 
@@ -1085,7 +1071,7 @@ def test_in_a_group_the_renderers_play_into_the_groups_loopback_and_the_chain_is
     assert 'pcm "hw:Multiroom,0,0" format S32_LE' in head and "type linear" in head, \
         "padded to 32 bits, float refused, as the equaliser's chain"
     group_in = head[head.index("pcm.gexis_group_in {"):]
-    assert group_in.startswith("pcm.gexis_group_in {\n    type meter"), "C5: the meter on the music played here"
+    assert group_in.startswith("pcm.gexis_group_in {\n    type evotap"), "C5: the meter on the music played here"
     assert group_in.replace("pcm.gexis_group_in {", "pcm.output {", 1).strip() == _parts(alone)[0].strip()
     assert wait == _parts(alone)[1], "Squeezelite keeps its own chain for Lyrion's own sync (D2)"
 
@@ -1126,6 +1112,6 @@ def test_in_a_group_without_its_loopback_the_players_own_chain_takes_the_groups_
     alone = outputs.render(out, False)
     conf = outputs.render(out, False, group=outputs.WITHOUT_LOOPBACK)
     head, wait = _parts(conf)
-    assert 'pcm.output {\n    type meter\n    slave.pcm "hw:sndrpihifiberry"' in head, "the player's own chain"
+    assert 'pcm.output {\n    type evotap\n    slave.pcm "hw:sndrpihifiberry"' in head, "the player's own chain"
     assert 'pcm.gexis_group_in "output"' in head
     assert "Multiroom" not in conf and wait == _parts(alone)[1]
