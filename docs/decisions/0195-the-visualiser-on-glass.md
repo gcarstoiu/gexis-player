@@ -128,6 +128,14 @@ under the core, the tap, every pack at every size, the settings.
   `gexis-skins` is no longer built (the release never carried it).
 - **C13. The whole-pack check draws with Glass**: every meter of every pack,
   headless, by Glass's x64 release of the same version (`make check-skins`).
+- **C14. No gap between two skins** (George, 2026-12-09, on the preview:
+  the visualiser stopped for a second at each track). Glass changes meters
+  live only within one theme, and our packs hold dozens of themes, so a
+  rotation mostly lands in another: the next Glass now starts while the
+  last still shows, without a fade, and the last goes once the new window
+  is there (two of Glass's windows, at most 3 s). Glass raises its run flag
+  as it starts and takes it down only as it leaves of itself, so ending the
+  last leaves the new one's standing.
 
 ## As built (2026-12-09)
 
