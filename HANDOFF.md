@@ -78,8 +78,12 @@ Documents on the branch: the manual (three pictures from the demo
 library), the FAQ, the technical guide, the API description, the design
 notes. Branch pushed (f4397472, *Tests* green, run 48170818868); **the
 preview built** (release run 48170827724, kit in
-`~/projects/scratch/ph40/preview`). **Next:** its install on sofapi at
-George's word, then his look. Not read on a real
+`~/projects/scratch/ph40/preview`). **On sofapi since 2026-12-09 08:21**
+(George's word; core, UI, player 1.20.1+git21.f439747; dry run 3 upgraded,
+none removed; core restarted, NRestarts 0, no Traceback; More answered for
+a real album on his server). **Next:** his look. Open: album id 1 on his
+server got Lyrion's *Server disconnected* (502, "unreachable") - likely an
+id it lacks; not yet told apart from a real outage. Not read on a real
 server: Popular Artists' plays (a trailing *(n)* is drawn as *n plays*
 whatever Lyrion sends); an app's own context entries (no app in the test
 Lyrion).
