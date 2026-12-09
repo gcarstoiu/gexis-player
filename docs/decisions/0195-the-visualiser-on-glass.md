@@ -1,0 +1,130 @@
+# ADR-0195 — The visualiser on Glass
+
+**Status:** **Accepted** 2026-12-09 (George decided G1-G4 the same day, from
+the choices and their costs below; C1 onward are Claude's, by G4).
+**Amends:** [ADR-0026](0026-peppymeter-native-process-integration.md) (the
+engines it vendored give way to Glass),
+[ADR-0096](0096-turntable-and-cassette-skins.md) (motion drawn by Glass),
+[ADR-0111](0111-skin-sets-follow-the-screen.md) (what a pack holds).
+Phase 41 (`ph-glass`).
+
+## Context
+
+The visualiser's two drawing engines come from foonerd's forks of
+PeppyMeter and PeppySpectrum, archived on 2026-10-04: they download at their
+pinned commits and get no more fixes. Glass is foonerd's Rust engine for the
+same PeppyMeter themes (MIT; its analyser Apache-2.0). Finding 133: cheaper
+than ours on every skin measured, at a third of the memory; after Finding
+134's work on ours it still costs about half (needles 6.6 % against 13.1 %,
+Thorens 8.9 % against 18.0 %, ShelvesPi, its tap counted).
+
+**Glass on 2026-12-09** (read from GitHub, not measured): 0.11.80, one
+contributor, 889 commits, 358 releases, 70 commits since 2026-11-13 (about
+600 in its first seven weeks). Each release is signed (Ed25519, the key in
+its repository) and carries an `armv8` archive: the display `glass`, the tap
+`libevotap.so` (released alone as `foonerd/evotap`, 0.1.2), `glass-serve`
+for remote screens, and `evovpeg`/`evovprobe`, a static FFmpeg (GPL-3.0+)
+for themes with a film. The player's state reaches the display over a
+documented line protocol (`protocol 1`, the wiki's *Contracts*); the levels
+only through the tap's measurement ring under `/dev/shm` (version 2, a
+written contract).
+
+**The choices put to George** (counted on 2026-12-09):
+
+- **A. Glass as foonerd releases it**: one signed archive, pinned; we follow
+  releases when we choose; a fork later if it stops (MIT).
+- **B. A fork of our own**: about 30,000 lines of Rust and 29,000 of tests,
+  the Rust toolchain in the build, 159 crates in `packaging/inputs.tsv`
+  (154 lines in all today).
+- **C. An engine of our own**: the same ground, all ours.
+- **D. Ours kept**, the archived engines (4,650 lines of Python) taken into
+  the repository: no saving.
+
+Shared by A to C: the player's state from the core, start, stop and standby
+under the core, the tap, every pack at every size, the settings.
+
+## Decision (George, 2026-12-09)
+
+- **G1. Glass as foonerd releases it (A).**
+- **G2. Our present tap, if Glass can take its levels from it and every
+  gain stays; otherwise Glass's own tap.**
+- **G3. The skin packs take every new skin of the collection in our sizes,
+  Glass's own among them**, since the visualiser moves to Glass whole.
+- **G4. The decisions after these are Claude's**, to the end of the build,
+  shown to George at the end.
+
+## Claude's choices
+
+- **C1. Glass's tap, evotap, in-line where the meter was.** Glass reads
+  levels from its tap's ring alone: its input has no FIFO source
+  (`crates/intake`: the ring and an idle source), and peppyalsa gives neither
+  the bank of up to 256 bands per channel with its peak hold and onsets nor
+  the RMS Glass's own skins draw from - so G2's condition fails and Glass's
+  tap is taken. **Its PCM form, not its scope**: every chain's `type meter`
+  with `scopes.0 peppyalsa` becomes `type evotap` with `ring "gexis"` over the
+  same slave. The scope form crashed the playing program on S24_3LE and
+  native DSD in alsa-lib's 16-bit helper (R2D2, 2026-12-09) - the crash
+  ADR-0144 patched peppyalsa against, which evotap's scope does not guard.
+  The PCM form passed six formats byte for byte against a `type copy` chain
+  (S16 44.1 kHz, S24_3LE 96 kHz, S32 192 and 176.4 kHz, DSD_U32_BE, DSD_U8;
+  plain and mmap writes) and measured a −6 dB tone as 0.50. HDMI on Fixed
+  keeps no tap, as before: over `plug` it is untried on a device.
+- **C2. Pinned, verified, mirrored.** `gexis-glass`: the `armv8` archive of
+  Glass 0.11.80 (with evotap 0.1.2), its plugin zip's fonts and format
+  icons, and the licence texts at the release's commit, each held to its
+  sha256 (`packaging/inputs.tsv`); the release's `SHA256SUMS` signature
+  verified with foonerd's key when the pin was taken. A new release is taken
+  on purpose, never followed.
+- **C3. No film decoder, no remote screens.** `evovpeg`/`evovprobe` (a static
+  FFmpeg) show a video file the player plays; no source here plays one, and
+  a film box shows the cover or fanart its theme names. `glass-serve` is for
+  remote screens, which the player has not offered.
+- **C4. A host in the driver's place plays the Volumio plugin's part.**
+  `gexis-peppy.service` keeps its name and runs `/opt/gexis-peppy/host.py`:
+  Glass's configuration from the core's engine file and selection, the tap's
+  demand for the skin on show, the channel with the player's state (protocol
+  1, Volumio's state shape), a theme's controls passed to the core's
+  transport, and the fanart question Glass asks the player
+  (`glass_artistfanart` on 127.0.0.1:3000) answered with the core's photos
+  (ADR-0112). The core's side is unchanged but for the window's title.
+- **C5. Glass runs only while shown.** It opens its window in a third of a
+  second (Finding 133), so the host starts it at the flag and lets it go
+  (its run flag removed; it fades and leaves) when the screen comes down;
+  the core waits up to 3 s for the window, then raises it as before. Nothing
+  draws hidden, where the driver ran at 5 frames a second.
+- **C6. The choice of skin stays ours.** Skin type, the skin and rotation
+  per track as `visualisation.json` says (ADR-0051): on a track change a
+  skin in the same pack is shown over the channel, one in another pack
+  restarts Glass with that theme.
+- **C7. The meter service reads the ring.** Its WebSocket and PeppyMeter
+  push stay, in their old units; no FIFO is made any more.
+- **C8. The needles follow the volume through Glass's live gain** (Gain less
+  the followed share of the cut, ADR-0146). Glass applies a gain to the
+  needles only, so the bars now show the music at its own level: ADR-0146's
+  bars-follow-the-whole-cut ends.
+- **C9. Settings.** *Needle fall time* and *Spectrum smoothing* end (Glass's
+  ballistics are its own; a migration drops the stored values); *Needle
+  smoothing* is Glass's `smooth.buffer.size`; *Stepped* and *Smooth* are
+  Glass's Medium and Custom at 25 redraws a second; the record speed is
+  Glass's vinyl multiplier (45 rpm = 1.36); *Animate turntables and tapes*
+  off is the slowest Glass turns (4 redraws a second at a tenth of the
+  speed) - Glass has no still. To be proposed for ADR-0022's inventory.
+- **C10. What only our driver drew ends**: the source badges and their
+  slots, our gauges, fanart and text layers - Glass draws the skins' own
+  indicators, gauges, fanart and texts, in its built-in fonts (PeppyFont,
+  DSEG7).
+- **C11. A spectrum skin of the previous engine keeps its bar count**
+  (George's rule of 2026-09-23 and 2026-10-08: what fits its panel, at most
+  30); the tap's bank for it is that count rounded up to 32, 64, 128 or 256.
+  A skin of Glass's measures as its sections ask - over the sections the
+  skin shows, not the whole file Glass's plugin reads, since our packs' files
+  hold hundreds. The bars span 20 Hz to 20 kHz (ADR-0130's 50 Hz - 16 kHz
+  was peppyalsa's).
+- **C12. The packs** come from `foonerd/glass_templates` (once
+  `peppy_templates`) at `fedd4732`, every pack of our sizes; the reviewed
+  duplicates (`removed.tsv`) and corrections (`overrides.tsv`) stay, and the
+  1280x720 packs are letterboxed into 1280x800 as before. peppy_screensaver's
+  stock skins go (their only source is archived), and the legacy
+  `gexis-skins` is no longer built (the release never carried it).
+- **C13. The whole-pack check draws with Glass**: every meter of every pack,
+  headless, by Glass's x64 release of the same version (`make check-skins`).
