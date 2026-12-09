@@ -30,7 +30,7 @@ RAW=https://raw.githubusercontent.com/foonerd/glass/$GLASS_COMMIT
 
 VERSION_ARG="$1"   # the repository's version: unused, Glass has its own
 # The revision is ours: raised whenever what we pack around Glass changes.
-VERSION="${GLASS_VERSION}-1"
+VERSION="${GLASS_VERSION}-2"
 STAGE=/tmp/stage/gexis-glass
 OPT="$STAGE/opt/gexis-glass"
 DOC="$STAGE/usr/share/doc/gexis-glass"
@@ -55,7 +55,10 @@ install -m 644 "$ROOT/lib/armv8/libevotap.so" "$OPT/lib/"
 mkdir -p "$WORK/plugin"
 bsdtar -xf "$WORK/plugin.zip" -C "$WORK/plugin" fonts format-icons
 install -m 644 "$WORK"/plugin/fonts/*.ttf "$OPT/home/fonts/"
-install -m 644 "$WORK"/plugin/format-icons/* "$OPT/home/format-icons/"
+# The broadcast and disc icons only (`playinfo.type.mode = icon`): the
+# rest name streaming services the player does not offer.
+install -m 644 "$WORK"/plugin/format-icons/cd.svg "$WORK"/plugin/format-icons/dab*.svg \
+	"$WORK"/plugin/format-icons/fm*.svg "$WORK"/plugin/format-icons/radio.svg "$OPT/home/format-icons/"
 
 install -m 644 "$WORK/LICENSE" "$DOC/LICENSE"
 install -m 644 "$WORK/bank-LICENSE" "$DOC/LICENSE.bank"
