@@ -4657,9 +4657,15 @@ from glass_templates (362, 347, 149, 138 and 120 skins), every one drawn
 whole by Glass headless (`make check-skins`); the old driver, engines,
 peppyalsa and the legacy skins package out; two settings ended. Core suite
 and GitHub's checks green; preview packages built (release run
-48290776840). sofapi's present engine measured as it ships (22.0 % of a
-core at 44.1 kHz, 22.9 % at 192 kHz, 408 MB). **Next:** the preview on
-sofapi at George's word, Glass measured on the same skin, his look.
+48290776840). **On sofapi since 2026-12-09 13:22** (George's word; dry run
+5 upgraded, gexis-glass new, none removed; core, meter and peppy restarted,
+NRestarts 0). [Finding 167](findings/167-glass-on-the-player-as-built.md):
+on the same skin and signal the visualiser's processes sum 7.5 % of a core
+against 25.9 % at 44.1 kHz and 13.2 % against 28.4 % at 192 kHz (evotap
+2.1 and 8.5 % against peppyalsa's 0.7 and 2.0 %), 96 MB against 408 MB;
+the player's own evotap byte for byte in six formats (acceptance 3, 4).
+**Next:** George's look (acceptance 2's eye and 5: standby, the dashboard,
+touch, the phone's button).
 
 **Added 2026-11-13** (George, after Glass was checked again that day). The
 visualiser moves to Glass, foonerd's Rust engine for PeppyMeter themes (MIT;

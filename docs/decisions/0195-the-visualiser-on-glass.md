@@ -128,3 +128,12 @@ under the core, the tap, every pack at every size, the settings.
   `gexis-skins` is no longer built (the release never carried it).
 - **C13. The whole-pack check draws with Glass**: every meter of every pack,
   headless, by Glass's x64 release of the same version (`make check-skins`).
+
+## As built (2026-12-09)
+
+On `ph-glass`; the preview on sofapi from 13:22 the same day (George's
+word). [Finding 167](../findings/167-glass-on-the-player-as-built.md): the
+visualiser's processes at a quarter of their cost at 44.1 kHz and under
+half at 192 kHz, a quarter of the memory, on the skin the device's settings
+name; evotap byte for byte in six formats on the player's own build. Every
+skin of the five packs drawn whole by Glass (`make check-skins`).

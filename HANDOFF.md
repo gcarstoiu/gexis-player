@@ -106,14 +106,16 @@ gain (it cannot: Glass reads its own ring only, so evotap), and every new
 collection skin, Glass's own included; the rest Claude's (ADR-0195, C1-C13).
 Built and pushed (f44896c2; Tests green), preview packages from release run
 48290776840 in `~/projects/scratch/ph41/preview2`, the 1280x800 pack built
-locally (`packaging/out` of the worktree). Copied to sofapi (`ph41-preview`),
-its dry run clean (5 upgraded, gexis-glass new, none removed); **the install
-waits for George's word** (the permission check refused it without). Then:
-restart core, meter and peppy; check output.conf is evotap; Glass measured on
-`107G5_Pioneer S+M` against the baseline taken today (scripts in
-`~/projects/scratch/ph41/device`, the screen shown by its flag and wlrctl as
-the core does - the core's route lowers it when nothing has played); his
-look. Not yet: Finding 167, ADR-0022's inventory proposals, the wiki.
+locally (`packaging/out` of the worktree). **On sofapi since
+2026-12-09 13:22** (George's word; dry run 5 upgraded, gexis-glass new, none
+removed; core, meter and peppy restarted, NRestarts 0; output.conf evotap).
+Finding 167 (scripts in `~/projects/scratch/ph41/device`; the screen shown
+by its flag and wlrctl as the core does, since the core's route lowers it
+when nothing has played): 7.5 % against 25.9 % at 44.1 kHz, 13.2 against
+28.4 at 192, 96 MB against 408; evotap byte for byte on the player. Test
+files removed from sofapi. **Next:** George's look; ADR-0022's inventory
+proposals for his confirmation; the wiki (1.21.0 on Testing, 41 in
+progress) for his look; then merge into `next` and a release.
 
 **ADR-0182 in `main`**: `.github/workflows/upstream.yml` runs
 `packaging/upstream-daily.sh` daily (a bump branch for a part packaged here,
