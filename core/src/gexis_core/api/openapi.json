@@ -8713,7 +8713,7 @@
             }
           },
           "404": {
-            "description": "Unknown handle, or the row has no More.",
+            "description": "Unknown handle, or the row has no More; or its item is no longer in the library (a row from before a rescan), answered with \"gone\": true.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8813,7 +8813,7 @@
             }
           },
           "404": {
-            "description": "A kind with no More.",
+            "description": "A kind with no More; or the item is no longer in the library (a row from before a rescan), answered with \"gone\": true.",
             "content": {
               "application/json": {
                 "schema": {

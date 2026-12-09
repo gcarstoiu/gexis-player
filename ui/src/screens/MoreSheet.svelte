@@ -13,6 +13,7 @@
 <script>
   import { onMount } from 'svelte';
   import HeartIcon from '../lib/HeartIcon.svelte';
+  import { failedText } from '../lib/library.js';
   import { libraryMore, menuDo, menuMore } from '../lib/menus.js';
 
   let {
@@ -34,6 +35,8 @@
 
   let sheet = $state(null);
   let failed = $state(false);
+  //: Lyrion no longer holds the item (a row from before a rescan).
+  let gone = $state(false);
   let working = $state(false);
 
   onMount(async () => {
@@ -46,6 +49,7 @@
       sheet = target.handle ? await menuMore(target.handle) : await libraryMore(target.kind, target.id);
     } catch (err) {
       failed = true;
+      gone = err.gone === true;
       console.info('more:', err.message);
     }
   });
@@ -90,7 +94,7 @@
   </div>
 
   <div class="body">
-    {#if playlistable}
+    {#if playlistable && !gone}
       <button class="item" type="button" onclick={() => onplaylist?.()}>
         <span class="glyph"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h11M4 11h11M4 16h7M17 14v6M14 17h6"></path></svg></span>
         <span class="item__label">Add to playlist</span>
@@ -99,6 +103,8 @@
 
     {#if !sheet && !failed}
       {#each [1, 2, 3] as n (n)}<span class="skel"></span>{/each}
+    {:else if gone}
+      <p class="note">{failedText({ gone: true }, heading)}.</p>
     {:else if failed}
       <p class="note">Lyrion did not answer, so its favourites, the links and the details are missing.</p>
     {:else}

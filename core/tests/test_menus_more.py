@@ -291,6 +291,31 @@ async def test_lyrions_radio_rows_carry_their_logo_and_station():
     assert (await plain.browse(None))["items"][0]["image"] is None
 
 
+@pytest.mark.asyncio
+async def test_a_sheet_for_an_id_lyrion_lacks_is_gone_not_unreachable():
+    """Lyrion 9.1.1's info menus close the connection on an id it does not
+    hold, as its load does (Finding 165 §2): looked up, a row from before a
+    rescan is gone; a closed connection for an id it holds stays an outage."""
+    from gexis_core.library import Gone, LibraryRefused
+    from gexis_core.menus import MenusUnavailable
+
+    class Refusing(Lyrion):
+        async def __call__(self, command, player):
+            self.asked.append(list(command))
+            raise LibraryRefused("Server disconnected")
+
+    async def exists(kind, item_id):
+        return (kind, item_id) == ("album", 39)
+
+    m = LyrionMenus(Refusing(), lambda: PLAYER, lambda: "http://lms:9000", exists=exists)
+    with pytest.raises(Gone):
+        await m.context("album", 1)
+    with pytest.raises(MenusUnavailable):
+        await m.context("album", 39)
+    with pytest.raises(MenusUnavailable):
+        await menus(Refusing()).context("album", 1)
+
+
 def test_play_next_is_lyrions_insert():
     assert ACTIONS["next"] == "cmd:insert"
 

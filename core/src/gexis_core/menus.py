@@ -560,7 +560,17 @@ class LyrionMenus:
     async def _context(self, cmd: list, params: dict, *, library: bool) -> dict:
         """`{title, favourite, links, entries, details}`, each with handles of
         its own where it does something."""
-        result = await self._call(cmd + [0, PAGE] + _params(params) + ["menu:1"])
+        try:
+            result = await self._call(cmd + [0, PAGE] + _params(params) + ["menu:1"])
+        except MenusUnavailable as exc:
+            # Lyrion's info menus close the connection on an id it does not
+            # hold, as its load does (Finding 165 §2): a row from before a
+            # rescan is looked up and said to be gone.
+            if isinstance(exc.__cause__, LibraryRefused) and self._exists:
+                for kind, item_id in _named_ids(params):
+                    if not await self._looked_up(kind, item_id):
+                        raise Gone(f"{kind} {item_id}") from None
+            raise
         base = (result.get("base") or {}).get("actions") or {}
         sheet = {"title": _text({"text": result.get("title")})[0] or None, "favourite": None,
                  "links": [], "entries": [], "details": []}
@@ -678,8 +688,13 @@ def _plain_ids(chosen: dict) -> list[tuple[str, int]]:
     role) narrows what is loaded and is left to Lyrion."""
     if list(chosen.get("cmd") or [])[:1] != ["playlistcontrol"]:
         return []
+    return _named_ids(chosen.get("params") or {})
+
+
+def _named_ids(params: dict) -> list[tuple[str, int]]:
+    """The album, artist, track and playlist ids among a command's params."""
     found = []
-    for key, value in (chosen.get("params") or {}).items():
+    for key, value in params.items():
         kind = _KINDS.get(key)
         try:
             item_id = int(value)
