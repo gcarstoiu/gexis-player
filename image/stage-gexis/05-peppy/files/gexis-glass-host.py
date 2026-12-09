@@ -368,6 +368,8 @@ class Host:
         self.gain: float | None = None
         #: Dismissed by a touch, until the screen's flag goes down.
         self.held = False
+        #: The rotation's deck (ADR-0195 C17): what has not been shown yet.
+        self.unseen: list[str] = []
 
     # -- inputs
 
@@ -410,17 +412,41 @@ class Host:
 
     # -- choosing
 
-    def choose(self, *, another: bool = False) -> str | None:
-        pool = self.corpus.pool(str(self.selection.get("corpus") or ALL))
-        named = self.selection.get("skin")
-        if named in self.corpus.skins and not (another and self.selection.get("rotate") is not False):
-            return named
+    def rotating(self) -> bool:
+        return self.selection.get("rotate") is not False
+
+    def pool(self) -> list[str]:
+        return self.corpus.pool(str(self.selection.get("corpus") or ALL))
+
+    def choose(self) -> str | None:
+        """The skin to show (ADR-0195 C17). Rotating, the first one too: a
+        shuffled deck of the type's skins, each once before any comes
+        again, never the one on the screen - the *Skin* setting, hidden
+        while rotating, is not read. Not rotating: the skin it names, else
+        the one on the screen, else one at random."""
+        pool = self.pool()
+        if not self.rotating():
+            named = self.selection.get("skin")
+            if named in self.corpus.skins:
+                return named
+            if self.current in pool:
+                return self.current
+            return random.choice(pool) if pool else None
         if not pool:
             return None
-        if self.selection.get("rotate") is False and self.current in pool and not named:
-            return self.current
-        choices = [n for n in pool if n != self.current] or pool
-        return random.choice(choices)
+        self.unseen = [n for n in self.unseen if n in pool and n != self.current]
+        if not self.unseen:
+            self.unseen = [n for n in pool if n != self.current] or list(pool)
+        return self.unseen.pop(random.randrange(len(self.unseen)))
+
+    def after_selection(self) -> str | None:
+        """A settings change while Glass shows: the named skin at once when
+        not rotating; rotating, nothing until the next track, unless the
+        skin on the screen has left the type."""
+        if not self.rotating():
+            named = self.selection.get("skin")
+            return named if named in self.corpus.skins and named != self.current else None
+        return None if self.current in self.pool() else self.choose()
 
     # -- what Glass reads
 
@@ -697,8 +723,8 @@ exit.on.touch = True
                     skin = self.choose()
                     if skin:
                         await self.start(skin)
-            elif selection_changed and self.selection.get("skin") not in (None, self.current):
-                await self.switch(self.choose())
+            elif selection_changed:
+                await self.switch(self.after_selection())
             await asyncio.sleep(TICK_S)
 
     async def switch(self, skin: str | None) -> None:
@@ -743,7 +769,7 @@ exit.on.touch = True
             await wlrctl("toplevel", action, f"title:{WINDOW_TITLE}")
 
     async def rotate(self) -> None:
-        await self.switch(self.choose(another=True))
+        await self.switch(self.choose())
 
 
 async def wlrctl(*args: str) -> tuple[int, str]:

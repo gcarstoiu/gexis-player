@@ -1307,7 +1307,7 @@ On its page:
 | Idle screen: Clock, Clock format, Weather, Forecast, Weather icons | What the idle screen shows over the picture; forecasts come from Open-Meteo. *Weather icons* draws them in one of seven styles: Solid, Duotone, Neon, Modern (frosted glass), Futuristic (a heads-up display), Photographic (the real Sun and Moon, from NASA photographs) and Atmospheric. |
 | Idle screen: Weather icon motion | *Animated* or *Static*. Animated icons use about half of one of the Pi's four processor cores while the idle screen is up; Static uses almost none. |
 | Visualiser: Timeout, Stop when nothing is playing | When the visualiser takes the screen while music plays, and when it gives it back. |
-| Visualiser: Skin type, Rotate skin per track, Skin | Which skins it uses; tap a skin to preview it, then *Use this skin*. |
+| Visualiser: Skin type, Rotate skin per track, Skin | Which skins it uses. With *Rotate skin per track* on, each time the visualiser opens and at every track it shows a skin of the type at random, every one once before any comes back. Off, it keeps the *Skin* chosen: tap a skin to preview it, then *Use this skin*. |
 | Visualiser tweaks | How smoothly the needles move, how far they follow the volume, how high they read (*Gain*), and whether turntables and tapes turn (off, they turn at the slowest the visualiser allows, close to still). Only what the chosen *Skin type* draws is listed: the needles' rows for skins with meters, the turntables' and tapes' animation for those (and Fanart, mostly turntables), and the record speed for turntables. *All* lists everything. |
 
 ### Enrichment — *Lyrics and artist info*

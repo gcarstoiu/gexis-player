@@ -1285,7 +1285,11 @@ flowchart LR
     `127.0.0.1:3000` (`glass_artistfanart`, as on Volumio); the host
     answers with the photos the core caches for the artist playing
     (ADR-0112), 20 s each.
-  - **Rotation.** On a track change, with rotation on, a skin in the same
+  - **Rotation.** With rotation on, the skins come from a shuffled deck of
+    the type's, each once before any comes again and never the one on the
+    screen, the first one too (`Host.choose`, ADR-0195 C17); a settings
+    change leaves the screen alone until the next track unless its skin
+    has left the type. On a track change a skin in the same
     pack folder is shown over the channel (`show`); for one in another
     pack the next Glass starts while the last still shows, without a fade,
     and the last is ended (KILL) once the new window is up, the run flag

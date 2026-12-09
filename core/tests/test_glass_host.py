@@ -136,14 +136,47 @@ def test_the_badge_is_lms_s_format_or_the_source(host):
     assert host.state_for_glass({"source": "spotify"})["trackType"] == ""
 
 
-def test_a_named_skin_is_shown_and_rotation_picks_another(host, tmp_path):
+def test_a_named_skin_is_shown_when_not_rotating(host, tmp_path):
     h = host.Host()
     h.corpus = host.Corpus.load(_packs(tmp_path), "1280x800")
     h.selection = {"corpus": "All", "skin": "Thorens", "rotate": False}
-    assert h.choose() == "Thorens" and h.choose(another=True) == "Thorens"
-    h.selection = {"corpus": "Meters", "rotate": True}
-    h.current = "Needles"
-    assert h.choose(another=True) in h.corpus.pool("Meters")
+    assert h.choose() == "Thorens"
+    h.current = "Studio"
+    assert h.after_selection() == "Thorens"
+
+
+def test_rotating_deals_every_skin_once_the_first_too(host, tmp_path):
+    """ADR-0195 C17 (George, 2026-12-09: the same first skin every time):
+    the hidden Skin setting is not read, and a shuffled deck gives each
+    skin of the type once before any comes again, never the one shown."""
+    corpus = host.Corpus.load(_packs(tmp_path), "1280x800")
+    pool = corpus.pool("All")
+    firsts = set()
+    for _ in range(60):
+        h = host.Host()
+        h.corpus = corpus
+        h.selection = {"corpus": "All", "skin": "Thorens", "rotate": True}
+        firsts.add(h.choose())
+    assert len(firsts) > 1 and firsts <= set(pool)
+    h = host.Host()
+    h.corpus = corpus
+    h.selection = {"corpus": "All", "rotate": True}
+    dealt = []
+    for _ in range(len(pool)):
+        h.current = h.choose()
+        dealt.append(h.current)
+    assert sorted(dealt) == sorted(pool)
+    assert h.choose() != h.current
+
+
+def test_a_settings_change_waits_for_the_next_track_when_rotating(host, tmp_path):
+    h = host.Host()
+    h.corpus = host.Corpus.load(_packs(tmp_path), "1280x800")
+    h.selection = {"corpus": "All", "skin": "Thorens", "rotate": True}
+    h.current = "Studio"
+    assert h.after_selection() is None
+    h.selection = {"corpus": "Turntables", "rotate": True}
+    assert h.after_selection() in h.corpus.pool("Turntables")
 
 
 def test_the_channel_greets_glass_and_passes_its_controls_to_the_core(host, monkeypatch):
