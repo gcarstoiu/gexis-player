@@ -934,6 +934,12 @@ Choose *Extended* in *Settings → Sources → Lyrion Client → Navigation*. Th
 home screen then has My Music with every library view, Favourites, and Apps,
 including what Lyrion's apps add. It is off by default.
 
+**How do I add a song to a playlist, or to Lyrion's favourites?**
+Tap its row, then **More** (**⋯**): *Add to playlist*, *Add to Lyrion's
+favourites*, the artist, the album and the song's details. Every track,
+album, artist and playlist row has it, beside **Play**, **Play next** and
+**Add**.
+
 ---
 
 ## Internet radio
@@ -968,7 +974,8 @@ the phone: *Radio → Add by address*. It is kept only if it plays.
 Yes. They are the player's own, kept with its settings, so a backup carries
 them - up to 200, in your order. Each keeps the station's address, so the
 favourites play while the directory cannot be reached. They are separate from
-Lyrion's favourites.
+Lyrion's favourites. A station in *Lyrion's radio* joins them with its
+heart, where Lyrion gives the station's address.
 
 **Does internet radio need Lyrion?**
 No. With the Lyrion client off, the waiting screen's **Radio** button opens

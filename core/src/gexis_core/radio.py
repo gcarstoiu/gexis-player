@@ -30,8 +30,17 @@ from __future__ import annotations
 import itertools
 import logging
 import secrets
+from urllib.parse import quote
+
+from gexis_core.radio_directory import playable
+from gexis_core.radio_favourites import address_id
 
 logger = logging.getLogger("gexis_core.radio")
+
+#: How big an item's picture is asked for (menus.py's lists use the same).
+IMAGE_SIZE = 300
+#: The longest name a station keeps, as an address-added one (radio_service).
+STATION_NAME_MOST = 120
 
 #: Where the tree is entered. Never `home`: everything unwanted - LMS's own
 #: settings, My Apps, Radio Paradise - is unreachable by construction rather
@@ -73,11 +82,14 @@ def _wants_text(item: dict, params: dict) -> bool:
 class RadioBrowser:
     """One per daemon. Holds the handles it has issued, newest first."""
 
-    def __init__(self, rpc, player_id, *, limit: int = 4000) -> None:
+    def __init__(self, rpc, player_id, *, base_url=None, limit: int = 4000) -> None:
         #: `rpc(command, player)` - the library's, so there is one HTTP
         #: session for the daemon.
         self._rpc = rpc
         self._player_id = player_id
+        #: Lyrion's own address, for a station's logo (ADR-0118 K); None
+        #: draws none.
+        self._base_url = base_url or (lambda: None)
         self._handles: dict[str, dict] = {}
         self._limit = limit
 
@@ -162,13 +174,21 @@ class RadioBrowser:
         if plays and url:
             spec["url"] = url
         text = str(item.get("text") or "").split("\n")
-        return {
+        label = text[0].strip()
+        image = lyrion_image(self._base_url(), item)
+        row = {
             "handle": self._issue(spec),
             "kind": spec["kind"],
-            "label": text[0].strip(),
+            "label": label,
             # A station's second line is what it is playing right now.
             "subtitle": text[1].strip() if len(text) > 1 else None,
+            # **Radio's station row** (ADR-0118 K): the station's logo.
+            "image": image,
         }
+        found = lyrion_station(spec.get("url"), label, image) if plays else None
+        if found:
+            row["station"] = found
+        return row
 
     def _resolve(self, item: dict, base: dict) -> tuple[dict | None, dict]:
         """The action an item actually carries, and the params to send with
@@ -204,3 +224,37 @@ class RadioBrowser:
         await self._call(command, player)
         logger.info("radio: %s %s", action, spec.get("url") or spec["cmd"])
         return {"played": action == "play"}
+
+
+def lyrion_image(base: str | None, item: dict, size: int = IMAGE_SIZE) -> str | None:
+    """An item's picture at Lyrion's address: a remote one through its image
+    proxy, a library cover by its id, else the path Lyrion gives. None with
+    no address or no picture. Lyrion's stock icons (under `/html/`) come
+    through as they are: the panel draws its own glyph for those."""
+    base = (base or "").rstrip("/")
+    if not base:
+        return None
+    icon = item.get("icon-id") or item.get("icon") or item.get("image") \
+        or ((item.get("window") or {}).get("icon-id"))
+    if not icon:
+        return None
+    icon = str(icon)
+    if icon.startswith(("http://", "https://")):
+        return f"{base}/imageproxy/{quote(icon, safe='')}/image_{size}x{size}_o.jpg"
+    if icon.lstrip("-").replace("-", "").isalnum() and "/" not in icon and "." not in icon:
+        return f"{base}/music/{icon}/cover_{size}x{size}_o.jpg"
+    return f"{base}/{icon.lstrip('/')}"
+
+
+def lyrion_station(url, name: str, logo: str | None) -> dict | None:
+    """**A Lyrion station as Radio's favourites keep one** (ADR-0118 K): an
+    address the radio can play, its name, its logo (not a stock icon), as a
+    station added by its address is kept (`radio_favourites.address_id`) -
+    so the heart saves it as it saves any other. None for anything that is
+    not an http or https stream: a library track, an app's own link."""
+    name = " ".join(str(name or "").split())[:STATION_NAME_MOST]
+    if not playable(url) or not name:
+        return None
+    url = str(url).strip()
+    return {"id": address_id(url), "name": name, "url": url,
+            "logo": logo if logo and "/html/" not in logo else None, "listed": False}

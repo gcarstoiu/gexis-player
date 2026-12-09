@@ -140,3 +140,36 @@ export function edgeMask(before, after) {
     (after ? '#000 calc(100% - 88px),rgba(0,0,0,0.35) calc(100% - 22px),transparent 100%)' : '#000 100%)')
   );
 }
+
+/** **A sideways list fades where there is more** (ADR-0118 L, Phase 40):
+ *  `edgeMask` kept on the scroller itself as it scrolls, grows or is
+ *  resized - Lyrion's lists on a bar ran under the rail cut mid-word, where
+ *  Radio's fade over their last 88 px. */
+export function fadeEdges(node) {
+  let frame = null;
+  const paint = () => {
+    frame = null;
+    const before = node.scrollLeft > 2;
+    const after = node.scrollLeft + node.clientWidth < node.scrollWidth - 2;
+    const mask = before || after ? edgeMask(before, after) : '';
+    node.style.maskImage = mask;
+    node.style.webkitMaskImage = mask;
+  };
+  const soon = () => {
+    if (frame === null) frame = requestAnimationFrame(paint);
+  };
+  node.addEventListener('scroll', soon, { passive: true });
+  const resized = new ResizeObserver(soon);
+  resized.observe(node);
+  const grown = new MutationObserver(soon);
+  grown.observe(node, { childList: true, subtree: true });
+  soon();
+  return {
+    destroy() {
+      node.removeEventListener('scroll', soon);
+      resized.disconnect();
+      grown.disconnect();
+      if (frame !== null) cancelAnimationFrame(frame);
+    },
+  };
+}

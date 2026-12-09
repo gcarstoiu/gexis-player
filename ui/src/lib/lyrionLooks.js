@@ -32,6 +32,9 @@ export const MY_MUSIC_GROUPS = [
 //: Lyrion's id -> [group, glyph, tint, what it opens to].
 export const MY_MUSIC = {
   myMusicArtistsAllArtists: ['artists', 'Person', T.blue, 'artists'],
+  //: Lyrion's own Artists (its "one artists list", or without Material's
+  //: list of modes - seen on Lyrion 9.1.1, 2026-12-08).
+  myMusicArtists: ['artists', 'Person', T.blue, 'artists'],
   myMusicArtistsComposers: ['artists', 'Score', T.lilac, 'artists'],
   myMusicArtistsJazzComposers: ['artists', 'Score', T.coral, 'artists'],
   myMusicArtistsConductors: ['artists', 'Person', T.slate, 'artists'],
@@ -52,6 +55,8 @@ export const MY_MUSIC = {
   myMusicTopTracks: ['tracks', 'Up', T.green, 'tracks'],
   myMusicFlopTracks: ['tracks', 'Down', T.slate, 'tracks'],
   myMusicSearch: ['more', 'Search', T.ink, 'search'],
+  //: Random Mix (Lyrion's RandomPlay): its mixes are rows that play.
+  randomplay: ['more', 'Dice', T.pink, 'rows'],
   opmlselectVirtualLibrary: ['more', 'Layers', T.lilac, 'rows'],
   opmlselectRemoteLibrary: ['more', 'Servers', T.sky, 'rows'],
 };
@@ -162,4 +167,33 @@ export function levelLayout(page, ctx = {}, { loading = false, failed = null } =
 export function mmss(seconds) {
   const whole = Math.max(0, Math.round(Number(seconds) || 0));
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+}
+
+//: What a list holds, by the kind its rows share.
+const NOUNS = {
+  artist: ['artist', 'artists'],
+  album: ['album', 'albums'],
+  genre: ['genre', 'genres'],
+  year: ['year', 'years'],
+  work: ['work', 'works'],
+  playlist: ['playlist', 'playlists'],
+  folder: ['folder', 'folders'],
+};
+
+/** **The count over a list** (ADR-0118 L, Radio's *1,240 stations*): how
+ *  many, and of what - the kind every row shares, else stations or tracks,
+ *  else items. A list of several kinds is items (Favourites read "4 albums"
+ *  for eight entries of five kinds while the count took the first row's
+ *  kind). Null for nothing to count. */
+export function kickerOf(page) {
+  const rows = (page?.items ?? []).filter((r) => r.kind !== 'text');
+  if (!rows.length) return null;
+  const whole = (page.start ?? 0) === 0 && rows.length >= (page.count ?? 0);
+  const n = whole ? rows.length : (page.count ?? rows.length);
+  const hints = new Set(rows.map((r) => r.hint ?? null));
+  const shared = hints.size === 1 ? NOUNS[[...hints][0]] : null;
+  const noun = shared
+    ?? (rows.every((r) => r.station) ? ['station', 'stations']
+      : rows.every((r) => r.kind === 'play') ? ['track', 'tracks'] : ['item', 'items']);
+  return `${Number(n).toLocaleString('en-GB')} ${n === 1 ? noun[0] : noun[1]}`;
 }

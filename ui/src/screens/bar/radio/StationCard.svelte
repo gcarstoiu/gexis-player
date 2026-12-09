@@ -26,6 +26,10 @@
     removed = false,
     //: Favourites' moves: `{earlier, later}`, each a function or null at an end.
     moves = null,
+    //: A Lyrion station's what-it-plays-now in place of its quality (ADR-0118 K).
+    meta = null,
+    //: No heart where the station cannot be kept.
+    heart = true,
     onselect,
     onplay,
     onheart,
@@ -52,7 +56,7 @@
       {#if playing && !removed}
         <span class="meta meta--playing"><Icon name="meter" size={14} width={2.6} />{playingMeta}</span>
       {:else}
-        <span class="meta">{stationMeta(station)}</span>
+        <span class="meta">{meta ?? stationMeta(station)}</span>
       {/if}
     </span>
   </button>
@@ -72,7 +76,7 @@
     {/if}
     {#if removed}
       <button class="undo" type="button" onclick={onundo}>Undo</button>
-    {:else}
+    {:else if heart}
       <button class="heart" type="button" aria-label={favourite ? 'Remove from favourites' : 'Add to favourites'}
         aria-pressed={favourite} onclick={onheart}>
         <HeartIcon filled={favourite} size={fav ? 24 : 26} />
