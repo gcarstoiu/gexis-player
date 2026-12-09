@@ -604,6 +604,14 @@ Under *Settings → Display → Visualiser*, choose a *Skin type*, switch off
 nothing changes until *Use this skin*. On the phone, swiping left or right
 moves to the next or previous skin.
 
+**How do I choose which skins take turns?**
+Leave *Rotate skin per track* on and open *Skins in rotation*: the skins are
+listed by type, and a tick keeps one in the rotation, at once. *All* and
+*None* tick or clear a whole type; tapping a name previews it. Every track
+then brings one of the ticked skins at random. With none ticked, every skin
+of the *Skin type* takes its turn; with *Skin type* on *All*, a type with
+none ticked is left out. Ticks are kept when the *Skin type* changes.
+
 **Do the needles and bars follow the volume?**
 The needles do, with *Volume type* on *Software* or *Hardware*: they fall as
 the volume comes down, by half of the drop, so they still move when listening

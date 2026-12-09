@@ -250,6 +250,9 @@ def test_registry_keys_are_the_designs_keys_apart_from_recorded_deviations():
         "skin_motion", "record_speed",
         # ADR-0097, 2026-09-27: George chose the setting after the numbers.
         "rotation_mode",
+        # ADR-0195 C18, 2026-12-09: George's skins in rotation, after the
+        # mock-ups - the design predates the collection's size.
+        "skin_rotation",
         # George, 2026-09-28: the Setup design drew a clock format with
         # nothing behind it; he asked for it in Settings as well as setup.
         "clock_format",
@@ -722,8 +725,8 @@ def test_the_shipped_registry_hides_the_inventoried_rows_and_shows_the_rest():
     # Internet radio's switch and country (ADR-0180, 2026-11-14). **135**: the
     # equaliser's margin, hidden (ADR-0162, 2026-12-06). **133**: the needle
     # fall time and the spectrum smoothing ended with Glass (ADR-0195,
-    # 2026-12-09).
-    assert len(rows) == 133
+    # 2026-12-09). **134**: Skins in rotation (ADR-0195 C18).
+    assert len(rows) == 134
     # 59 since 2026-09-25: `backup` was surfaced and `restore` arrived with
     # it (ADR-0083), so the shown count gains two while the hidden one loses
     # one. **58 since 2026-09-26**, less the threshold row. **60 since
@@ -743,7 +746,7 @@ def test_the_shipped_registry_hides_the_inventoried_rows_and_shows_the_rest():
     # 82 with Report this hardware (ADR-0126).
     # **81**: Software volume merged into Volume (ADR-0127). **80**: Pexels
     # removed.
-    assert len(rows) - len(kept) == 115  # 115: needle fall time and spectrum smoothing ended (ADR-0195); 117: Internet radio's two (ADR-0180); 115: Pages from Home Assistant (ADR-0176); 114: Room correction (ADR-0175); 113: the Theme (ADR-0171); 112: the Equaliser (ADR-0162); 111: Screen brightness (ADR-0158 D5); 110: the Home Assistant dashboard's four rows (ADR-0156); 106: Navigation shown, its two switches hidden; 107: API explorer (ADR-0152); 106: the waiting screen's hint removed (2026-10-18); 107: Library on the screen and Personalise (ADR-0149); 105: Text size (ADR-0148); 104: Needles follow the volume (ADR-0146 amended); 103: Gain (ADR-0146); 102: Screen port and its one-port tile (ADR-0141); 100: display standby (ADR-0135); 97: the idle switch and the home background (ADR-0133, 2026-10-11); 88: Weather icon motion (Finding 118); 87: Version hidden, it repeated Release; 88: the waiting screen's two rows (ADR-0133); 86: the own wallpapers (ADR-0133); 82: the factory reset (ADR-0132); 81: Cable (ADR-0123)
+    assert len(rows) - len(kept) == 116  # 116: Skins in rotation (ADR-0195 C18); 115: needle fall time and spectrum smoothing ended (ADR-0195); 117: Internet radio's two (ADR-0180); 115: Pages from Home Assistant (ADR-0176); 114: Room correction (ADR-0175); 113: the Theme (ADR-0171); 112: the Equaliser (ADR-0162); 111: Screen brightness (ADR-0158 D5); 110: the Home Assistant dashboard's four rows (ADR-0156); 106: Navigation shown, its two switches hidden; 107: API explorer (ADR-0152); 106: the waiting screen's hint removed (2026-10-18); 107: Library on the screen and Personalise (ADR-0149); 105: Text size (ADR-0148); 104: Needles follow the volume (ADR-0146 amended); 103: Gain (ADR-0146); 102: Screen port and its one-port tile (ADR-0141); 100: display standby (ADR-0135); 97: the idle switch and the home background (ADR-0133, 2026-10-11); 88: Weather icon motion (Finding 118); 87: Version hidden, it repeated Release; 88: the waiting screen's two rows (ADR-0133); 86: the own wallpapers (ADR-0133); 82: the factory reset (ADR-0132); 81: Cable (ADR-0123)
 
 
 def test_the_clock_can_be_turned_off_without_taking_the_screen_with_it():
@@ -862,6 +865,19 @@ def test_a_multi_holds_a_set_and_never_an_empty_one():
     for bad in ([], ["Nope"], "Nature", [1], None, {}):
         with pytest.raises(InvalidValue):
             validate(row, bad)
+
+
+def test_the_skins_in_rotation_keep_ticks_beyond_the_type_and_may_be_empty():
+    """ADR-0195 C18: the row lists one skin type's skins, but a tick in
+    another type is kept, and none ticked is a value (every skin rotates)."""
+    row = next(r for r in _rows() if r["key"] == "skin_rotation")
+    assert (row["type"], row["optionsOpen"], row["allowEmpty"], row["default"]) == ("multi", True, True, [])
+    assert row["onlyWhen"] == ["skin_rotate", True] and row["picker"] is True
+    assert validate(row, [], options=["A"]) == []
+    assert validate(row, ["B", "A", "B"], options=["A"]) == ["B", "A"]
+    for bad in ("A", [1], [""], ["x" * 501], ["n"] * 2001):
+        with pytest.raises(InvalidValue):
+            validate(row, bad, options=["A"])
 
 
 def test_the_wallpaper_topics_row_offers_pixabays_own_categories():
@@ -1579,6 +1595,24 @@ def test_popular_here_tags_the_time_zone_s_country_whatever_is_chosen(store, tmp
     heading = next(r for g in settings.to_json() for r in g["rows"]
                    if r.get("type") == "group" and r.get("label") == "Internet radio")
     assert heading["indicatorOf"] == "radio_enabled" and "indicator" not in heading
+
+
+def test_the_skins_in_rotation_are_listed_by_type_and_kept_beyond_it(store, tmp_path):
+    """ADR-0195 C18: the row carries each skin's type for its sections (the
+    single Skin row does not), and a tick outside this type is stored."""
+    settings = Settings(store, registry=load_registry(), seed_path=tmp_path / "absent.json",
+                        wired={"skin_rotation": None},
+                        options={"skin_corpus": lambda: ("Thorens", "Needles")},
+                        groups={"skin_corpus": lambda: {"Thorens": "Turntables", "Needles": "VU meters"}})
+    def row(key):
+        return next(r for g in settings.to_json() for r in g["rows"] if r.get("key") == key)
+    rotation = row("skin_rotation")
+    assert rotation["optionGroups"] == {"Thorens": "Turntables", "Needles": "VU meters"}
+    assert rotation["value"] == [] and rotation["visible"] is True
+    assert "optionGroups" not in row("skin")
+    assert settings.set("skin_rotation", ["Thorens", "Studio"]) == ["Thorens", "Studio"]
+    assert settings.value("skin_rotation") == ["Thorens", "Studio"]
+    assert settings.set("skin_rotation", []) == []
 
 
 def test_headless_hides_every_setting_that_needs_a_screen(store):

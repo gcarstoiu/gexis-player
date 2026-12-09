@@ -2303,6 +2303,7 @@ async def main() -> None:
             motion=settings.value("skin_motion") is not False,
             record_rpm=skins.record_rpm(settings.value("record_speed")),
             smooth=settings.value("rotation_mode") == "Smooth",
+            chosen=list(settings.value("skin_rotation") or []),
         )
 
     def apply_corpus(word: object) -> None:
@@ -3219,6 +3220,9 @@ async def main() -> None:
         labels={"skin_corpus": lambda: skins.labels(skins_at()[0]) if skins_at() else {},
                 # ADR-0180: *Popular here*'s countries by name.
                 "countries": settings_registry_module.country_names},
+        # ADR-0195 C18: the skins in rotation are listed by type.
+        groups={"skin_corpus": lambda: (lambda at: skins.kinds(at[0], resolution=at[1])
+                                        if at else {})(skins_at())},
         # George, 2026-10-05: a skin type this screen has no skins of is not
         # offered - greyed, with why (ADR-0044's `unavailable`), and a stored
         # one falls back to the first type that has some.
@@ -3421,6 +3425,8 @@ async def main() -> None:
                # ADR-0051: read by the driver, through the file these write.
                "skin": publish_visualisation,
                "skin_rotate": publish_visualisation,
+               # ADR-0195 C18: the skins in rotation, in the same file.
+               "skin_rotation": publish_visualisation,
                # ADR-0096 as amended: the same file carries both.
                "skin_motion": publish_visualisation,
                "record_speed": publish_visualisation,

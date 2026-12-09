@@ -305,7 +305,10 @@ fields. Types: `toggle`, `choice`, `number`, `text`, `multi`, `intervals` (setta
 `readonly`, `action`, `group` (a sub-heading), `list` (items from discovery,
 such as Wi-Fi networks) and `document` (Legal, Credits). ADR-0044 added the
 row mechanics `list`, `warn`, `onlyWhen`, `optionsFrom`, `picker` and
-`surfaced`. A row that opens its own sheet shows its `note` there, not on the
+`surfaced`. A `multi` with `optionsOpen` keeps values beyond the options
+offered now and, with `allowEmpty`, may be empty; with `picker` and
+`optionGroups` (each option's section) it opens the full-screen list in
+sections with a tick each - *Skins in rotation*, ADR-0195 C18. A row that opens its own sheet shows its `note` there, not on the
 tile; `summary` is the one line it shows on the tile instead (2026-10-18,
 *Personalise*). A choice's options can carry `optionTags` (a word beside an
 option: only *Tested* since 2026-10-18, for a model tested here or reported

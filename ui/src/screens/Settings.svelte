@@ -1150,6 +1150,13 @@
     // ADR-0044 §7: a `multi` reads out what it holds, not how much. "4
     // topics" hides the thing the row exists to show; two names and a count
     // fits the row and still says which kind of pictures to expect.
+    // ADR-0195 C18: the skins in rotation say how many of the type's turn.
+    if (row.type === 'multi' && row.picker) {
+      const offered = row.options ?? [];
+      const held = new Set(Array.isArray(v) ? v : []);
+      const on = offered.filter((o) => held.has(o)).length;
+      return on ? `${on} of ${offered.length}` : `All ${offered.length}`;
+    }
     if (row.type === 'multi') {
       const held = Array.isArray(v) ? v : [];
       if (!held.length) return 'None';
@@ -1286,6 +1293,10 @@
     else if (row.picker) {
       pickerKey = row.key;
       pickerView = null;
+      if (row.type === 'multi') {
+        ticks = Array.isArray(row.value) ? [...row.value] : [];
+        ticksKey = row.key;
+      }
     }
     else openSheet(row);
   }
@@ -1887,6 +1898,55 @@
     const row = picker;
     if (!name || String(row.value) === name) return;
     if (await write(row, name)) flash(`${row.label}: ${parts(name).label}`);
+  }
+
+  //: **ADR-0195 C18: the skins in rotation** (George, 2026-12-09, from the
+  //: mock-ups). A `multi` picker row: the type's skins in sections by type,
+  //: a tick each, All and None per section, a name opening its preview as
+  //: the Skin picker's does. Ticks are edited in a copy drawn at once and
+  //: written 300 ms after the last, or as the list closes; a write the core
+  //: refuses puts the copy back. Ticks in other types travel with it.
+  const SECTION_ORDER = ['VU meters', 'Spectrum', 'VU meters + spectrum', 'Turntables', 'Tapes'];
+  let ticks = $state([]);
+  let ticksKey = null;
+  let ticksTimer = null;
+  function sectionsOf(row) {
+    const groups = row.optionGroups ?? {};
+    const by = new Map();
+    for (const name of byLabel(row)) {
+      const title = groups[name] ?? SECTION_ORDER[0];
+      if (!by.has(title)) by.set(title, []);
+      by.get(title).push(name);
+    }
+    const rank = (t) => (SECTION_ORDER.includes(t) ? SECTION_ORDER.indexOf(t) : SECTION_ORDER.length);
+    return [...by.entries()].sort((a, b) => rank(a[0]) - rank(b[0])).map(([title, names]) => ({ title, names }));
+  }
+  function setTicks(row, next) {
+    ticks = next;
+    ticksKey = row.key;
+    clearTimeout(ticksTimer);
+    ticksTimer = setTimeout(saveTicks, 300);
+  }
+  function tick(row, name) {
+    setTicks(row, ticks.includes(name) ? ticks.filter((n) => n !== name) : [...ticks, name]);
+  }
+  function tickAll(row, names, on) {
+    const these = new Set(names);
+    const others = ticks.filter((n) => !these.has(n));
+    setTicks(row, on ? [...others, ...names] : others);
+  }
+  async function saveTicks() {
+    clearTimeout(ticksTimer);
+    ticksTimer = null;
+    const row = ticksKey ? rowOf(ticksKey) : null;
+    if (!row) return;
+    const wanted = $state.snapshot(ticks);
+    if (JSON.stringify(wanted) === JSON.stringify(row.value ?? [])) return;
+    if (!(await write(row, wanted)) && pickerKey === row.key) ticks = [...(row.value ?? [])];
+  }
+  function closePicker() {
+    if (ticksTimer) saveTicks();
+    pickerKey = null;
   }
 
   async function saveNumber() {
@@ -2825,7 +2885,119 @@
     <RoomCorrection surface={!onPanel() ? 'phone' : screen.family === 'bar' ? 'bar' : 'panel'} {flat} onback={() => (roomPage = false)} />
   {/if}
 
-  {#if picker}
+  {#if picker && picker.type === 'multi'}
+    <!-- ADR-0195 C18: the skins in rotation, ticked by section. -->
+    {@const sections = sectionsOf(picker)}
+    {@const options = sections.flatMap((s) => s.names)}
+    {@const turning = options.filter((o) => ticks.includes(o)).length}
+    {@const viewing = pickerView ?? (wide ? (options[0] ?? null) : null)}
+    <div class="picker">
+      {#if !flat}
+        <div class="weave"></div>
+        <div class="veil"></div>
+      {/if}
+      <div class="picker__head" class:head--wide={wide}>
+        <button
+          class="back"
+          class:is-pressed={press.is('picker-back')}
+          type="button"
+          aria-label="Back"
+          data-dpad-back
+          onpointerdown={() => press.down('picker-back')}
+          onpointerup={press.up}
+          onpointercancel={press.up}
+          onclick={() => press.act(closePicker)}
+        ><span></span></button>
+        <div class="head__text">
+          <div class="title" class:title--wide={wide}>{picker.label}</div>
+          <div class="subtitle">{turning ? `${turning} of ${options.length} in rotation` : `None ticked: all ${options.length} rotate`}</div>
+          {#if picker.note}<div class="head__note">{picker.note}</div>{/if}
+        </div>
+      </div>
+
+      <div class="picker__body">
+        <div class="skins" class:skins--wide={wide} data-noscrollbar>
+          {#each sections as section (section.title)}
+            {@const on = section.names.filter((n) => ticks.includes(n)).length}
+            <div class="tset">
+              <div class="tset__text">
+                <span class="tset__name">{section.title}</span>
+                <span class="tset__count" class:is-on={on > 0}>{on ? `${on} of ${section.names.length}` : `none of ${section.names.length}`}</span>
+              </div>
+              <button class="tset__all" type="button" onclick={() => tickAll(picker, section.names, true)}>All</button>
+              <button class="tset__all" type="button" onclick={() => tickAll(picker, section.names, false)}>None</button>
+            </div>
+            {#each section.names as option (option)}
+              {@const p = parts(option)}
+              {@const ticked = ticks.includes(option)}
+              <div class="skin skin--tick" class:is-viewing={option === viewing}>
+                <button
+                  class="tick"
+                  class:is-on={ticked}
+                  type="button"
+                  role="checkbox"
+                  aria-checked={ticked}
+                  aria-label={`${p.label}: ${ticked ? 'in rotation' : 'not in rotation'}`}
+                  onclick={() => tick(picker, option)}
+                ><span></span></button>
+                <button class="skin__name" type="button" onclick={() => (pickerView = option)}>
+                  {#if p.ord}<span class="skin__ord">{p.ord}</span>{/if}
+                  <span class="skin__label">{p.label}</span>
+                </button>
+              </div>
+            {/each}
+          {/each}
+          {#if !options.length}
+            <div class="skins__empty">No skins are installed.</div>
+          {/if}
+        </div>
+
+        {#if viewing}
+          {@const p = parts(viewing)}
+          {@const ticked = ticks.includes(viewing)}
+          <div
+            class="pane"
+            class:pane--over={!wide}
+            onpointerdown={(e) => swipeStart(e)}
+            onpointerup={(e) => swipeEnd(e, options)}
+            onpointercancel={() => (swipeFrom = null)}
+          >
+            {#if !wide}
+              <div class="pane__back">
+                <button
+                  class="back back--small"
+                  class:is-pressed={press.is('view-back')}
+                  type="button"
+                  aria-label="Back to list"
+                  data-dpad-back
+                  onpointerdown={() => press.down('view-back')}
+                  onpointerup={press.up}
+                  onpointercancel={press.up}
+                  onclick={() => press.act(() => (pickerView = null))}
+                ><span></span></button>
+                <span class="pane__backlabel">Back to list</span>
+              </div>
+            {/if}
+            <div class="pane__art">
+              <img src={`/skins/${encodeURIComponent(viewing)}/preview?w=960`} alt="" />
+            </div>
+            <div class="pane__text">
+              <div class="pane__name">{p.label}</div>
+              <div class="pane__meta" class:is-on={ticked}>
+                {(picker.optionGroups?.[viewing] ?? '').toUpperCase()}{picker.optionGroups?.[viewing] ? ' · ' : ''}{ticked ? 'IN ROTATION' : 'NOT IN ROTATION'}
+              </div>
+            </div>
+            <button
+              class="pane__use"
+              class:pane__use--out={ticked}
+              type="button"
+              onclick={() => tick(picker, viewing)}
+            >{ticked ? 'Take out of rotation' : 'Add to rotation'}</button>
+          </div>
+        {/if}
+      </div>
+    </div>
+  {:else if picker}
     {@const options = byLabel(picker)}
     {@const inUse = picker.value == null ? null : String(picker.value)}
     {@const viewing = pickerView ?? (wide ? inUse : null)}
@@ -5512,6 +5684,8 @@
   .pane--over {
     position: absolute;
     inset: 0;
+    /* Over the list's sticky section headings too (ADR-0195 C18). */
+    z-index: 2;
     background: var(--bg-base);
   }
   .pane__back {
@@ -5607,6 +5781,123 @@
     background: transparent;
     color: var(--ink-tab-off);
     border-color: var(--ink-fill-press);
+  }
+
+  /* ADR-0195 C18: the skins in rotation - a heading per skin type that
+     stays at the top while its skins scroll under it, a tick per skin. */
+  .tset {
+    position: sticky;
+    top: -10px;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 64px;
+    padding: 0 18px 0 26px;
+    box-sizing: border-box;
+    background: var(--bg-base);
+    border-bottom: 1px solid var(--c-ink-09);
+  }
+  .tset__text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .tset__name {
+    font-family: var(--font-mono);
+    font-size: var(--t-label);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tset__count {
+    font-family: var(--font-mono);
+    font-size: var(--t-label);
+    color: var(--ink-quiet);
+  }
+  .tset__count.is-on {
+    color: var(--accent-lms);
+  }
+  .tset__all {
+    flex-shrink: 0;
+    height: 44px;
+    min-width: 56px;
+    padding: 0 14px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--c-ink-20);
+    background: none;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .tset__all:active {
+    background: var(--ink-line);
+  }
+  .skin--tick {
+    gap: 4px;
+    padding: 0 18px 0 10px;
+  }
+  .tick {
+    flex-shrink: 0;
+    width: 52px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: none;
+    border: 0;
+  }
+  .tick span {
+    width: 26px;
+    height: 26px;
+    box-sizing: border-box;
+    border-radius: var(--r-sm);
+    border: 2px solid var(--c-ink-45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tick.is-on span {
+    background: var(--accent-lms);
+    border-color: var(--accent-lms);
+  }
+  .tick.is-on span::after {
+    content: '';
+    width: 10px;
+    height: 5px;
+    border-left: 2.5px solid var(--ink-on-accent);
+    border-bottom: 2.5px solid var(--ink-on-accent);
+    transform: rotate(-45deg);
+    margin-top: -3px;
+  }
+  .skin__name {
+    flex: 1;
+    min-width: 0;
+    min-height: 62px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 0 0 6px;
+    background: none;
+    border: 0;
+    text-align: left;
+    color: var(--ink);
+  }
+  .pane__meta.is-on {
+    color: var(--accent-lms);
+  }
+  /* In rotation already: taking it out is the action, drawn as an outline. */
+  .pane__use--out {
+    background: transparent;
+    color: var(--ink);
+    border-color: var(--c-ink-30);
   }
 
   .field {

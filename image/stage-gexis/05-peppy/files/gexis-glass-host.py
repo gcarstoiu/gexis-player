@@ -416,7 +416,13 @@ class Host:
         return self.selection.get("rotate") is not False
 
     def pool(self) -> list[str]:
-        return self.corpus.pool(str(self.selection.get("corpus") or ALL))
+        """The skin type's skins; rotating, those of them ticked in *Skins
+        in rotation*, unless none is (ADR-0195 C18)."""
+        pool = self.corpus.pool(str(self.selection.get("corpus") or ALL))
+        if not self.rotating():
+            return pool
+        chosen = set(self.selection.get("chosen") or ())
+        return [n for n in pool if n in chosen] or pool
 
     def choose(self) -> str | None:
         """The skin to show (ADR-0195 C17). Rotating, the first one too: a

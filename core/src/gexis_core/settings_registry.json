@@ -1473,6 +1473,23 @@
         "default": null
       },
       {
+        "key": "skin_rotation",
+        "type": "multi",
+        "label": "Skins in rotation",
+        "marks": "N",
+        "note": "Every track brings one of these at random. With none ticked, every skin of the type rotates.",
+        "options": [],
+        "optionsFrom": "skin_corpus",
+        "optionsOpen": true,
+        "allowEmpty": true,
+        "picker": true,
+        "onlyWhen": [
+          "skin_rotate",
+          true
+        ],
+        "default": []
+      },
+      {
         "type": "group",
         "label": "Visualiser tweaks",
         "accent": "#c8a2d8",

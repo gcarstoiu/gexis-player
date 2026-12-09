@@ -169,6 +169,21 @@ def test_rotating_deals_every_skin_once_the_first_too(host, tmp_path):
     assert h.choose() != h.current
 
 
+def test_the_rotation_is_the_ticked_skins_of_the_type(host, tmp_path):
+    """ADR-0195 C18: ticked skins of the type only; none of the type
+    ticked, every skin of it; under All a type with none ticked is left
+    out; not rotating, the ticks do not matter."""
+    h = host.Host()
+    h.corpus = host.Corpus.load(_packs(tmp_path), "1280x800")
+    h.selection = {"corpus": "All", "rotate": True, "chosen": ["Thorens", "Studio"]}
+    assert sorted(h.pool()) == ["Studio", "Thorens"]
+    assert {h.choose() for _ in range(20)} <= {"Studio", "Thorens"}
+    h.selection = {"corpus": "Turntables", "rotate": True, "chosen": ["Studio"]}
+    assert h.pool() == h.corpus.pool("Turntables")
+    h.selection = {"corpus": "All", "rotate": False, "chosen": ["Thorens"]}
+    assert h.pool() == h.corpus.pool("All")
+
+
 def test_a_settings_change_waits_for_the_next_track_when_rotating(host, tmp_path):
     h = host.Host()
     h.corpus = host.Corpus.load(_packs(tmp_path), "1280x800")

@@ -1267,7 +1267,8 @@ flowchart LR
     (`base.folder`, `meter.folder`, the screen's size,
     `smooth.buffer.size`; ADR-0111), from `/run/gexis/visualisation.json`
     (`skins.py`, ADR-0051: the corpus, the skin, rotation, motion,
-    `record_rpm`, smooth turning), and the tap's demand for that skin
+    `record_rpm`, smooth turning, and `chosen`, the skins in rotation of
+    ADR-0195 C18), and the tap's demand for that skin
     (above). The skins are those of the pack the engine file names, then
     the size's other packs (`Corpus`).
   - **The channel.** A Unix socket beside that configuration, Glass's
@@ -1287,7 +1288,9 @@ flowchart LR
     (ADR-0112), 20 s each.
   - **Rotation.** With rotation on, the skins come from a shuffled deck of
     the type's, each once before any comes again and never the one on the
-    screen, the first one too (`Host.choose`, ADR-0195 C17); a settings
+    screen, the first one too (`Host.choose`, ADR-0195 C17); the type's
+    skins are those ticked in *Skins in rotation*, or all of them when none
+    is (`Host.pool`, C18); a settings
     change leaves the screen alone until the next track unless its skin
     has left the type. On a track change a skin in the same
     pack folder is shown over the channel (`show`); for one in another
