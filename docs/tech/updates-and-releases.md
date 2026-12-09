@@ -717,7 +717,12 @@ and every pack of that size in foonerd/glass_templates (the collection once
 named peppy_templates), Glass's own skins among them, pinned at commit
 `fedd473213cf669a723b7066abba35357fc60acc` (`pins.json`; ADR-0195 G3).
 peppy_screensaver's stock 1280x800 skins, whose only source is an archived
-repository, and the badge slots went with ADR-0195.
+repository, and the badge slots went with ADR-0195. Reviewed repeats are
+left out (`removed.tsv`) and single keys corrected (`overrides.tsv`); a
+sample-rate line centred in a box that starts left of the screen, which
+Glass does not draw, has its box moved onto the screen about the same
+centre (`assemble.py`, ADR-0195 C15). The pack's `fixed.txt` lists every
+correction.
 
 The core (`skin_packs.py`, `_skins_ensure()` in `__main__.py`) decides which
 pack the screen wants - its exact size, else the largest that fits in the same

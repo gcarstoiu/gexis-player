@@ -397,6 +397,7 @@ def assemble(args) -> dict:
     # -- reviewed: duplicates left out, keys corrected ----------------------
     reviewed = apply_removals(a, args.removed) if args.removed else []
     fixed = apply_overrides(a, args.overrides) if args.overrides else []
+    fixed += place_sample_rates(a)
 
     # -- Finding 050, held ------------------------------------------------
     check_backgrounds(a)
@@ -568,6 +569,63 @@ def apply_overrides(a: Assembly, table: Path) -> list[dict]:
             raise PackError(f"overrides.tsv: {folder} [{skin}] {key} matched {hits} lines")
         meters.write_bytes("".join("".join(l) for _n, l in parsed).encode("utf-8", "surrogateescape"))
         out.append({"pack": folder, "skin": skin, "key": key, "from": old, "to": new, "reason": reason})
+    return out
+
+
+#: A sample-rate line wider than its box is cut, not scrolled: a moved box is
+#: never narrower than this many times its font size ("352.8 kHz 24 bit").
+SAMPLE_LINE_EMS = 8.5
+
+
+def place_sample_rates(a: Assembly) -> list[dict]:
+    """**A centred sample-rate line whose box starts left of the screen**
+    (ADR-0195; 46 of Gelo5's skins, e.g. `playinfo.samplerate.pos =
+    -200,750` with `playinfo.maxwidth = 778` in a centred skin: the line
+    centred at x 189). PeppyMeter and the old engine centred the line in
+    that box; Glass reads a position as unsigned and draws no line. The box
+    is moved onto the screen about the same centre, as wide as the screen
+    allows (at least the line), with a width of its own. Recorded with the
+    overrides; one that is not centred in a box fails the build."""
+    width = int(a.size.split("x")[0])
+    out = []
+    for meters in sorted(a.out.glob(f"*/templates/{a.size}/meters.txt")):
+        pack = meters.parent.parent.parent.name
+        parsed = blocks(read_text(meters))
+        changed = False
+        for name, lines in parsed:
+            if name is None:
+                continue
+            o = options(lines)
+            parts = [p.strip() for p in o.get("playinfo.samplerate.pos", "").split(",")]
+            if not parts[0].startswith("-"):
+                continue
+            centred = (o.get("playinfo.center") or o.get("playinfo.text.center") or "").lower() == "true"
+            box = int(o.get("playinfo.maxwidth", "0") or 0)
+            if not centred or not box or "playinfo.samplerate.maxwidth" in o:
+                raise PackError(f"{pack} [{name}]: the sample rate at {o['playinfo.samplerate.pos']}"
+                                " is not centred in a box")
+            style = parts[2] if len(parts) > 2 and parts[2] else "light"
+            least = round(SAMPLE_LINE_EMS * int(o.get(f"font.size.{style}", "20") or 20))
+            centre = int(parts[0]) + box / 2
+            own = int(2 * min(centre, width - centre, box / 2))
+            x = round(centre - own / 2)
+            if own < least:
+                own, x = least, max(0, min(width - least, round(centre - least / 2)))
+            new_pos = ",".join([str(x), *parts[1:]])
+            # The last of a repeated key is the one read (options()).
+            i = max(i for i, l in enumerate(lines) if re.match(r"^\s*playinfo\.samplerate\.pos\s*=", l))
+            m = re.match(r"^(\s*)playinfo\.samplerate\.pos(\s*=\s*)", lines[i])
+            ending = "\r\n" if lines[i].endswith("\r\n") else "\n"
+            lines[i] = f"{m.group(1)}playinfo.samplerate.pos{m.group(2)}{new_pos}{ending}"
+            lines.insert(i + 1, f"playinfo.samplerate.maxwidth = {own}{ending}")
+            why = f"centred at x {centre:g} in a box starting left of the screen, which Glass does not draw"
+            out += [{"pack": pack, "skin": name, "key": "playinfo.samplerate.pos",
+                     "from": o["playinfo.samplerate.pos"], "to": new_pos, "reason": why},
+                    {"pack": pack, "skin": name, "key": "playinfo.samplerate.maxwidth",
+                     "from": "-", "to": str(own), "reason": why}]
+            changed = True
+        if changed:
+            meters.write_bytes("".join("".join(l) for _n, l in parsed).encode("utf-8", "surrogateescape"))
     return out
 
 

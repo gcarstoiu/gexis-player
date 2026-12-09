@@ -336,6 +336,43 @@ def test_an_override_changes_one_key_and_can_add_one(tmp_path):
     assert [f["key"] for f in report["fixed"]] == ["bgr.filename", "playinfo.artist.color"]
 
 
+def test_a_centred_sample_rate_left_of_the_screen_is_moved_onto_it(tmp_path):
+    """ADR-0195: Glass draws no line at a negative x, where the old engine
+    centred it in the box; the box comes onto the screen about the same
+    centre (189 here), as wide as the screen allows, never narrower than the
+    line (the second skin's centre, 20, gives a box from 0)."""
+    centred = "playinfo.center = True\nplayinfo.maxwidth = 778\nfont.size.light = 20\n"
+    rc, out, report = run(tmp_path, {
+        "templates/800x480_Gelo5 00-99 Skin_1000/meters.txt":
+            meter("01G5_A", "a.png", centred + "playinfo.samplerate.pos = -200,750,light")
+            + meter("02G5_B", "b.png", centred + "playinfo.samplerate.pos = -369,40"),
+        "templates/800x480_Gelo5 00-99 Skin_1000/a.png": b"A",
+        "templates/800x480_Gelo5 00-99 Skin_1000/b.png": b"B",
+        "templates/800x480_Gelo5 00-99 Skin_1000/n.png": b"N",
+    }, {})
+    assert rc == 0
+    sections = {n: assemble.options(l) for n, l in
+                assemble.blocks((out / "gelo5/templates/800x480/meters.txt").read_text()) if n}
+    assert sections["01G5_A"]["playinfo.samplerate.pos"] == "0,750,light"
+    assert sections["01G5_A"]["playinfo.samplerate.maxwidth"] == "378"
+    assert sections["02G5_B"]["playinfo.samplerate.pos"] == "0,40"
+    assert sections["02G5_B"]["playinfo.samplerate.maxwidth"] == "170"
+    assert [(f["skin"], f["key"]) for f in report["fixed"]] == [
+        ("01G5_A", "playinfo.samplerate.pos"), ("01G5_A", "playinfo.samplerate.maxwidth"),
+        ("02G5_B", "playinfo.samplerate.pos"), ("02G5_B", "playinfo.samplerate.maxwidth")]
+
+
+def test_a_sample_rate_left_of_the_screen_not_centred_fails_the_build(tmp_path, capsys):
+    rc, _, _ = run(tmp_path, {
+        "templates/800x480_Gelo5 00-99 Skin_1000/meters.txt":
+            meter("01G5_A", "a.png", "playinfo.maxwidth = 778\nplayinfo.samplerate.pos = -200,750"),
+        "templates/800x480_Gelo5 00-99 Skin_1000/a.png": b"A",
+        "templates/800x480_Gelo5 00-99 Skin_1000/n.png": b"N",
+    }, {})
+    assert rc == 1
+    assert "is not centred in a box" in capsys.readouterr().err
+
+
 def test_an_override_whose_old_value_moved_fails_the_build(tmp_path, capsys):
     rc, _, _ = run(tmp_path, GELO_TWO, {}, overrides=[
         "800x480\tgelo5\ttemplates\t01G5_A\tbgr.filename\tother.png\tb.png\ta typo"])

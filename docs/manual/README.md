@@ -564,7 +564,10 @@ touch on them instead. A spectrum's bars run from the deep bass on the left
 to the top of the treble on the right (20 Hz to 20 kHz), the same at every
 sample rate. Each bar shows the music's own level in its range, so a
 recording with little treble has short bars on the right; the needles can
-follow the volume (*Visualiser tweaks*, section 10), the bars do not.
+follow the volume (*Visualiser tweaks*, section 10), the bars do not. Where
+a skin has a place for it, a badge names the file's format for music from
+Lyrion (FLAC, MP3, DSD...) or the source for the others (Spotify,
+Bluetooth, AirPlay, radio, Roon).
 
 ### A Home Assistant dashboard
 

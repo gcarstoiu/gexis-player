@@ -124,6 +124,18 @@ def test_the_player_s_state_is_volumio_s_shape(host):
     assert stopped["status"] == "stop" and stopped["samplerate"] == "" and stopped["volume"] == 0
 
 
+def test_the_badge_is_lms_s_format_or_the_source(host):
+    """ADR-0195 C16: Glass draws the skin's format badge from trackType."""
+    def badge(**np):
+        return host.state_for_glass({"transport": "playing", **np})["trackType"]
+    assert badge(source="lms", file_type="flc") == "flac"
+    assert badge(source="lms", file_type="DSF") == "dsd"
+    assert badge(source="lms", file_type="xyz") == "" and badge(source="lms") == ""
+    assert badge(source="spotify") == "spotify" and badge(source="radio") == "radio"
+    assert badge(source="someplugin") == ""
+    assert host.state_for_glass({"source": "spotify"})["trackType"] == ""
+
+
 def test_a_named_skin_is_shown_and_rotation_picks_another(host, tmp_path):
     h = host.Host()
     h.corpus = host.Corpus.load(_packs(tmp_path), "1280x800")

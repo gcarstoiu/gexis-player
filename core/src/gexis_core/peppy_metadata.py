@@ -74,6 +74,8 @@ class PeppyMetadataWriter:
                 # that says so; Spotify's is a decoder's, Bluetooth has none.
                 "sample_rate": metadata.sample_rate if source_rate else None,
                 "bit_depth": metadata.bit_depth if source_rate else None,
+                # ADR-0195 C16: LMS's file type, for the skins' format badge.
+                "file_type": metadata.file_type,
                 # ADR-0097: shown, never acted on. The level playing, whoever
                 # set it; null before the mixer has been read and on fixed
                 # output, which has no level to show.

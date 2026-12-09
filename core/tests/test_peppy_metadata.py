@@ -126,3 +126,10 @@ def test_only_a_rate_that_is_the_file_s_own_reaches_the_visualiser(tmp_path):
     PeppyMetadataWriter(path).write(PlaybackState(
         active="spotify", capabilities={"spotify": caps(False)}, metadata=TrackMetadata(title="T", sample_rate=44100)))
     assert read(path)["sample_rate"] is None and read(path)["bit_depth"] is None
+
+
+def test_lms_s_file_type_reaches_the_visualiser(tmp_path):
+    """ADR-0195 C16: for the skins' format badge."""
+    path = tmp_path / "nowplaying.json"
+    PeppyMetadataWriter(path).write(PlaybackState(active="lms", metadata=TrackMetadata(title="T", file_type="flc")))
+    assert read(path)["file_type"] == "flc"

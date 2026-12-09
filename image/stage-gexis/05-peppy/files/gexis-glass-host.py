@@ -249,10 +249,32 @@ def needle_gain_db() -> float:
     return read_number(METER_GAIN) - read_number(ATTENUATION) * max(0.0, min(1.0, follow))
 
 
+#: ADR-0195 C16: the skins' format badge. LMS's file types (its tag `o`) as
+#: Glass's keys; Glass draws the skin's own icon for the key, else its label.
+LMS_TYPES = {
+    "flc": "flac", "mp3": "mp3", "aif": "aiff", "alc": "alac", "aac": "aac",
+    "mp4": "m4a", "ogg": "ogg", "ops": "opus", "wav": "wav", "wma": "wma",
+    "wmal": "wma", "wmap": "wma", "dsf": "dsd", "dff": "dsd", "ape": "ape",
+    "wvp": "wv", "spt": "spotify",
+}
+#: The other sources, by the name the core gives them.
+SOURCE_TYPES = {"spotify": "spotify", "bluetooth": "bluetooth", "airplay": "airplay",
+                "radio": "radio", "roon": "roon"}
+
+
+def track_type(np: dict) -> str:
+    """The badge's key: the file's format for LMS, the source for the
+    others; empty for anything outside the two lists."""
+    source = np.get("source") or ""
+    if source == "lms":
+        return LMS_TYPES.get(str(np.get("file_type") or "").lower(), "")
+    return SOURCE_TYPES.get(source, "")
+
+
 def state_for_glass(np: dict) -> dict:
     """`nowplaying.json` as the Volumio state Glass reads (`NowPlaying::
     from_value`): status, the texts, seek in ms, the rate and depth as
-    Volumio words them, the volume and the play modes."""
+    Volumio words them, the volume, the play modes and the badge's type."""
     transport = np.get("transport")
     status = {"playing": "play", "paused": "pause"}.get(transport or "", "stop")
     art = np.get("artwork") or ""
@@ -284,7 +306,7 @@ def state_for_glass(np: dict) -> dict:
         "repeat": repeat in ("all", "one"),
         "repeatSingle": repeat == "one",
         "service": np.get("source") or "",
-        "trackType": "",
+        "trackType": track_type(np) if status != "stop" else "",
         "uri": "",
     }
 

@@ -1274,7 +1274,11 @@ flowchart LR
     protocol 1 (its wiki's *Contracts*): `hello`, the state in Volumio's
     `getState` shape from `/run/gexis/nowplaying.json`
     (`peppy_metadata.py`), the queue with the next track, and `show` to
-    change the skin. A theme's touch controls come back on it - play and
+    change the skin. The state's `trackType`, from which Glass draws a
+    skin's format badge (its own icon, else a label), is Lyrion's file
+    format (its tag `o`: FLAC, MP3, DSD...) or the source for the others
+    (Spotify, Bluetooth, AirPlay, radio, Roon); anything else leaves the
+    badge empty (ADR-0195 C16). A theme's touch controls come back on it - play and
     pause, next, previous, mute and volume - and go to the core's
     `/transport` and `/volume` routes with the panel's token (ADR-0170).
   - **Fanart.** Glass asks "the player" for an artist's photos on
@@ -1282,8 +1286,10 @@ flowchart LR
     answers with the photos the core caches for the artist playing
     (ADR-0112), 20 s each.
   - **Rotation.** On a track change, with rotation on, a skin in the same
-    pack folder is shown over the channel (`show`); one in another pack
-    restarts Glass with that theme.
+    pack folder is shown over the channel (`show`); for one in another
+    pack the next Glass starts while the last still shows, without a fade,
+    and the last is ended (KILL) once the new window is up, the run flag
+    stood up again behind it (ADR-0195 C14).
   - **A touch.** A touch that ends Glass (`exit.on.touch`) is reported to
     the core's `/touch`, which lowers the screen; nothing starts again
     until the flag has gone to `0`.

@@ -9,7 +9,8 @@ report and pins.json:
   is taken under (decision 6), `dropped.txt`, every skin, pack and file
   left out and why (decision 8, and the review), `renamed.txt`, every skin
   renamed so that no two share a name (decision 13), and `fixed.txt`, every
-  setting corrected (overrides.tsv).
+  setting corrected (overrides.tsv, and the sample-rate boxes moved onto
+  the screen).
 
     describe.py <report.json> <pins.json> <stage root>
 
@@ -127,9 +128,12 @@ def main(argv: list[str]) -> int:
     (doc / "renamed.txt").write_text("\n".join(r) + "\n")
 
     fixed = report.get("fixed", [])
-    f = [f"Settings {package} corrects (George, 2026-10-02; packaging/skin-packs/overrides.tsv).", "",
+    f = [f"Settings {package} corrects (George, 2026-10-02; packaging/skin-packs/overrides.tsv;",
+         "the sample rate, ADR-0195).", "",
          "One key of one skin each, from the value upstream ships: metadata drawn where it",
-         "cannot be read, or a picture named with a slip of a file the skin's folder has.", "",
+         "cannot be read, or a picture named with a slip of a file the skin's folder has.",
+         "A sample-rate line centred in a box that starts left of the screen, which Glass",
+         "does not draw, has its box moved onto the screen about the same centre.", "",
          f"Corrected ({len(fixed)}):"]
     for x in fixed:
         was = x["from"] if x["from"] != "-" else "(absent)"

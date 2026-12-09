@@ -101,6 +101,10 @@ class TrackMetadata:
     #: lookup (ADR-0081) - so the state applies it only where neither the
     #: renderer nor the lookup has one. Not published on its own.
     fallback_artwork: str | None = None
+    #: **The file's type as LMS names it** (its tag `o`: "flc", "mp3",
+    #: "dsf"...), for the visualiser's format badge only (ADR-0195 C16).
+    #: Not published in the state.
+    file_type: str | None = None
 
     @property
     def remaining_time(self) -> float | None:
