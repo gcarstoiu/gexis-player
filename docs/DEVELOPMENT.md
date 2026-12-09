@@ -4616,7 +4616,8 @@ on a mocked core. **Seen by George** on a preview on sofapi, 2026-12-09:
 good, to Testing next (acceptance 2). Found on the preview: a More for an
 id Lyrion no longer holds came back as *unreachable* - Lyrion's info menus
 close the connection on it, as its load does (Finding 165 §2); it is now
-looked up and said to be gone. **Release 1.21.0 in preparation.**
+looked up and said to be gone. **On Testing in 1.21.0** (2026-12-09, at
+George's word; serial 82; PR #123).
 
 **Added 2026-10-12** (George, taking it out of the first public release:
 *"create a separate phase for this at the end of the current phase list"*).

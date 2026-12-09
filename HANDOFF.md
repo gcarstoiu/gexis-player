@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-08 (on R2D2).
+Last updated: 2026-12-09 (on R2D2).
 
 ## Start here
 
@@ -20,7 +20,15 @@ and the ideas as Must / Should / Could. It follows `docs/DEVELOPMENT.md`'s
 phases; change it when a phase opens, closes or moves, and show George first. History: `docs/HANDOFF-ARCHIVE.md`
 (search it; never read it whole).
 
-**Testing and Stable: 1.20.1** (2026-12-07, at George's word: Testing
+**Testing: 1.21.0** (2026-12-09, at George's word: serial 82, read back
+from `gh release download channels` with a good signature; notes approved
+by George 2026-12-09): Phase 40. Release run 48269936613, nothing refused;
+the tag on the notes commit (b2b83cd0), so `gexis-core` is `1.21.0`;
+README's roadmap after it (98460cbc). **PR #123** (`release-1.21.0`) for
+George to merge - push `next` again only once its checks have finished.
+The signing worktree removed.
+
+**Stable: 1.20.1** (2026-12-07, at George's word: Testing
 serial 81, Stable serial 22, both read back from `gh release download
 channels` with a good signature; `releases/latest` is r1.20.1, its image,
 checksum and signature served; notes approved by George 2026-12-07): the
@@ -78,12 +86,15 @@ Documents on the branch: the manual (three pictures from the demo
 library), the FAQ, the technical guide, the API description, the design
 notes. Branch pushed (f4397472, *Tests* green, run 48170818868); **the
 preview built** (release run 48170827724, kit in
-`~/projects/scratch/ph40/preview`). **On sofapi since 2026-12-09 08:21**
-(George's word; core, UI, player 1.20.1+git21.f439747; dry run 3 upgraded,
-none removed; core restarted, NRestarts 0, no Traceback; More answered for
-a real album on his server). **Next:** his look. Open: album id 1 on his
-server got Lyrion's *Server disconnected* (502, "unreachable") - likely an
-id it lacks; not yet told apart from a real outage. Not read on a real
+`~/projects/scratch/ph40/preview`). **On sofapi 2026-12-09 08:21**
+(George's word; dry run 3 upgraded, none removed; core restarted,
+NRestarts 0, no Traceback); **George: good**, straight to Testing. Found on
+the preview, fixed as C11 (17bbd56e): More for an id Lyrion no longer holds
+came back *unreachable* - its info menus close the connection on an
+unknown id, as its load does (Finding 165 §2) - now looked up and *gone*.
+Merged into `next` (898e563b) and **on Testing in 1.21.0** (above).
+**Next:** George merges PR #123, the post-merge steps; the phase closes
+when 1.21.0 reaches Stable. Not read on a real
 server: Popular Artists' plays (a trailing *(n)* is drawn as *n plays*
 whatever Lyrion sends); an app's own context entries (no app in the test
 Lyrion).
