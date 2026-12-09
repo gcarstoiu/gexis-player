@@ -141,7 +141,10 @@ he was shown, Claude's call under G4): `skin_rotation`, a `multi` picker
 with `optionsOpen`/`allowEmpty`, `optionGroups` from `skins.kinds`, the
 ticks in `visualisation.json` as `chosen`, `Host.pool` narrowed; checked
 on a mocked core (`~/projects/scratch/ph41/rotation-ui`, panel and
-phone). **Next:** C18 to sofapi; George's look; ADR-0022's inventory
+phone); **on sofapi since 21:58** (release run 48401246103, a98d6b7a;
+dry run 4 upgraded with gexis-ui, none removed; core and peppy restarted,
+NRestarts 0; the row served with five sections; the kits removed from
+the player). **Next:** George's look; ADR-0022's inventory
 proposals for his confirmation (now with `skin_rotation`); the wiki (1.21.0
 on Testing, 41 in progress) for his look; then merge into `next` and a
 release.
