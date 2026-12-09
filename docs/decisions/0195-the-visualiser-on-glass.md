@@ -158,6 +158,15 @@ under the core, the tap, every pack at every size, the settings.
   the source for the others (Spotify, Bluetooth, AirPlay, radio, Roon);
   Glass draws the skin's own icon for it, else its label. A type or
   source outside those lists leaves the badge empty.
+- **C17. Rotation as the previous engine had it** (George, 2026-12-09, on
+  the preview: the same first skin every time). With *Rotate skin per
+  track* on, the first skin is random too: the host had shown the skin
+  the *Skin* setting still names, a setting hidden while rotation is on.
+  The skins come from a shuffled deck - each skin of the type once before
+  any comes again, never the one on the screen - where the host had drawn
+  each anew. A settings change while rotating leaves the screen alone
+  until the next track, unless its skin has left the type; with rotation
+  off the named skin is shown at once, as before.
 
 ## As built (2026-12-09)
 

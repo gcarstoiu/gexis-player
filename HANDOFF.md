@@ -128,10 +128,14 @@ with times at 1920x1080 positions and no room for them, MION24's rate
 hidden below the screen with its icon, Touch Video 3 and 5 with their
 cover box commented out. For George later: 39 skin folders carry
 upstream's own brand format icons, as the released packs already did.
-**Rotation per type** (George's request, 2026-12-09): mock-ups on a
-design canvas (the link in the session, not here); rotation is already
-random within the type; his decision on an empty section under *All* is
-pending, then an ADR. **Next:** George's look; ADR-0022's inventory
+George saw the same first skin every time: the host opened on the hidden
+*Skin* setting while rotating; fixed as C17 (76cee809, pushed: random
+from the first, a shuffled deck as the old engine had). **Rotation per
+type** (George's request, 2026-12-09): mock-ups on a design canvas (the
+link in the session, not here), approved by George, to be built once the
+present checks are done; his word on an empty section under *All* is
+still owed (recommended: left out), then an ADR. **Next:** a preview with
+C15-C17 for sofapi at George's word; George's look; ADR-0022's inventory
 proposals for his confirmation; the wiki (1.21.0 on Testing, 41 in
 progress) for his look; then merge into `next` and a release.
 
