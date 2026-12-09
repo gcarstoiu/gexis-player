@@ -225,3 +225,35 @@ def test_only_glass_s_own_windows_are_counted(host, monkeypatch):
         return 0, "glass: Glass\nchromium: A song called Glass\nglass: Glass\n"
     monkeypatch.setattr(host, "wlrctl", listed)
     assert asyncio.run(host.windows()) == 2
+
+
+def test_the_last_glass_is_ended_outright_and_the_flag_stands(host, tmp_path, monkeypatch):
+    """sofapi, 2026-12-09: asked to stop, the old Glass left as a Glass
+    leaves - taking down the run flag the new one shares, which then left
+    too. It is killed instead, and the flag stood up again."""
+    async def two():
+        return 2
+
+    async def quiet(*args):
+        return 0, ""
+
+    monkeypatch.setattr(host, "windows", two)
+    monkeypatch.setattr(host, "wlrctl", quiet)
+
+    class Old:
+        returncode = None
+        signals = []
+
+        def kill(self):
+            self.signals.append("kill")
+            self.returncode = -9
+
+        def terminate(self):
+            self.signals.append("term")
+
+        async def wait(self):
+            return self.returncode
+
+    old = Old()
+    asyncio.run(host.Host().take_over(old))
+    assert old.signals == ["kill"] and (tmp_path / "glass_running").exists()

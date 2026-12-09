@@ -693,9 +693,11 @@ exit.on.touch = True
         # **No gap between two skins** (George, 2026-12-09: the visualiser
         # stopped for a second at each track). The new Glass starts while
         # the old one still shows, without a fade; the old one goes once the
-        # new window is there. Glass writes its run flag as it starts and
-        # takes it down only as it leaves of itself, so ending the old one
-        # leaves the new one's flag standing.
+        # new window is there. The run flag is the two Glasses' one file: a
+        # Glass that leaves takes it down - asked to stop, SDL makes even a
+        # TERM a leaving, and the new one followed it within half a second
+        # (sofapi, 2026-12-09) - so the old one is ended outright, and the
+        # flag stood up again behind it.
         old = self.process
         self.process = None
         await self.start(skin, fade=False)
@@ -709,12 +711,12 @@ exit.on.touch = True
         while time.monotonic() < deadline and await windows() < 2:
             await asyncio.sleep(0.05)
         if old.returncode is None:
-            old.terminate()
-            try:
-                await asyncio.wait_for(old.wait(), 2)
-            except asyncio.TimeoutError:
-                old.kill()
-                await old.wait()
+            old.kill()
+            await old.wait()
+        try:
+            RUN_FLAG.touch()
+        except OSError as exc:
+            log(f"run flag not stood up again: {exc}")
         for action in ("fullscreen", "focus"):
             await wlrctl("toplevel", action, f"title:{WINDOW_TITLE}")
 
