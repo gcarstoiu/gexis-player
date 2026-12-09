@@ -583,7 +583,7 @@ toggled from the phone page.
 
 **There is no visualiser, or no skins to choose from.**
 The skins are a separate download: *Settings → Plugins → Visualiser → Visualiser
-skins*. Each screen size gets its own set (from about 50 MB to about 490 MB);
+skins*. Each screen size gets its own set (from about 55 MB to about 675 MB);
 switching it off removes them. While music plays, or for 10 minutes after a
 phone connects over Spotify or Bluetooth, the set downloads at no more than
 3 MB/s, so the music keeps its share of the network; otherwise at full
