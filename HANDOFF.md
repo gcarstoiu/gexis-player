@@ -113,7 +113,25 @@ Finding 167 (scripts in `~/projects/scratch/ph41/device`; the screen shown
 by its flag and wlrctl as the core does, since the core's route lowers it
 when nothing has played): 7.5 % against 25.9 % at 44.1 kHz, 13.2 against
 28.4 at 192, 96 MB against 408; evotap byte for byte on the player. Test
-files removed from sofapi. **Next:** George's look; ADR-0022's inventory
+files removed from sofapi. George saw a stop at each track change (C14):
+the gapless swap, then the old Glass ended with KILL and the flag stood up
+again, on sofapi since 14:23, waiting for his look. **Every skin drawn**
+at George's request (`~/projects/scratch/ph41/fulltest`: Glass x64
+headless as the host sets it up, an invented track, a music-like signal
+through evotap, Glass's own record of each scene): 1,111 of 1,116 pass
+every check (5,448 fields, 996 covers, 125 fanart frames, needles, bars,
+motion, badges, progress). Fixed: the sample rate on 46 skins (C15) and
+the format badge, empty on all 1,040 skins that have one (C16), commit
+5eb4294f, pushed; not yet in a preview (needs George's word). The 5
+left are upstream's and were the same before: two 1280x800 turntables
+with times at 1920x1080 positions and no room for them, MION24's rate
+hidden below the screen with its icon, Touch Video 3 and 5 with their
+cover box commented out. For George later: 39 skin folders carry
+upstream's own brand format icons, as the released packs already did.
+**Rotation per type** (George's request, 2026-12-09): mock-ups on a
+design canvas (the link in the session, not here); rotation is already
+random within the type; his decision on an empty section under *All* is
+pending, then an ADR. **Next:** George's look; ADR-0022's inventory
 proposals for his confirmation; the wiki (1.21.0 on Testing, 41 in
 progress) for his look; then merge into `next` and a release.
 

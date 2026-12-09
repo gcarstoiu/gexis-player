@@ -128,6 +128,9 @@ under the core, the tap, every pack at every size, the settings.
   `gexis-skins` is no longer built (the release never carried it).
 - **C13. The whole-pack check draws with Glass**: every meter of every pack,
   headless, by Glass's x64 release of the same version (`make check-skins`).
+  Beyond it, every skin drawn as the host sets it up, with an invented
+  track and a test signal through evotap, its fields, art, needles, bars
+  and motion checked from Glass's own record of the scene (C15, C16).
 - **C14. No gap between two skins** (George, 2026-12-09, on the preview:
   the visualiser stopped for a second at each track). Glass changes meters
   live only within one theme, and our packs hold dozens of themes, so a
@@ -139,6 +142,22 @@ under the core, the tap, every pack at every size, the settings.
   follow the old one out and the host start the named skin again (George,
   the same afternoon) - so the last is ended outright (KILL) and the flag
   stood up again behind it.
+- **C15. A sample-rate line centred in a box that starts left of the
+  screen comes onto it** (46 of Gelo5's skins across the five sizes, found
+  by drawing every skin with an invented track, George's request of the
+  same day). PeppyMeter and our driver centred the line in that box; Glass
+  reads a position as unsigned and draws no line. The pack build moves the
+  box onto the screen about the same centre, with a width of its own,
+  never narrower than the line; `fixed.txt` lists each. A negative
+  position not centred in a box fails the build.
+- **C16. The skins' format badge is filled** (1,040 of the 1,116 skins
+  have its place on the screen; under C10 every one was empty, since
+  Glass draws it only from the track's type and the host sent none).
+  Lyrion's file type (its status tag `o`) reaches the visualiser's file,
+  and the host gives Glass the format for Lyrion (FLAC, MP3, DSD...) and
+  the source for the others (Spotify, Bluetooth, AirPlay, radio, Roon);
+  Glass draws the skin's own icon for it, else its label. A type or
+  source outside those lists leaves the badge empty.
 
 ## As built (2026-12-09)
 
@@ -147,4 +166,12 @@ word). [Finding 167](../findings/167-glass-on-the-player-as-built.md): the
 visualiser's processes at a quarter of their cost at 44.1 kHz and under
 half at 192 kHz, a quarter of the memory, on the skin the device's settings
 name; evotap byte for byte in six formats on the player's own build. Every
-skin of the five packs drawn whole by Glass (`make check-skins`).
+skin of the five packs drawn whole by Glass (`make check-skins`). Every
+skin drawn again as the host sets it up, with an invented track and a
+music-like signal through evotap: after C15 and C16, 1,111 of 1,116 show
+every declared field, cover, fanart frame, badge and progress bar, and
+move their needles, bars, records and reels. The five left are upstream's
+and drew the same with the previous engine: two 1280x800 turntables keep
+their 1920x1080 times off the screen with no room for them, one tape
+deck hides its sample rate below the screen with its icon, and two video
+skins have their cover box commented out.
