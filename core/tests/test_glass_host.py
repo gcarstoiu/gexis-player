@@ -203,3 +203,25 @@ def test_fanart_is_the_core_s_photos_for_the_artist_playing(host):
     assert answer["success"] and answer["images"] == ["/var/cache/gexis-core/fanart/1.jpg"]
     assert answer["interval_ms"] == 20000 and answer["transition_ms"] == 1000
     assert asyncio.run(ask("Someone else"))["images"] == []
+
+
+def test_a_skin_in_another_set_comes_without_a_fade(host, tmp_path):
+    """George, 2026-12-09: the visualiser stopped for a second at each track.
+    The Glass that takes over from another shows at once; only the first
+    after the screen comes up fades in."""
+    base = _packs(tmp_path)
+    h = host.Host()
+    h.corpus = host.Corpus.load(base, "1280x800")
+    h.write_config("Needles", fade=False)
+    meter = (tmp_path / "run" / "meter.txt").read_text()
+    assert "start.animation = False\n" in meter and "transition.type = none\n" in meter
+    h.write_config("Needles")
+    meter = (tmp_path / "run" / "meter.txt").read_text()
+    assert "start.animation = True\n" in meter and "transition.type = fade\n" in meter
+
+
+def test_only_glass_s_own_windows_are_counted(host, monkeypatch):
+    async def listed(*args):
+        return 0, "glass: Glass\nchromium: A song called Glass\nglass: Glass\n"
+    monkeypatch.setattr(host, "wlrctl", listed)
+    assert asyncio.run(host.windows()) == 2

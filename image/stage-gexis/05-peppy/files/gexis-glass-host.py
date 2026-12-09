@@ -52,6 +52,8 @@ CORE = os.environ.get("GEXIS_CORE_URL", "http://127.0.0.1:8090")
 DEMAND = Path("/dev/shm/evotap.demand")
 #: Glass's run flag: it leaves within half a second of its going.
 RUN_FLAG = Path("/tmp/glass_running")
+#: Glass's window title, which the core raises by (peppy.WINDOW_TITLE).
+WINDOW_TITLE = "Glass"
 #: Where Glass asks "the player" for fanart, as on Volumio.
 PLAYER_PORT = 3000
 TICK_S = 0.1
@@ -400,7 +402,7 @@ class Host:
 
     # -- what Glass reads
 
-    def write_config(self, skin: str) -> None:
+    def write_config(self, skin: str, *, fade: bool = True) -> None:
         RUN.mkdir(parents=True, exist_ok=True)
         base, folder = self.corpus.theme[skin]
         options = self.corpus.skins[skin]
@@ -438,8 +440,8 @@ frame.rate = 30
 exit.on.touch = True
 stop.display.on.touch = True
 touch.interactive = theme
-start.animation = True
-transition.type = fade
+start.animation = {"True" if fade else "False"}
+transition.type = {"fade" if fade else "none"}
 transition.duration = 0.5
 font.light = builtin
 font.regular = builtin
@@ -491,8 +493,8 @@ exit.on.touch = True
 
     # -- the process
 
-    async def start(self, skin: str) -> None:
-        self.write_config(skin)
+    async def start(self, skin: str, *, fade: bool = True) -> None:
+        self.write_config(skin, fade=fade)
         self.current = skin
         dismiss = RUN / "dismissed"
         dismiss.unlink(missing_ok=True)
@@ -688,15 +690,55 @@ exit.on.touch = True
             await self.show_meter(skin)
             log(f"showing {skin}")
             return
-        self.ask_to_leave()
-        while self.process is not None:
-            if await self.reap() is not None:
-                break
-            await asyncio.sleep(TICK_S)
-        await self.start(skin)
+        # **No gap between two skins** (George, 2026-12-09: the visualiser
+        # stopped for a second at each track). The new Glass starts while
+        # the old one still shows, without a fade; the old one goes once the
+        # new window is there. Glass writes its run flag as it starts and
+        # takes it down only as it leaves of itself, so ending the old one
+        # leaves the new one's flag standing.
+        old = self.process
+        self.process = None
+        await self.start(skin, fade=False)
+        await self.take_over(old)
+
+    async def take_over(self, old: asyncio.subprocess.Process) -> None:
+        """Wait for the new window (two of Glass's, at most 3 s), end the old
+        process, then full screen and focus on what is left, as the core's
+        raise does."""
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline and await windows() < 2:
+            await asyncio.sleep(0.05)
+        if old.returncode is None:
+            old.terminate()
+            try:
+                await asyncio.wait_for(old.wait(), 2)
+            except asyncio.TimeoutError:
+                old.kill()
+                await old.wait()
+        for action in ("fullscreen", "focus"):
+            await wlrctl("toplevel", action, f"title:{WINDOW_TITLE}")
 
     async def rotate(self) -> None:
         await self.switch(self.choose(another=True))
+
+
+async def wlrctl(*args: str) -> tuple[int, str]:
+    """The compositor's tool, as the kiosk's user in its session."""
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            "wlrctl", *args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+        out, _ = await asyncio.wait_for(proc.communicate(), 3)
+        return proc.returncode or 0, out.decode(errors="replace")
+    except (OSError, asyncio.TimeoutError):
+        return 1, ""
+
+
+async def windows() -> int:
+    """How many of Glass's windows the compositor has."""
+    code, out = await wlrctl("toplevel", "list")
+    # Lines read `app_id: title`; the title alone is compared, whole.
+    titles = (line.split(": ", 1)[-1].strip() for line in out.splitlines())
+    return sum(1 for title in titles if title == WINDOW_TITLE) if code == 0 else 0
 
 
 def main() -> int:
