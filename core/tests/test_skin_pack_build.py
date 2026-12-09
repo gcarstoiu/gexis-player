@@ -262,9 +262,10 @@ def test_pins_cover_the_five_sizes_and_nothing_else():
     for entry in pins["gelo5"]["sets"].values():
         assert re.fullmatch(r"[0-9a-f]{64}", entry["sha256"])
         assert entry["file"].startswith("Gelo5_")
-    # The 1280x800 set is the one gexis-skins has always pinned.
-    old = (REPO / "packaging/skins/build.sh").read_text()
-    assert pins["gelo5"]["sets"]["1280x800"]["sha256"] in old
+    # The 1280x800 set is the one gexis-skins always pinned (its build went
+    # with ADR-0195; the sum is the one it held).
+    assert pins["gelo5"]["sets"]["1280x800"]["sha256"] == (
+        "3a0a99b1584915bc375bc6a2d137a22cbb29a45230ffb6e04a8ccb0bab466997")
 
 
 def test_packaging_builds_every_pack_by_default():
@@ -285,13 +286,12 @@ def test_the_image_installs_no_skins():
 
 def test_the_release_does_not_depend_on_skins():
     """Decisions 9 and 10: nothing pulls a pack in, and a device that has
-    gexis-skins keeps it - it hands over the one file gexis-player now
-    carries, the screensaver's licence."""
+    gexis-skins keeps it. (gexis-player carried the screensaver's licence
+    from it until ADR-0195, and still says it replaces gexis-skins.)"""
     player = (REPO / "packaging/player/build.sh").read_text()
     names = re.search(r"^for pkg in (.+?); do", player, re.M | re.S).group(1)
     assert "gexis-skins" not in names
     assert "Replaces: gexis-skins" in player
-    assert "licenses/peppy_screensaver/LICENSE" in player
 
 
 def test_the_release_carries_every_pack():
@@ -351,43 +351,6 @@ def test_the_tables_name_skins_of_the_five_sizes_only():
             cells = line.split("\t")
             assert len(cells) == width and cells[0] in SIZES, line
 
-
-def test_a_badge_slot_is_measured_from_the_picture(tmp_path):
-    """slots.py: the window around the declared box, by flood fill."""
-    Image = pytest.importorskip("PIL.Image")
-    import slots
-    picture = Image.new("RGB", (800, 480), (120, 90, 60))
-    picture.paste((10, 10, 10), (100, 100, 300, 160))       # a dark window, 200x60
-    picture.save(tmp_path / "bg.png")
-    skin = {"screen.bgr": "bg.png", "playinfo.type.pos": "110,105", "playinfo.type.dimension": "50,50"}
-    assert slots.measure(skin, tmp_path, (800, 480)) == ([100, 100, 300, 160], "measured")
-    # The time in the same window: the skin's own layout, left alone.
-    slot, why = slots.measure({**skin, "time.remaining.pos": "200,110"}, tmp_path, (800, 480))
-    assert slot is None and "shares the window" in why
-    # Open background: no window to centre in.
-    Image.new("RGB", (800, 480), (120, 90, 60)).save(tmp_path / "plain.png")
-    slot, why = slots.measure({**skin, "screen.bgr": "plain.png"}, tmp_path, (800, 480))
-    assert slot is None
-
-
-def test_a_box_wider_than_its_window_is_measured_around_the_mark(tmp_path):
-    """slots.py (George, 2026-10-02): the box overflows the window the mark
-    sits in, so the fill around the box fails; the window around the mark,
-    which has room for it, is the slot."""
-    Image = pytest.importorskip("PIL.Image")
-    import slots
-    picture = Image.new("RGB", (800, 480), (120, 90, 60))
-    picture.paste((10, 10, 10), (410, 195, 490, 255))       # a window, 80x60
-    picture.save(tmp_path / "bg.png")
-    skin = {"screen.bgr": "bg.png", "playinfo.type.pos": "380,200", "playinfo.type.dimension": "120,40"}
-    assert slots.measure_box(skin, tmp_path, (800, 480))[0] is None
-    assert slots.measure(skin, tmp_path, (800, 480)) == ([410, 195, 490, 255], "measured around the mark")
-    # A title in that window: the skin's display, not the mark's window.
-    slot, why = slots.measure({**skin, "playinfo.title.pos": "420,240"}, tmp_path, (800, 480))
-    assert slot is None and "around the mark" in why
-
-
-# ---- display names (George, 2026-10-02: "C") --------------------------------
 
 def test_a_display_name_is_brand_model_variant():
     import names

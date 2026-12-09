@@ -76,12 +76,12 @@ builds the UI first (`npm ci && npm run build`) and then all packages.
 | `gexis-core` | the core in its own venv at `/opt/gexis-core/venv`, its units, built-in plugin manifests, **the updater** (`/usr/lib/gexis/gexis-update`) and its four units (`gexis-update-check.service`, `gexis-update-check.timer`, `gexis-update-checknow.service`, `gexis-update-install.service`), the release key |
 | `gexis-ui` | the built Svelte pages |
 | `gexis-wallpapers` | the player's own pictures (`wallpapers/` in the repository) at `/usr/share/gexis/wallpapers/<set>/`, with `credits.json` - every picture's author, licence and source, which the screens draw from (ADR-0133). The build refuses a picture without a credit |
-| `gexis-system` | our units, ALSA files, kiosk, splash, Samba/Avahi files, the Peppy driver - built from `image/stage-gexis/*/files`. Files the player rewrites are placed once. PeppyMeter's config comes with each version, but its preinst keeps the device's copy and postinst puts back the five keys the core writes (the pack, the screen size, the needle's smoothing), so an upgrade never resets the visualiser (ADR-0107 amended 2026-10-18) |
-| `gexis-peppyalsa`, `gexis-peppy-engines` | the meter tap library; PeppyMeter/PeppySpectrum |
+| `gexis-system` | our units, ALSA files, kiosk, splash, Samba/Avahi files, the visualiser's host (`/opt/gexis-peppy/host.py`, ADR-0195) - built from `image/stage-gexis/*/files`; depends on `gexis-core` and `gexis-glass`. Files the player rewrites are placed once. The engine file the host reads (`/opt/gexis-peppy/peppymeter/config.txt`, in PeppyMeter's format) comes with each version, but its preinst keeps the device's copy and postinst puts back the five keys the core writes (the pack, the screen size, the needle's smoothing), so an upgrade never resets the visualiser (ADR-0107 amended 2026-10-18) |
+| `gexis-glass` | foonerd's Glass as released (ADR-0195; `packaging/glass/build.sh`): 0.11.80's signed `armv8` archive - the display `glass`, the tap `libevotap.so` (evotap 0.1.2) and `evotap-dump` - with the fonts and format icons of its plugin zip and the licence texts, under `/opt/gexis-glass`; each download held to the sha256 the release's signed `SHA256SUMS` gave when the pin was taken. Depends on `libsdl2-2.0-0` and libasound2. Not shipped: `glass-serve` and the film decoder `evovpeg`/`evovprobe` (no source plays video). It replaced `gexis-peppyalsa` and `gexis-peppy-engines`, which are no longer built, nor is the single `gexis-skins` |
 | `gexis-go-librespot`, `gexis-camilladsp` | upstream binaries, as built upstream (ADR-0093; CamillaDSP for the equaliser, ADR-0162) |
 | `gexis-squeezelite` | Lyrion's player: the commit Debian trixie packages, built with Debian's options and our patch that folds multichannel files down to stereo (ADR-0145); `Provides`/`Conflicts`/`Replaces: squeezelite`, Debian's package, which a device updated from an earlier release has removed |
 | `gexis-lyrion-server` | a plugin; the Lyrion server itself is *not* inside (see §7) |
-| `gexis-skins-<W>x<H>` | one visualiser skin pack per screen size (ADR-0111); never in the image. Until one is installed, `gexis-peppy` exits cleanly saying so, and the core restarts it once the pack is in (2026-10-09). `gexis-update pack-install` fetches it at 3 MB/s (apt's `Dl-Limit`) while the player is in use - a card playing, or go-librespot, BlueALSA or BlueZ active in the last 10 min - and restarts apt at the other speed when that changes, resuming the partial file (ADR-0111 amended 2026-10-07) |
+| `gexis-skins-<W>x<H>` | one visualiser skin pack per screen size (ADR-0111); never in the image. Until one is installed the visualiser's host has no skin and starts nothing, and the core restarts `gexis-peppy` once the pack is in (2026-10-09). `gexis-update pack-install` fetches it at 3 MB/s (apt's `Dl-Limit`) while the player is in use - a card playing, or go-librespot, BlueALSA or BlueZ active in the last 10 min - and restarts apt at the other speed when that changes, resuming the partial file (ADR-0111 amended 2026-10-07) |
 | `gexis-player` | **the release**: exact `Depends` on all of the above (skins excepted), on `libasound2t64`, and the OS packages the device runs |
 
 **Versioning.** A package's version is the `git describe` of the *last commit
@@ -107,9 +107,10 @@ removing the release. The updater checks it again after installing.
 ## 3. The image (ADR-0021, ADR-0042)
 
 `make image` = `packages` + `skins` (corpus validation) + `check-skins` (every
-skin of every pack drawn whole, and again after a lost frame, headless with
-the shipped driver and engine - `packaging/skin-packs/check.sh`, Docker, about
-a minute; Finding 131) + `prune` +
+meter of every pack rendered headless by Glass's x64 release of the version
+`gexis-glass` packs, in a Debian container; a skin not drawn, not the
+pack's size, or blank fails - `packaging/skin-packs/check.sh` and
+`check-glass.py`; Finding 131's check, for Glass since ADR-0195) + `prune` +
 `fresh-stage-gexis`, then pi-gen's own `build-docker.sh`, unmodified, with
 `image/config` (stages 0-2 plus `stage-gexis`, no cloud-init, uncompressed
 output). The repository's `image/stage-gexis`, `packaging/out` and the download
@@ -149,8 +150,8 @@ flowchart TD
   published skin packs reused (Finding 140).
 - **`image/verify-image.sh <img>`** checks the artefact before anyone flashes
   it: it reads the root partition with `debugfs` (no root, no loop device) and
-  compares files byte for byte with the checkout - units, kiosk, Peppy driver,
-  the venv against `core/src`, the UI against `ui/dist` - plus enabled units,
+  compares files byte for byte with the checkout - units, kiosk, the
+  visualiser's host, the venv against `core/src`, the UI against `ui/dist` - plus enabled units,
   no skin pack installed, plugins shipped off, licences present, and the ALSA
   default.
 - **`image/provision.sh <device>`** (`make provision`) prepares a flashed card
@@ -710,6 +711,13 @@ the units (`systemctl start --no-block`) and reads `status.json`:
 Visualiser skins ship as one `gexis-skins-<W>x<H>` package per screen size
 (1920x1080, 1280x800, 1280x400, 1480x320, 800x480). The image has none; every
 release carries all five in its `skins` part.
+
+Each pack (`packaging/skin-packs/build.sh`) holds Gelo5's set for its size
+and every pack of that size in foonerd/glass_templates (the collection once
+named peppy_templates), Glass's own skins among them, pinned at commit
+`fedd473213cf669a723b7066abba35357fc60acc` (`pins.json`; ADR-0195 G3).
+peppy_screensaver's stock 1280x800 skins, whose only source is an archived
+repository, and the badge slots went with ADR-0195.
 
 The core (`skin_packs.py`, `_skins_ensure()` in `__main__.py`) decides which
 pack the screen wants - its exact size, else the largest that fits in the same

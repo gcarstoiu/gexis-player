@@ -92,6 +92,11 @@ DESIGN_KEYS_WE_DECLINED = {
 }
 
 
+#: Rows the design draws that a later decision took out of the registry -
+#: not declined, ended: ADR-0195 (George chose Glass, 2026-12-09) leaves the
+#: needle fall time and the spectrum smoothing nothing to set, Glass having
+#: ballistics of its own.
+DESIGN_KEYS_ENDED = {"meter_fall", "spectrum_smoothing"}
 #: Not a row. The Wi-Fi password sheet builds its key at runtime from the
 #: network name - `k: 'wifi_pass_' + it[0]` - and the literal prefix is all
 #: the regex below can see. It will never be a registry key. Nor is *Upload
@@ -128,7 +133,7 @@ def test_registry_keys_are_the_designs_keys_apart_from_recorded_deviations():
     # The declined rows are gone from the design since round 2; none may
     # come back.
     assert not design_keys & DESIGN_KEYS_WE_DECLINED
-    assert design_keys - ours == DESIGN_KEYS_NOT_YET_IN_THE_REGISTRY
+    assert design_keys - ours - DESIGN_KEYS_ENDED == DESIGN_KEYS_NOT_YET_IN_THE_REGISTRY
     # Every row below is one the 2026-09-20 drop stopped surfacing.
     # ADR-0022's amendment keeps them inventoried - George: "decisions. They
     # should still be kept on a list, but not used at this point in the
@@ -715,8 +720,10 @@ def test_the_shipped_registry_hides_the_inventoried_rows_and_shows_the_rest():
     # correction, beside it (ADR-0175, 2026-11-05). **132**: Pages from Home
     # Assistant, under the dashboard's rows (ADR-0176, 2026-11-07). **134**:
     # Internet radio's switch and country (ADR-0180, 2026-11-14). **135**: the
-    # equaliser's margin, hidden (ADR-0162, 2026-12-06).
-    assert len(rows) == 135
+    # equaliser's margin, hidden (ADR-0162, 2026-12-06). **133**: the needle
+    # fall time and the spectrum smoothing ended with Glass (ADR-0195,
+    # 2026-12-09).
+    assert len(rows) == 133
     # 59 since 2026-09-25: `backup` was surfaced and `restore` arrived with
     # it (ADR-0083), so the shown count gains two while the hidden one loses
     # one. **58 since 2026-09-26**, less the threshold row. **60 since
@@ -736,7 +743,7 @@ def test_the_shipped_registry_hides_the_inventoried_rows_and_shows_the_rest():
     # 82 with Report this hardware (ADR-0126).
     # **81**: Software volume merged into Volume (ADR-0127). **80**: Pexels
     # removed.
-    assert len(rows) - len(kept) == 117  # 117: Internet radio's two (ADR-0180); 115: Pages from Home Assistant (ADR-0176); 114: Room correction (ADR-0175); 113: the Theme (ADR-0171); 112: the Equaliser (ADR-0162); 111: Screen brightness (ADR-0158 D5); 110: the Home Assistant dashboard's four rows (ADR-0156); 106: Navigation shown, its two switches hidden; 107: API explorer (ADR-0152); 106: the waiting screen's hint removed (2026-10-18); 107: Library on the screen and Personalise (ADR-0149); 105: Text size (ADR-0148); 104: Needles follow the volume (ADR-0146 amended); 103: Gain (ADR-0146); 102: Screen port and its one-port tile (ADR-0141); 100: display standby (ADR-0135); 97: the idle switch and the home background (ADR-0133, 2026-10-11); 88: Weather icon motion (Finding 118); 87: Version hidden, it repeated Release; 88: the waiting screen's two rows (ADR-0133); 86: the own wallpapers (ADR-0133); 82: the factory reset (ADR-0132); 81: Cable (ADR-0123)
+    assert len(rows) - len(kept) == 115  # 115: needle fall time and spectrum smoothing ended (ADR-0195); 117: Internet radio's two (ADR-0180); 115: Pages from Home Assistant (ADR-0176); 114: Room correction (ADR-0175); 113: the Theme (ADR-0171); 112: the Equaliser (ADR-0162); 111: Screen brightness (ADR-0158 D5); 110: the Home Assistant dashboard's four rows (ADR-0156); 106: Navigation shown, its two switches hidden; 107: API explorer (ADR-0152); 106: the waiting screen's hint removed (2026-10-18); 107: Library on the screen and Personalise (ADR-0149); 105: Text size (ADR-0148); 104: Needles follow the volume (ADR-0146 amended); 103: Gain (ADR-0146); 102: Screen port and its one-port tile (ADR-0141); 100: display standby (ADR-0135); 97: the idle switch and the home background (ADR-0133, 2026-10-11); 88: Weather icon motion (Finding 118); 87: Version hidden, it repeated Release; 88: the waiting screen's two rows (ADR-0133); 86: the own wallpapers (ADR-0133); 82: the factory reset (ADR-0132); 81: Cable (ADR-0123)
 
 
 def test_the_clock_can_be_turned_off_without_taking_the_screen_with_it():
@@ -1093,8 +1100,8 @@ def test_a_recommended_value_in_a_note_is_that_row_s_own_default():
             assert f"{row['default']}{'' if unit == '%' else ' '}{unit}" in note, (
                 f"{row['key']}: the recommendation should carry its unit"
             )
-    assert checked == 7, (
-        "expected ADR-0058's three rows, the confidence threshold, the "
+    assert checked == 5, (
+        "expected ADR-0058's one row left (ADR-0195), the confidence threshold, the "
         "idle and home backgrounds' brightness (2026-10-05, 2026-10-11) and "
         "the meters' gain (ADR-0146) to "
         f"recommend a value, found {checked}"
@@ -1590,7 +1597,7 @@ def test_headless_hides_every_setting_that_needs_a_screen(store):
     needs_a_screen = {
         "drawer_on_external", "drawer_autohide", "home_strip", "home_strip_count",
         "idle_screen", "idle_timeout", "viz_timeout", "viz_stop", "skin_corpus",
-        "spectrum_smoothing", "skin_motion", "show_transition", "handoff_duration",
+        "skin_motion", "show_transition", "handoff_duration",
         "enrichment", "lyrics", "confidence", "fanart_key", "visualiser_skins",
         "standby_schedule",
     }
@@ -1612,7 +1619,7 @@ def test_the_visualiser_tweaks_follow_the_skin_type(store):
     VU meters + spectrum; needles or bars in every type but Spectrum; a
     record in Turntables and most of Fanart, reels in Tapes."""
     settings = Settings(store, registry=load_registry(), wired={"skin_corpus": None})
-    tweaks = {"spectrum_smoothing", "meter_fall", "meter_smoothing", "meter_follow", "meter_gain",
+    tweaks = {"meter_smoothing", "meter_follow", "meter_gain",
               "skin_motion", "record_speed", "rotation_mode"}
 
     def shown(corpus):
@@ -1621,10 +1628,10 @@ def test_the_visualiser_tweaks_follow_the_skin_type(store):
                 if r.get("key") in tweaks and r["visible"]}
 
     both = {"meter_follow", "meter_gain"}
-    needles = {"meter_fall", "meter_smoothing"}
+    needles = {"meter_smoothing"}
     assert shown("VU meters") == both | needles
-    assert shown("Spectrum") == both | {"spectrum_smoothing"}
-    assert shown("VU meters + spectrum") == both | needles | {"spectrum_smoothing"}
+    assert shown("Spectrum") == both
+    assert shown("VU meters + spectrum") == both | needles
     assert shown("Turntables") == both | needles | {"skin_motion", "record_speed", "rotation_mode"}
     assert shown("Tapes") == both | needles | {"skin_motion", "rotation_mode"}, "a tape's reels keep their own speed"
     assert shown("Fanart") == both | needles | {"skin_motion", "record_speed", "rotation_mode"}

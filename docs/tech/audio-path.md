@@ -24,10 +24,9 @@ flowchart LR
     end
 
     subgraph ALSA["ALSA (/etc/alsa/conf.d)"]
-        OW["pcm.output_wait<br/>type meter, blocking open"]
-        OUT["pcm.output<br/>type meter"]
+        OW["pcm.output_wait<br/>type evotap, blocking open"]
+        OUT["pcm.output<br/>type evotap"]
         DEF["pcm.!default → output"]
-        SCOPE["peppyalsa scope"]
         HW["hw:sndrpihifiberry<br/>DAC2 HD"]
     end
 
@@ -41,12 +40,12 @@ flowchart LR
     RD -- "--audio-device=alsa/output" --> OUT
     OW --> HW
     OUT --> HW
-    OW -.-> SCOPE
-    OUT -.-> SCOPE
+    OW -.-> RING
+    OUT -.-> RING
 
-    SCOPE -- "meter.fifo<br/>spectrum.fifo" --> MS["gexis-meter<br/>(meter_service.py)"]
+    RING[("evotap's ring<br/>/dev/shm/evometer.gexis.*")] -- "peak, RMS,<br/>spectrum bank" --> MS["gexis-meter<br/>(meter_service.py)"]
     MS -- "WS :8091 /meter" --> RC["remote clients<br/>(not the UI)"]
-    MS -- "meter-peppy.fifo<br/>spectrum-peppy.fifo" --> PP["gexis-peppy<br/>(PeppyMeter + PeppySpectrum)"]
+    RING --> PP["gexis-peppy<br/>(Glass, run by host.py)"]
     MS -. "optional HTTP PUT" .-> EXT["external PeppyMeter"]
 
     CORE["gexis-core"] -- "the output's volume control<br/>(its own, or Gexis on Software)" --> HW
@@ -66,12 +65,12 @@ refused rather than converted, because nothing in the chain is a `plug`
 
 | Name | What it is | Who uses it |
 |---|---|---|
-| `pcm.output` | `type meter` over `hw:sndrpihifiberry`, with the peppyalsa scope | go-librespot, bluealsa-aplay, mpv (internet radio), and (through `default`) Plexamp |
+| `pcm.output` | `type evotap` over `hw:sndrpihifiberry`, `ring "gexis"`: the visualiser's tap in line (ADR-0195) | go-librespot, bluealsa-aplay, mpv (internet radio), and (through `default`) Plexamp |
 | `pcm.output_wait` | The same chain, but the slave is opened with `nonblock 0` so a busy DAC makes the open *wait* instead of failing (ADR-0095) | squeezelite only |
-| `gexis_softvol`, `gexis_softvol_wait` | **With Volume on Software (ADR-0124, ADR-0127):** `meter → copy → softvol → card`; on HDMI `meter → copy → softvol → plug → card` (the meter there since 2026-10-07, Finding 116; HDMI on Fixed is `plug → card` with no meter). One control for both, `Gexis Playback Volume` (`Gexis` to amixer), -90..0 dB in 0.25 dB steps; at 0 dB it passes every sample unchanged (Finding 115). Before any renderer starts, `gexis-softvol-restore.service` (ADR-0140) makes the control and writes the saved level, so a renderer resuming after a power cut never plays through it at the 0 dB ALSA makes it with; the core makes it again at start and sets the same level (`softvol_boot.start_level`), parks the card's own control at 0 dB only after that level reads back, and gives the card the level back when Hardware is chosen again. On every change of output the core closes its mixer handles and frees libasound's cached configuration (`volume.forget_mixers`): a running process otherwise keeps resolving `output` to the card it first saw | every renderer, through `output` / `output_wait` |
+| `gexis_softvol`, `gexis_softvol_wait` | **With Volume on Software (ADR-0124, ADR-0127):** `evotap → copy → softvol → card`; on HDMI `evotap → copy → softvol → plug → card` (a tap there since 2026-10-07, Finding 116; HDMI on Fixed is `plug → card` with no tap). One control for both, `Gexis Playback Volume` (`Gexis` to amixer), -90..0 dB in 0.25 dB steps; at 0 dB it passes every sample unchanged (Finding 115). Before any renderer starts, `gexis-softvol-restore.service` (ADR-0140) makes the control and writes the saved level, so a renderer resuming after a power cut never plays through it at the 0 dB ALSA makes it with; the core makes it again at start and sets the same level (`softvol_boot.start_level`), parks the card's own control at 0 dB only after that level reads back, and gives the card the level back when Hardware is chosen again. On every change of output the core closes its mixer handles and frees libasound's cached configuration (`volume.forget_mixers`): a running process otherwise keeps resolving `output` to the card it first saw | every renderer, through `output` / `output_wait` |
 | `gexis_eq_out` | **With the equaliser or room correction on (ADR-0162, ADR-0175):** what CamillaDSP plays to - the rest of the output's chain: `hw:` the card, `plug → card` on HDMI, `gexis_softvol → card` on Software. `pcm.output` and `pcm.output_wait` then end on the loopback, `hw:Loopback,0,0` (see [The equaliser](#the-equaliser)) | CamillaDSP |
 | `ctl.output` | The DAC's control interface, so `amixer -D output` and the core reach the hardware mixer by name | gexis-core |
-| `pcm_scope.peppyalsa` | Level and 30-band spectrum analysis, written to FIFOs in `/run/gexis` | loaded inside whichever renderer has the device open |
+| `pcm_type.evotap` | Glass's tap, `/opt/gexis-glass/lib/libevotap.so` (ADR-0195): passes the stream through byte for byte and publishes peak, RMS and a spectrum bank per channel into a shared-memory ring, `/dev/shm/evometer.gexis.<pid>.<n>` (see [Meters and the visualiser](#meters-and-the-visualiser)) | loaded inside whichever renderer has the device open |
 
 `zz-gexis-default.conf` adds `pcm.!default "output"` (ADR-0085). It exists
 for software that builds its own device list and cannot be pointed at a
@@ -255,8 +254,8 @@ Notes per renderer:
     unit; Play loads the same station afresh. No position, no seek. Next
     and Previous step through the favourites while a favourite plays, from
     the last round to the first, and are unavailable for any other station.
-  - **A rewritten chain** (an output, the volume type, a group, the
-    visualiser's tuning): `gexis-radio.service` is among `RENDERER_UNITS`,
+  - **A rewritten chain** (an output, the volume type, a group):
+    `gexis-radio.service` is among `RENDERER_UNITS`,
     stopped with the other renderers before `output.conf` is written. It is
     not restarted with them, as it would start with nothing to play: a
     station that was playing is loaded again after (`reopen`).
@@ -438,7 +437,7 @@ toggle into ADR-0046's Output mode).
 | Mode | What happens | Claim |
 |---|---|---|
 | **Hardware** (default; was *Variable*) | The output's own volume control sets the level, on the scale read for that card (ADR-0117): on the DAC2 HD, `DAC Playback Volume`, 240 steps of 0.5 dB. Samples reach the card unmodified. | Bit-perfect up to the DAC chip |
-| **Software** | `meter → copy → softvol → card` (HDMI: `meter → copy → softvol → plug → card`; the `copy` so the meter reads the music before the cut, Finding 135); the card's own control parked at 0 dB. On an output with no control of its own, `Settings.restrict` greys Hardware and `Settings.value` answers Software, the next option (`volume_mode()` in `softvol_boot.py` for start-up, shared by the core and the boot step). | Bit-perfect at 100 % only (Finding 115) |
+| **Software** | `evotap → copy → softvol → card` (HDMI: `evotap → copy → softvol → plug → card`; the `copy` so the tap reads the music before the cut, Finding 135); the card's own control parked at 0 dB. On an output with no control of its own, `Settings.restrict` greys Hardware and `Settings.value` answers Software, the next option (`volume_mode()` in `softvol_boot.py` for start-up, shared by the core and the boot step). | Bit-perfect at 100 % only (Finding 115) |
 | **Fixed** | The output's control is set to its own 0 dB (240 on the DAC2 HD) and nothing may write it; the amplifier sets the level. Volume controls are hidden, with a padlock and a reason, not greyed (ADR-0046). | Nothing in the signal path is touched |
 
 Switching to Fixed while playing waits until playback stops, because a jump to
@@ -633,10 +632,10 @@ the same question (`DSD_U32_BE` first). With the volume Fixed (`write(...,
 fixed=True)`, from the start-up, an output switch and every change of volume
 type), the options gain `-D :<format>`, and `output_wait` - Squeezelite's
 chain - goes to `hw:` without the widening step, which takes PCM only.
-`output` keeps it. The meter stays: `peppyalsa-skip-non-pcm.patch` makes the
-scope read levels only for the formats alsa-lib's s16 scope converts, since
-for DSD that scope leaves its buffer unset and reading it aborted the
-renderer. The Volume row's Fixed note names the DAC (`_volume_notes`).
+`output` keeps it. The tap stays: evotap, in line rather than an ALSA scope,
+passes DSD through byte for byte and measures it by its density (ADR-0195;
+until then `peppyalsa-skip-non-pcm.patch` kept ALSA's meter from aborting
+the renderer on DSD). The Volume row's Fixed note names the DAC (`_volume_notes`).
 A DSD file of more than two channels is converted to PCM and folded down to
 stereo regardless (ADR-0145, above).
 
@@ -680,10 +679,10 @@ The chains `outputs.render()` writes:
 
 | Output and mode | Chain |
 |---|---|
-| Hardware | `meter → card` |
-| Software | `meter → copy → softvol → card` (`Gexis`, -90..0 dB, 361 steps of 0.25 dB) |
-| HDMI on Software | `meter → copy → softvol → plug → card` |
-| HDMI on Fixed | `plug → card`, no meter |
+| Hardware | `evotap → card` |
+| Software | `evotap → copy → softvol → card` (`Gexis`, -90..0 dB, 361 steps of 0.25 dB) |
+| HDMI on Software | `evotap → copy → softvol → plug → card` |
+| HDMI on Fixed | `plug → card`, no tap |
 
 HDMI accepts only IEC958 subframes, so no renderer can open it raw and a
 `plug` converts: conversion is allowed only where bit-perfect is already
@@ -692,9 +691,11 @@ Software takes its place (ADR-0127); Fixed is only ever the user's choice.
 The greying follows the output the moment it is chosen
 (`_restrict_for_chosen_output`, in `output_device`'s callback), before the
 switch itself runs: setup writes the volume type straight after the output.
-With the softvol between them the meter works on HDMI (ADR-0055 §6 as
-amended, Finding 116). A meter straight over a plug crashes the renderers, so
-HDMI on Fixed has no meter and no visualiser levels.
+With the softvol between them the tap works on HDMI (ADR-0055 §6 as
+amended, Finding 116). ALSA's meter, the tap until ADR-0195, crashed the
+renderers straight over a plug, so HDMI on Fixed has no tap and no
+visualiser levels; evotap over `plug` is untried on a device, and the chain
+is unchanged.
 
 ## The equaliser
 
@@ -702,7 +703,7 @@ ADR-0162, Finding 138. Off, nothing below exists and `output.conf` is
 exactly what it was: bit-perfect. On, for the output in use:
 
 ```text
-renderer → pcm.output (meter, peppyalsa; integers only) → hw:Loopback,0,0
+renderer → pcm.output (evotap; integers only) → hw:Loopback,0,0
            hw:Loopback,1,0 → CamillaDSP (headroom fader, ten Peaking filters) → gexis_eq_out → card
 ```
 
@@ -786,12 +787,13 @@ renderer → pcm.output (meter, peppyalsa; integers only) → hw:Loopback,0,0
   type restarts the stage, which tells the volume again even at the same
   headroom, and the volume moves it to the control now in use. Not under
   Fixed, where the control holds full scale under any give-back.
-- **The meter** stays before it, over the loopback (D4): the visualiser
+- **The tap** stays before it, over the loopback (D4): the visualiser
   shows the music as it arrives, on every output, HDMI included. `output`
   reaches the loopback through `copy` and `linear` to S32_LE, so float is
-  refused: go-librespot asks for float first, and the meter's 16-bit view
-  has no float conversion - it switched itself off and the visualiser had
-  nothing while Spotify played. `output_wait` (Squeezelite, integers and
+  refused: go-librespot asks for float first, and ALSA's meter, the tap
+  until ADR-0195, had no float conversion in its 16-bit view - it switched
+  itself off and the visualiser had nothing while Spotify played. The chain
+  is unchanged under evotap. `output_wait` (Squeezelite, integers and
   native DSD) keeps the loopback itself.
 - **Native DSD** (D7): a DSD format on the loopback starts `alsaloop` to the
   card instead of CamillaDSP, untouched; the equaliser's state says `dsd`.
@@ -1082,7 +1084,7 @@ member, the leader included:
 ```text
 renderer → pcm.output (linear to S32_LE) → hw:Multiroom,0,0
            hw:Multiroom,1,0 → arecord (while it plays) → /run/gexis-snap/<rate> → snapserver
-leader's snapserver → network (FLAC, 32 bits) → each member's snapclient → gexis_group_in → meter → [equaliser] → volume → card
+leader's snapserver → network (FLAC, 32 bits) → each member's snapclient → gexis_group_in → evotap → [equaliser] → volume → card
 ```
 
 - **The loopback** is a second card of `snd-aloop`, by its id `Multiroom`
@@ -1164,43 +1166,63 @@ leader's snapserver → network (FLAC, 32 bits) → each member's snapclient →
 
 ```mermaid
 flowchart LR
-    R["renderer process<br/>(peppyalsa loaded inside it)"] -->|"meter.fifo<br/>2 × uint16"| MS
-    R -->|"spectrum.fifo<br/>30 × uint32 per frame"| MS
+    R["renderer process<br/>(evotap in line in its chain)"] -->|"peak, RMS, spectrum bank<br/>per channel"| RING[("/dev/shm/<br/>evometer.gexis.&lt;pid&gt;.&lt;n&gt;")]
     VOL["gexis-core<br/>volume.py"] -->|"/run/gexis/attenuation (dB)"| MS
-    MS["meter_service.py<br/>30 Hz, sole FIFO reader"] -->|"attenuate() then publish"| WS["WS :8091/meter<br/>{left,right,mono,bands}"]
-    MS --> PT["meter-peppy.fifo<br/>spectrum-peppy.fifo<br/>(bands resampled to the skin's size)"]
+    RING --> MS["meter_service.py<br/>30 Hz, the newest live ring"]
+    MS -->|"attenuate() then publish"| WS["WS :8091/meter<br/>{left,right,mono,bands}"]
     MS -.-> HTTP["PUT to an external<br/>PeppyMeter (off by default)"]
-    PT --> DRV["gexis-peppy-driver.py<br/>PeppyMeter + PeppySpectrum<br/>in one pygame window"]
-    CORE["gexis-core"] -->|"/run/gexis/nowplaying.json"| DRV
-    CORE -->|"/run/gexis/visualisation.json<br/>(skin selection)"| DRV
-    CORE -->|"wlrctl: raise / hide"| LABWC["labwc compositor"]
-    LABWC --- DRV
+    RING --> GL["Glass<br/>/opt/gexis-glass/bin/glass"]
+    HOST["host.py<br/>(gexis-peppy.service)"] -->|"/dev/shm/evotap.demand<br/>(bands, channels, scale)"| R
+    HOST -->|"starts it, asks it to leave;<br/>meter.txt, spectrum.txt, gain-db"| GL
+    HOST -->|"channel, protocol 1:<br/>state, queue, show"| GL
+    GL -->|"a theme's controls,<br/>a dismissing touch"| HOST
+    CORE["gexis-core"] -->|"nowplaying.json, visualisation.json,<br/>visualiser-shown, the engine's config.txt"| HOST
+    HOST -->|"/transport, /volume, /touch"| CORE
+    CORE -->|"wlrctl: full screen + focus / minimise"| LABWC["labwc compositor"]
+    LABWC --- GL
 ```
 
-- **The tap.** `pcm.output` is `type meter` with the peppyalsa scope, so the
-  analysis runs inside whichever renderer has the device open and writes two
-  FIFOs in `/run/gexis` (not `/tmp`: bluealsa-aplay has a private `/tmp`).
-  peppyalsa never blocks audio when nobody reads the FIFOs. Three patches are
-  applied to it, in this order:
-  - `peppyalsa-one-write-per-frame.patch` writes each spectrum frame in one
-    `write()`, giving readers whole records;
-  - `peppyalsa-spectrum-bands.patch` (ADR-0130) spaces the 30 bands
-    logarithmically from 50 Hz to 16 kHz at every sample rate, on an FFT
-    sized to the rate (about 10.8 Hz a bin: 4096 points at 44.1 and 48 kHz)
-    over the newest samples. A band's level is its energy - the square root
-    of its bins' summed power, times 1.815 so a steady tone reads as
-    upstream's magnitude sum put it - with no lift. Upstream spread the
-    bands to the Nyquist frequency, so at 96 kHz the top bars never moved
-    (Finding 117); summing magnitudes, as upstream does, read noise-like
-    treble 13-17 dB too high in the wide top bands (Finding 122);
-  - `peppyalsa-skip-non-pcm.patch` (ADR-0144) draws nothing for a stream
-    that is not PCM, such as native DSD, instead of aborting the renderer.
-- **One reader, three transports** (ADR-0011). A FIFO splits bytes between
-  readers, so `gexis-meter` (`core/src/gexis_core/meter_service.py`, its own
-  unit, kept out of the core's event loop) is the only reader. It republishes
-  on a WebSocket (`:8091/meter`) for remote clients (the UI does not read
-  it), on a pair of passthrough FIFOs for our PeppyMeter,
-  and optionally by HTTP PUT to an unmodified PeppyMeter elsewhere.
+- **The tap** (ADR-0195). Every chain that feeds the visualiser begins with
+  `type evotap` over its slave, `ring "gexis"` (`outputs.render`, the
+  shipped `output.conf`), where ALSA's `type meter` with the peppyalsa scope
+  stood until then; `pcm_type.evotap` loads
+  `/opt/gexis-glass/lib/libevotap.so` (evotap 0.1.2, from `gexis-glass`).
+  evotap is an in-line extplug filter, run inside whichever renderer has the
+  device open. The stream passes byte for byte - checked against a
+  `type copy` chain on R2D2, 2026-12-09, in S16 at 44.1 kHz, S24_3LE at
+  96 kHz, S32 at 192 and 176.4 kHz, DSD_U32_BE and DSD_U8, with plain and
+  mmap writes - and it publishes peak, RMS and a spectrum bank per channel
+  into a ring in shared memory, `/dev/shm/evometer.gexis.<pid>.<n>`. The
+  ring's layout is a written contract (Glass's `crates/tap/src/ring.rs`,
+  version 2; `meters.RING_*`); a ring written in the last 3 s is live.
+  evotap's ALSA *scope* form is not used: it goes through alsa-lib's s16
+  helper, which crashes on S24_3LE and native DSD - the crash ADR-0144
+  patched peppyalsa for. Nothing makes a FIFO any more:
+  `/run/gexis/meter.fifo`, `spectrum.fifo` and the two passthrough pipes
+  went with peppyalsa, and so did its three patches (among them ADR-0130's
+  bands and ADR-0144's skip of DSD).
+- **What it measures follows the skin on show.** The host (below) writes
+  `/dev/shm/evotap.demand`, which evotap reads once a second, for the skin
+  Glass draws: the most bands its named spectrum sections ask for, their
+  channels and the first scale (Glass's plugin's rule, over the sections
+  this skin draws). A skin made for the previous engine names none and is
+  measured at its bar count - what fits its own background, the right
+  margin up to 6 px short of the left, at most 30 (`spectrum_bars`,
+  ADR-0056 as amended 2026-10-08) - rounded up to 32, 64, 128 or 256
+  (`bins_for_legacy`); a skin with no spectrum gets the smallest bank, 32.
+  The spectrum covers 20 Hz to 20 kHz, Glass's analyser (peppyalsa's
+  patched bands ran from 50 Hz to 16 kHz, ADR-0130).
+- **The meter service, for everything but Glass** (ADR-0011). `gexis-meter`
+  (`core/src/gexis_core/meter_service.py`, its own unit, kept out of the
+  core's event loop) reads the newest live ring 30 times a second
+  (`meters.RingSource`), holding the last levels while nothing new arrives
+  and reading zero once no ring is live, and puts them in the units
+  peppyalsa's pipes had (`ring_levels`): each needle 0-100, the linear
+  peak; the bank, both channels' mean, grouped into 30 bands on the same
+  logarithmic scale (`SPECTRUM_DB_FULL_SCALE`). It republishes on a
+  WebSocket (`:8091/meter`) for remote clients (the UI does not read it),
+  and optionally by HTTP PUT to an unmodified PeppyMeter elsewhere. Glass
+  reads the ring itself.
 - **Levels follow the volume** (ADR-0057). The tap is before the DAC's
   attenuator, so the service reads the attenuation the core publishes
   (`/run/gexis/attenuation`) and lowers the bars by all of it and the
@@ -1211,32 +1233,70 @@ flowchart LR
   core publishes it at start, with every level it gives the panel, and as 0
   in Fixed on every output. The *Gain* row is added to both after that
   (`meters.publish_gain` writes `/run/gexis/meter-gain`; −10 to +20 dB,
-  clipped at the top of the scale); it needs no restart.
-- **The spectrum frame matches its reader** (ADR-0056 as amended
-  2026-10-08). peppyalsa measures 30 bands; each skin draws what its own
-  panel holds, 18 to 21 on the 1920x1080 packs (`spectrum_bars`: the right
-  margin may be 6 px short of the left). The driver writes that count into
-  the engine's `config.txt`; the passthrough reads it and folds the bands to
-  it by peak. The engine's pipe reader is replaced (`read_the_newest_frame`):
-  it keeps the last whole frame of what is waiting, so a change of count
-  cannot put it out of step.
-- **Movement is configurable**: needle fall time, needle smoothing and
-  spectrum smoothing are settings (ADR-0058); *Needles follow the volume*
-  and *Gain* (ADR-0146) are under the same group. The first two regenerate
-  `output.conf`'s peppyalsa section; needle smoothing is PeppyMeter's own
-  config and needs `gexis-peppy` restarted.
-- **The Peppy screen is a native process**, not a browser page (ADR-0026).
-  `gexis-peppy.service` runs `gexis-peppy-driver.py`, which drives the
-  vendored PeppyMeter and PeppySpectrum engines (packaging/peppy-engines) in
-  one pygame window. The core raises and hides the window through labwc with
-  `wlrctl` (`core/src/gexis_core/peppy.py`). While hidden the process keeps
-  running but draws nothing of its own: the core writes
-  `/run/gexis/visualiser-shown` (`0` hidden, `1` before a show), and the driver
-  skips its drawing and slows to five frames a second (`HIDDEN_FRAME_S`, 0.2 s)
-  while it reads `0` (see [ui.md](ui.md)). Entry is the button or five minutes of
-  unattended playback; a renderer change lowers it (ADR-0036). A touch or a
-  renderer change that arrives while the timer's own raise is still settling
-  lowers the meter once that raise is done (Finding 125 #14), instead of
+  clipped at the top of the scale); it needs no restart. **Glass takes the
+  same files as one live gain, for the needles only** (ADR-0195): the host
+  writes the Gain less the followed share of the cut (`needle_gain_db`) to
+  `gain-db` beside Glass's configuration whenever it changes, and Glass
+  reads it (`volume.gain.db.source`). Glass's spectrum shows the music at
+  its own level, neither cut nor raised.
+- **Movement.** ADR-0058's needle fall time and spectrum smoothing
+  (`meter_fall`, `spectrum_smoothing`) were peppyalsa's `decay_ms` and
+  `smoothing_factor` in `output.conf`. Since ADR-0195 neither reaches it -
+  Glass has ballistics of its own - and a settings migration drops both
+  rows (`outputs.Tuning` keeps the old defaults so its callers stay as they
+  are). Needle smoothing (`meter_smoothing`) stays: the core writes it as
+  `smooth.buffer.size` in the engine file, the host gives it to Glass, and
+  a change restarts `gexis-peppy`. *Needles follow the volume* and *Gain*
+  (ADR-0146) are under the same group.
+- **The Peppy screen is a native process**, not a browser page (ADR-0026,
+  ADR-0195). `gexis-peppy.service` runs `gexis-peppy-start`, which runs the
+  visualiser's host, `/opt/gexis-peppy/host.py`
+  (`image/stage-gexis/05-peppy/files/gexis-glass-host.py`, the standard
+  library only). The host does for the display what Glass's own Volumio
+  plugin does there:
+  - **Start and stop.** It starts foonerd's Glass
+    (`/opt/gexis-glass/bin/glass`) when `/run/gexis/visualiser-shown` says
+    `1`, and asks it to leave when it says `0`: it removes
+    `/tmp/glass_running`, and Glass fades and exits within about 0.5 s
+    (terminated after 3 s, killed after 6). Nothing of the visualiser runs
+    while the screen is down. A Glass that ends on its own while shown is
+    started again, at most three times a minute.
+  - **Its configuration.** Before each start the host writes Glass's
+    `meter.txt` and `spectrum.txt` under `/run/user/1000/gexis-glass`, from
+    the core's engine file, `/opt/gexis-peppy/peppymeter/config.txt`
+    (`base.folder`, `meter.folder`, the screen's size,
+    `smooth.buffer.size`; ADR-0111), from `/run/gexis/visualisation.json`
+    (`skins.py`, ADR-0051: the corpus, the skin, rotation, motion,
+    `record_rpm`, smooth turning), and the tap's demand for that skin
+    (above). The skins are those of the pack the engine file names, then
+    the size's other packs (`Corpus`).
+  - **The channel.** A Unix socket beside that configuration, Glass's
+    protocol 1 (its wiki's *Contracts*): `hello`, the state in Volumio's
+    `getState` shape from `/run/gexis/nowplaying.json`
+    (`peppy_metadata.py`), the queue with the next track, and `show` to
+    change the skin. A theme's touch controls come back on it - play and
+    pause, next, previous, mute and volume - and go to the core's
+    `/transport` and `/volume` routes with the panel's token (ADR-0170).
+  - **Fanart.** Glass asks "the player" for an artist's photos on
+    `127.0.0.1:3000` (`glass_artistfanart`, as on Volumio); the host
+    answers with the photos the core caches for the artist playing
+    (ADR-0112), 20 s each.
+  - **Rotation.** On a track change, with rotation on, a skin in the same
+    pack folder is shown over the channel (`show`); one in another pack
+    restarts Glass with that theme.
+  - **A touch.** A touch that ends Glass (`exit.on.touch`) is reported to
+    the core's `/touch`, which lowers the screen; nothing starts again
+    until the flag has gone to `0`.
+
+  The core raises and hides the window through labwc with `wlrctl`
+  (`core/src/gexis_core/peppy.py`): after writing `1` it waits up to 3 s for
+  the window titled `Glass` (`SHOW_SETTLE_S`; Glass opens it in about a
+  third of a second, Finding 133), then makes it full screen and focuses
+  it; hiding minimises it and writes `0` (see [ui.md](ui.md)). Entry is the
+  button or five minutes of unattended playback; a renderer change lowers
+  it (ADR-0036). A touch or a renderer change that arrives while the
+  timer's own raise is still settling lowers the meter once that raise is
+  done (Finding 125 #14), instead of
   being lost with the meter left over the panel; a raise the user asked for
   is not lowered that way, since the tap that asked for it also sends a touch.
   A show asked for while the window cannot be found starts `gexis-peppy`
@@ -1244,43 +1304,10 @@ flowchart LR
   core refuses itself - the screen in standby, the dashboard up, an output
   with no levels - starts nothing (2026-10-21: on a player with one screen, a
   driver started while that screen was off could not open a display and
-  stayed gone).
-  **The engines draw on a canvas of their own, never on the window**
-  (`draw_on_a_canvas`, 2026-10-21): every `pygame.display.update` copies what
-  changed to the window and presents it, and a smaller pack is copied
-  centred on black (ADR-0111). Display standby turns the panel's output off
-  and labwc moves windows to the output left (on sofapi a 640 x 480 TV), which
-  replaces the window's surface; drawing into the old one segfaulted the
-  driver. A size event now takes the window's new surface at once
-  (`take_the_window_as_it_is`) - only when the size changed: taken again at
-  its own size, it left full screen and showed a black frame on every show, and the core asks for full screen before
-  each raise, which puts a moved window back over the panel. The copy costs
-  about 3 % of a core with nothing playing (13 % to 16 %, sofapi, one skin).
-  **One present a frame** (Finding 134): the copy is made at once, but SDL's
-  present - about 1.75 ms of processor for any rectangle on a Pi 4, 30-44 %
-  of the driver's time - waits for `present_the_frame` at the end of the
-  frame, the rectangles merged; the meters, the ticker, the turning parts and
-  the spectrum each used to present on their own. A record or a reel is
-  repainted in the box its visible pixels reach (`reach`), not its picture's
-  diagonal, and its sixty turned frames are kept cut to that box; the
-  tonearm's last turn is kept, not made again in every repaint.
-  **The whole frame is painted again when the window comes back** (Finding
-  131): PeppyMeter paints a skin's full picture only when it starts, then only
-  the needles' boxes, so a window raised without its picture showed little
-  but the meter faces. The driver repaints everything from black on any
-  window event pygame reports (logged as `peppy: window ...`) and 0.6 s and
-  2 s after the shown flag goes up (`Repaints`, `Rotation.refresh`), **out of
-  sight and shown once**: the meter's parts are put back as its start found
-  them, it is restarted and its needles run one frame to the music, the
-  spectrum's bars are drawn where they stand, and the text and art go over
-  it before the one whole-window update (2026-10-21: repaints shown frame by
-  frame - needles at rest, bars from nothing, no text - read as flicker).
-  Every skin change starts from black too.
-- **What it draws besides levels.** The core writes
-  `/run/gexis/nowplaying.json` (`peppy_metadata.py`) for title, artist,
-  artwork and times, and `/run/gexis/visualisation.json` (`skins.py`) for the
-  selected skin (ADR-0051). Missing fields blank their region, never the
-  screen (ADR-0014).
+  stayed gone). The core asks for full screen before each raise because
+  display standby turns the panel's output off and labwc moves windows to
+  the output left (on sofapi a 640 x 480 TV); full screen puts a moved
+  window back over the panel.
 - **External displays.** `metadata_file.py` also writes moOde's
   `/var/local/www/currentsong.txt` key=value format, so displays built for
   moOde work unchanged.
@@ -1293,7 +1320,7 @@ flowchart LR
 | Renderer units | `core/src/gexis_core/systemd.py` | `image/stage-gexis/02-renderers/files/` |
 | Arbitration | `core/src/gexis_core/arbitration.py`, `adapters/` | — |
 | Volume | `core/src/gexis_core/volume.py`, `remote_volume.py`, `bluealsa_volume.py`, `start_guard.py`; wiring in `__main__.py` | `settings_registry.json` (Audio rows) |
-| Meters | `core/src/gexis_core/meters.py`, `meter_service.py` | `output.conf` peppyalsa section |
-| Peppy screen | `core/src/gexis_core/peppy.py`, `peppy_metadata.py`, `skins.py` | `image/stage-gexis/05-peppy/files/` |
+| Meters | `core/src/gexis_core/meters.py` (`RingSource`), `meter_service.py` | `output.conf` (`type evotap`, `pcm_type.evotap`) |
+| Peppy screen | `core/src/gexis_core/peppy.py`, `peppy_metadata.py`, `skins.py`; the host, `image/stage-gexis/05-peppy/files/gexis-glass-host.py` | `image/stage-gexis/05-peppy/files/`, `packaging/glass/build.sh` |
 | Plugin renderers | `core/src/gexis_core/adapters/plugin.py`, `plugin_server.py` | `docs/PLUGIN-CONTRACT.md` |
 | Internet radio | `core/src/gexis_core/adapters/radio.py`, `mpv_ipc.py`, `radio_lines.py`, `radio_service.py` | `image/stage-gexis/02-renderers/files/gexis-radio.service` |

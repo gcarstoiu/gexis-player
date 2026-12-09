@@ -120,12 +120,15 @@ class Corpus:
         pack = base_folder.parent
         root = pack.parent
         others = sorted(p for p in root.iterdir() if p.is_dir() and p != pack) if root.is_dir() else []
+        # Both folders, as the driver and the core read them: Gelo5's
+        # meters-and-spectrum set keeps its meters.txt beside its spectrum.
         for where in [pack, *others]:
-            directory = where / "templates" / meter_folder
-            for name, options in sections(directory / "meters.txt").items():
-                if name not in corpus.skins:
-                    corpus.skins[name] = options
-                    corpus.theme[name] = (where / "templates", meter_folder)
+            for templates in ("templates", "templates_spectrum"):
+                directory = where / templates / meter_folder
+                for name, options in sections(directory / "meters.txt").items():
+                    if name not in corpus.skins:
+                        corpus.skins[name] = options
+                        corpus.theme[name] = (where / templates, meter_folder)
         return corpus
 
     def pool(self, corpus_word: str) -> list[str]:
@@ -412,6 +415,13 @@ class Host:
             smooth = 6
         smooth_turning = self.selection.get("smooth") is True
         rpm = float(self.selection.get("record_rpm") or 33.0)
+        # *Animate turntables and tapes* off: Glass has no still, so the
+        # slowest it turns - four redraws a second at a tenth of the speed.
+        moving = self.selection.get("motion") is not False
+        quality = ("custom" if smooth_turning else "medium") if moving else "custom"
+        fps = 25 if moving else 4
+        vinyl = max(0.1, min(5.0, rpm / 33.0)) if moving else 0.1
+        spool = 1 if moving else 0.1
         meter = f"""[current]
 meter = {skin}
 random.change.title = False
@@ -438,12 +448,12 @@ font.italic = builtin
 playinfo.type.mode = text
 scrolling.mode = default
 queue.mode = track
-rotation.quality = {"custom" if smooth_turning else "medium"}
-rotation.fps = 25
-rotation.speed = {max(0.1, min(5.0, rpm / 33.0)):.2f}
-spool.left.speed = 1
-spool.right.speed = 1
-spool.adaptive = true
+rotation.quality = {quality}
+rotation.fps = {fps}
+rotation.speed = {vinyl:.2f}
+spool.left.speed = {spool}
+spool.right.speed = {spool}
+spool.adaptive = {"true" if moving else "false"}
 remote.server.enabled = false
 use.logging = False
 

@@ -90,8 +90,8 @@ Priority: optional
 Homepage: https://github.com/foonerd/glass
 Description: Glass, the visualiser's display, and its audio tap evotap
  foonerd's Glass $GLASS_VERSION as released (ADR-0195): the display that
- draws the PeppyMeter skins, and evotap $EVOTAP_VERSION, the ALSA scope
- the meter's output chain measures the music with. Pinned:
+ draws the PeppyMeter skins, and evotap $EVOTAP_VERSION, the ALSA filter
+ the output chains pass the music through and measure it with. Pinned:
  glass-$GLASS_VERSION-armv8.tar.gz (sha256 $ARCHIVE_SHA256).
 CTL
 chmod 644 "$STAGE/DEBIAN/control"

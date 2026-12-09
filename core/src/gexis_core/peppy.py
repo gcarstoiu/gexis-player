@@ -88,7 +88,7 @@ class PeppyScreen:
         #: wlrctl off it, a touch could otherwise lower the window before a
         #: raise already under way puts it up.
         self._turn = asyncio.Lock()
-        # Hidden from the start: the driver begins minimised (gexis-peppy-start).
+        # Hidden from the start: nothing runs Glass until the flag says 1.
         self._tell(False)
         #: ADR-0101: told whenever the screen goes up or down, so the phone's
         #: toggle can say what the panel shows.
@@ -158,9 +158,8 @@ class PeppyScreen:
         already maximised stays as it is. Full screen puts it back over the
         output it is on and changes nothing for one that already fills it; a
         minimised window stays minimised until the focus raises it (both
-        checked on sofapi). The resize this can cause no longer crashes the
-        driver: it draws on a canvas of its own (gexis-peppy-driver,
-        `draw_on_a_canvas`)."""
+        checked on sofapi). Glass draws at its theme's size, centred, so a
+        resize changes nothing it draws (ADR-0195)."""
         self._run("fullscreen")
         return self._run("focus")
 

@@ -64,6 +64,9 @@ class Config:
     # this directory rather than changing any of the code that reads it.
     pictures_dir: str = "/var/lib/gexis-core/pictures"
 
+    # **Since ADR-0195 no pipe is made or read**: evotap, the tap, publishes
+    # a ring under /dev/shm that Glass and the meter service read, and the
+    # meter service keeps `spectrum_bands` for what it sends. The history:
     # Phase 5 criterion 1: the visualisation service (ADR-0011). The two
     # peppyalsa pipes are read by that service alone - a FIFO splits its
     # bytes between readers - and it republishes on the passthrough pair,

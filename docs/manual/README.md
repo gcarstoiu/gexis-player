@@ -556,13 +556,15 @@ Between sunset and sunrise, the current weather shows the **moon** where it
 would show the sun, lit as it is tonight where the player is; the forecast
 days keep their sun.
 
-The **visualiser** shows a VU meter or spectrum from a collection of skins,
-drawn from the music as it plays. Open it with the visualiser button on Now
-Playing or from the phone; touch the screen to close it. A spectrum's bars run from
-the deep bass on the left (50 Hz) to the top of what recordings carry on the
-right (16 kHz), the same at every sample rate. Each bar shows the music's own
-level in its range, so a recording with little treble has short bars on the
-right.
+The **visualiser** shows a VU meter, a spectrum, a turntable or a tape deck
+from a collection of skins, drawn from the music as it plays. Open it with the
+visualiser button on Now Playing or from the phone; touch the screen to close
+it. A skin with buttons of its own - play and pause, next, mute - takes a
+touch on them instead. A spectrum's bars run from the deep bass on the left
+to the top of the treble on the right (20 Hz to 20 kHz), the same at every
+sample rate. Each bar shows the music's own level in its range, so a
+recording with little treble has short bars on the right; the needles can
+follow the volume (*Visualiser tweaks*, section 10), the bars do not.
 
 ### A Home Assistant dashboard
 
@@ -1303,7 +1305,7 @@ On its page:
 | Idle screen: Weather icon motion | *Animated* or *Static*. Animated icons use about half of one of the Pi's four processor cores while the idle screen is up; Static uses almost none. |
 | Visualiser: Timeout, Stop when nothing is playing | When the visualiser takes the screen while music plays, and when it gives it back. |
 | Visualiser: Skin type, Rotate skin per track, Skin | Which skins it uses; tap a skin to preview it, then *Use this skin*. |
-| Visualiser tweaks | How the bars and needles move, how far the needles follow the volume, how high they read (*Gain*), and whether turntables and tapes turn. Only what the chosen *Skin type* draws is listed: the spectrum's smoothing for skins with a spectrum, the needles' rows for skins with meters, the turntables' and tapes' animation for those (and Fanart, mostly turntables), and the record speed for turntables. *All* lists everything. |
+| Visualiser tweaks | How smoothly the needles move, how far they follow the volume, how high they read (*Gain*), and whether turntables and tapes turn (off, they turn at the slowest the visualiser allows, close to still). Only what the chosen *Skin type* draws is listed: the needles' rows for skins with meters, the turntables' and tapes' animation for those (and Fanart, mostly turntables), and the record speed for turntables. *All* lists everything. |
 
 ### Enrichment — *Lyrics and artist info*
 

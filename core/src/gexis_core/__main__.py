@@ -1850,15 +1850,10 @@ async def main() -> None:
                 if p.kind == "renderer" and not p.built_in and p.unit]
 
     def _tuning() -> outputs.Tuning:
-        """ADR-0058's two peppyalsa numbers, as the settings have them."""
-        return outputs.Tuning(
-            decay_ms=int(settings.value("meter_fall") or outputs.DECAY_MS),
-            smoothing_factor=int(
-                settings.value("spectrum_smoothing")
-                if settings.value("spectrum_smoothing") is not None
-                else outputs.SMOOTHING_FACTOR
-            ),
-        )
+        """ADR-0058's two peppyalsa numbers: since ADR-0195 neither is a
+        setting nor reaches `output.conf` (Glass has ballistics of its own);
+        the defaults, so the writers' calls stay as they are."""
+        return outputs.Tuning()
 
     def _with_software(output):
         """ADR-0124: the output as the software stage will play it, when the
@@ -1938,14 +1933,10 @@ async def main() -> None:
         if equaliser is not None:
             await equaliser.sync(restart=True)
 
-    def _apply_scope_tuning(_value=None) -> None:
-        """`spectrum_smoothing` and `meter_fall` both live in `output.conf`."""
-        asyncio.ensure_future(_rewrite_output_conf("the visualisation was retuned"))
-
     def _apply_meter_smoothing(value=None) -> None:
-        """`meter_smoothing` lives in PeppyMeter's own config, which it reads
-        once at start - so this restarts the visualiser, and only when the
-        file actually changed."""
+        """`meter_smoothing` lives in the engine file the visualiser's host
+        reads at start (Glass's `smooth.buffer.size`, ADR-0195) - so this
+        restarts the visualiser, and only when the file actually changed."""
         window = int(value if value is not None else (settings.value("meter_smoothing") or 240))
         if not set_meter_smoothing(window, Path(config.meter_consumer_config)):
             return
@@ -3437,8 +3428,6 @@ async def main() -> None:
                "skin_corpus": apply_corpus,
                # ADR-0058. Two of the three are peppyalsa's and go in
                # `output.conf`; the third is PeppyMeter's own.
-               "spectrum_smoothing": _apply_scope_tuning,
-               "meter_fall": _apply_scope_tuning,
                "meter_smoothing": _apply_meter_smoothing,
                # ADR-0146: read by the meter service from the file, at once.
                "meter_follow": lambda value: meters.publish_needle_follow(
@@ -3554,19 +3543,6 @@ async def main() -> None:
     if settings.value("skin_corpus") == "Random":
         settings.set("skin_corpus", skins.ALL)
 
-    # **The visualiser's four pipes, made by the one process that can.**
-    # peppyalsa (inside each renderer) and the meter service open them; this
-    # daemon is root and owns /run/gexis, so it creates them. Until
-    # 2026-09-22 they lived in /tmp, where `bluealsa-aplay`'s `PrivateTmp=yes`
-    # hid ours from it and the visualiser was blind for the whole of
-    # Bluetooth (ADR-0011, amended).
-    for fifo in (
-        config.meter_fifo,
-        config.spectrum_fifo,
-        config.meter_passthrough,
-        config.spectrum_passthrough,
-    ):
-        meters.ensure_fifo(fifo)
 
     # The driver starts with whatever this says, so it is written once here
     # rather than only on a change: a device that has never touched the three

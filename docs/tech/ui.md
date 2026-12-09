@@ -863,9 +863,9 @@ blank theme). As built:
 flowchart LR
   SD["systemd: gexis-kiosk.service<br/>(Conflicts=getty@tty1, Restart=no)"] --> LW["gexis-kiosk-start compositor<br/>then labwc -C … -s gexis-kiosk-start"]
   LW --> CR["Chromium --kiosk<br/>--ozone-platform=wayland<br/>--force-device-scale-factor<br/>http://127.0.0.1:8090/"]
-  SP["systemd: gexis-peppy.service<br/>(PartOf=gexis-kiosk.service)"] --> PY["PeppyMeter window"]
+  SP["systemd: gexis-peppy.service<br/>(PartOf=gexis-kiosk.service)<br/>host.py"] -- "starts at each show" --> PY["Glass window"]
   LW -. "hosts its window" .- PY
-  CORE[gexis-core peppy.py] -- "wlrctl toplevel focus / minimize" --> LW
+  CORE[gexis-core peppy.py] -- "wlrctl toplevel fullscreen + focus / minimize" --> LW
   CR -- "POST /peppy/show" --> CORE
 ```
 
@@ -889,8 +889,8 @@ flowchart LR
   keybindings, and touch mapped to HDMI-A-1; the copy written at each start
   names the screen's actual port (ADR-0109, amended 2026-10-12). One window
   rule maximises every window. Without it, labwc places a window that opens
-  after Chromium (the visualiser, restarted when its skin changes) offset
-  from the corner, and the meter is drawn partly off the screen. The copy
+  after Chromium (the visualiser: Glass opens its window at each show)
+  offset from the corner, and the meter is drawn partly off the screen. The copy
   written at each start adds `MoveToOutput` to the same rule, so the window
   lands on the panel's port before it is maximised (2026-10-18).
 - **A first read of the library keeps the waiting screen** (ADR-0115
@@ -903,17 +903,17 @@ flowchart LR
   source that is not playing and has no title opens the home - the library,
   or the waiting screen with the client off - never an empty Now Playing.
 - **The Peppy screen is not part of this app** (ADR-0014, ADR-0026).
-  PeppyMeter is a separate native window under the same compositor. The UI
-  only asks for it (`POST /peppy/show`, `/peppy/hide`). `core/.../peppy.py`
-  raises or minimises that window through `wlrctl` (matching
-  `title:pygame window`). The meter process keeps running while hidden but
-  **does not draw** (ADR-0019 as amended 2026-10-07, Finding 112): the core
-  writes `/run/gexis/visualiser-shown` (`0` hidden, `1` before a show), the
-  driver skips its own drawing and slows to five frames a second while it
-  reads `0`, and the core waits 0.25 s after writing `1` before raising the
-  window, so the first frame shown is finished. Hidden while music plays it
-  takes about 6 % of a core instead of 57 %. The core also raises it after five
-  minutes of unattended playback (ADR-0036). Its visibility is published as
+  It is foonerd's Glass (ADR-0195), a separate native window under the same
+  compositor. The UI only asks for it (`POST /peppy/show`, `/peppy/hide`).
+  The core writes `/run/gexis/visualiser-shown` (`0` hidden, `1` before a
+  show); the visualiser's host (`gexis-peppy.service`, `host.py`) starts
+  Glass on `1` and asks it to leave on `0`, so **nothing of the visualiser
+  runs while it is hidden** (ADR-0019 as amended 2026-10-07, now by
+  stopping rather than by not drawing). `core/.../peppy.py` then waits up
+  to 3 s for the window (matching `title:Glass`; Glass opens it in about a
+  third of a second, Finding 133), makes it full screen and focuses it
+  through `wlrctl`, and minimises it to hide it. The core also raises it
+  after five minutes of unattended playback (ADR-0036). Its visibility is published as
   `panel.visualiser`, and the UI clears the idle screen when it goes up.
   While an update runs, the panel hides it.
 

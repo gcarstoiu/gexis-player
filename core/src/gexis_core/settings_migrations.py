@@ -175,6 +175,10 @@ MIGRATIONS: tuple[Migration, ...] = (
     # - or the update would take folders out, and Lyrion rescan everything.
     Migration(note="lyrion-server: a server already on keeps its Music folder and USB disks",
               run=lambda store: _lyrion_keeps_its_folders(store), existing_only=True),
+    # ADR-0195: Glass draws the visualiser with ballistics of its own, and its
+    # tap measures without peppyalsa's two settings.
+    drop("spectrum_smoothing", "spectrum_smoothing: Glass smooths the bars itself (ADR-0195)"),
+    drop("meter_fall", "meter_fall: Glass sets the needles' fall itself (ADR-0195)"),
 )
 
 

@@ -55,17 +55,21 @@ def _packs(root: Path) -> Path:
         "[Needles]\nmeter.type = circular\n")
     (two / "templates_spectrum" / "1280x800" / "spectrum.txt").write_text(
         "[studio]\nstyle = bars\nbins = 128\nchannels = 2\nscale = mel\n")
+    # Gelo5's meters-and-spectrum set keeps its meters.txt beside its spectrum.
+    (two / "templates_spectrum" / "1280x800" / "meters.txt").write_text(
+        "[SpecMet]\nconfig.extend = True\nspectrum.visible = True\nspectrum.name = studio\n")
     return one / "templates"
 
 
 def test_the_corpus_is_every_pack_with_the_configured_first(host, tmp_path):
     base = _packs(tmp_path)
     corpus = host.Corpus.load(base, "1280x800")
-    assert set(corpus.skins) == {"Needles", "Bars", "Thorens", "Studio"}
+    assert set(corpus.skins) == {"Needles", "Bars", "Thorens", "Studio", "SpecMet"}
+    assert corpus.theme["SpecMet"] == (tmp_path / "1280x800" / "gelo5" / "templates_spectrum", "1280x800")
     # A name two packs share is the configured pack's.
     assert corpus.theme["Needles"] == (base, "1280x800")
     assert corpus.pool("Turntables") == ["Thorens"]
-    assert corpus.pool("Spectrum") == ["Bars"] and corpus.pool("Meters and spectrum") == ["Studio"]
+    assert corpus.pool("Spectrum") == ["Bars"] and corpus.pool("Meters and spectrum") == ["Studio", "SpecMet"]
     assert sorted(corpus.pool("No such word")) == sorted(corpus.skins)
 
 

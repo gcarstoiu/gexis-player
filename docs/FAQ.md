@@ -591,7 +591,7 @@ speed. Over HDMI audio output the visualiser moves only with
 *Settings → Audio → Volume* on *Software*; on *Fixed* it does not.
 
 **What do a spectrum's bars show?**
-The music's loudness from 50 Hz on the left to 16 kHz on the right, spaced the
+The music's loudness from 20 Hz on the left to 20 kHz on the right, spaced the
 way pitch is heard, so the bass has several bars of its own. It is the same
 at every sample rate. Each bar is the music's own level in its range, as an
 audio analyser measures it: most recordings carry less in the treble than in
@@ -602,19 +602,17 @@ almost nothing up there leaves them nearly still.
 Under *Settings → Display → Visualiser*, choose a *Skin type*, switch off
 *Rotate skin per track*, and choose a *Skin*: tapping one previews it, and
 nothing changes until *Use this skin*. On the phone, swiping left or right
-moves to the next or previous skin. Note that applying *Spectrum smoothing*
-or *Needle fall time* under *Visualiser tweaks* stops the music for a moment
-while the sound card is reopened.
+moves to the next or previous skin.
 
 **Do the needles and bars follow the volume?**
-Yes, with *Volume type* on *Software* or *Hardware*: they show what comes
-out, so they fall as the volume comes down - the bars by the whole drop, the
-needles by half of it, so they still move when listening low. *Needles
-follow the volume* set to *Like a real amplifier* makes the needles follow
-all of it, as an amplifier's meters do. On *Fixed* the
-player does not change the level, so they show the recording. *Gain* under
-*Settings → Display → Visualiser → Visualiser tweaks* raises or lowers both,
-from −10 to +20 dB, for a quiet recording or a low listening level.
+The needles do, with *Volume type* on *Software* or *Hardware*: they fall as
+the volume comes down, by half of the drop, so they still move when listening
+low. *Needles follow the volume* set to *Like a real amplifier* makes them
+follow all of it, as an amplifier's meters do. On *Fixed* the player does not
+change the level, so they show the recording. The bars always show the music
+at its own level. *Gain* under *Settings → Display → Visualiser → Visualiser
+tweaks* raises or lowers the needles, from −10 to +20 dB, for a quiet
+recording or a low listening level.
 
 **Some skins show a slideshow of the artist. Where do the photos come from?**
 From the Lyrion server's Music & Artist Information plugin. They are the

@@ -1482,47 +1482,6 @@
         ]
       },
       {
-        "key": "spectrum_smoothing",
-        "type": "number",
-        "label": "Spectrum smoothing",
-        "marks": "R",
-        "min": 0,
-        "max": 99,
-        "unit": "%",
-        "note": "Recommended: 90%. How much of each bar’s previous height is kept on every update. Low is twitchy, high glides and blunts a drum hit. Measured at 44.1 kHz: 50 settles in about 30 ms, 90 in 200 ms, 97 in 0.7 s. Applying it reopens the sound card, so it stops whatever is playing.",
-        "onlyWhen": [
-          "skin_corpus",
-          {
-            "in": [
-              "Spectrum",
-              "VU meters + spectrum",
-              "All",
-              "Random"
-            ]
-          }
-        ],
-        "default": 90,
-        "warn": "Changing this stops whatever is playing while the sound card is reopened."
-      },
-      {
-        "key": "meter_fall",
-        "type": "number",
-        "label": "Needle fall time",
-        "marks": "R",
-        "min": 100,
-        "max": 2000,
-        "unit": "ms",
-        "note": "Recommended: 400 ms. How long a needle takes to drop from full scale to nothing. Its rise is immediate and cannot be slowed. Applying it reopens the sound card, so it stops whatever is playing.",
-        "onlyWhen": [
-          "skin_corpus",
-          {
-            "not": "Spectrum"
-          }
-        ],
-        "default": 400,
-        "warn": "Changing this stops whatever is playing while the sound card is reopened."
-      },
-      {
         "key": "meter_smoothing",
         "type": "number",
         "label": "Needle smoothing",
@@ -1530,7 +1489,7 @@
         "min": 40,
         "max": 800,
         "unit": "ms",
-        "note": "Recommended: 240 ms. How long a stretch of the music each needle is averaged over. Short twitches with every beat, long is a real VU movement and arrives late. Rounded to the nearest 40 ms, which is how often the meter reads its level. The visualiser restarts to apply it.",
+        "note": "Recommended: 240 ms. How long a stretch of the music each needle is averaged over. Short twitches with every beat, long is a real VU movement and arrives late. Rounded to the nearest 40 ms. The visualiser restarts to apply it.",
         "onlyWhen": [
           "skin_corpus",
           {
@@ -1545,7 +1504,7 @@
         "type": "choice",
         "label": "Needles follow the volume",
         "marks": "N",
-        "note": "With Volume on Software or Hardware, the bars fall by the whole drop in volume. Half the drop keeps the needles moving when listening low; Like a real amplifier makes them follow it all, so they sit near the bottom of the dial from about 40% volume down. On Fixed both show the recording.",
+        "note": "How far the needles drop with the volume, on Software or Hardware volume. Half the drop keeps them moving when listening low; Like a real amplifier makes them follow it all, so they sit near the bottom of the dial from about 40% volume down. On Fixed they show the recording. The spectrum shows the music at its own level.",
         "options": [
           "Half the drop",
           "Like a real amplifier"
@@ -1561,7 +1520,7 @@
         "max": 20,
         "step": 1,
         "unit": "dB",
-        "note": "Recommended: 0 dB. Raises or lowers the needles and the bars together, on top of the volume: +6 dB doubles a needle’s reading and raises each bar by 6 of its 100 steps. Use it for a quiet recording or when listening low; a negative value calms a loud one. Applies at once.",
+        "note": "Recommended: 0 dB. Raises or lowers the needles, on top of the volume: +6 dB doubles a needle’s reading. Use it for a quiet recording or when listening low; a negative value calms a loud one. Applies at once.",
         "default": 0
       },
       {
@@ -1569,7 +1528,7 @@
         "type": "toggle",
         "label": "Animate turntables and tapes",
         "marks": "N",
-        "note": "The record turns and the tonearm follows the track; the reels of a cassette or a tape recorder turn. Off, they are drawn still.",
+        "note": "The record turns and the tonearm follows the track; the reels of a cassette or a tape recorder turn. Off, they turn at the slowest the visualiser allows, close to still.",
         "onlyWhen": [
           "skin_corpus",
           {
