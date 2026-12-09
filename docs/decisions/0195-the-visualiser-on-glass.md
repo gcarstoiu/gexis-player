@@ -108,7 +108,8 @@ under the core, the tap, every pack at every size, the settings.
   Glass's Medium and Custom at 25 redraws a second; the record speed is
   Glass's vinyl multiplier (45 rpm = 1.36); *Animate turntables and tapes*
   off is the slowest Glass turns (4 redraws a second at a tenth of the
-  speed) - Glass has no still. To be proposed for ADR-0022's inventory.
+  speed) - Glass has no still. In ADR-0022's inventory on George's
+  confirmation, 2026-12-09.
 - **C10. What only our driver drew ends**: the source badges and their
   slots, our gauges, fanart and text layers - Glass draws the skins' own
   indicators, gauges, fanart and texts, in its built-in fonts (PeppyFont,
@@ -180,8 +181,8 @@ under the core, the tap, every pack at every size, the settings.
   (Claude's call under G4, the recommendation George was shown). Ticks
   are kept across a change of type, and an empty selection is allowed.
   The core passes the ticks in the selection file (`chosen`) and each
-  skin's type to the list (`optionGroups`). For ADR-0022's inventory, to
-  be confirmed by George.
+  skin's type to the list (`optionGroups`). In ADR-0022's inventory on
+  George's confirmation, 2026-12-09.
 
 ## As built (2026-12-09)
 
