@@ -267,6 +267,12 @@ end:
 - **C10. The manual's Home, Browse and album pictures re-shot** from the
   demo library; its covers changed on 2026-10-15, so those three show the
   newer covers beside the older pictures.
+- **C11. A More for an id Lyrion no longer holds is gone, not
+  unreachable** (2026-12-09, found on the preview): Lyrion 9.1.1's
+  `albuminfo`, `artistinfo` and `trackinfo` close the connection on an
+  unknown id, as its load does (Finding 165 §2). A closed connection is
+  looked up, as ADR-0191 C6 does for actions; the sheet then says the
+  item is no longer in the library.
 
 ## Questions owed (to George, when 13f starts) - answered above
 
