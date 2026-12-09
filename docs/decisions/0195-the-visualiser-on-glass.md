@@ -167,6 +167,21 @@ under the core, the tap, every pack at every size, the settings.
   each anew. A settings change while rotating leaves the screen alone
   until the next track, unless its skin has left the type; with rotation
   off the named skin is shown at once, as before.
+- **C18. Skins in rotation** (George, 2026-12-09: a selection of skins
+  for each skin type when rotating; the mock-ups approved the same day).
+  A setting, `skin_rotation`, shown while *Rotate skin per track* is on:
+  the skins ticked, in a full-screen list in sections by type (VU meters,
+  Spectrum, VU meters + spectrum, Turntables, Tapes) with *All* and *None*
+  per section, a tick applying at once, a name opening its preview with
+  *Add to rotation* or *Take out of rotation*; the panel and the phone
+  alike. The rotation is the ticked skins of the *Skin type*, at random as
+  C17 deals them; none of the type ticked, every skin of the type. Under
+  *All* the ticks are the rotation, a section with none ticked left out
+  (Claude's call under G4, the recommendation George was shown). Ticks
+  are kept across a change of type, and an empty selection is allowed.
+  The core passes the ticks in the selection file (`chosen`) and each
+  skin's type to the list (`optionGroups`). For ADR-0022's inventory, to
+  be confirmed by George.
 
 ## As built (2026-12-09)
 

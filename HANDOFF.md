@@ -130,14 +130,21 @@ cover box commented out. For George later: 39 skin folders carry
 upstream's own brand format icons, as the released packs already did.
 George saw the same first skin every time: the host opened on the hidden
 *Skin* setting while rotating; fixed as C17 (76cee809, pushed: random
-from the first, a shuffled deck as the old engine had). **Rotation per
-type** (George's request, 2026-12-09): mock-ups on a design canvas (the
-link in the session, not here), approved by George, to be built once the
-present checks are done; his word on an empty section under *All* is
-still owed (recommended: left out), then an ADR. **Next:** a preview with
-C15-C17 for sofapi at George's word; George's look; ADR-0022's inventory
-proposals for his confirmation; the wiki (1.21.0 on Testing, 41 in
-progress) for his look; then merge into `next` and a release.
+from the first, a shuffled deck as the old engine had). C15-C17 **on
+sofapi since 21:29** (George's word; release run 48395826707, dry run 3
+upgraded, none removed; core and peppy restarted, NRestarts 0), and the
+1280x800 pack with C15 built locally (`packaging/out`, git12.5eb4294) at
+21:33. **Skins in rotation** (C18; George's request and mock-ups on a
+design canvas, the link in the session, not here; he asked for it built
+and installed; an empty section under *All* left out, the recommendation
+he was shown, Claude's call under G4): `skin_rotation`, a `multi` picker
+with `optionsOpen`/`allowEmpty`, `optionGroups` from `skins.kinds`, the
+ticks in `visualisation.json` as `chosen`, `Host.pool` narrowed; checked
+on a mocked core (`~/projects/scratch/ph41/rotation-ui`, panel and
+phone). **Next:** C18 to sofapi; George's look; ADR-0022's inventory
+proposals for his confirmation (now with `skin_rotation`); the wiki (1.21.0
+on Testing, 41 in progress) for his look; then merge into `next` and a
+release.
 
 **ADR-0182 in `main`**: `.github/workflows/upstream.yml` runs
 `packaging/upstream-daily.sh` daily (a bump branch for a part packaged here,
