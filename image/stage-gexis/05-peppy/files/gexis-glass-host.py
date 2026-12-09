@@ -746,13 +746,24 @@ def main() -> int:
         log(f"{GLASS} is not installed: nothing to show")
         return 0
     host = Host()
-    loop = asyncio.new_event_loop()
-    for sig in (signal.SIGTERM, signal.SIGINT):
-        loop.add_signal_handler(sig, lambda: (RUN_FLAG.unlink(missing_ok=True), loop.stop()))
-    try:
-        loop.run_until_complete(host.run())
-    except RuntimeError:
-        pass  # stopped by a signal
+
+    async def runner() -> None:
+        # A stop (systemd's TERM) cancels the run, so every channel and the
+        # loop close in order rather than under an open connection.
+        task = asyncio.current_task()
+        loop = asyncio.get_running_loop()
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            loop.add_signal_handler(sig, task.cancel)
+        try:
+            await host.run()
+        except asyncio.CancelledError:
+            pass
+        finally:
+            RUN_FLAG.unlink(missing_ok=True)
+            for writer in list(host.clients):
+                writer.close()
+
+    asyncio.run(runner())
     return 0
 
 
