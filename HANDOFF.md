@@ -164,8 +164,10 @@ placements on bezels, weak contrast, bars a few px past a panel, needle
 tails in a letterbox band. The name under ALBUM: the skin is right (the
 field-named texts prove it); the track's own tags look swapped, to be
 looked at only with George's consent. 1280x800 pack built locally with all of
-it (`packaging/out`, dirty build of git12); not yet on sofapi (needs
-George's word). **Next:** George's look; the wiki (1.21.0 on Testing, 41
+it (`packaging/out`, dirty build of git12); **on sofapi since 2026-12-10
+10:32** with the preview of 0b781dd (release run 48508954037; George's
+word; dry run 4 upgraded, none removed; core and peppy restarted,
+NRestarts 0; the kit removed from the player). **Next:** George's look; the wiki (1.21.0 on Testing, 41
 in progress) for his look; then merge into `next` and a release.
 
 **ADR-0182 in `main`**: `.github/workflows/upstream.yml` runs
