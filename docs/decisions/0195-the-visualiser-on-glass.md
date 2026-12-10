@@ -167,7 +167,11 @@ under the core, the tap, every pack at every size, the settings.
   and the host gives Glass the format for Lyrion (FLAC, MP3, DSD...) and
   the source for the others (Spotify, Bluetooth, AirPlay, radio, Roon);
   Glass draws the skin's own icon for it, else its label. A type or
-  source outside those lists leaves the badge empty.
+  source outside those lists leaves the badge empty. *Amended 2026-12-10*
+  (George, on sofapi: no source shown with Spotify): a plugin that stands
+  in for a built-in source (ADR-0190 C8, Spotify Soloist for Spotify) is
+  that source to the badge. It plays under its own name, which the list
+  did not hold, so the badge had stayed empty.
 - **C17. Rotation as the previous engine had it** (George, 2026-12-09, on
   the preview: the same first skin every time). With *Rotate skin per
   track* on, the first skin is random too: the host had shown the skin
