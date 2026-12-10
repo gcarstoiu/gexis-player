@@ -171,7 +171,8 @@ under the core, the tap, every pack at every size, the settings.
   (George, on sofapi: no source shown with Spotify): a plugin that stands
   in for a built-in source (ADR-0190 C8, Spotify Soloist for Spotify) is
   that source to the badge. It plays under its own name, which the list
-  did not hold, so the badge had stayed empty.
+  did not hold, so the badge had stayed empty. *Amended 2026-12-10* (C23):
+  for a source the badge is now its renderer's mark.
 - **C17. Rotation as the previous engine had it** (George, 2026-12-09, on
   the preview: the same first skin every time). With *Rotate skin per
   track* on, the first skin is random too: the host had shown the skin
@@ -230,6 +231,40 @@ under the core, the tap, every pack at every size, the settings.
   the spectrum), weak but readable contrast, a spectrum's bars a few
   pixels past a panel narrower than its own picture, and the needles of
   a few letterboxed meters reaching into the band.
+- **C22. The format pictures' waveform stands clear of the word**
+  (George, 2026-12-10, after seeing bars over the word on sofapi; chosen
+  from four ways shown on a mock-up). Seven picture designs, used by 23
+  skins, draw a waveform mirrored about a row, its lower half running down
+  into the word. The pack build redraws those sets: the waveform's upper
+  half only, each bar at its full height standing on a line above the word
+  (shorter where the picture has no room), the word set again in the face
+  it was drawn in (DejaVu Sans Bold) and fitted to the drawn letters, the
+  line under it kept as drawn, in the picture's own colour. An SVG set
+  (each holds one skin) becomes PNGs in that skin's badge colour, which
+  Glass takes before the SVG. The sets are listed (`equaliser.tsv`); a
+  picture whose word is not found as drawn fails the build. `fixed.txt`
+  lists each.
+- **C23. A source's badge is its renderer's mark** (George, 2026-12-10, on
+  the same mock-up: the panel's mark alone, centred in the space the skin
+  gives the badge, in every skin with a badge). When Spotify, AirPlay,
+  Bluetooth, the radio or Roon plays, the badge shows the mark the panel
+  shows for it: Spotify's, Gexis's AirPlay, Bluetooth and radio marks,
+  Roon's initial in a ring. The colours are the panel's, or its light
+  theme's where the skin draws its badge dark (its own pictures' colour
+  where it has them, else its badge colour). The pack build draws, for
+  each skin with a badge, one picture per source at the size of the
+  skin's badge box with the mark centred in it: 70 % as high as the
+  skin's own format pictures stand in the box where it has them, else 1.3
+  times the badge's text size, at most 90 % of the box. Skins sharing a
+  folder share its pictures, so each skin's carry its own name
+  (`<source>_<id>.png`, the id from the skin's name), and the host sends
+  that name as the badge's type when the file is there, else the source
+  as before. So that every skin draws a picture, the host asks Glass for
+  pictures (`playinfo.type.mode = icon`, where it set `text`); a format
+  with no picture of its own still shows as its text, in the same place.
+  So that formats stay as they were, the pack leaves out the format
+  pictures of the Gelo5 1920x1080 folders none of whose skins asked for
+  pictures, which were never shown; `dropped.txt` names them.
 
 ## As built (2026-12-09)
 
