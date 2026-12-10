@@ -46,9 +46,12 @@ def next_track(state: PlaybackState) -> dict | None:
 class PeppyMetadataWriter:
     """Subscribed to `StateStore`, like `MetadataFileWriter`."""
 
-    def __init__(self, path: Path = DEFAULT_PATH) -> None:
+    def __init__(self, path: Path = DEFAULT_PATH, stand_ins: dict[str, str] | None = None) -> None:
         self._path = path
         self._last: str | None = None
+        #: ADR-0195 C16 as amended: a plugin standing in for a built-in
+        #: source (ADR-0190 C8), by its id, and the source it stands for.
+        self._stand_ins = dict(stand_ins or {})
         #: ADR-0112: the playing artist's photos on disk, for the skins'
         #: fanart frame. Set by the fanart follower, empty until it answers.
         self.fanart: list[str] = []
@@ -62,6 +65,8 @@ class PeppyMetadataWriter:
         payload = json.dumps(
             {
                 "source": state.active,
+                # The built-in source a stand-in plays as, for the skins' badge.
+                "kind": self._stand_ins.get(state.active, state.active) if state.active else None,
                 "title": metadata.title,
                 "artist": metadata.artist,
                 "album": metadata.album,

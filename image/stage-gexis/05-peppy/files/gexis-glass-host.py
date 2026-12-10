@@ -265,8 +265,9 @@ SOURCE_TYPES = {"spotify": "spotify", "bluetooth": "bluetooth", "airplay": "airp
 
 def track_type(np: dict) -> str:
     """The badge's key: the file's format for LMS, the source for the
-    others; empty for anything outside the two lists."""
-    source = np.get("source") or ""
+    others - for a plugin standing in for one, the source it stands for
+    (`kind`); empty for anything outside the two lists."""
+    source = np.get("kind") or np.get("source") or ""
     if source == "lms":
         return LMS_TYPES.get(str(np.get("file_type") or "").lower(), "")
     return SOURCE_TYPES.get(source, "")

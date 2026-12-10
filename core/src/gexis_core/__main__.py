@@ -4100,7 +4100,7 @@ async def main() -> None:
 
     # What the Peppy screen draws (criterion 7). A separate file from
     # currentsong.txt, which is moOde's format for moOde's readers.
-    peppy_writer = PeppyMetadataWriter()
+    peppy_writer = PeppyMetadataWriter(stand_ins={p.id: p.replaces for p in installed_plugins if p.replaces})
     state_store.subscribe(peppy_writer.write)
 
     # Phase 7 (ADR-0038): the same server, and the same player, the renderer

@@ -150,6 +150,9 @@ def test_the_badge_is_lms_s_format_or_the_source(host):
     assert badge(source="spotify") == "spotify" and badge(source="radio") == "radio"
     assert badge(source="someplugin") == ""
     assert host.state_for_glass({"source": "spotify"})["trackType"] == ""
+    # As amended: a plugin standing in for a built-in source is that source.
+    assert badge(source="soloist", kind="spotify") == "spotify"
+    assert badge(source="someplugin", kind="someplugin") == ""
 
 
 def test_a_named_skin_is_shown_when_not_rotating(host, tmp_path):

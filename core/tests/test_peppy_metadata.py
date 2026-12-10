@@ -133,3 +133,16 @@ def test_lms_s_file_type_reaches_the_visualiser(tmp_path):
     path = tmp_path / "nowplaying.json"
     PeppyMetadataWriter(path).write(PlaybackState(active="lms", metadata=TrackMetadata(title="T", file_type="flc")))
     assert read(path)["file_type"] == "flc"
+
+
+def test_a_stand_in_plugin_is_the_source_it_stands_for(tmp_path):
+    """ADR-0195 C16 as amended: Spotify through a plugin standing in for it
+    (ADR-0190 C8) is Spotify to the skins' badge; the source stays its own."""
+    path = tmp_path / "nowplaying.json"
+    writer = PeppyMetadataWriter(path, stand_ins={"soloist": "spotify"})
+    writer.write(state(active="soloist", title="T", transport="playing"))
+    assert read(path)["source"] == "soloist" and read(path)["kind"] == "spotify"
+    writer.write(state(active="lms", title="T", transport="playing"))
+    assert read(path)["kind"] == "lms"
+    writer.write(PlaybackState(active=None, metadata=BLANK_METADATA))
+    assert read(path)["kind"] is None
