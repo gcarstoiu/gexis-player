@@ -146,8 +146,27 @@ dry run 4 upgraded with gexis-ui, none removed; core and peppy restarted,
 NRestarts 0; the row served with five sections; the kits removed from
 the player). ADR-0022's inventory updated on George's confirmation
 (C9's two rows ended, needle smoothing and animation as Glass's, C17,
-`skin_rotation`). **Next:** George's look; the wiki (1.21.0 on Testing,
-41 in progress) for his look; then merge into `next` and a release.
+`skin_rotation`). **George's photos, 2026-12-10** (sample rate over the
+clock, under the cover; an artist's name under ALBUM): the first whole-skin check had
+only confirmed each field was drawn at its position. Redone: every skin
+drawn (`~/projects/scratch/ph41/fulltest`: `render3.py` keeps Glass's scene
+record, `geom.py` measures each text with Glass's fonts and rules against
+the others, the cover, the photo, the badge, the foreground and the
+edges), then every frame looked at by eye (field-named texts; nine
+reviewers, notes in `fulltest/review-notes`). Fixed: C15 widened to Gelo5's
+own sets (353 more), C19 texts under the foreground (21 skins,
+`lifted.tsv`), C20 the sample rate fitted to its box by the host (140
+cut), C21 overrides (RUNNING TIME shows elapsed in 12, a swapped
+TOTAL/ELAPSED, four unreadable colours, three badge boxes, two boxes too
+narrow, Titanium's rate). Final pass: no field hidden, cut or in a box
+printed for another; left as upstream drew them and listed for George:
+placements on bezels, weak contrast, bars a few px past a panel, needle
+tails in a letterbox band. The name under ALBUM: the skin is right (the
+field-named texts prove it); the track's own tags look swapped, to be
+looked at only with George's consent. 1280x800 pack built locally with all of
+it (`packaging/out`, dirty build of git12); not yet on sofapi (needs
+George's word). **Next:** George's look; the wiki (1.21.0 on Testing, 41
+in progress) for his look; then merge into `next` and a release.
 
 **ADR-0182 in `main`**: `.github/workflows/upstream.yml` runs
 `packaging/upstream-daily.sh` daily (a bump branch for a part packaged here,

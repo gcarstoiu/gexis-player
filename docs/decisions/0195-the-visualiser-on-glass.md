@@ -150,7 +150,16 @@ under the core, the tap, every pack at every size, the settings.
   reads a position as unsigned and draws no line. The pack build moves the
   box onto the screen about the same centre, with a width of its own,
   never narrower than the line; `fixed.txt` lists each. A negative
-  position not centred in a box fails the build.
+  position not centred in a box fails the build. **Amended 2026-12-10**
+  (George's photos from sofapi: the sample rate over the clock in
+  `113G5_Old Spectrum S+M`, and under the cover in `101G5_Free S+M`): the
+  same difference holds for every centred skin whose line has no box of
+  its own - PeppyMeter centred it in the skin's text box
+  (`playinfo.maxwidth`) from its position, Glass in a box as wide as the
+  line - 353 more skins, all Gelo5's but two. Each gets the skin's box as
+  its own, narrowed about the same centre where it would leave the screen.
+  The check that missed it confirmed only that a field was drawn at its
+  position; the check after it measures where each text lands (C13).
 - **C16. The skins' format badge is filled** (1,040 of the 1,116 skins
   have its place on the screen; under C10 every one was empty, since
   Glass draws it only from the track's type and the host sent none).
@@ -183,6 +192,40 @@ under the core, the tap, every pack at every size, the settings.
   The core passes the ticks in the selection file (`chosen`) and each
   skin's type to the list (`optionGroups`). In ADR-0022's inventory on
   George's confirmation, 2026-12-09.
+- **C19. Texts PeppyMeter drew over the foreground stay over it**
+  (2026-12-10, found measuring every skin after George's photos).
+  PeppyMeter, and our driver after it, drew the title, its fields, the
+  time and the sample rate after the meter, foreground picture included;
+  Glass draws the foreground last, above everything, so in 15 of Gelo5's
+  skins a text sat under a bezel or a panel and did not show. For each,
+  the pack build lifts the foreground's pixels inside that text's box into
+  the background picture, and clears them from the foreground: the text
+  is then drawn over the same pixels, as before, and nothing else
+  changes. The boxes are listed per skin (`lifted.tsv`), measured with
+  Glass's fonts, each as wide as its field's box; a picture that is not
+  as listed fails the build. `fixed.txt` lists each.
+- **C20. The sample rate fits its box as the old engine fitted it**
+  (2026-12-10, the same measuring: 140 skins cut "44.1 kHz 16 bit" at the
+  edge of the box the skin gives the line, Glass cutting a line that does
+  not scroll). Our driver fitted the line first by leaving out the bit
+  depth (ADR-0036 as amended 2026-10-02). The host now measures the line
+  in the box and the type the skin on the screen gives it, with Glass's
+  own fonts, and sends it without the bit depth when the whole does not
+  fit; a skin with no box of its own for the line keeps it whole.
+- **C21. Every frame looked at, and the skins' own slips corrected**
+  (2026-12-10, after George's photos: the measuring above, then each of
+  the 1,116 frames by eye, field-named texts making a wrong box plain).
+  Reviewed per-skin corrections in `overrides.tsv` (ADR-0111's table), now
+  of three kinds: a field in a box printed for another - twelve skins
+  print RUNNING TIME over the time remaining and now show the time elapsed
+  there, and one swaps TOTAL and ELAPSED; a text that cannot be read -
+  four skins' colours on their own panels (contrast 1.1-1.4:1); and a
+  badge whose box cut its label. Left as they are, the same as with the
+  previous engine and listed for George: the designers' own placements
+  (a cover over a tape's reels, a sample rate on a bezel, a title over
+  the spectrum), weak but readable contrast, a spectrum's bars a few
+  pixels past a panel narrower than its own picture, and the needles of
+  a few letterboxed meters reaching into the band.
 
 ## As built (2026-12-09)
 
