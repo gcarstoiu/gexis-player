@@ -398,6 +398,7 @@ def assemble(args) -> dict:
     reviewed = apply_removals(a, args.removed) if args.removed else []
     fixed = apply_overrides(a, args.overrides) if args.overrides else []
     fixed += place_sample_rates(a)
+    fixed += apply_lifts(a, args.lifted) if args.lifted else []
 
     # -- Finding 050, held ------------------------------------------------
     check_backgrounds(a)
@@ -578,14 +579,20 @@ SAMPLE_LINE_EMS = 8.5
 
 
 def place_sample_rates(a: Assembly) -> list[dict]:
-    """**A centred sample-rate line whose box starts left of the screen**
-    (ADR-0195; 46 of Gelo5's skins, e.g. `playinfo.samplerate.pos =
-    -200,750` with `playinfo.maxwidth = 778` in a centred skin: the line
-    centred at x 189). PeppyMeter and the old engine centred the line in
-    that box; Glass reads a position as unsigned and draws no line. The box
-    is moved onto the screen about the same centre, as wide as the screen
-    allows (at least the line), with a width of its own. Recorded with the
-    overrides; one that is not centred in a box fails the build."""
+    """**The sample-rate line where PeppyMeter put it** (ADR-0195 C15, as
+    amended 2026-12-10 on George's photos). In a centred skin whose line has
+    no box of its own, PeppyMeter and the old engine centred it in the
+    skin's text box, `playinfo.maxwidth`, starting at the line's position:
+    Gelo5's `113G5_Old Spectrum S+M` puts it at x 170 in a 1250 box, so in
+    the right-hand window at x 795. Glass makes the box only as wide as the
+    line, and drew it over the clock at x 250. Each such line is given the
+    skin's box as its own; one whose box starts left of the screen (where
+    Glass, reading the position as unsigned, drew nothing) or runs past its
+    right edge has it narrowed about the same centre, never narrower than
+    the line. Only Gelo5's own sets (`gelo5*`) were drawn for PeppyMeter's
+    rule; another pack's line on the screen is left to Glass's. Recorded
+    with the overrides; a line left of the screen that is not centred in a
+    box fails the build."""
     width = int(a.size.split("x")[0])
     out = []
     for meters in sorted(a.out.glob(f"*/templates/{a.size}/meters.txt")):
@@ -596,14 +603,21 @@ def place_sample_rates(a: Assembly) -> list[dict]:
             if name is None:
                 continue
             o = options(lines)
-            parts = [p.strip() for p in o.get("playinfo.samplerate.pos", "").split(",")]
-            if not parts[0].startswith("-"):
+            pos = o.get("playinfo.samplerate.pos", "")
+            if not pos or "playinfo.samplerate.maxwidth" in o:
                 continue
+            parts = [p.strip() for p in pos.split(",")]
             centred = (o.get("playinfo.center") or o.get("playinfo.text.center") or "").lower() == "true"
             box = int(o.get("playinfo.maxwidth", "0") or 0)
-            if not centred or not box or "playinfo.samplerate.maxwidth" in o:
-                raise PackError(f"{pack} [{name}]: the sample rate at {o['playinfo.samplerate.pos']}"
-                                " is not centred in a box")
+            if not centred or not box:
+                if parts[0].startswith("-"):
+                    raise PackError(f"{pack} [{name}]: the sample rate at {pos} is not centred in a box")
+                continue
+            # On the screen, only Gelo5's own sets were drawn for PeppyMeter's
+            # rule; a pack made for Glass places the line for Glass's (the
+            # t1800 pack's between its badge and its clock).
+            if not parts[0].startswith("-") and not pack.startswith("gelo5"):
+                continue
             style = parts[2] if len(parts) > 2 and parts[2] else "light"
             least = round(SAMPLE_LINE_EMS * int(o.get(f"font.size.{style}", "20") or 20))
             centre = int(parts[0]) + box / 2
@@ -616,16 +630,80 @@ def place_sample_rates(a: Assembly) -> list[dict]:
             i = max(i for i, l in enumerate(lines) if re.match(r"^\s*playinfo\.samplerate\.pos\s*=", l))
             m = re.match(r"^(\s*)playinfo\.samplerate\.pos(\s*=\s*)", lines[i])
             ending = "\r\n" if lines[i].endswith("\r\n") else "\n"
-            lines[i] = f"{m.group(1)}playinfo.samplerate.pos{m.group(2)}{new_pos}{ending}"
+            why = (f"centred at x {centre:g} in the skin's text box, as PeppyMeter drew it; "
+                   "Glass makes the box as wide as the line")
+            if new_pos != pos:
+                lines[i] = f"{m.group(1)}playinfo.samplerate.pos{m.group(2)}{new_pos}{ending}"
+                out.append({"pack": pack, "skin": name, "key": "playinfo.samplerate.pos",
+                            "from": pos, "to": new_pos, "reason": why})
             lines.insert(i + 1, f"playinfo.samplerate.maxwidth = {own}{ending}")
-            why = f"centred at x {centre:g} in a box starting left of the screen, which Glass does not draw"
-            out += [{"pack": pack, "skin": name, "key": "playinfo.samplerate.pos",
-                     "from": o["playinfo.samplerate.pos"], "to": new_pos, "reason": why},
-                    {"pack": pack, "skin": name, "key": "playinfo.samplerate.maxwidth",
-                     "from": "-", "to": str(own), "reason": why}]
+            out.append({"pack": pack, "skin": name, "key": "playinfo.samplerate.maxwidth",
+                        "from": "-", "to": str(own), "reason": why})
             changed = True
         if changed:
             meters.write_bytes("".join("".join(l) for _n, l in parsed).encode("utf-8", "surrogateescape"))
+    return out
+
+
+def set_last(lines: list[str], key: str, value: str) -> None:
+    """A section's key set to a value, the last of a repeated key being the
+    one read (options())."""
+    pattern = re.compile(r"^(\s*)" + re.escape(key) + r"(\s*=\s*)")
+    i = max(i for i, l in enumerate(lines) if pattern.match(l))
+    m = pattern.match(lines[i])
+    ending = "\r\n" if lines[i].endswith("\r\n") else "\n"
+    lines[i] = f"{m.group(1)}{key}{m.group(2)}{value}{ending}"
+
+
+def apply_lifts(a: Assembly, table: Path) -> list[dict]:
+    """**A text PeppyMeter drew over the foreground stays over it** (ADR-0195
+    C19). PeppyMeter drew the texts after the meter, its foreground picture
+    included; Glass draws the foreground last. For each listed skin, the
+    foreground's pixels inside each listed box (screen pixels, the field's
+    box) are laid onto the background picture and cleared from the
+    foreground, both written as the skin's own copies: the text is drawn
+    over the same pixels, and nothing else changes. The foreground must be
+    the picture listed (the first 16 hex of its SHA256), or the build fails."""
+    from PIL import Image
+
+    out = []
+    for size, folder, kind, skin, rects, digest, reason in table_rows(table, a.size, 7):
+        directory = a.out / folder / kind / a.size
+        meters = directory / "meters.txt"
+        if not meters.is_file():
+            raise PackError(f"lifted.tsv: no {folder}/{kind}/meters.txt")
+        parsed = blocks(read_text(meters))
+        lines = next((l for n, l in parsed if n == skin), None)
+        if lines is None:
+            raise PackError(f"lifted.tsv: no [{skin}] in {folder}")
+        o = options(lines)
+        fgr_name, bgr_name = o.get("fgr.filename"), o.get("bgr.filename")
+        if not fgr_name or not bgr_name:
+            raise PackError(f"lifted.tsv: {folder} [{skin}] has no foreground and background")
+        if sha256(directory / fgr_name)[:16] != digest:
+            raise PackError(f"lifted.tsv: {folder} [{skin}] {fgr_name} is not the picture listed")
+        mx, my = int(o.get("meter.x", "0") or 0), int(o.get("meter.y", "0") or 0)
+        fgr = Image.open(directory / fgr_name).convert("RGBA")
+        bgr = Image.open(directory / bgr_name).convert("RGBA")
+        for rect in rects.split(";"):
+            x0, y0, x1, y1 = (int(v) for v in rect.split(","))
+            box = (max(0, x0 - mx), max(0, y0 - my),
+                   min(fgr.width, bgr.width, x1 - mx), min(fgr.height, bgr.height, y1 - my))
+            if box[2] <= box[0] or box[3] <= box[1]:
+                continue
+            bgr.paste(Image.alpha_composite(bgr.crop(box), fgr.crop(box)), box[:2])
+            fgr.paste(Image.new("RGBA", (box[2] - box[0], box[3] - box[1]), (0, 0, 0, 0)), box[:2])
+        stem = SAFE.sub("_", skin)
+        new_bgr = f"{Path(bgr_name).stem}.{stem}.lifted.png"
+        new_fgr = f"{Path(fgr_name).stem}.{stem}.lifted.png"
+        bgr.save(directory / new_bgr, optimize=True)
+        fgr.save(directory / new_fgr, optimize=True)
+        set_last(lines, "bgr.filename", new_bgr)
+        set_last(lines, "fgr.filename", new_fgr)
+        meters.write_bytes("".join("".join(l) for _n, l in parsed).encode("utf-8", "surrogateescape"))
+        why = f"{reason} (foreground under {rects} moved into the background)"
+        out += [{"pack": folder, "skin": skin, "key": "bgr.filename", "from": bgr_name, "to": new_bgr, "reason": why},
+                {"pack": folder, "skin": skin, "key": "fgr.filename", "from": fgr_name, "to": new_fgr, "reason": why}]
     return out
 
 
@@ -702,6 +780,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--stock", type=Path, help="peppy_screensaver, extracted (1280x800 only)")
     p.add_argument("--removed", type=Path, help="removed.tsv: duplicates left out after review")
     p.add_argument("--overrides", type=Path, help="overrides.tsv: per-skin key corrections")
+    p.add_argument("--lifted", type=Path, help="lifted.tsv: foreground over a text, moved under it")
     args = p.parse_args(argv)
     try:
         report = assemble(args)

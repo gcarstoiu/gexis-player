@@ -719,10 +719,14 @@ named peppy_templates), Glass's own skins among them, pinned at commit
 peppy_screensaver's stock 1280x800 skins, whose only source is an archived
 repository, and the badge slots went with ADR-0195. Reviewed repeats are
 left out (`removed.tsv`) and single keys corrected (`overrides.tsv`); a
-sample-rate line centred in a box that starts left of the screen, which
-Glass does not draw, has its box moved onto the screen about the same
-centre (`assemble.py`, ADR-0195 C15). The pack's `fixed.txt` lists every
-correction.
+centred sample-rate line with no box of its own is given the skin's text
+box (`playinfo.maxwidth`), where PeppyMeter centred it and Glass would
+centre it in a box as wide as the line - narrowed about the same centre
+where it would leave the screen (`assemble.py`, ADR-0195 C15 as amended);
+and a text PeppyMeter drew over the skin's foreground picture, which Glass
+draws above the texts, has the foreground's pixels under it moved into the
+background picture, in the skin's own copies of both (`lifted.tsv`, measured
+with Glass's fonts; C19). The pack's `fixed.txt` lists every correction.
 
 The core (`skin_packs.py`, `_skins_ensure()` in `__main__.py`) decides which
 pack the screen wants - its exact size, else the largest that fits in the same

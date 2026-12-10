@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import asyncio
 import configparser
+import functools
 import json
 import os
 import random
@@ -269,6 +270,50 @@ def track_type(np: dict) -> str:
     if source == "lms":
         return LMS_TYPES.get(str(np.get("file_type") or "").lower(), "")
     return SOURCE_TYPES.get(source, "")
+
+
+#: Glass's sizes for a style without `font.size.<style>`, and its faces.
+STYLE_SIZES = {"light": 30, "regular": 35, "bold": 40, "italic": 35, "digi": 40}
+STYLE_FACES = {"light": "PeppyFont-Light.ttf", "regular": "PeppyFont-Regular.ttf",
+               "bold": "PeppyFont-Bold.ttf", "italic": "PeppyFont-Italic.ttf",
+               "digi": "DSEG7Classic-Italic.ttf"}
+
+
+def rate_fits(options: dict, folder: Path | None, line: str) -> bool:
+    """**Whether the sample-rate line fits its box** (ADR-0195 C20): the box
+    the skin gives the line, which Glass cuts at, measured in the line's own
+    type with Glass's fonts. No box of its own, or no way to measure: it
+    fits (Glass never cuts a line without one)."""
+    try:
+        box = int(options.get("playinfo.samplerate.maxwidth", "0") or 0)
+    except ValueError:
+        box = 0
+    if box <= 0 or not line:
+        return True
+    parts = [p.strip().lower() for p in str(options.get("playinfo.samplerate.pos", "")).split(",")]
+    style = parts[2] if len(parts) > 2 and parts[2] in STYLE_FACES else "light"
+    try:
+        size = int(options.get("playinfo.samplerate.fontsize") or options.get(f"font.size.{style}")
+                   or STYLE_SIZES[style])
+    except ValueError:
+        size = STYLE_SIZES[style]
+    own = str(options.get("playinfo.samplerate.font") or "").strip()
+    face = GLASS_HOME / "fonts" / STYLE_FACES[style]
+    if own:
+        for candidate in (Path(own), (folder / own) if folder else None):
+            if candidate is not None and candidate.is_file():
+                face = candidate
+                break
+    return _width(str(face), size, line) <= box
+
+
+@functools.lru_cache(maxsize=512)
+def _width(face: str, size: int, line: str) -> float:
+    try:
+        from PIL import ImageFont
+        return ImageFont.truetype(face, max(1, size)).getlength(line)
+    except (ImportError, OSError, ValueError):
+        return 0.0
 
 
 def state_for_glass(np: dict) -> dict:
@@ -599,7 +644,7 @@ exit.on.touch = True
         self.clients.add(writer)
         try:
             writer.write(self.line({"kind": "hello", "protocol": 1, "plugin": "gexis"}))
-            writer.write(self.line({"kind": "state", "state": state_for_glass(self.nowplaying)}))
+            writer.write(self.line({"kind": "state", "state": self.state()}))
             writer.write(self.line({"kind": "queue", "items": queue_for_glass(self.nowplaying)}))
             writer.write(self.line({"kind": "power", "standby": False}))
             await writer.drain()
@@ -632,10 +677,23 @@ exit.on.touch = True
         elif name == "volume" and isinstance(value, (int, float)):
             await loop.run_in_executor(None, tell_core, "/volume", {"percent": max(0, min(100, round(value)))})
 
+    def state(self) -> dict:
+        """The player's state for Glass, the sample-rate line fitted to the
+        skin on the screen (ADR-0195 C20): without the bit depth when the
+        whole line does not fit the box the skin gives it."""
+        state = state_for_glass(self.nowplaying)
+        options = self.corpus.skins.get(self.current or "")
+        if options and state.get("bitdepth"):
+            base, folder = self.corpus.theme[self.current]
+            line = f"{state['samplerate']} {state['bitdepth']}".strip()
+            if not rate_fits(options, base / folder, line):
+                state["bitdepth"] = ""
+        return state
+
     async def broadcast(self) -> None:
         if not self.clients:
             return
-        payload = self.line({"kind": "state", "state": state_for_glass(self.nowplaying)})
+        payload = self.line({"kind": "state", "state": self.state()})
         payload += self.line({"kind": "queue", "items": queue_for_glass(self.nowplaying)})
         for writer in list(self.clients):
             try:
@@ -742,6 +800,8 @@ exit.on.touch = True
             self.write_config(skin)
             self.current = skin
             await self.show_meter(skin)
+            # The line fitted to the new skin's box (C20).
+            await self.broadcast()
             log(f"showing {skin}")
             return
         # **No gap between two skins** (George, 2026-12-09: the visualiser

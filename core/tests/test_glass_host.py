@@ -124,6 +124,22 @@ def test_the_player_s_state_is_volumio_s_shape(host):
     assert stopped["status"] == "stop" and stopped["samplerate"] == "" and stopped["volume"] == 0
 
 
+def test_the_sample_rate_leaves_out_the_bit_depth_where_it_would_be_cut(host, tmp_path, monkeypatch):
+    """ADR-0195 C20: Glass cuts a line at the box the skin gives it; the old
+    engine left out the bit depth first. Measured here at 10 px a letter."""
+    monkeypatch.setattr(host, "_width", lambda face, size, line: 10.0 * len(line))
+    h = host.Host()
+    h.corpus = host.Corpus.load(_packs(tmp_path), "1280x800")
+    h.nowplaying = {"source": "lms", "transport": "playing", "sample_rate": 44100, "bit_depth": 16}
+    h.current = "Needles"
+    h.corpus.skins["Needles"]["playinfo.samplerate.maxwidth"] = "100"
+    assert (h.state()["samplerate"], h.state()["bitdepth"]) == ("44.1 kHz", "")
+    h.corpus.skins["Needles"]["playinfo.samplerate.maxwidth"] = "200"
+    assert h.state()["bitdepth"] == "16 bit"
+    del h.corpus.skins["Needles"]["playinfo.samplerate.maxwidth"]
+    assert h.state()["bitdepth"] == "16 bit"
+
+
 def test_the_badge_is_lms_s_format_or_the_source(host):
     """ADR-0195 C16: Glass draws the skin's format badge from trackType."""
     def badge(**np):

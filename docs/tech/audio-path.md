@@ -1279,7 +1279,10 @@ flowchart LR
     skin's format badge (its own icon, else a label), is Lyrion's file
     format (its tag `o`: FLAC, MP3, DSD...) or the source for the others
     (Spotify, Bluetooth, AirPlay, radio, Roon); anything else leaves the
-    badge empty (ADR-0195 C16). A theme's touch controls come back on it - play and
+    badge empty (ADR-0195 C16). The sample-rate line is fitted to the box
+    the skin on the screen gives it, measured with Glass's fonts: without
+    the bit depth when the whole line would be cut (C20). A theme's touch
+    controls come back on it - play and
     pause, next, previous, mute and volume - and go to the core's
     `/transport` and `/volume` routes with the panel's token (ADR-0170).
   - **Fanart.** Glass asks "the player" for an artist's photos on

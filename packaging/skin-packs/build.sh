@@ -93,7 +93,7 @@ ROOT="$STAGE/opt/gexis-peppy/packs/$SIZE"
 python3 "$HERE/assemble.py" --size "$SIZE" --index "$WORK/index.json" \
 	--catalog "$WORK/cat" --gelo5 "$WORK/gelo5" --out "$ROOT" --work "$WORK/assemble" \
 	--report "$WORK/report.json" --letterbox "$FILES/letterbox.py" \
-	--removed "$HERE/removed.tsv" --overrides "$HERE/overrides.tsv"
+	--removed "$HERE/removed.tsv" --overrides "$HERE/overrides.tsv" --lifted "$HERE/lifted.tsv"
 python3 "$HERE/describe.py" "$WORK/report.json" "$HERE/pins.json" "$STAGE"
 # Each skin's display name, "Brand · Model · variant" (George, 2026-10-02);
 # the skin's own name stays its key. Fails on two skins reading the same.

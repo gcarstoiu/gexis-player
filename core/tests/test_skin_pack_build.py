@@ -7,6 +7,7 @@ The rest are the policy the record sets: no pack in the image, none in the
 release's Depends, every pack in the release."""
 from __future__ import annotations
 
+import io
 import json
 import re
 import sys
@@ -36,7 +37,8 @@ def write(folder: Path, files: dict[str, bytes | str]) -> None:
 
 
 def run(tmp_path, gelo5: dict, catalog: dict[str, tuple[list, dict]], size="800x480",
-        stock: dict | None = None, removed: list[str] | None = None, overrides: list[str] | None = None):
+        stock: dict | None = None, removed: list[str] | None = None, overrides: list[str] | None = None,
+        lifted: list[str] | None = None):
     """`gelo5`: {"<top>/<folder>/<file>": data}. `catalog`: name -> (units,
     files), the units as catalog/index.json has them; a name starting with
     another size is that size's pack. `stock`: peppy_screensaver's files."""
@@ -55,7 +57,7 @@ def run(tmp_path, gelo5: dict, catalog: dict[str, tuple[list, dict]], size="800x
     if stock is not None:
         write(tmp_path / "stock", stock)
         extra += ["--stock", str(tmp_path / "stock")]
-    for flag, rows in (("--removed", removed), ("--overrides", overrides)):
+    for flag, rows in (("--removed", removed), ("--overrides", overrides), ("--lifted", lifted)):
         if rows is not None:
             table = tmp_path / f"{flag[2:]}.tsv"
             table.write_text("# a comment\nheader\n" + "".join(f"{r}\n" for r in rows))
@@ -362,6 +364,36 @@ def test_a_centred_sample_rate_left_of_the_screen_is_moved_onto_it(tmp_path):
         ("02G5_B", "playinfo.samplerate.pos"), ("02G5_B", "playinfo.samplerate.maxwidth")]
 
 
+def test_a_centred_sample_rate_gets_the_skins_box_as_peppymeter_drew_it(tmp_path):
+    """ADR-0195 C15 as amended (George's photos, 2026-12-10): a centred line
+    with no box of its own was centred in the skin's text box; Glass makes
+    the box as wide as the line, and drew it over the clock. The skin's box
+    becomes the line's (A), narrowed about its centre where it would run off
+    the screen (B: centred at 400 + 389 = 789, 11 from the edge, so 22 wide
+    - under the line's least, 170, which then ends at the screen's edge);
+    a line with its own box, or in a skin that is not centred, is left
+    alone (C, D)."""
+    centred = "playinfo.center = True\nplayinfo.maxwidth = 778\nfont.size.light = 20\n"
+    rc, out, report = run(tmp_path, {
+        "templates/800x480_Gelo5 00-99 Skin_1000/meters.txt":
+            meter("01G5_A", "a.png", centred + "playinfo.samplerate.pos = 0,400,light")
+            + meter("02G5_B", "b.png", centred + "playinfo.samplerate.pos = 400,40")
+            + meter("03G5_C", "c.png", centred + "playinfo.samplerate.pos = 170,50\nplayinfo.samplerate.maxwidth = 90")
+            + meter("04G5_D", "d.png", "playinfo.maxwidth = 778\nplayinfo.samplerate.pos = 170,50"),
+        **{f"templates/800x480_Gelo5 00-99 Skin_1000/{c}.png": c.encode() for c in "abcdn"},
+    }, {})
+    assert rc == 0
+    sections = {n: assemble.options(l) for n, l in
+                assemble.blocks((out / "gelo5/templates/800x480/meters.txt").read_text()) if n}
+    assert (sections["01G5_A"]["playinfo.samplerate.pos"], sections["01G5_A"]["playinfo.samplerate.maxwidth"]) == ("0,400,light", "778")
+    assert (sections["02G5_B"]["playinfo.samplerate.pos"], sections["02G5_B"]["playinfo.samplerate.maxwidth"]) == ("630,40", "170")
+    assert sections["03G5_C"]["playinfo.samplerate.maxwidth"] == "90"
+    assert "playinfo.samplerate.maxwidth" not in sections["04G5_D"]
+    assert [(f["skin"], f["key"]) for f in report["fixed"]] == [
+        ("01G5_A", "playinfo.samplerate.maxwidth"),
+        ("02G5_B", "playinfo.samplerate.pos"), ("02G5_B", "playinfo.samplerate.maxwidth")]
+
+
 def test_a_sample_rate_left_of_the_screen_not_centred_fails_the_build(tmp_path, capsys):
     rc, _, _ = run(tmp_path, {
         "templates/800x480_Gelo5 00-99 Skin_1000/meters.txt":
@@ -380,8 +412,62 @@ def test_an_override_whose_old_value_moved_fails_the_build(tmp_path, capsys):
     assert "is 'a.png', not 'other.png'" in capsys.readouterr().err
 
 
+def test_a_pack_made_for_glass_keeps_glass_s_sample_rate(tmp_path):
+    """ADR-0195 C15 as amended: only Gelo5's own sets were drawn for
+    PeppyMeter's rule; a catalog pack's line on the screen is Glass's (the
+    t1800 pack places it between its badge and its clock)."""
+    centred = "playinfo.center = True\nplayinfo.maxwidth = 480\nfont.size.light = 20\n"
+    rc, out, report = run(tmp_path, GELO_TWO, {
+        "800x480_t1800": ([unit("800x480_t1800")], {
+            "800x480_t1800/meters.txt": meter("tubes", "t.png", centred + "playinfo.samplerate.pos = 335,525,light"),
+            "800x480_t1800/t.png": b"T", "800x480_t1800/n.png": b"N"}),
+    })
+    assert rc == 0
+    tubes = assemble.options(next(l for n, l in assemble.blocks(
+        (out / "800x480_t1800/templates/800x480/meters.txt").read_text()) if n == "tubes"))
+    assert "playinfo.samplerate.maxwidth" not in tubes and not report["fixed"]
+
+
+def _png(path, colour, size=(40, 20)):
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGBA", size, colour).save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def test_a_text_under_the_foreground_is_drawn_over_it_again(tmp_path):
+    """ADR-0195 C19: inside the listed box the foreground's pixels move onto
+    the background and leave the foreground clear, in the skin's own copies
+    (another skin sharing the pictures keeps them); a foreground that is not
+    the one listed fails the build."""
+    import hashlib
+    from PIL import Image
+    folder = "templates/800x480_Gelo5 00-99 Skin_1000"
+    fgr, bgr = _png(None, (200, 0, 0, 255)), _png(None, (0, 0, 200, 255))
+    files = {f"{folder}/meters.txt": meter("01G5_A", "b.png", "fgr.filename = f.png\nmeter.x = 0\nmeter.y = 0")
+             + meter("02G5_B", "b.png", "fgr.filename = f.png\nmeter.x = 0\nmeter.y = 0\nplayinfo.title.pos = 1,1"),
+             f"{folder}/b.png": bgr, f"{folder}/f.png": fgr, f"{folder}/n.png": b"N"}
+    digest = hashlib.sha256(fgr).hexdigest()[:16]
+    rc, out, report = run(tmp_path, files, {}, lifted=[
+        f"800x480\tgelo5\ttemplates\t01G5_A\t10,5,20,15\t{digest}\tthe title under a bezel"])
+    assert rc == 0
+    sections = {n: assemble.options(l) for n, l in
+                assemble.blocks((out / "gelo5/templates/800x480/meters.txt").read_text()) if n}
+    a = sections["01G5_A"]
+    assert (a["bgr.filename"], a["fgr.filename"]) == ("b.01G5_A.lifted.png", "f.01G5_A.lifted.png")
+    assert (sections["02G5_B"]["bgr.filename"], sections["02G5_B"]["fgr.filename"]) == ("b.png", "f.png")
+    lifted_bgr = Image.open(out / "gelo5/templates/800x480" / a["bgr.filename"]).convert("RGBA")
+    lifted_fgr = Image.open(out / "gelo5/templates/800x480" / a["fgr.filename"]).convert("RGBA")
+    assert lifted_bgr.getpixel((15, 10)) == (200, 0, 0, 255) and lifted_bgr.getpixel((30, 10)) == (0, 0, 200, 255)
+    assert lifted_fgr.getpixel((15, 10))[3] == 0 and lifted_fgr.getpixel((30, 10)) == (200, 0, 0, 255)
+    assert [f["key"] for f in report["fixed"]] == ["bgr.filename", "fgr.filename"]
+    rc, _, _ = run(tmp_path / "again", files, {}, lifted=[
+        "800x480\tgelo5\ttemplates\t01G5_A\t10,5,20,15\t0000000000000000\tthe title under a bezel"])
+    assert rc == 1
+
+
 def test_the_tables_name_skins_of_the_five_sizes_only():
-    for name, width in (("removed.tsv", 7), ("overrides.tsv", 8)):
+    for name, width in (("removed.tsv", 7), ("overrides.tsv", 8), ("lifted.tsv", 7)):
         lines = [l for l in (HERE / name).read_text().splitlines() if l and not l.startswith("#")]
         assert lines[0].split("\t")[0] == "size"
         for line in lines[1:]:

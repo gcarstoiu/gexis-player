@@ -131,9 +131,12 @@ def main(argv: list[str]) -> int:
     f = [f"Settings {package} corrects (George, 2026-10-02; packaging/skin-packs/overrides.tsv;",
          "the sample rate, ADR-0195).", "",
          "One key of one skin each, from the value upstream ships: metadata drawn where it",
-         "cannot be read, or a picture named with a slip of a file the skin's folder has.",
-         "A sample-rate line centred in a box that starts left of the screen, which Glass",
-         "does not draw, has its box moved onto the screen about the same centre.", "",
+         "cannot be read, a field in a box printed for another (RUNNING TIME showing the time",
+         "remaining), or a picture named with a slip of a file the skin's folder has.",
+         "A centred sample-rate line with no box of its own gets the skin's text box, where",
+         "PeppyMeter centred it, narrowed about the same centre where it would leave the screen.",
+         "A text PeppyMeter drew over the foreground picture, which Glass draws over the texts,",
+         "has the foreground under it moved into the background picture (lifted.tsv).", "",
          f"Corrected ({len(fixed)}):"]
     for x in fixed:
         was = x["from"] if x["from"] != "-" else "(absent)"
