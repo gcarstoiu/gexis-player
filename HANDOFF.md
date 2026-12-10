@@ -162,8 +162,9 @@ narrow, Titanium's rate). Final pass: no field hidden, cut or in a box
 printed for another; left as upstream drew them and listed for George:
 placements on bezels, weak contrast, bars a few px past a panel, needle
 tails in a letterbox band. The name under ALBUM: the skin is right (the
-field-named texts prove it); the track's own tags look swapped, to be
-looked at only with George's consent. 1280x800 pack built locally with all of
+field-named texts prove it), and Lyrion holds the track with exactly
+those artist and album fields, as do all the tracks of its album (read
+with George's consent, 2026-12-10): the library's tags, not the player. 1280x800 pack built locally with all of
 it (`packaging/out`, dirty build of git12); **on sofapi since 2026-12-10
 10:32** with the preview of 0b781dd (release run 48508954037; George's
 word; dry run 4 upgraded, none removed; core and peppy restarted,
