@@ -136,7 +136,9 @@ def main(argv: list[str]) -> int:
          "A centred sample-rate line with no box of its own gets the skin's text box, where",
          "PeppyMeter centred it, narrowed about the same centre where it would leave the screen.",
          "A text PeppyMeter drew over the foreground picture, which Glass draws over the texts,",
-         "has the foreground under it moved into the background picture (lifted.tsv).", "",
+         "has the foreground under it moved into the background picture (lifted.tsv).",
+         "A set of format pictures whose waveform ran into the word is drawn again with the",
+         "waveform's upper half standing above it (equaliser.tsv).", "",
          f"Corrected ({len(fixed)}):"]
     for x in fixed:
         was = x["from"] if x["from"] != "-" else "(absent)"

@@ -399,6 +399,7 @@ def assemble(args) -> dict:
     fixed = apply_overrides(a, args.overrides) if args.overrides else []
     fixed += place_sample_rates(a)
     fixed += apply_lifts(a, args.lifted) if args.lifted else []
+    fixed += apply_equaliser(a, args.equaliser) if args.equaliser else []
 
     # -- Finding 050, held ------------------------------------------------
     check_backgrounds(a)
@@ -406,6 +407,8 @@ def assemble(args) -> dict:
     left = clashes(a)
     if left:
         raise PackError(f"names still shared after renaming: {left[:5]}")
+    # After the renames: each skin's marks carry its final name.
+    marks = draw_marks(a, args.marks, args.spotify) if args.marks else 0
 
     report = {
         "size": size,
@@ -417,6 +420,7 @@ def assemble(args) -> dict:
         "fixed": fixed,
         "dropped_files": a.dropped_files,
         "renamed": renamed,
+        "marks": marks,
     }
     return report
 
@@ -707,6 +711,82 @@ def apply_lifts(a: Assembly, table: Path) -> list[dict]:
     return out
 
 
+def apply_equaliser(a: Assembly, table: Path) -> list[dict]:
+    """**The format pictures' waveform stands clear of the word** (ADR-0195
+    C22). Each listed set is redrawn in place (`badges.equalise_set`); an
+    SVG set, which Glass tints to its one skin's badge colour, as PNGs in
+    that colour. The set's FLAC picture must be the one listed (the first
+    16 hex of its SHA256), and every picture's word must be found as drawn,
+    or the build fails."""
+    import badges
+
+    out = []
+    for size, folder, kind, digest, reason in table_rows(table, a.size, 5):
+        directory = a.out / folder / kind / a.size
+        icons = directory / "format-icons"
+        flac = badges.set_picture(icons) if icons.is_dir() else None
+        if flac is None or not (directory / "meters.txt").is_file():
+            raise PackError(f"equaliser.tsv: no {folder}/{kind} set")
+        if sha256(flac)[:16] != digest:
+            raise PackError(f"equaliser.tsv: {folder} {flac.name} is not the picture listed")
+        sections = [(n, options(l)) for n, l in blocks(read_text(directory / "meters.txt")) if n]
+        skins = [n for n, o in sections if badges.asked_for_pictures(o)]
+        colour = None
+        if flac.suffix.lower() == ".svg":
+            if len(skins) != 1:
+                raise PackError(f"equaliser.tsv: {folder}'s SVG set serves {len(skins)} skins, not one")
+            o = dict(sections)[skins[0]]
+            colour = (badges.colour_of(o.get("playinfo.type.color")) or badges.colour_of(o.get("font.color"))
+                      or (255, 255, 255))
+        try:
+            done = badges.equalise_set(icons, colour)
+        except badges.BadgeError as exc:
+            raise PackError(f"equaliser.tsv: {folder}: {exc}") from None
+        out.append({"pack": folder, "skin": ", ".join(skins), "key": "format-icons",
+                    "from": f"{len(done)} pictures as drawn",
+                    "to": "the waveform's upper half standing above the word", "reason": reason})
+    return out
+
+
+def draw_marks(a: Assembly, marks: Path, spotify: Path) -> int:
+    """**A source's badge is its renderer's mark** (ADR-0195 C23). For each
+    skin with a badge, one picture per source, the size of its badge box,
+    the panel's mark centred in it, named for the skin
+    (`badges.mark_name`), since skins sharing a folder share its pictures.
+    The host asks Glass for pictures in every skin, so a folder's format
+    pictures that none of its skins asked for, never shown, would now
+    replace their text: they are left out."""
+    import badges
+
+    drawn = 0
+    for meters in sorted(a.out.glob(f"*/*/{a.size}/meters.txt")):
+        directory = meters.parent
+        icons = directory / "format-icons"
+        sections = [(n, options(l)) for n, l in blocks(read_text(meters)) if n]
+        if icons.is_dir() and not any(badges.asked_for_pictures(o) for _, o in sections):
+            for f in sorted(icons.rglob("*")):
+                if f.is_file():
+                    a.dropped_files.append({
+                        "pack": meters.parents[2].name, "file": str(f.relative_to(meters.parents[2])),
+                        "reason": "a format picture no skin of its folder asked for, never shown "
+                                  "(ADR-0195 C23: every skin now draws pictures)"})
+            shutil.rmtree(icons)
+        for name, o in sections:
+            try:
+                plan = badges.skin_marks(o, icons)
+            except badges.BadgeError as exc:
+                raise PackError(f"{meters.parents[2].name} [{name}]: {exc}") from None
+            if plan is None:
+                continue
+            box, diameter, ink, light = plan
+            icons.mkdir(exist_ok=True)
+            for source in badges.SOURCES:
+                picture = badges.mark_picture(source, box, diameter, ink, light, marks, spotify)
+                picture.save(icons / badges.mark_name(source, name), optimize=True)
+                drawn += 1
+    return drawn
+
+
 def rename_clashes(a: Assembly) -> list[dict]:
     """**Decision 13: a name two different skins share keeps both.** The
     visualiser chooses a skin by its section name, so the later of two
@@ -781,6 +861,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--removed", type=Path, help="removed.tsv: duplicates left out after review")
     p.add_argument("--overrides", type=Path, help="overrides.tsv: per-skin key corrections")
     p.add_argument("--lifted", type=Path, help="lifted.tsv: foreground over a text, moved under it")
+    p.add_argument("--equaliser", type=Path, help="equaliser.tsv: format pictures whose waveform is redrawn")
+    p.add_argument("--marks", type=Path, help="the renderers' marks (design/marks), drawn for every badge")
+    p.add_argument("--spotify", type=Path, help="Spotify's mark, as the panel shows it")
     args = p.parse_args(argv)
     try:
         report = assemble(args)
@@ -790,7 +873,8 @@ def main(argv: list[str] | None = None) -> int:
     args.report.write_text(json.dumps(report, indent=1, sort_keys=True) + "\n")
     print(f"{args.size}: {report['skins']} skins in {len(report['packs'])} packs; "
           f"{len(report['dropped_skins'])} repeated skins and {len(report['dropped_packs'])} packs dropped, "
-          f"{len(report['dropped_files'])} files left out, {len(report['renamed'])} renamed")
+          f"{len(report['dropped_files'])} files left out, {len(report['renamed'])} renamed, "
+          f"{report['marks']} marks drawn")
     return 0
 
 

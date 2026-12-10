@@ -27,6 +27,7 @@ from __future__ import annotations
 import asyncio
 import configparser
 import functools
+import hashlib
 import json
 import os
 import random
@@ -261,6 +262,17 @@ LMS_TYPES = {
 #: The other sources, by the name the core gives them.
 SOURCE_TYPES = {"spotify": "spotify", "bluetooth": "bluetooth", "airplay": "airplay",
                 "radio": "radio", "roon": "roon"}
+
+
+def mark_type(key: str, skin: str, icons: Path) -> str:
+    """**A source's badge is its renderer's mark** (ADR-0195 C23): the pack
+    draws each skin its own picture of each source's mark, the size of its
+    badge box, named for the skin (`badges.mark_name`); the badge's type is
+    that name when the picture is there, else the source as before."""
+    if key not in SOURCE_TYPES.values():
+        return key
+    name = f"{key}_{hashlib.sha1(skin.encode('utf-8', 'surrogateescape')).hexdigest()[:10]}"
+    return name if (icons / f"{name}.png").is_file() else key
 
 
 def track_type(np: dict) -> str:
@@ -524,6 +536,8 @@ class Host:
         fps = 25 if moving else 4
         vinyl = max(0.1, min(5.0, rpm / 33.0)) if moving else 0.1
         spool = 1 if moving else 0.1
+        # The badge as a picture in every skin (ADR-0195 C23): a source's
+        # mark; a format with no picture of its own still shows as its text.
         meter = f"""[current]
 meter = {skin}
 random.change.title = False
@@ -547,7 +561,7 @@ font.light = builtin
 font.regular = builtin
 font.bold = builtin
 font.italic = builtin
-playinfo.type.mode = text
+playinfo.type.mode = icon
 scrolling.mode = default
 queue.mode = track
 rotation.quality = {quality}
@@ -681,14 +695,18 @@ exit.on.touch = True
     def state(self) -> dict:
         """The player's state for Glass, the sample-rate line fitted to the
         skin on the screen (ADR-0195 C20): without the bit depth when the
-        whole line does not fit the box the skin gives it."""
+        whole line does not fit the box the skin gives it; a source's badge
+        the skin's own picture of its mark (C23)."""
         state = state_for_glass(self.nowplaying)
         options = self.corpus.skins.get(self.current or "")
-        if options and state.get("bitdepth"):
+        if options:
             base, folder = self.corpus.theme[self.current]
-            line = f"{state['samplerate']} {state['bitdepth']}".strip()
-            if not rate_fits(options, base / folder, line):
-                state["bitdepth"] = ""
+            if state.get("bitdepth"):
+                line = f"{state['samplerate']} {state['bitdepth']}".strip()
+                if not rate_fits(options, base / folder, line):
+                    state["bitdepth"] = ""
+            if state.get("trackType"):
+                state["trackType"] = mark_type(state["trackType"], self.current, base / folder / "format-icons")
         return state
 
     async def broadcast(self) -> None:

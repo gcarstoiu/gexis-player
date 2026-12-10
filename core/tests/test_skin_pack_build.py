@@ -38,7 +38,7 @@ def write(folder: Path, files: dict[str, bytes | str]) -> None:
 
 def run(tmp_path, gelo5: dict, catalog: dict[str, tuple[list, dict]], size="800x480",
         stock: dict | None = None, removed: list[str] | None = None, overrides: list[str] | None = None,
-        lifted: list[str] | None = None):
+        lifted: list[str] | None = None, equaliser: list[str] | None = None, marks: bool = False):
     """`gelo5`: {"<top>/<folder>/<file>": data}. `catalog`: name -> (units,
     files), the units as catalog/index.json has them; a name starting with
     another size is that size's pack. `stock`: peppy_screensaver's files."""
@@ -57,7 +57,10 @@ def run(tmp_path, gelo5: dict, catalog: dict[str, tuple[list, dict]], size="800x
     if stock is not None:
         write(tmp_path / "stock", stock)
         extra += ["--stock", str(tmp_path / "stock")]
-    for flag, rows in (("--removed", removed), ("--overrides", overrides), ("--lifted", lifted)):
+    if marks:
+        extra += ["--marks", str(REPO / "design/marks"), "--spotify", str(REPO / "ui/src/assets/icon-spotify.png")]
+    for flag, rows in (("--removed", removed), ("--overrides", overrides), ("--lifted", lifted),
+                       ("--equaliser", equaliser)):
         if rows is not None:
             table = tmp_path / f"{flag[2:]}.tsv"
             table.write_text("# a comment\nheader\n" + "".join(f"{r}\n" for r in rows))
@@ -466,8 +469,140 @@ def test_a_text_under_the_foreground_is_drawn_over_it_again(tmp_path):
     assert rc == 1
 
 
+def _waveform(word: str) -> bytes:
+    """A format picture of the kind C22 redraws: dots and bars mirrored about
+    row 70, the bars' lower halves running into `word` (rows 100-150)."""
+    import badges
+    from PIL import Image, ImageDraw, ImageFont
+    im = Image.new("RGBA", (400, 200), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for x in (16, 32, 352, 368):
+        d.rounded_rectangle([x, 66, x + 7, 74], radius=4, fill=(255, 255, 255, 255))
+    for i, x in enumerate(range(60, 340, 16)):
+        half = 12 + (i * 37) % 44
+        d.rounded_rectangle([x, 70 - half, x + 7, 70 + half], radius=4, fill=(255, 255, 255, 255))
+    d.text((200, 100), word, font=ImageFont.truetype(badges.bold(), 70), fill=(255, 255, 255, 255), anchor="mt")
+    buf = io.BytesIO()
+    im.save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def _word_only(word: str):
+    import badges
+    from PIL import Image, ImageDraw, ImageFont
+    im = Image.new("L", (400, 200), 0)
+    ImageDraw.Draw(im).text((200, 100), word, font=ImageFont.truetype(badges.bold(), 70), fill=255, anchor="mt")
+    return im
+
+
+def test_a_waveform_running_into_its_word_is_redrawn_above_it(tmp_path):
+    """ADR-0195 C22: the listed set's waveform stands above its word, the
+    word drawn again where it was; a FLAC picture that is not the one listed
+    fails the build."""
+    import hashlib
+    import numpy as np
+    from PIL import Image
+    folder = "templates/800x480_Gelo5 00-99 Skin_1000"
+    flac = _waveform("FLAC")
+    files = {f"{folder}/meters.txt": meter("01G5_A", "a.png", "playinfo.type.pos = 0,0\n"
+                                                             "playinfo.type.dimension = 200,100\nplayinfo.type.mode = icon"),
+             f"{folder}/a.png": b"A", f"{folder}/n.png": b"N",
+             f"{folder}/format-icons/flac.png": flac, f"{folder}/format-icons/mp3.png": _waveform("MP3")}
+    digest = hashlib.sha256(flac).hexdigest()[:16]
+    rc, out, report = run(tmp_path, files, {}, equaliser=[f"800x480\tgelo5\ttemplates\t{digest}\tinto the word"])
+    assert rc == 0
+    icons = out / "gelo5/templates/800x480/format-icons"
+    for name, word in (("flac.png", "FLAC"), ("mp3.png", "MP3")):
+        alpha = np.array(Image.open(icons / name).convert("RGBA"))[..., 3] > 110
+        top = int(np.nonzero(np.array(_word_only(word)).any(axis=1))[0][0])
+        # Nothing between the bars' foot and the word (its edge's row aside);
+        # above it, the bars.
+        assert not alpha[top - 7:top - 1].any() and alpha[:top - 8].any()
+        # Below, the word alone, as drawn.
+        drawn = np.array(_word_only(word))[top:] > 110
+        mine = alpha[top:]
+        assert (mine & drawn).sum() / (mine | drawn).sum() > 0.85
+    assert [f["key"] for f in report["fixed"]] == ["format-icons"]
+    rc, _, _ = run(tmp_path / "again", files, {}, equaliser=["800x480\tgelo5\ttemplates\t0000000000000000\tx"])
+    assert rc == 1
+
+
+def _alpha_box(path):
+    import numpy as np
+    from PIL import Image
+    a = np.array(Image.open(path).convert("RGBA"))[..., 3] > 60
+    ys, xs = np.nonzero(a)
+    return xs.min(), ys.min(), xs.max(), ys.max()
+
+
+def test_every_badge_gets_each_source_s_mark_centred_in_its_box(tmp_path):
+    """ADR-0195 C23: one picture per source for each skin with a badge, the
+    box's size, the mark centred in it and named for the skin; 1.3 times
+    the badge's text size; the panel's light-theme colours on a light face
+    (the skin's pictures under the badge, else a dark badge colour)."""
+    import badges
+    import numpy as np
+    from PIL import Image
+    folder = "templates/800x480_Gelo5 00-99 Skin_1000"
+    files = {f"{folder}/meters.txt":
+             meter("01G5_A", "a.png", "playinfo.type.pos = 10,10\nplayinfo.type.dimension = 80,40\n"
+                                      "playinfo.type.color = 255,255,255\nfont.size.light = 20")
+             + meter("02G5_B", "a.png", "playinfo.type.pos = 10,10\nplayinfo.type.dimension = 60,60\n"
+                                        "playinfo.type.color = 0,0,0\nfont.size.light = 20")
+             + meter("03G5_C", "a.png")
+             + meter("04G5_D", "w.png", "playinfo.type.pos = 10,10\nplayinfo.type.dimension = 60,60\n"
+                                        "playinfo.type.color = 255,255,255\nmeter.x = 0\nmeter.y = 0"),
+             f"{folder}/a.png": b"A", f"{folder}/n.png": b"N", f"{folder}/w.png": _png(None, (240, 240, 240, 255), (100, 100))}
+    rc, out, report = run(tmp_path, files, {}, marks=True)
+    assert rc == 0 and report["marks"] == 15
+    icons = out / "gelo5/templates/800x480/format-icons"
+    assert sorted(p.name for p in icons.iterdir()) == sorted(
+        badges.mark_name(s, n) for s in badges.SOURCES for n in ("01G5_A", "02G5_B", "04G5_D"))
+    spotify = icons / badges.mark_name("spotify", "01G5_A")
+    assert Image.open(spotify).size == (80, 40)
+    x0, y0, x1, y1 = _alpha_box(spotify)
+    # The text size: 20, held to 45 % of the 40-pixel box (18); the mark 1.3 times it.
+    assert abs((x0 + x1) / 2 - 39.5) <= 0.5 and abs((y0 + y1) / 2 - 19.5) <= 0.5
+    assert abs((x1 - x0 + 1) - 23.4) <= 1.5
+    def ink(source, skin):
+        rgba = np.array(Image.open(icons / badges.mark_name(source, skin)).convert("RGBA"))
+        got = np.median(rgba[rgba[..., 3] > 200][:, :3], axis=0)
+        return lambda want: bool(np.abs(got - np.array(want)).max() <= 6)
+    assert ink("bluetooth", "01G5_A")((0x9f, 0xb4, 0xe8))
+    assert ink("bluetooth", "02G5_B")((0x2f, 0x55, 0x78))
+    assert ink("roon", "02G5_B")((0, 0, 0))
+    # The face is judged from the skin's own pictures under the badge where
+    # it has them: a light background, whatever the badge's colour.
+    assert ink("bluetooth", "04G5_D")((0x2f, 0x55, 0x78))
+
+
+def test_format_pictures_no_skin_asked_for_go_and_a_set_sizes_the_mark(tmp_path):
+    """ADR-0195 C23: every skin now draws pictures, so a folder's format
+    pictures that none of its skins asked for, never shown, are left out;
+    where a skin asked, its set stays and the mark stands 70 % as high as
+    the set's pictures do in its box."""
+    import badges
+    folder = "templates/800x480_Gelo5 00-99 Skin_1000"
+    other = "templates/800x480_Gelo5 Spec&Met_1001"
+    box = "playinfo.type.pos = 0,0\nplayinfo.type.dimension = 200,200\n"
+    files = {f"{folder}/meters.txt": meter("01G5_A", "a.png", box),
+             f"{folder}/a.png": b"A", f"{folder}/n.png": b"N", f"{folder}/format-icons/flac.png": _png(None, (9, 9, 9, 255), (400, 200)),
+             f"{other}/meters.txt": meter("02G5_B", "b.png", box + "playinfo.type.mode = icon"),
+             f"{other}/b.png": b"B", f"{other}/n.png": b"N", f"{other}/format-icons/flac.png": _png(None, (9, 9, 9, 255), (400, 200))}
+    rc, out, report = run(tmp_path, files, {}, marks=True)
+    assert rc == 0
+    gone = [f["file"] for f in report["dropped_files"] if "C23" in f["reason"]]
+    assert gone == ["templates/800x480/format-icons/flac.png"]
+    assert not (out / "gelo5/templates/800x480/format-icons/flac.png").exists()
+    kept = out / "gelo5-1001/templates/800x480/format-icons"
+    assert (kept / "flac.png").exists()
+    x0, y0, x1, y1 = _alpha_box(kept / badges.mark_name("spotify", "02G5_B"))
+    # The set's 400x200 pictures stand 100 high in the 200x200 box.
+    assert abs((y1 - y0 + 1) - 70) <= 1.5
+
+
 def test_the_tables_name_skins_of_the_five_sizes_only():
-    for name, width in (("removed.tsv", 7), ("overrides.tsv", 8), ("lifted.tsv", 7)):
+    for name, width in (("removed.tsv", 7), ("overrides.tsv", 8), ("lifted.tsv", 7), ("equaliser.tsv", 5)):
         lines = [l for l in (HERE / name).read_text().splitlines() if l and not l.startswith("#")]
         assert lines[0].split("\t")[0] == "size"
         for line in lines[1:]:

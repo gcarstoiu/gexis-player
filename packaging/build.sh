@@ -25,7 +25,7 @@ inputs() {
 		# it is not in them - a change to it gave all five a new version and
 		# every player 760 MB to fetch again (2026-10-21).
 		skins-*) echo skins packaging/skin-packs image/stage-gexis/fetch-cached.sh \
-			image/stage-gexis/05-peppy/files/letterbox.py \
+			image/stage-gexis/05-peppy/files/letterbox.py design/marks ui/src/assets/icon-spotify.png \
 			core/src/gexis_core/skin_counts.json \
 			':(exclude)packaging/skin-packs/frames.py' ':(exclude)packaging/skin-packs/check.sh' \
 			':(exclude)packaging/skin-packs/check.Dockerfile' ;;

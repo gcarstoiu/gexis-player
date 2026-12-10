@@ -103,6 +103,8 @@ def test_glass_is_told_the_skin_its_theme_the_screen_and_the_gain(host, tmp_path
     assert "meter.folder = 1280x800\n" in meter and "screen.driver = wayland\n" in meter
     assert "rotation.quality = custom\n" in meter and "rotation.speed = 1.36\n" in meter
     assert "smooth.buffer.size = 6\n" in meter
+    # ADR-0195 C23: pictures in every skin, a format with none still its text.
+    assert "playinfo.type.mode = icon\n" in meter
     spectrum = (tmp_path / "run" / "spectrum.txt").read_text()
     assert "spectrum = Kenwood\n" in spectrum and "size = 19\n" in spectrum
     assert json.loads((tmp_path / "evotap.demand").read_text())["bins"] == 32
@@ -153,6 +155,36 @@ def test_the_badge_is_lms_s_format_or_the_source(host):
     # As amended: a plugin standing in for a built-in source is that source.
     assert badge(source="soloist", kind="spotify") == "spotify"
     assert badge(source="someplugin", kind="someplugin") == ""
+
+
+def test_a_source_s_badge_is_the_skin_s_own_picture_of_its_mark(host, tmp_path):
+    """ADR-0195 C23: the pack draws each skin its own picture of each
+    source's mark, named for the skin as the pack build names it; the badge
+    is that picture's name when it is there, else the source, and a format
+    stays its key."""
+    import sys
+    sys.path.insert(0, str(HOST.parents[4] / "packaging" / "skin-packs"))
+    import badges
+    base = _packs(tmp_path)
+    icons = base / "1280x800" / "format-icons"
+    icons.mkdir()
+    (icons / badges.mark_name("spotify", "Needles")).write_bytes(b"png")
+    h = host.Host()
+    h.corpus = host.Corpus.load(base, "1280x800")
+    h.current = "Needles"
+    h.nowplaying = {"source": "spotify", "transport": "playing"}
+    assert h.state()["trackType"] == "spotify_" + badges.mark_id("Needles")
+    h.nowplaying = {"source": "soloist", "kind": "spotify", "transport": "playing"}
+    assert h.state()["trackType"] == "spotify_" + badges.mark_id("Needles")
+    h.nowplaying = {"source": "airplay", "transport": "playing"}
+    assert h.state()["trackType"] == "airplay"
+    h.nowplaying = {"source": "lms", "file_type": "flc", "transport": "playing"}
+    assert h.state()["trackType"] == "flac"
+    h.current = "Bars"
+    h.nowplaying = {"source": "spotify", "transport": "playing"}
+    assert h.state()["trackType"] == "spotify"
+    assert badges.mark_id("Ünïcode skin (pack)") == host.hashlib.sha1(
+        "Ünïcode skin (pack)".encode()).hexdigest()[:10]
 
 
 def test_a_named_skin_is_shown_when_not_rotating(host, tmp_path):

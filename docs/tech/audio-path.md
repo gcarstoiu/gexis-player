@@ -1279,7 +1279,12 @@ flowchart LR
     skin's format badge (its own icon, else a label), is Lyrion's file
     format (its tag `o`: FLAC, MP3, DSD...) or the source for the others
     (Spotify, Bluetooth, AirPlay, radio, Roon); anything else leaves the
-    badge empty (ADR-0195 C16). The sample-rate line is fitted to the box
+    badge empty (ADR-0195 C16). For a source it is the name of the skin's
+    own picture of the source's mark, `<source>_<id>.png` beside its format
+    icons (the id from the skin's name), which the pack draws the size of
+    the skin's badge box; the source itself where there is none (C23). The
+    host asks Glass for pictures (`playinfo.type.mode = icon`), and a format
+    with no picture of its own shows as its label, as before. The sample-rate line is fitted to the box
     the skin on the screen gives it, measured with Glass's fonts: without
     the bit depth when the whole line would be cut (C20). A theme's touch
     controls come back on it - play and

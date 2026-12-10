@@ -4,7 +4,7 @@
 # foreground's SHA256, which must still match or the build fails. Measured from Glass's
 # own record of each skin, drawn with its fonts; each listed in the pack's fixed.txt.
 size	folder	kind	skin	boxes	fgr	reason
-1280x800	gelo5	templates	35G5_Hartman	567,474,712,503	d8a2e6915ef0cd75	under the foreground, which Glass draws over the texts: 44.1 kHz 16 bit (100%)
+1280x800	gelo5	templates	35G5_Hartman	567,474,712,503;590,380,685,475	d8a2e6915ef0cd75	under the foreground, which Glass draws over the texts: 44.1 kHz 16 bit (100%), the badge (100%)
 800x480	gelo5	templates	06G5_Kenwood Rev	734,253,795,267	9b0470743a6c0180	under the foreground, which Glass draws over the texts: 44.1 kHz 16 bit (50%)
 800x480	gelo5	templates	28G5_Technisc_I1600_Silver	12,408,781,450	3d5c4d1f5284f90e	under the foreground, which Glass draws over the texts: Title Of The Song (88%)
 1280x400	gelo5	templates	12G5_Sony TA-N77	588,188,718,219	218701bd76cd828f	under the foreground, which Glass draws over the texts: 00:33 (11%)

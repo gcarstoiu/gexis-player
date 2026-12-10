@@ -566,8 +566,8 @@ sample rate. Each bar shows the music's own level in its range, so a
 recording with little treble has short bars on the right; the needles can
 follow the volume (*Visualiser tweaks*, section 10), the bars do not. Where
 a skin has a place for it, a badge names the file's format for music from
-Lyrion (FLAC, MP3, DSD...) or the source for the others (Spotify,
-Bluetooth, AirPlay, radio, Roon).
+Lyrion (FLAC, MP3, DSD...) or shows the source's mark for the others
+(Spotify, Bluetooth, AirPlay, radio, Roon), as on the panel.
 
 ### A Home Assistant dashboard
 

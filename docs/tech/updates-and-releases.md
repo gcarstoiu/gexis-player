@@ -726,7 +726,13 @@ where it would leave the screen (`assemble.py`, ADR-0195 C15 as amended);
 and a text PeppyMeter drew over the skin's foreground picture, which Glass
 draws above the texts, has the foreground's pixels under it moved into the
 background picture, in the skin's own copies of both (`lifted.tsv`, measured
-with Glass's fonts; C19). The pack's `fixed.txt` lists every correction.
+with Glass's fonts; C19). The format pictures of the sets whose waveform ran
+down into the word are redrawn with the waveform's upper half standing above
+it (`equaliser.tsv`; C22). The pack's `fixed.txt` lists every correction.
+Every skin with a badge gets one picture per source, its box's size, with the
+panel's mark for the source centred in it (`design/marks`, Spotify's from the
+panel's assets; C23); format pictures that none of their folder's skins asked
+for, never shown, are left out and named in `dropped.txt`.
 
 The core (`skin_packs.py`, `_skins_ensure()` in `__main__.py`) decides which
 pack the screen wants - its exact size, else the largest that fits in the same

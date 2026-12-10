@@ -576,11 +576,11 @@
     {
       "name": "Spotify icon",
       "group": "marks",
-      "role": "Shows that Spotify is playing.",
+      "role": "Shows that Spotify is playing, on the panel and in the visualiser's badge.",
       "author": "Spotify AB",
       "licence": "Trademark of Spotify AB; the official icon, used to name Spotify",
       "url": "https://developer.spotify.com/documentation/design",
-      "arrives": "Included in the player",
+      "arrives": "Included in the player and the skin packs",
       "credit": false
     },
     {
