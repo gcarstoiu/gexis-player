@@ -250,8 +250,8 @@ under the core, the tap, every pack at every size, the settings.
   Bluetooth, the radio or Roon plays, the badge shows the mark the panel
   shows for it: Spotify's, Gexis's AirPlay, Bluetooth and radio marks,
   Roon's initial in a ring. The colours are the panel's, or its light
-  theme's where the skin draws its badge dark (its own pictures' colour
-  where it has them, else its badge colour). The pack build draws, for
+  theme's on a light face (judged from the skin's own pictures under the
+  badge, else from a dark badge colour). The pack build draws, for
   each skin with a badge, one picture per source at the size of the
   skin's badge box with the mark centred in it: 70 % as high as the
   skin's own format pictures stand in the box where it has them, else 1.3
@@ -264,7 +264,9 @@ under the core, the tap, every pack at every size, the settings.
   with no picture of its own still shows as its text, in the same place.
   So that formats stay as they were, the pack leaves out the format
   pictures of the Gelo5 1920x1080 folders none of whose skins asked for
-  pictures, which were never shown; `dropped.txt` names them.
+  pictures, which were never shown; `dropped.txt` names them. One skin's
+  badge lay under its foreground, which Glass draws last; its foreground
+  there is lifted as C19 lifts a text (`lifted.tsv`).
 
 ## As built (2026-12-09)
 

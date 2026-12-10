@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-09 (on R2D2).
+Last updated: 2026-12-10 (on R2D2).
 
 ## Start here
 
@@ -168,8 +168,23 @@ with George's consent, 2026-12-10): the library's tags, not the player. 1280x800
 it (`packaging/out`, dirty build of git12); **on sofapi since 2026-12-10
 10:32** with the preview of 0b781dd (release run 48508954037; George's
 word; dry run 4 upgraded, none removed; core and peppy restarted,
-NRestarts 0; the kit removed from the player). **Next:** George's look; the wiki (1.21.0 on Testing, 41
-in progress) for his look; then merge into `next` and a release.
+NRestarts 0; the kit removed from the player). **George's look,
+2026-12-10**: no source shown with Spotify (C16 amended, 453e4908: a
+stand-in plugin is the source it stands for), and bars over the word in
+the waveform format pictures. After two rounds of mock-ups George chose
+the equaliser for formats and the renderer's mark for sources, in every
+skin with a badge, centred in its space (C22, C23; 5a9ed6ed, pushed): the
+pack draws each skin its own marks, the host sends that picture's name and
+asks Glass for pictures. The 1280x800 pack built locally (`packaging/out`,
+dirty build of git15) and every skin drawn with it
+(`~/projects/scratch/ph41/c23test`, `check_c23.py`): 313 badge skins show
+their mark centred within half a pixel, the 290 others' format badges as
+before, the 17 waveform skins redrawn; one badge under its foreground
+lifted. Preview run 48662962781 for the host and core. **Not on sofapi
+yet** (needs George's word). **Next:** install at George's word; before a
+release, the other four packs built and drawn the same way (marks, a badge
+under a foreground); the wiki (1.21.0 on Testing, 41 in progress) for his
+look; then merge into `next` and a release.
 
 **ADR-0182 in `main`**: `.github/workflows/upstream.yml` runs
 `packaging/upstream-daily.sh` daily (a bump branch for a part packaged here,
