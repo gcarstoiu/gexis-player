@@ -4664,8 +4664,10 @@ on the same skin and signal the visualiser's processes sum 7.5 % of a core
 against 25.9 % at 44.1 kHz and 13.2 % against 28.4 % at 192 kHz (evotap
 2.1 and 8.5 % against peppyalsa's 0.7 and 2.0 %), 96 MB against 408 MB;
 the player's own evotap byte for byte in six formats (acceptance 3, 4).
-**Next:** George's look (acceptance 2's eye and 5: standby, the dashboard,
-touch, the phone's button).
+George's looks on sofapi brought C14-C23 (ADR-0195): no gap between two
+skins, Skins in rotation, texts and the rate where the old engine drew them,
+every frame looked at, the format and source badges.
+**On Testing in 1.22.0** (2026-12-11, at George's word; serial 83; PR #126).
 
 **Added 2026-11-13** (George, after Glass was checked again that day). The
 visualiser moves to Glass, foonerd's Rust engine for PeppyMeter themes (MIT;
