@@ -34,6 +34,12 @@
   --c-bluetooth-rgb: 159, 180, 232;
   --c-display-rgb: 200, 162, 216;
   --c-ink-rgb: 233, 238, 242;
+  /* Phase 40 (ADR-0118): 13f's slate, a family of the rule since - the
+     neutral of an app-added tile and of Lyrion's grey discs */
+  --c-slate-rgb: 176, 188, 196;
+  --c-slate-08: rgba(176, 188, 196, 0.08);
+  --c-slate-40: rgba(176, 188, 196, 0.4);
+  --c-slate-95: rgba(176, 188, 196, 0.95);
   --c-lms-rgb: 126, 214, 188;
   /* colours, by the rule's families */
   --c-artist-06: rgba(242, 164, 143, 0.06);

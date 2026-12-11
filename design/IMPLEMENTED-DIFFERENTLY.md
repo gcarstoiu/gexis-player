@@ -536,8 +536,7 @@ inert while its index loads, so nothing moves when it lands.
 **[S] The artist page's genre pills stop at two rows**; a pill too long for one
 line is left out (2026-10-04).
 
-**[S] Not built:** on an app's album page the artist is plain coral text, not
-the link 13f draws.
+~~**[S] Not built:** on an app's album page the artist is plain coral text, not the link 13f draws.~~ *Built in Phase 40 (2026-12-08): the artist is the page's own Artist link.*
 
 **[U] The album page's title stops at three lines, and the cover gives way**
 as far as the title and both buttons need (George, 2026-10-31): the design
@@ -620,7 +619,8 @@ ring (2026-10-01).
   marks without text, sized to how many there are (64 / 59 / 47 px); round 2
   has an empty slot and an inert play button (George, 2026-10-04).
 - **[U]** Rows keep the standard screens' reveal - Play now, Add to queue, Add
-  to playlist, 44 px. A tap no longer plays; a revealed row is teal, with no
+  to playlist, 44 px. *Since Phase 40 (2026-12-08): Play · Play next · Add · More, 44 px
+  squares; Add to playlist is in More.* A tap no longer plays; a revealed row is teal, with no
   press effect (ADR-0109 amended 2026-10-01).
 - **[U]** Playlist columns are 420 px wide, not 300. Radio is two rows that
   scroll sideways with a third of the next column showing, in the standard
@@ -1065,3 +1065,49 @@ built; what the build decided where it differs, or says nothing:
   drawing: 24) and the tabs a little narrower, so the heading keeps its figure
   beside them and the bar's control column, with the drawing's 360 px middle
   column.
+
+## Lyrion's own menus in today's design (Phase 40, 2026-12-08)
+
+**For Claude Design.** No handover: George decided from Claude's mock-ups
+of the 10.1" panel, one question at a time (ADR-0118 K-U), and the bars
+were adapted from Radio's built bar layouts (Phase 31). What now differs
+from `source/13f`, and what was built otherwise than the mock-ups drew:
+
+- **[U] Lyrion's radio and every station are Phase 31's** - `StationRow`
+  on the panel, `StationCard` on a bar, the logo through Lyrion, what the
+  station plays now as the meta line, the heart wherever Lyrion gives the
+  stream's address (saved as an address-added favourite); Lyrion's radio's
+  folders are `BranchRow`s in two columns, and its crumb is *Radio · …*.
+  13f's Note and Rss discs for stations are gone.
+- **[U] Radio's list conventions** in Lyrion's levels: the count over a
+  list (mono 13, 0.2em, caps), a chevron on every row that opens, `ListEnd`
+  under a list read to its end, and a folder in hand as *n folders* then *n
+  files*. The crumb names only where a level was opened from; on a bar,
+  with no room over a list, the count stays in the side column's crumb.
+- **[U] Search as Radio's**: a clear button (44 px; Radio's own is 40), the
+  matched letters lit, each group headed *Artists · 2*, the wording *Type
+  with a keyboard, or on your phone* (13f's *The panel has no keyboard* is
+  gone); the kind chips stay.
+- **[U] One set of row actions for the library and Lyrion's menus**: Play ·
+  Play next · Add · More. **[S]** In words (48 px) where a row is wide; in
+  Browse's columns, the artist page's Popular and every bar row as 44 px
+  squares (the library's were 40 px, under the floor); on a bar's album
+  page the album's own *Add* is one word. Add to playlist moved into More.
+- **[U] More** is the player's sheet, as Add to playlist's (640 wide, a
+  scrim that dims, never blurs; on a bar the bar's 376 px sheet): *Add to
+  playlist*, *Add to Lyrion's favourites* / *Remove*, *Go to the artist* and
+  *Go to the album* (a credit's role before the name, *Composer · …*), an
+  app's own entries, and *Details* in two columns. **[S]** No link back to
+  the page the sheet opens on. On an album page More is a **square beside
+  Add to queue** (the mock-up drew a third full-width button), so the cover
+  keeps the height ADR-0122's three-line title leaves it.
+- **[U] Portraits** in Lyrion's artist lists and search results where the
+  player has one, initials otherwise (13f note 5 reopened); read only for
+  rows in view.
+- **[U] Home's Lyrion favourites tile** reads *Favourites*, its second line
+  *Lyrion's · n items*.
+- **[S]** A bar's sideways lists in Lyrion's menus fade at the rail where
+  there is more, as Radio's.
+- **[S]** The slate tint (13f's neutral) is recoloured on the light themes,
+  as the ink a quarter of the way to the ground.
+

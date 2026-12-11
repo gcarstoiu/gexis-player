@@ -214,10 +214,10 @@ something the panel is not showing).
 | Playback | `POST /renderer/{id}/activate`, `POST /transport/{command}`, `POST /volume`, `POST /volume/mute` | Both |
 | Panel view | `POST /touch`, `POST /panel/painted`, `POST /panel/shown`, `POST /panel/idle/{show,hide}`, `POST /panel/standby/{on,off}` (ADR-0135), `GET /player/status` and `GET /players` (ADR-0136), `POST /panel/go/{to}`, `POST /peppy/{action}` | Panel reports; phone asks |
 | Idle screen | `GET /idle`, `/idle/weather`, `/idle/wallpaper`, `/idle/wallpaper/{name}`, `/idle/wallpaper/local/{path}` | Panel (ADR-0047) |
-| Library | `GET /library/{counts,strip,new,artists,playlists}`, `/library/artists/{id}/{albums,genres}`, `/library/albums/{id}`, `/library/playlists/{id}`, `/library/artist-photos`, `/library/artist-info`; `POST /library/action` | Panel (ADR-0038) |
+| Library | `GET /library/{counts,strip,new,artists,playlists}`, `/library/artists/{id}/{albums,genres}`, `/library/albums/{id}`, `/library/playlists/{id}`, `/library/artist-photos`, `/library/artist-info`, `/library/more` (a library row's More, with Simple navigation too); `POST /library/action` (`play`, `add`, `next`, `shuffle`, `playlist`) | Panel (ADR-0038, ADR-0118 N, O) |
 | Lyrion's radio | `GET /radio?handle=…`, `POST /radio/play` | Panel (ADR-0030) |
 | Internet radio | `GET /stations` (the overview), `/stations/{popular,list,search}` (pages of stations), `/stations/{genres,countries,languages}`, `/stations/favourites`, `/stations/logo/{key}`; `POST /stations/play`, `/stations/favourites`, `/stations/favourites/address`; `PUT /stations/favourites` (the order); `DELETE /stations/favourites/{id}` | Panel, phone (ADR-0180; [Internet radio](#internet-radio)) |
-| Lyrion menus | `GET /menus`, `/menus/browse`, `/menus/letters`; `POST /menus/act`, `/menus/search` | Panel, when Extended navigation is on (ADR-0118) |
+| Lyrion menus | `GET /menus`, `/menus/browse`, `/menus/letters`, `/menus/more`; `POST /menus/act`, `/menus/search` - when Extended navigation is on; `POST /menus/do` (a More sheet's favourite or entry) whenever the library is on | Panel (ADR-0118) |
 | Enrichment | `GET /enrichment` | Panel, phone |
 | Equaliser | `GET`/`PUT /equaliser`, `POST /equaliser/settings`, `PUT`/`DELETE /equaliser/settings/{key}` - for the output in use; `equaliser` on `/state` (ADR-0162; `eq_control.py`, `eq_engine.py`) | Both |
 | Settings | `GET /settings`; `PUT /settings/{key}` (write a value); `POST /settings/{key}` (run an action); `GET`/`POST /settings/{key}/items` (list rows: Wi-Fi, trusted devices, backups, `lyrion-server.shares`, `lyrion-server.usb_folders`, `lms_server`); `GET /network/wifi` (the connected network's signal, speed, band, channel and address, no rescan - ADR-0123); `GET /notices/{name}` (Legal, Credits) | Both (ADR-0035) |
@@ -431,6 +431,22 @@ tags come from their own albums, one `genres album_id:` each.
   nodes, entries that write, preset buttons and one-off actions. It adds
   letter indexes (cached 30 minutes) and search with text typed on the phone.
   It is only served while the `lms_extended_nav` row is on.
+- **A row's More** (ADR-0118 N, O; Phase 40): `more`/`context` read Lyrion's
+  own context menu - an item's `more` action, or `trackinfo`/`albuminfo`/
+  `artistinfo items` by a library id - and sort it: what the row's own
+  buttons do (`playlistcontrol`) is left out, as are presets, the cover
+  alone and a rescan; `jivefavorites` is Lyrion's favourites; a
+  `browselibrary` to an artist or an album is a link (for the library's own
+  rows, not a credit with a `role_id`, which has no page of the player's);
+  *More Info*'s plain lines are the details (20 at most); anything else is an
+  app's own entry, a level to open or something done - entries that write
+  are offered here and only here. `do` runs one and answers Lyrion's
+  confirmation menu (*Cancel* / *Add …*) itself. Rows say whether they have
+  More, what library item they are (`library`), and a playable `http(s)`
+  stream is a `station` in the shape Radio's favourites keep
+  (`radio.lyrion_station`, an address-added id), so the panel's heart can
+  save it. Lyrion's radio rows carry the same, with their logo through
+  Lyrion's image proxy.
 
 ## Internet radio
 

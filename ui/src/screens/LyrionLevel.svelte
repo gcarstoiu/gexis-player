@@ -17,11 +17,18 @@
   import Disc from '../lib/Disc.svelte';
   import Glyph from '../lib/Glyph.svelte';
   import JumpStrip from './bar/JumpStrip.svelte';
-  import { dragScroll } from './bar/sideways.svelte.js';
+  import { dragScroll, fadeEdges } from './bar/sideways.svelte.js';
   import { rgba } from '../lib/glyphs.js';
   import { theme } from '../lib/theme.js';
   import { tone } from '../lib/themeRule.js';
-  import { T, MY_MUSIC, MY_MUSIC_GROUPS, shapeFor, initials, railLetter, playCount, fact, levelLayout, hasCover, mmss } from '../lib/lyrionLooks.js';
+  import { T, MY_MUSIC, MY_MUSIC_GROUPS, shapeFor, initials, railLetter, playCount, fact, levelLayout, hasCover, mmss, kickerOf } from '../lib/lyrionLooks.js';
+  import RowActs from '../lib/RowActs.svelte';
+  import StationRow from './radio/StationRow.svelte';
+  import ListEnd from './radio/ListEnd.svelte';
+  import { hearts } from '../lib/hearts.svelte.js';
+  import { artistPhotos } from '../lib/library.js';
+  import { portrait } from '../lib/portraits.js';
+  import { onDestroy } from 'svelte';
 
   let {
     page = null,
@@ -40,6 +47,10 @@
     onmore,
     onearlier,
     onretry,
+    //: A row's More (ADR-0118 O): the row, for its sheet.
+    onsheet,
+    //: The level's own name, as its header shows it.
+    label = null,
     //: The Bar family (the handover's §Frame — Bar): lists run sideways
     //: where a 400 px screen has room for one row, the letter strip
     //: replaces the rail, and the bar's head column holds the title and
@@ -48,6 +59,9 @@
     wide = false,
   } = $props();
   const D = $derived(bar ? 42 : 46);
+  //: **Radio's heart on Lyrion's stations** (ADR-0118 K).
+  const heart = hearts();
+  onDestroy(heart.stop);
 
   const items = $derived(page?.items ?? []);
   const nonText = $derived(items.filter((r) => r.kind !== 'text'));
@@ -117,7 +131,10 @@
   //: A mouse drags a bar's sideways lists (sideways.svelte.js); the
   //: Standard family's lists run down and are left alone.
   function across(node, on) {
-    return on ? dragScroll(node) : {};
+    if (!on) return {};
+    const drag = dragScroll(node);
+    const fade = fadeEdges(node);
+    return { destroy() { drag?.destroy?.(); fade.destroy(); } };
   }
   const STRIP_TINT = { genres: '242, 164, 143', artists: '159, 180, 232', covers: '126, 214, 188' };
   function scrollOf(node) {
@@ -219,6 +236,10 @@
              artistOf: mixed ? artistOf : () => '' };
   });
 
+  //: **The album page's artist is a link** (13f): the page's own Artist
+  //: link, where the service gives one.
+  const artistLink = $derived(album?.links.find((l) => /artist/i.test(l.kv[0]) && l.kv[1]) ?? null);
+
   // ── Cards at an app's first level: the search as a field-button, and
   //    several searches as one field with a chip per kind ─────────────────
   //: An app's "Search" folder (Qobuz's, Spotty's: "New search" and the
@@ -269,19 +290,53 @@
   const more = $derived(page && (page.start ?? 0) + items.length < page.count);
   const earlier = $derived(page && (page.start ?? 0) > 0);
   const fmt = (n) => Number(n).toLocaleString('en-GB');
+
+  // ── Radio's list conventions (ADR-0118 L) ─────────────────────────────
+  //: The count over the list, not in the crumb: *140 albums*.
+  const kicker = $derived(!bar && ['rows', 'covers'].includes(shapeOf(layout)) ? kickerOf(page) : null);
+  //: Play all carries the count itself, at the head of a list that plays whole.
+  const hasPlayAll = $derived(!bar && !!ctx.from?.can?.includes('play') && (layout === 'tracks' || layout === 'folder'));
+  //: Rows that open end in a chevron; rows that play are selected first.
+  const opens = (r) => r.kind === 'folder' || r.kind === 'container' || r.kind === 'node';
+  //: A whole folder in hand: its folders, then its files, each counted.
+  const sections = $derived.by(() => {
+    if (layout !== 'folder' || more || earlier) return null;
+    const lists = nonText.filter((r) => r.kind !== 'play');
+    const plays = nonText.filter((r) => r.kind === 'play');
+    if (!lists.length || !plays.length) return null;
+    const files = ctx.from?.hint === 'folder' || ctx.opens === 'folder';
+    const word = (n, one, many) => `${fmt(n)} ${n === 1 ? one : many}`;
+    return [
+      { label: files ? word(lists.length, 'folder', 'folders') : word(lists.length, 'list', 'lists'), rows: lists },
+      { label: files ? word(plays.length, 'file', 'files') : word(plays.length, 'track', 'tracks'), rows: plays, leaves: true },
+    ];
+  });
+  //: Lists that play their rows say how (Radio's *Select one to play it*).
+  const leafList = $derived(layout === 'tracks' || (layout === 'favourites' && nonText.every((r) => r.kind === 'play')));
+  function shapeOf(l) {
+    return l === 'covers' ? 'covers' : ['genres', 'artists', 'ranked', 'tracks', 'favourites', 'folder', 'rowsl'].includes(l) ? 'rows' : l;
+  }
+  //: The end of a list wholly read: *End of Albums · 140 albums*.
+  const ended = $derived(!bar && !more && !earlier && kickerOf(page) && ['rows', 'covers'].includes(shapeOf(layout))
+    ? `End of ${label ?? page?.title ?? 'the list'} · ${kickerOf(page)}` : null);
 </script>
 
-{#snippet actionsFor(row, short = false)}
-  <span class="acts">
-    {#if row.can?.includes('play')}<button class="act act--play" class:act--sq={short} type="button" aria-label="Play" onclick={(e) => { e.stopPropagation(); onact?.(row, 'play'); }}><span class="tri"></span>{#if !short}<span>Play</span>{/if}</button>{/if}
-    {#if row.can?.includes('next')}<button class="act" type="button" onclick={(e) => { e.stopPropagation(); onact?.(row, 'next'); }}>{#if !short}<span class="nexti"><span class="tri tri--s"></span><b></b></span>{/if}<span>{short ? 'Next' : 'Play next'}</span></button>{/if}
-    {#if row.can?.includes('add')}<button class="act" type="button" onclick={(e) => { e.stopPropagation(); onact?.(row, 'add'); }}>{#if !short}<span class="plus"></span>{/if}<span>Add</span></button>{/if}
-  </span>
+{#snippet actionsFor(row, look = 'words')}
+  <!-- One set with the library's (ADR-0118 N): Play · Play next · Add · More. -->
+  <RowActs {look} can={row.can ?? []} more={!!row.more}
+    onplay={() => onact?.(row, 'play')} onnext={() => onact?.(row, 'next')} onadd={() => onact?.(row, 'add')}
+    onmore={() => onsheet?.(row)} />
 {/snippet}
 
 {#snippet rowOf(r, lead, opts = {})}
   {@const isSel = r.kind === 'play' && selected === r.handle}
   {@const pc = opts.plays ? playCount(r.label) : { label: r.label, plays: null }}
+  {@const pic = lead.init && r.library?.kind === 'artist' ? $artistPhotos[r.library.id] : null}
+  {#if r.station && r.kind === 'play'}
+    <!-- **A stream is a station** (ADR-0118 K): Radio's row, its heart. -->
+    <StationRow station={r.station} meta={r.subtitle ?? ''} selected={isSel} favourite={heart.has(r.station)} heart={heart.on}
+      onselect={() => tapLeaf(r)} onplay={() => onact?.(r, 'play')} onheart={() => heart.toggle(r.station)} />
+  {:else}
   <button
     class="row"
     class:row--two={!!r.subtitle || opts.two}
@@ -292,13 +347,13 @@
     onclick={() => tap(r)}
   >
     {#if opts.num != null}<span class="num" class:num--top={opts.num <= 3 && opts.podium}>{opts.num}</span>{/if}
-    {#if lead.disc}<Disc name={lead.disc} tint={lead.tint} size={D} />{:else if lead.thumb && !r.image}<Disc name={r.subtitle ? 'Note' : 'Rss'} tint={r.subtitle ? T.coral : T.amber} size={D} />{:else if lead.thumb}<span class="thumb"><img src={r.image} alt="" loading="lazy" /></span>{:else if lead.init}<span class="init">{initials(r.label)}</span>{/if}
+    {#if lead.disc}<Disc name={lead.disc} tint={lead.tint} size={D} />{:else if lead.thumb && !hasCover(r)}<Disc name={r.subtitle || r.library ? 'Note' : 'Rss'} tint={r.subtitle || r.library ? T.coral : T.amber} size={D} />{:else if lead.thumb}<span class="thumb"><img src={r.image} alt="" loading="lazy" /></span>{:else if lead.init}<span class="init" class:init--pic={!!pic} use:portrait={r.library?.kind === 'artist' ? r.library.id : null}>{#if pic}<img src={pic} alt="" loading="lazy" />{:else}{initials(pc.label)}{/if}</span>{/if}
     <span class="row__text">
       <span class="row__label" class:is-unnamed={!r.label}>{r._unnamed ? 'No name' : pc.label || 'No name'}</span>
       {#if r.subtitle}<span class="row__sub">{r.subtitle}</span>{/if}
     </span>
     {#if isSel}
-      {@render actionsFor(r)}
+      {@render actionsFor(pc.plays != null ? { ...r, label: pc.label } : r)}
     {:else if r._unnamed}
       <span class="row__meta">{r._unnamed}</span>
     {:else if pc.plays != null}
@@ -310,7 +365,14 @@
     {:else if opts.meta}
       <span class="row__meta">{opts.meta}</span>
     {/if}
+    {#if opens(r) && !searchy(r)}<span class="chev chev--row" aria-hidden="true"></span>{/if}
   </button>
+  {/if}
+{/snippet}
+
+{#snippet plainRow(r)}
+  {@const look = r.kind === 'play' ? ['Note', T.coral] : r.kind === 'search' ? ['Search', T.ink] : r.kind === 'folder' && !r.hint ? ['Folder', T.mint] : shapeFor(r.label, r.hint)}
+  {#if hasCover(r) && r.kind !== 'folder'}{@render rowOf(r, { thumb: true })}{:else}{@render rowOf(r, { disc: look[0], tint: look[1] })}{/if}
 {/snippet}
 
 {#snippet heads(entry)}
@@ -495,6 +557,7 @@
   {:else if layout === 'covers'}
     <div class="withrail">
       <div class="pad scroll coversl" bind:this={coversBox} use:across={bar}>
+        {#if kicker}<div class="kick"><span>{kicker}</span></div>{/if}
         {#if earlier}<div class="more" use:nearStart></div>{/if}
         <div class="covers">
           {#each items as r, i (r.handle ?? `t${i}`)}
@@ -508,6 +571,7 @@
           {/each}
         </div>
         {#if more}<div class="more" use:nearEnd></div>{/if}
+        {#if ended}<ListEnd text={ended} />{/if}
       </div>
       {@render rail()}
     </div>
@@ -532,14 +596,21 @@
         {#if !bar}
           <div class="albumpage__title">{ctx.from?.label ?? page.title}</div>
           <div class="albumpage__by">
-            {#if ctx.from?.subtitle}<span class="albumpage__artist">{ctx.from.subtitle}</span>{/if}
+            {#if ctx.from?.subtitle && artistLink}<button class="albumpage__artist albumpage__artist--link" type="button" onclick={() => tap(artistLink.row)}>{ctx.from.subtitle}</button>{:else if ctx.from?.subtitle}<span class="albumpage__artist">{ctx.from.subtitle}</span>{/if}
             {#if album.year}<span class="albumpage__year">· {album.year}</span>{/if}
           </div>
         {/if}
         <div class="albumpage__acts">
           {#if album.none}<div class="albumpage__none">{ctx.app ?? 'The service'} can’t stream this album</div>{/if}
           {#if ctx.from?.can?.includes('play')}<button class="big big--play" type="button" onclick={() => onact?.(ctx.from, 'play')}><span class="tri tri--l"></span>{album.playlist ? 'Play playlist' : 'Play album'}</button>{/if}
-          {#if ctx.from?.can?.includes('add')}<button class="big" type="button" onclick={() => onact?.(ctx.from, 'add')}><span class="plus plus--l"></span>Add to queue</button>{/if}
+          <!-- More beside Add to queue, a square of its own (ADR-0118 O): the
+               cover keeps the height it has, as on the library's album page. -->
+          {#if ctx.from?.can?.includes('add') || ctx.from?.more}
+            <div class="albumpage__row">
+              {#if ctx.from?.can?.includes('add')}<button class="big big--grow" type="button" onclick={() => onact?.(ctx.from, 'add')}><span class="plus plus--l"></span>{bar && ctx.from?.more ? 'Add' : 'Add to queue'}</button>{/if}
+              {#if ctx.from?.more}<button class="big big--sq" type="button" aria-label="More" onclick={() => onsheet?.(ctx.from)}><span class="dots"><i></i><i></i><i></i></span></button>{/if}
+            </div>
+          {/if}
         </div>
       </div>
       <div class="albumpage__main scroll">
@@ -554,7 +625,7 @@
             {:else}
               <span class="trow__t">{r.label}</span>
             {/if}
-            {#if isSel}{@render actionsFor(r, bar)}{:else if off}<span class="trow__d">Not available</span>{:else if r.duration}<span class="trow__d">{mmss(r.duration)}</span>{/if}
+            {#if isSel}{@render actionsFor(r, bar ? 'glyphs' : 'words')}{:else if off}<span class="trow__d">Not available</span>{:else if r.duration}<span class="trow__d">{mmss(r.duration)}</span>{/if}
           </button>
         {/each}
         {#if !bar}{@render albumFacts()}{/if}
@@ -568,9 +639,18 @@
     {@const cols = layout === 'genres' || layout === 'artists' ? (wide ? 5 : 3) : layout === 'ranked' || layout === 'favourites' ? (wide ? 3 : 2) : wide ? 2 : 1}
     <div class="withrail">
       <div class="pad scroll rowsl" bind:this={rowsBox} use:watchLetters>
+        {#if kicker && !sections && !hasPlayAll}<div class="kick"><span>{kicker}</span>{#if leafList}<span class="kick__hint">Select one to play it</span>{/if}</div>{/if}
         {#if layout === 'folder'}{@render playAll(ctx.from?.hint === 'folder' || ctx.opens === 'folder' ? 'Play folder' : 'Play all')}{/if}
         {#if layout === 'tracks'}{@render playAll('Play all')}{/if}
         {#if earlier}<div class="more" use:nearStart></div>{/if}
+        {#if sections}
+          {#each sections as sec (sec.label)}
+            <div class="kick kick--sec"><span>{sec.label}</span>{#if sec.leaves}<span class="kick__hint">Select one to play it</span>{/if}</div>
+            <div class="grid" style:grid-template-columns="repeat({wide ? 3 : 2}, minmax(0, 1fr))">
+              {#each sec.rows as r (r.handle)}{@render plainRow(r)}{/each}
+            </div>
+          {/each}
+        {:else}
         <div class="grid" style:grid-template-columns="repeat({cols}, minmax(0, 1fr))">
           {#each layout === 'genres' ? lettered(nonText, T.coral) : layout === 'artists' ? lettered(nonText, T.blue) : items.map((r) => ({ row: r })) as entry, i (entry.row?.handle ?? `h${i}-${entry.head ?? ''}`)}
             {#if entry.head}
@@ -584,21 +664,22 @@
               {:else if layout === 'artists'}
                 {@render rowOf(r, { init: true })}
               {:else if layout === 'ranked'}
-                {@render rowOf(r, { init: true }, { num: (page.start ?? 0) + i + 1, podium: true })}
+                {@render rowOf(r, { init: true }, { num: (page.start ?? 0) + i + 1, podium: true, plays: true })}
               {:else if layout === 'tracks'}
                 {@render rowOf(r, { thumb: true }, { num: ctx.opens === 'tracks' ? (page.start ?? 0) + i + 1 : null, plays: ctx.opens === 'tracks', two: true })}
               {:else if layout === 'favourites'}
-                {@const look = r.kind === 'play' && !hasCover(r) ? ['Arcs', T.sky] : r.kind === 'container' && !hasCover(r) ? ['Lines', T.coral] : r.kind === 'folder' ? ['Folder', T.mint] : null}
+                {@const look = r.kind === 'play' && !hasCover(r) ? ['Note', T.coral] : r.kind === 'container' && !hasCover(r) ? (r.hint === 'album' ? ['Sleeve', T.mint] : ['Lines', T.coral]) : r.kind === 'folder' ? ['Folder', T.mint] : null}
                 {#if look}{@render rowOf(r, { disc: look[0], tint: look[1] }, { two: true })}{:else}{@render rowOf(r, { thumb: true }, { two: true })}{/if}
               {:else}
-                {@const look = r.kind === 'play' ? ['Note', T.coral] : r.kind === 'search' ? ['Search', T.ink] : r.kind === 'folder' && !r.hint ? ['Folder', T.mint] : shapeFor(r.label, r.hint)}
-                {#if hasCover(r) && r.kind !== 'folder'}{@render rowOf(r, { thumb: true })}{:else}{@render rowOf(r, { disc: look[0], tint: look[1] })}{/if}
+                {@render plainRow(r)}
               {/if}
             {/if}
           {/each}
         </div>
+        {/if}
         {#if more}<div class="more" use:nearEnd></div>{/if}
         {#if more && page.count > 1000}<div class="foot"><i></i>{fmt((page.start ?? 0) + 1)}–{fmt((page.start ?? 0) + items.length)} of {fmt(page.count)} · more as you scroll<i></i></div>{/if}
+        {#if ended}<ListEnd text={ended} />{/if}
       </div>
       {@render rail()}
     </div>
@@ -623,13 +704,26 @@
   button:active:not(.row):not(.trow):not(.card) { transform: scale(0.95); }
   .is-busy { opacity: 0.6; }
   .is-unnamed { font-style: italic; color: var(--c-ink-62); }
+  /* Radio's list conventions (ADR-0118 L): the count over the list, a
+     chevron on what opens. */
+  .kick { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 22px; margin: 0 8px 10px; font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-quiet); }
+  .kick--sec { margin-top: 14px; }
+  .kick--sec:first-child { margin-top: 0; }
+  .kick__hint { letter-spacing: 0.06em; text-transform: none; }
+  .chev--row { width: 9px; height: 9px; border-right: 2.4px solid var(--ink-tab-off); border-top: 2.4px solid var(--ink-tab-off); transform: rotate(45deg); margin: 0 6px 0 2px; flex-shrink: 0; }
+  .init--pic { background: var(--bg-well); border-color: var(--ink-line); overflow: hidden; position: relative; }
+  .init--pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .albumpage__row { display: flex; gap: 10px; }
+  .big--grow { flex: 1; min-width: 0; }
+  .big--sq { width: 58px; padding: 0; flex-shrink: 0; }
+  .level--bar .big--sq { width: 52px; }
+  .dots { display: flex; gap: 4px; }
+  .dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--c-ink-90); display: block; }
+  .albumpage__artist--link { text-decoration: underline; text-decoration-color: var(--c-artist-35); text-underline-offset: 4px; }
 
   /* Play, the triangle; Play next, the triangle and a bar; Add, a plus. */
   .tri { width: 0; height: 0; border-left: 12px solid var(--accent-lms); border-top: 8px solid transparent; border-bottom: 8px solid transparent; display: block; }
   .tri--l { border-left-width: 14px; border-top-width: 9px; border-bottom-width: 9px; }
-  .tri--s { border-left: 9px solid var(--c-ink-90); border-top-width: 6px; border-bottom-width: 6px; }
-  .nexti { display: flex; align-items: center; gap: 2px; }
-  .nexti b { width: 2.5px; height: 12px; border-radius: 1px; background: var(--c-ink-90); display: block; }
   .plus { width: 14px; height: 14px; position: relative; display: block; }
   .plus::before, .plus::after { content: ''; position: absolute; border-radius: 2px; background: var(--c-ink-90); }
   .plus::before { left: 0; top: 5.75px; width: 14px; height: 2.5px; }
@@ -654,9 +748,6 @@
   .thumb { width: 46px; height: 46px; border-radius: var(--r-9); overflow: hidden; position: relative; flex-shrink: 0; background: var(--bg-well); box-shadow: inset 0 0 0 1px var(--ink-line); display: block; }
   .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .init { width: 46px; height: 46px; border-radius: 50%; flex-shrink: 0; background: var(--c-bluetooth-14); border: 1px solid var(--c-bluetooth-30); box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; letter-spacing: 0.02em; color: var(--accent-bluetooth); }
-  .acts { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-  .act { height: 48px; padding: 0 18px; border-radius: var(--r-14); background: var(--c-ink-06); border: 1px solid var(--c-ink-14); box-sizing: border-box; display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; white-space: nowrap; }
-  .act--play { background: var(--c-lms-14); border-color: var(--c-lms-36); }
   .textline { grid-column: 1 / -1; font-size: 16px; color: var(--c-ink-62); padding: 10px 8px; }
   .head { scroll-margin-top: 14px; grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding-top: 14px; padding-bottom: 8px; }
   .head--first { padding-top: 0; }
@@ -787,8 +878,6 @@
   .level--bar .row__sub { font-size: 14px; }
   .level--bar .thumb, .level--bar .init { width: 42px; height: 42px; }
   .level--bar .init { font-size: 15px; }
-  .level--bar .act { height: 46px; }
-  .act--sq { width: 46px; padding: 0; justify-content: center; }
   .level--bar .head { padding-top: 10px; padding-bottom: 6px; }
   .level--bar .head--first { padding-top: 0; }
   /* Sideways: a finger pans them natively, the phone's touchpad scrolls x. */

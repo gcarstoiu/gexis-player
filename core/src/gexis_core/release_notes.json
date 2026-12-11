@@ -1,6 +1,10 @@
 {
  "_about": "Every release's notes, newest first, exactly as published and signed (ADR-0116). publish.sh reads a release's notes from here; Settings -> Change logs shows the last 10.",
  "releases": {
+  "1.21.0": {
+   "date": "2026-12-09",
+   "notes": "New\n• Every track, album, artist and playlist row has Play, Play next, Add and More (⋯).\n• More opens a sheet with Add to playlist, Lyrion's favourites, the artist and the album, a streaming app's own entries and the track's details.\n• With Extended navigation, Lyrion's own menus take the look of the Radio pages: a count over each list, an arrow on rows that open, a line at the end.\n• Stations in Lyrion's menus look like Radio's, and the heart keeps one in Radio's favourites.\n• Artists in Lyrion's lists show their portraits.\n• Search in Lyrion's menus marks what matched and counts each group of results.\n• Home's card for Lyrion's favourites is called Favourites and says how many items it holds.\n• An album from a streaming app links to its artist.\n\nFixed\n• Grey icons on Lyrion's cards were hard to see on light themes.\n• Lyrion's Favourites counted a mix of stations, tracks and albums as albums.\n\nGood to know\n• Add to playlist has moved from the row into More."
+  },
   "1.20.1": {
    "date": "2026-12-07",
    "notes": "Fixed\n• Spotify Soloist could be missing from the Spotify app after the player restarted, until it was switched off and on; it now starts with its key."

@@ -8681,6 +8681,269 @@
           }
         }
       }
+    },
+    "/menus/more": {
+      "get": {
+        "operationId": "menus_more",
+        "tags": [
+          "Lyrion menus"
+        ],
+        "summary": "A Lyrion menu row's More",
+        "description": "Lyrion's own context menu for a row that has `more` (ADR-0118 O), sorted into Lyrion's favourites, links, an app's entries and the details.",
+        "parameters": [
+          {
+            "name": "at",
+            "in": "query",
+            "required": true,
+            "description": "A row's handle.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The sheet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenusSheet"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown handle, or the row has no More; or its item is no longer in the library (a row from before a rescan), answered with \"gone\": true.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Extended navigation is off (settings lms_extended_nav off, or lms_enabled false).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Lyrion could not be reached or answered with an error (\"Lyrion unreachable: ...\").",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The menus is not wired up (the core started without it).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-gexis-stability": "internal",
+        "x-gexis-adr": [
+          "ADR-0118"
+        ]
+      }
+    },
+    "/library/more": {
+      "get": {
+        "operationId": "library_more",
+        "tags": [
+          "Library"
+        ],
+        "summary": "A library row's More",
+        "description": "Lyrion's info menu for one of the library's own tracks, albums or artists, sorted as /menus/more's (ADR-0118 N, O): Lyrion's favourites, the album and track artists and the album by id, the details. Works with Simple navigation too.",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "track",
+                "album",
+                "artist"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "description": "Lyrion id.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The sheet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenusSheet"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "kind or id missing, or id not an integer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A kind with no More; or the item is no longer in the library (a row from before a rescan), answered with \"gone\": true.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The library is off (setting lms_library off, or lms_enabled false).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Lyrion could not be reached or answered with an error (\"Lyrion unreachable: ...\").",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The menus is not wired up (the core started without it).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-gexis-stability": "internal",
+        "x-gexis-adr": [
+          "ADR-0118"
+        ]
+      }
+    },
+    "/menus/do": {
+      "post": {
+        "operationId": "menus_do",
+        "tags": [
+          "Lyrion menus"
+        ],
+        "summary": "Do what a More sheet offers",
+        "description": "Runs Lyrion's own command for a sheet's favourite or an app's entry (ADR-0118 O); Lyrion's confirmation (Cancel / Add …) is answered, the tap in More being the confirmation. Only a handle a sheet issued.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MenusDoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lyrion was asked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenusDoResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body is not JSON or has no handle.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown handle, a handle that does nothing, or the Lyrion player has not been resolved yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The library is off (setting lms_library off, or lms_enabled false).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Lyrion could not be reached or answered with an error (\"Lyrion unreachable: ...\").",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The menus is not wired up (the core started without it).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-gexis-stability": "internal",
+        "x-gexis-adr": [
+          "ADR-0118"
+        ]
+      }
     }
   },
   "components": {
@@ -9328,12 +9591,13 @@
             "enum": [
               "play",
               "add",
+              "next",
               "shuffle",
               "playlist",
               "remove",
               "clear"
             ],
-            "description": "For album/artist/track/playlist: `play` (replace the queue, in order - Lyrion's shuffle is turned off), `shuffle` (replace, shuffle on), `add` (append), `playlist` (add the item's tracks to the library playlist `playlist_id`). For `queue`: `play` (jump to the position), `remove` (drop it), `clear` (empty the queue)."
+            "description": "For album/artist/track/playlist: `play` (replace the queue, in order - Lyrion's shuffle is turned off), `shuffle` (replace, shuffle on), `add` (append), `playlist` (add the item's tracks to the library playlist `playlist_id`). For `queue`: `play` (jump to the position), `remove` (drop it), `clear` (empty the queue). `next` puts it right after the playing track (Lyrion's insert; ADR-0118 N)."
           },
           "playlist_id": {
             "type": [
@@ -10134,6 +10398,36 @@
           "duration": {
             "type": "integer",
             "description": "Seconds; on a library album's track rows only."
+          },
+          "station": {
+            "$ref": "#/components/schemas/LyrionStation",
+            "description": "Present on a playable stream (an http or https address Lyrion would save as a favourite): drawn as Radio's station row, with the heart."
+          },
+          "library": {
+            "type": "object",
+            "description": "Present when the row is the library's own track, album, artist or playlist: its kind and Lyrion id (Add to playlist, an artist's portrait).",
+            "required": [
+              "kind",
+              "id"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "track",
+                  "album",
+                  "artist",
+                  "playlist"
+                ]
+              },
+              "id": {
+                "type": "integer"
+              }
+            }
+          },
+          "more": {
+            "type": "boolean",
+            "description": "Present (true) when Lyrion offers a context menu for the row: GET /menus/more?at=<handle>."
           }
         }
       },
@@ -11942,6 +12236,17 @@
               "null"
             ],
             "description": "For a station, what it is playing now, when given."
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The item's picture at Lyrion's address (a station's logo); Lyrion's stock icons (under /html/) are left to the panel's own glyphs."
+          },
+          "station": {
+            "$ref": "#/components/schemas/LyrionStation",
+            "description": "Present on a station whose stream address Lyrion gives: Radio's heart adds it to the player's favourites."
           }
         }
       },
@@ -15947,6 +16252,191 @@
         "required": [
           "ok"
         ]
+      },
+      "LyrionStation": {
+        "type": "object",
+        "description": "A stream as Radio's favourites keep one (ADR-0118 K): POST it to /stations/favourites to add it, its id to DELETE /stations/favourites/{id} to remove it.",
+        "required": [
+          "id",
+          "name",
+          "url",
+          "logo",
+          "listed"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The id an address-added station gets (`address-` and a hash of the address)."
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "The stream's address (http or https)."
+          },
+          "logo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The station's logo at Lyrion's address; null for a stock icon or none."
+          },
+          "listed": {
+            "type": "boolean",
+            "description": "Always false: not the directory's."
+          }
+        }
+      },
+      "MenusSheet": {
+        "type": "object",
+        "description": "A row's More (ADR-0118 O): Lyrion's own context menu for an item, sorted. What the row's own buttons do (play, add, play next), presets, the cover alone and a rescan are left out.",
+        "required": [
+          "title",
+          "favourite",
+          "links",
+          "entries",
+          "details"
+        ],
+        "properties": {
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "favourite": {
+            "description": "Lyrion's Save to / Delete Favorite for the item: POST its handle to /menus/do.",
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "handle",
+                  "add"
+                ],
+                "properties": {
+                  "handle": {
+                    "type": "string"
+                  },
+                  "add": {
+                    "type": "boolean",
+                    "description": "true to add it, false to take it out (it is one already)."
+                  }
+                }
+              }
+            ]
+          },
+          "links": {
+            "type": "array",
+            "description": "The item's artists and album, by Lyrion id; the handle browses Lyrion's own level (GET /menus/browse). For the library's own rows (GET /library/more), album and track artists only.",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "id",
+                "label",
+                "name",
+                "handle"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "artist",
+                    "album"
+                  ]
+                },
+                "id": {
+                  "type": "integer"
+                },
+                "label": {
+                  "type": "string",
+                  "description": "Lyrion's line, e.g. Album Artist: …"
+                },
+                "role": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "handle": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "entries": {
+            "type": "array",
+            "description": "An app's own entries. opens: a level to browse (GET /menus/browse); otherwise POST /menus/do - such an entry may write to the app's account.",
+            "items": {
+              "type": "object",
+              "required": [
+                "handle",
+                "label",
+                "opens"
+              ],
+              "properties": {
+                "handle": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "opens": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "details": {
+            "type": "array",
+            "description": "The item's details as [label, value] pairs, More Info's among them (format, bitrate, sample rate, play count…), at most 20.",
+            "items": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        }
+      },
+      "MenusDoRequest": {
+        "type": "object",
+        "description": "Something a More sheet offers.",
+        "required": [
+          "handle"
+        ],
+        "properties": {
+          "handle": {
+            "type": "string",
+            "description": "A favourite's or an entry's handle from a sheet."
+          }
+        }
+      },
+      "MenusDoResult": {
+        "type": "object",
+        "required": [
+          "done"
+        ],
+        "properties": {
+          "done": {
+            "type": "boolean",
+            "const": true
+          }
+        }
       }
     }
   }

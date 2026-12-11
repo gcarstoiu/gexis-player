@@ -59,11 +59,16 @@
   import Glyph from '../../lib/Glyph.svelte';
   import { settingValues } from '../../lib/settings.js';
   import { menuTiles, loadMenuTiles, browseMenu, menuAct, menuLetters as menuLetters_, wantsLetters } from '../../lib/menus.js';
-  import { MY_MUSIC, levelLayout } from '../../lib/lyrionLooks.js';
+  import { MY_MUSIC, levelLayout, kickerOf } from '../../lib/lyrionLooks.js';
   import LyrionLevel from '../LyrionLevel.svelte';
   import LyrionSearch from '../LyrionSearch.svelte';
   import { dragScroll, watchSideways, edgeMask } from './sideways.svelte.js';
   import BarRadio from './BarRadio.svelte';
+  import Sideways from './radio/Sideways.svelte';
+  import StationCard from './radio/StationCard.svelte';
+  import MoreSheet from '../MoreSheet.svelte';
+  import RowActs from '../../lib/RowActs.svelte';
+  import { hearts } from '../../lib/hearts.svelte.js';
 
   // Library.svelte's props, so App can hand either screen the same set.
   // `volume`, `availability`, `onvolume` and `onsettings` are the panel's:
@@ -186,7 +191,7 @@
     if (action === 'playlist') flash(`Adding ${label}…`);
     try {
       await libraryAction(kind, id, action, playlistId);
-      flash(action === 'play' ? `Playing ${label}` : action === 'add' ? `${label} added to the queue` : `${label} added`);
+      flash(action === 'play' ? `Playing ${label}` : action === 'add' ? `${label} added to the queue` : action === 'next' ? `${label} plays next` : `${label} added`);
     } catch (err) {
       // LMS unreachable, or a rescan took the id away (Library.svelte).
       flash(failedText(err, label));
@@ -204,6 +209,57 @@
   let revealed = $state(null);
   const toggle = (key) => (revealed = revealed === key ? null : key);
   let picker = $state(null); // { kind, id, label } while choosing a playlist
+  //: **A row's More** (ADR-0118 N, O), as Library.svelte's.
+  let moreFor = $state(null);
+  //: The page a sheet opens on, so it offers no link back to it.
+  const moreAt = $derived(
+    here?.kind === 'album' ? { kind: 'album', id: here.id }
+      : here?.kind === 'artist' && artist ? { kind: 'artist', id: artist.id }
+        : here?.kind === 'menu' && here.ctx?.from?.library ? here.ctx.from.library : null,
+  );
+  //: Radio's heart on Lyrion's stations (ADR-0118 K).
+  const lheart = hearts();
+
+  function openMoreLibrary(kind, id, title, sub = '', art = null) {
+    moreFor = { target: kind === 'playlist' ? null : { kind, id }, title, sub, art, library: { kind, id }, own: true };
+  }
+
+  function openMoreMenu(row) {
+    moreFor = { target: { handle: row.handle }, title: row.label, sub: row.subtitle ?? '',
+                art: row.image && !/\/html\//.test(row.image) ? row.image : null, library: row.library ?? null, own: false };
+  }
+
+  function moreToPlaylist() {
+    const sheet = moreFor;
+    moreFor = null;
+    if (sheet?.library) openPicker(sheet.library.kind, sheet.library.id, sheet.title);
+  }
+
+  function moreLink(link) {
+    const sheet = moreFor;
+    moreFor = null;
+    if (!sheet) return;
+    if (sheet.own) {
+      if (link.kind === 'artist') openArtist({ id: link.id, name: link.name });
+      else openAlbum(link.id, link.name, path);
+      return;
+    }
+    const from = link.kind === 'album'
+      ? { kind: 'container', label: link.name, image: sheet.art, hint: 'album', subtitle: null }
+      : null;
+    openMenu(link.handle, link.name, true, { ...(here?.ctx ?? {}), from, opens: link.kind === 'artist' ? 'artists' : undefined });
+  }
+
+  function moreEntry(entry) {
+    moreFor = null;
+    openMenu(entry.handle, entry.label, true, { ...(here?.ctx ?? {}) });
+  }
+
+  function moreDone(message) {
+    moreFor = null;
+    flash(message);
+    loadMenuTiles();
+  }
 
   async function openPicker(kind, id, label) {
     picker = { kind, id, label };
@@ -571,7 +627,7 @@
 
   function openMenuTile(tile) {
     path = [];
-    openMenu(tile.handle, tile.key === 'apps' ? 'Apps' : tile.label, true, {
+    openMenu(tile.handle, tile.key === 'apps' ? 'Apps' : tile.key === 'favorites' ? 'Favourites' : tile.label, true, {
       apps: tile.key === 'apps',
       favourites: tile.key === 'favorites',
     });
@@ -686,6 +742,11 @@
     const one = (n, noun) => `${fmtCount(n)} ${n === 1 ? noun.replace(/s$/, '') : noun}`;
     if (menu.node) return one(menu.count, 'views');
     if (menu.items.every((r) => r.kind === 'text')) return parent;
+    // A bar has no room over a list for its count (ADR-0118 L): it stays
+    // here, counted as the panel counts it - "items" for a list of kinds.
+    if (['covers', 'genres', 'artists', 'ranked', 'tracks', 'favourites', 'folder'].includes(levelLayout(menu, here.ctx ?? {}))) {
+      return [parent, kickerOf(menu)].filter(Boolean).join(' · ');
+    }
     const hint = menu.items.find((r) => r.hint)?.hint;
     // A track Qobuz cannot stream is an unavailable folder with a subtitle.
     const leaf = (r) => r.kind === 'play' || (r.unavailable && r.kind === 'folder' && !!r.subtitle);
@@ -946,8 +1007,8 @@
               <span class="glyph"><Glyph name="Folder" ink="#b0bcc4" size={40} /></span>
             {/if}
             <span class="card__text">
-              <span class="card__name">{look === 'apps' ? 'Apps' : tile.label}</span>
-              <span class="card__count">{look === 'mymusic' ? (tile.count != null ? `${tile.count} views` : '') : look === 'apps' ? (tile.count != null ? plural(tile.count, 'app', 'apps') : '') : look === 'favorites' ? (tile.count ? plural(tile.count, 'item', 'items') : tile.count === 0 ? 'Empty' : '') : 'From Lyrion'}</span>
+              <span class="card__name">{look === 'apps' ? 'Apps' : look === 'favorites' ? 'Favourites' : tile.label}</span>
+              <span class="card__count">{look === 'mymusic' ? (tile.count != null ? `${tile.count} views` : '') : look === 'apps' ? (tile.count != null ? plural(tile.count, 'app', 'apps') : '') : look === 'favorites' ? (tile.count ? `Lyrion's · ${plural(tile.count, 'item', 'items')}` : tile.count === 0 ? "Lyrion's · empty" : "Lyrion's") : 'From Lyrion'}</span>
             </span>
           </button>
         {/snippet}
@@ -1032,9 +1093,11 @@
           onmore={moreMenu}
           onearlier={earlierMenu}
           onretry={() => openMenu(here.handle, here.label, false, here.ctx)}
+          onsheet={openMoreMenu}
+          label={here.label}
         />
       {:else if here?.kind === 'menusearch'}
-        <LyrionSearch bar {wide} rows={here.rows} bind:text={searchText} ctx={here.ctx ?? {}} onopen={openMenuRow} onact={doMenu} />
+        <LyrionSearch bar {wide} rows={here.rows} bind:text={searchText} ctx={here.ctx ?? {}} onopen={openMenuRow} onact={doMenu} onsheet={openMoreMenu} />
       {:else if here?.kind === 'settings'}
         <div class="settings">
           <Settings onback={home} embedded />
@@ -1109,11 +1172,9 @@
                     <span class="prow__label">{entry.name}</span>
                   </button>
                   {#if revealed === `artist-${entry.id}`}
-                    <span class="acts">
-                      <button class="act act--play" type="button" aria-label="Play now" onclick={() => play('artist', entry.id, entry.name)}><span class="act__play"></span></button>
-                      <button class="act" type="button" aria-label="Add to queue" onclick={() => act('artist', entry.id, 'add', entry.name)}><span class="act__queue"><i></i><i></i><i></i></span></button>
-                      <button class="act" type="button" aria-label="Add to playlist" onclick={() => openPicker('artist', entry.id, entry.name)}><span class="act__plus"></span></button>
-                    </span>
+                    <RowActs look="glyphs" onplay={() => play('artist', entry.id, entry.name)}
+                      onnext={() => act('artist', entry.id, 'next', entry.name)} onadd={() => act('artist', entry.id, 'add', entry.name)}
+                      onmore={() => openMoreLibrary('artist', entry.id, entry.name)} />
                   {/if}
                 </div>
               {/each}
@@ -1130,11 +1191,9 @@
                     {#if entry.year && revealed !== `album-${entry.id}`}<span class="prow__meta">{entry.year}</span>{/if}
                   </button>
                   {#if revealed === `album-${entry.id}`}
-                    <span class="acts">
-                      <button class="act act--play" type="button" aria-label="Play now" onclick={() => play('album', entry.id, entry.title)}><span class="act__play"></span></button>
-                      <button class="act" type="button" aria-label="Add to queue" onclick={() => act('album', entry.id, 'add', entry.title)}><span class="act__queue"><i></i><i></i><i></i></span></button>
-                      <button class="act" type="button" aria-label="Add to playlist" onclick={() => openPicker('album', entry.id, entry.title)}><span class="act__plus"></span></button>
-                    </span>
+                    <RowActs look="glyphs" onplay={() => play('album', entry.id, entry.title)}
+                      onnext={() => act('album', entry.id, 'next', entry.title)} onadd={() => act('album', entry.id, 'add', entry.title)}
+                      onmore={() => openMoreLibrary('album', entry.id, entry.title)} />
                   {/if}
                 </div>
               {:else}
@@ -1156,11 +1215,9 @@
                     {#if entry.duration && revealed !== `track-${entry.id}`}<span class="prow__meta">{mmss(entry.duration)}</span>{/if}
                   </button>
                   {#if revealed === `track-${entry.id}`}
-                    <span class="acts">
-                      <button class="act act--play" type="button" aria-label="Play now" onclick={() => play('track', entry.id, entry.title)}><span class="act__play"></span></button>
-                      <button class="act" type="button" aria-label="Add to queue" onclick={() => act('track', entry.id, 'add', entry.title)}><span class="act__queue"><i></i><i></i><i></i></span></button>
-                      <button class="act" type="button" aria-label="Add to playlist" onclick={() => openPicker('track', entry.id, entry.title)}><span class="act__plus"></span></button>
-                    </span>
+                    <RowActs look="glyphs" onplay={() => play('track', entry.id, entry.title)}
+                      onnext={() => act('track', entry.id, 'next', entry.title)} onadd={() => act('track', entry.id, 'add', entry.title)}
+                      onmore={() => openMoreLibrary('track', entry.id, entry.title)} />
                   {/if}
                 </div>
               {:else}
@@ -1218,11 +1275,9 @@
                     {/if}
                   </button>
                   {#if revealed === `pltrack-${index}`}
-                    <span class="acts">
-                      <button class="act act--play" type="button" aria-label="Play now" onclick={() => play('track', entry.id, entry.title)}><span class="act__play"></span></button>
-                      <button class="act" type="button" aria-label="Add to queue" onclick={() => act('track', entry.id, 'add', entry.title)}><span class="act__queue"><i></i><i></i><i></i></span></button>
-                      <button class="act" type="button" aria-label="Add to playlist" onclick={() => openPicker('track', entry.id, entry.title)}><span class="act__plus"></span></button>
-                    </span>
+                    <RowActs look="glyphs" onplay={() => play('track', entry.id, entry.title)}
+                      onnext={() => act('track', entry.id, 'next', entry.title)} onadd={() => act('track', entry.id, 'add', entry.title)}
+                      onmore={() => openMoreLibrary('track', entry.id, entry.title)} />
                   {/if}
                 </div>
               {/each}
@@ -1239,6 +1294,25 @@
         <!-- Bar States, lib-folder: folders and stations in one grid, a
              folder with a chevron. Two rows that run sideways, like every
              other long list on a bar (round 2 left the direction open). -->
+        {@const lstations = radio.items.filter((r) => r.kind === 'station')}
+        {#if lstations.length && lstations.length === radio.items.length}
+          <!-- **Lyrion's stations as Radio's bar cards** (ADR-0118 K): the
+               logo, what it plays now, select to play, the heart. -->
+          <Sideways>
+            <div class="lgrid">
+              {#each lstations as row (row.handle)}
+                <StationCard station={row.station ?? { id: row.handle, name: row.label, logo: row.image && !/\/html\//.test(row.image) ? row.image : null }}
+                  meta={row.subtitle ?? ''}
+                  heart={!!row.station && lheart.on}
+                  favourite={!!row.station && lheart.has(row.station)}
+                  selected={revealed === `lstation-${row.handle}`}
+                  onselect={() => toggle(`lstation-${row.handle}`)}
+                  onplay={() => playStation(row)}
+                  onheart={() => lheart.toggle(row.station)} />
+              {/each}
+            </div>
+          </Sideways>
+        {:else}
         <div class="radio" style:--cols={radioCols}>
           <div class="mask" style:mask-image={mask} style:-webkit-mask-image={mask}>
             <div class="sideways sideways--radio" class:is-one-row={(radio.items?.length ?? 0) <= radioCols}
@@ -1246,9 +1320,9 @@
               {#each radio.items as row (row.handle)}
                 <button class="rcard" class:is-busy={busy === row.handle} type="button"
                   onclick={() => (row.kind === 'folder' ? openRadio(row.handle, row.label) : playStation(row))}>
-                  <!-- The standard screen's shape and tint for the category
-                       (George, 2026-10-04). -->
-                  <RadioGlyph label={row.label} station={row.kind === 'station'} card />
+                  <!-- Radio's bar branch card for a folder (ADR-0118 K): the name
+                       and a chevron; a station keeps its mark. -->
+                  {#if row.kind === 'station'}<RadioGlyph label={row.label} station card />{/if}
                   <span class="rcard__text">
                     <span class="rcard__name">{row.label}</span>
                     {#if row.subtitle}<span class="rcard__meta">{row.subtitle}</span>{/if}
@@ -1261,6 +1335,7 @@
             </div>
           </div>
         </div>
+        {/if}
       {:else if here?.kind === 'artist' && artist}
         <!-- artist2: Play / Shuffle, then the albums as 200 px tiles. -->
         <div class="artistpage">
@@ -1298,6 +1373,10 @@
             <button class="btn" type="button" onclick={() => act('album', album.id, 'add', album.title)}>
               <span class="i-plus"></span><span class="btn__label">Add to queue</span>
             </button>
+            <button class="btn btn--sq" type="button" aria-label="More"
+              onclick={() => openMoreLibrary('album', album.id, album.title, album.artist ?? '', album.artwork ?? null)}>
+              <span class="dots3"><i></i><i></i><i></i></span>
+            </button>
             <span class="btnrow__meta">{album.tracks.length}{minutesOf(album.tracks) ? ` · ${minutesOf(album.tracks)} min` : ''}</span>
           </div>
           <div class="tracks" use:fromTop={where}>
@@ -1315,11 +1394,9 @@
                   {/if}
                 </button>
                 {#if revealed === `albumtrack-${track.id}`}
-                  <span class="acts">
-                    <button class="act act--play" type="button" aria-label="Play now" onclick={() => play('track', track.id, track.title)}><span class="act__play"></span></button>
-                    <button class="act" type="button" aria-label="Add to queue" onclick={() => act('track', track.id, 'add', track.title)}><span class="act__queue"><i></i><i></i><i></i></span></button>
-                    <button class="act" type="button" aria-label="Add to playlist" onclick={() => openPicker('track', track.id, track.title)}><span class="act__plus"></span></button>
-                  </span>
+                  <RowActs look="glyphs" onplay={() => play('track', track.id, track.title)}
+                    onnext={() => act('track', track.id, 'next', track.title)} onadd={() => act('track', track.id, 'add', track.title)}
+                    onmore={() => openMoreLibrary('track', track.id, track.title)} />
                 {/if}
               </div>
             {/each}
@@ -1334,6 +1411,12 @@
 
     <BarRail {active} {metadata} {controls} onopen={onclose} />
 
+    {#if moreFor}
+      <div class="over">
+        <MoreSheet bar target={moreFor.target} title={moreFor.title} sub={moreFor.sub} art={moreFor.art} library={moreFor.library} at={moreAt}
+          onplaylist={moreToPlaylist} onlink={moreLink} onentry={moreEntry} ondone={moreDone} onclose={() => (moreFor = null)} />
+      </div>
+    {/if}
     {#if picker}
       <!-- Library.svelte's playlist picker, as a bar's sheet: over the
            content area beside the rail, full height less 12 px, min(760,
@@ -1365,6 +1448,15 @@
 </div>
 
 <style>
+  /* Lyrion's stations as Radio's bar cards (ADR-0118 K): two rows, down then across. */
+  .lgrid {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(2, 120px);
+    grid-auto-columns: max-content;
+    column-gap: 16px;
+    row-gap: 16px;
+  }
   .barlib {
     position: absolute;
     inset: 0;
@@ -1703,11 +1795,11 @@
   .card--mymusic { --card: var(--c-radio-rgb); }
   .card--favorites { --card: var(--c-favourite-rgb); }
   .card--apps { --card: var(--c-display-rgb); }
-  .card--other { --card: 176, 188, 196; border-style: dashed; border-color: rgba(176, 188, 196, 0.4); background: rgba(176, 188, 196, 0.08); }
+  .card--other { --card: var(--c-slate-rgb); border-style: dashed; border-color: var(--c-slate-40); background: var(--c-slate-08); }
   .card--mymusic .card__count { color: rgba(var(--c-radio-rgb), 0.9); }
   .card--favorites .card__count { color: rgba(var(--c-favourite-rgb), 0.9); }
   .card--apps .card__count { color: var(--c-display-90); }
-  .card--other .card__count { color: rgba(176, 188, 196, 0.95); }
+  .card--other .card__count { color: var(--c-slate-95); }
   .card.is-busy { opacity: 0.6; }
   /* Two words in a 196 px card: a step down rather than an ellipsis. */
   .card__name--long { font-size: calc(var(--t-card) * 0.82); }
@@ -2064,6 +2156,21 @@
   }
 
   /* ---- the 58 px buttons ---- */
+  .btn--sq {
+    width: 58px;
+    padding: 0;
+  }
+  .dots3 {
+    display: flex;
+    gap: 4px;
+  }
+  .dots3 i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--c-ink-90);
+    display: block;
+  }
   .btn {
     height: 58px;
     padding: 0 22px;
@@ -2395,12 +2502,6 @@
     flex-direction: column;
     justify-content: space-between;
   }
-  .act__queue i {
-    height: 2.5px;
-    border-radius: 2px;
-    background: var(--c-ink-90);
-  }
-  .act__queue i:last-child { width: 9px; }
   .act__plus {
     width: 15px;
     height: 15px;

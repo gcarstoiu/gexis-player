@@ -1118,7 +1118,7 @@ class StateServer:
     async def _handle_library_action(self, request: web.Request) -> web.Response:
         """ADR-0038 §5: one route for what the panel does to the library.
         `{"kind": "album"|"artist"|"track"|"playlist", "id": <int>,
-        "action": "play"|"add"|"playlist"}`, with `playlist_id` when adding
+        "action": "play"|"add"|"next"|"playlist"}`, with `playlist_id` when adding
         to one. A `200` means the command was sent; what happened is read
         from `/state`, as for transport (ADR-0037 §1)."""
         if self._library is None:
@@ -1219,6 +1219,52 @@ class StateServer:
         if action not in ("play", "add", "next"):
             return web.json_response({"error": f"unknown action {action}"}, status=404)
         return await self._menus_answer(self._menus.act(handle, action))
+
+    def _library_off(self) -> web.Response | None:
+        """**A row's More** (ADR-0118 N, O) needs Lyrion's library on the
+        screen, Simple or Extended - not Extended alone: the library's own
+        rows have it too."""
+        if self._menus is None:
+            return web.json_response({"error": "menus are not wired up"}, status=503)
+        try:
+            on = self._settings is not None and self._settings.value("lms_library") is not False \
+                and self._settings.value("lms_enabled") is not False
+        except Exception:  # noqa: BLE001 - a registry without the row keeps it off
+            on = False
+        return None if on else web.json_response({"error": "the library is off"}, status=409)
+
+    async def _handle_menus_more(self, request: web.Request) -> web.Response:
+        """`?at=<handle>`: the More sheet of a row in Lyrion's menus."""
+        off = self._menus_off()
+        if off is not None:
+            return off
+        return await self._menus_answer(self._menus.more(request.query.get("at", "")))
+
+    async def _handle_library_more(self, request: web.Request) -> web.Response:
+        """`?kind=track|album|artist&id=<int>`: the More sheet of one of the
+        library's own rows - Lyrion's info menu for it, sorted."""
+        off = self._library_off()
+        if off is not None:
+            return off
+        try:
+            kind, item_id = request.query["kind"], int(request.query["id"])
+        except (KeyError, ValueError):
+            return web.json_response({"error": "expected ?kind=...&id=<int>"}, status=400)
+        if kind not in ("track", "album", "artist"):
+            return web.json_response({"error": f"no more for a {kind}"}, status=404)
+        return await self._menus_answer(self._menus.context(kind, item_id))
+
+    async def _handle_menus_do(self, request: web.Request) -> web.Response:
+        """`{"handle"}`: something a More sheet offers (Lyrion's favourites,
+        an app's own entry) - only for a handle a sheet issued."""
+        off = self._library_off()
+        if off is not None:
+            return off
+        try:
+            handle = str((await request.json())["handle"])
+        except (ValueError, KeyError, TypeError):
+            return web.json_response({"error": 'expected {"handle": ...}'}, status=400)
+        return await self._menus_answer(self._menus.do(handle))
 
     async def _handle_menus_search(self, request: web.Request) -> web.Response:
         """`{"handle", "text"}`: a search item, answered (ADR-0118 E)."""
@@ -4218,6 +4264,9 @@ class StateServer:
         app.router.add_get("/menus/letters", self._handle_menus_letters)
         app.router.add_post("/menus/act", self._handle_menus_act)
         app.router.add_post("/menus/search", self._handle_menus_search)
+        app.router.add_get("/menus/more", self._handle_menus_more)
+        app.router.add_post("/menus/do", self._handle_menus_do)
+        app.router.add_get("/library/more", self._handle_library_more)
         app.router.add_get("/radio", self._handle_radio)
         app.router.add_post("/radio/play", self._handle_radio_play)
         # ADR-0180: the player's own internet radio, with or without Lyrion.

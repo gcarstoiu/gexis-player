@@ -6,6 +6,28 @@
 Every release of Gexis Player and its notes, newest first. The player
 shows the last 10 under Settings → System → Change logs.
 
+## 1.21.0 — 9 December 2026
+
+### New
+
+- Every track, album, artist and playlist row has Play, Play next, Add and More (⋯).
+- More opens a sheet with Add to playlist, Lyrion's favourites, the artist and the album, a streaming app's own entries and the track's details.
+- With Extended navigation, Lyrion's own menus take the look of the Radio pages: a count over each list, an arrow on rows that open, a line at the end.
+- Stations in Lyrion's menus look like Radio's, and the heart keeps one in Radio's favourites.
+- Artists in Lyrion's lists show their portraits.
+- Search in Lyrion's menus marks what matched and counts each group of results.
+- Home's card for Lyrion's favourites is called Favourites and says how many items it holds.
+- An album from a streaming app links to its artist.
+
+### Fixed
+
+- Grey icons on Lyrion's cards were hard to see on light themes.
+- Lyrion's Favourites counted a mix of stations, tracks and albums as albums.
+
+### Good to know
+
+- Add to playlist has moved from the row into More.
+
 ## 1.20.1 — 7 December 2026
 
 ### Fixed
