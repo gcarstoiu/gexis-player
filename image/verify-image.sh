@@ -43,14 +43,8 @@ image/stage-gexis/04-ui/files/kiosk.env /etc/gexis/kiosk.env
 image/stage-gexis/04-ui/files/labwc-rc.xml /etc/xdg/labwc/rc.xml
 image/stage-gexis/05-peppy/files/gexis-peppy.service /usr/lib/systemd/system/gexis-peppy.service
 image/stage-gexis/05-peppy/files/gexis-peppy-start /usr/bin/gexis-peppy-start
-image/stage-gexis/05-peppy/files/gexis-peppy-driver.py /opt/gexis-peppy/driver.py
-image/stage-gexis/05-peppy/files/gexis_peppy_render.py /opt/gexis-peppy/gexis_peppy_render.py
-image/stage-gexis/05-peppy/files/gexis_peppy_motion.py /opt/gexis-peppy/gexis_peppy_motion.py
-image/stage-gexis/05-peppy/files/gexis_peppy_fanart.py /opt/gexis-peppy/gexis_peppy_fanart.py
-image/stage-gexis/05-peppy/files/gexis_peppy_gauges.py /opt/gexis-peppy/gexis_peppy_gauges.py
-image/stage-gexis/05-peppy/files/badge-slots.json /opt/gexis-peppy/badge-slots.json
+image/stage-gexis/05-peppy/files/gexis-glass-host.py /opt/gexis-peppy/host.py
 image/stage-gexis/05-peppy/files/peppy-meter.txt /opt/gexis-peppy/peppymeter/config.txt
-image/stage-gexis/05-peppy/files/peppy-spectrum.txt /opt/gexis-peppy/spectrum/config.txt
 image/stage-gexis/10-lyrion/files/plugin.json /usr/share/gexis/plugins/lyrion-server/plugin.json
 image/stage-gexis/10-lyrion/files/gexis-lyrion.service /usr/lib/systemd/system/gexis-lyrion.service
 image/stage-gexis/10-lyrion/files/lyrion.env /usr/share/gexis/components/lyrion.env
@@ -100,14 +94,6 @@ else
 	[ "$got" = "$want" ] && ok "$got wallpapers, each listed in credits.json" || bad "credits.json lists $want wallpapers, the image has $got"
 fi
 rm -f "$OUT/credits.json"
-
-echo "== files the services must be able to write"
-# The driver rewrites the spectrum engine's config to choose a section - the
-# engine has no other way to be told - and the unit runs as pi (uid 1000).
-# Shipped root-owned, that write raised PermissionError after the display
-# existed and left a black window on the panel (ADR-0051 §3).
-own=$(dfs "stat /opt/gexis-peppy/spectrum/config.txt" | grep -o 'User: *[0-9]*' | tr -s ' ')
-[ "$own" = "User: 1000" ] && ok "spectrum config owned by uid 1000" || bad "spectrum config ownership: '${own:-missing}'"
 
 echo "== ADR-0107: nothing of ours left in the old places"
 # A unit in /etc/systemd/system overrides the one in /usr/lib/systemd/system of
@@ -166,9 +152,10 @@ else bad "/opt/gexis-ui missing"; fi
 # George, 2026-09-28: "Keep grim in the image" - the panel's screenshots.
 dfs "stat /usr/bin/grim" | grep -q 'Inode:' && ok "grim installed" || bad "grim missing"
 
-echo "== Peppy"
-for f in peppymeter/peppymeter.py spectrum/spectrum.py fonts/DSEG7Classic-Italic.ttf icons/icon-spotify.png; do
-	dfs "stat /opt/gexis-peppy/$f" | grep -q 'Inode:' && ok "/opt/gexis-peppy/$f" || bad "/opt/gexis-peppy/$f missing"
+echo "== Peppy: Glass and its host (ADR-0195)"
+for f in /opt/gexis-glass/bin/glass /opt/gexis-glass/lib/libevotap.so \
+         /opt/gexis-glass/home/fonts/DSEG7Classic-Italic.ttf /opt/gexis-peppy/host.py; do
+	dfs "stat $f" | grep -q 'Inode:' && ok "$f" || bad "$f missing"
 done
 echo "  viz_timeout default in shipped registry: $(python3 -c "import json; r=json.load(open('$OUT/gexis_core/settings_registry.json')); s=[x for sec in r for x in sec.get('rows',[]) if x.get('key')=='viz_timeout']; print(repr(s[0].get('default')) if s else 'not found')" 2>&1)"
 # **This printed nothing from the refactor that introduced `minutes()` until
@@ -354,15 +341,14 @@ rm -f "$OUT/status"
 echo "== ADR-0099: licences and the source offer reach the device"
 # peppy_templates' notice is not here since ADR-0111: nothing of that
 # repository is in the image, and each skin pack carries it in its own
-# /usr/share/doc/gexis-skins-<W>x<H>/. peppy_screensaver's comes with
-# gexis-player now that gexis-skins is not installed.
+# /usr/share/doc/gexis-skins-<W>x<H>/. Glass's comes with gexis-glass
+# (ADR-0195).
 for f in /usr/share/doc/gexis-player/COPYING \
          /usr/share/doc/gexis-player/SOURCE.md \
          /usr/share/doc/gexis-player/packages.txt \
-         /usr/share/doc/gexis-player/licenses/peppy_screensaver/LICENSE \
+         /usr/share/doc/gexis-glass/LICENSE \
          /usr/share/doc/gexis-player/licenses/go-librespot/README \
          /usr/share/doc/gexis-player/licenses/camilladsp/README \
-         /usr/share/doc/gexis-player/licenses/peppyalsa/README \
          /usr/share/doc/gexis-player/licenses/squeezelite/README \
          /opt/gexis-ui/licenses/svelte/LICENSE.md \
          /opt/gexis-ui/licenses/@fontsource-variable__nunito-sans/LICENSE \

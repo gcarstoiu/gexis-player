@@ -4616,7 +4616,8 @@ on a mocked core. **Seen by George** on a preview on sofapi, 2026-12-09:
 good, to Testing next (acceptance 2). Found on the preview: a More for an
 id Lyrion no longer holds came back as *unreachable* - Lyrion's info menus
 close the connection on it, as its load does (Finding 165 §2); it is now
-looked up and said to be gone. **Release 1.21.0 in preparation.**
+looked up and said to be gone. **On Testing in 1.21.0** (2026-12-09, at
+George's word; serial 82; PR #123).
 
 **Added 2026-10-12** (George, taking it out of the first public release:
 *"create a separate phase for this at the end of the current phase list"*).
@@ -4638,6 +4639,33 @@ decided here.
 ### Phase 41 — Glass in place of the visualiser's engines
 
 **ID:** `ph-glass` · numbered 41 on 2026-12-07, after Lyrion's own menus, so that the numbers follow the order (George); added 2026-11-13 as 36 (George).
+
+**In progress from 2026-12-09** (George, after the choices and their costs
+were put to him: [ADR-0195](decisions/0195-the-visualiser-on-glass.md)).
+Glass as foonerd releases it (A); our tap kept only if Glass can take its
+levels from it with every gain, otherwise Glass's own (Glass reads only its
+own ring, so its tap); every new skin of the collection in our sizes added
+to the packs, Glass's own among them; the decisions after these Claude's,
+shown to George at the end of the build.
+
+**Built 2026-12-09** on `ph-glass` (ADR-0195, Claude's choices C1-C13):
+`gexis-glass` (Glass 0.11.80, evotap 0.1.2, signed release, pinned);
+evotap in-line where the meter and peppyalsa were (its scope crashes on
+S24_3LE and DSD; the in-line form byte for byte in six formats on R2D2); a
+host in the driver's place; the meter service on the tap's ring; the packs
+from glass_templates (362, 347, 149, 138 and 120 skins), every one drawn
+whole by Glass headless (`make check-skins`); the old driver, engines,
+peppyalsa and the legacy skins package out; two settings ended. Core suite
+and GitHub's checks green; preview packages built (release run
+48290776840). **On sofapi since 2026-12-09 13:22** (George's word; dry run
+5 upgraded, gexis-glass new, none removed; core, meter and peppy restarted,
+NRestarts 0). [Finding 167](findings/167-glass-on-the-player-as-built.md):
+on the same skin and signal the visualiser's processes sum 7.5 % of a core
+against 25.9 % at 44.1 kHz and 13.2 % against 28.4 % at 192 kHz (evotap
+2.1 and 8.5 % against peppyalsa's 0.7 and 2.0 %), 96 MB against 408 MB;
+the player's own evotap byte for byte in six formats (acceptance 3, 4).
+**Next:** George's look (acceptance 2's eye and 5: standby, the dashboard,
+touch, the phone's button).
 
 **Added 2026-11-13** (George, after Glass was checked again that day). The
 visualiser moves to Glass, foonerd's Rust engine for PeppyMeter themes (MIT;

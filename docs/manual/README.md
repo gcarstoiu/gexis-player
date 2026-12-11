@@ -556,13 +556,18 @@ Between sunset and sunrise, the current weather shows the **moon** where it
 would show the sun, lit as it is tonight where the player is; the forecast
 days keep their sun.
 
-The **visualiser** shows a VU meter or spectrum from a collection of skins,
-drawn from the music as it plays. Open it with the visualiser button on Now
-Playing or from the phone; touch the screen to close it. A spectrum's bars run from
-the deep bass on the left (50 Hz) to the top of what recordings carry on the
-right (16 kHz), the same at every sample rate. Each bar shows the music's own
-level in its range, so a recording with little treble has short bars on the
-right.
+The **visualiser** shows a VU meter, a spectrum, a turntable or a tape deck
+from a collection of skins, drawn from the music as it plays. Open it with the
+visualiser button on Now Playing or from the phone; touch the screen to close
+it. A skin with buttons of its own - play and pause, next, mute - takes a
+touch on them instead. A spectrum's bars run from the deep bass on the left
+to the top of the treble on the right (20 Hz to 20 kHz), the same at every
+sample rate. Each bar shows the music's own level in its range, so a
+recording with little treble has short bars on the right; the needles can
+follow the volume (*Visualiser tweaks*, section 10), the bars do not. Where
+a skin has a place for it, a badge names the file's format for music from
+Lyrion (FLAC, MP3, DSD...) or shows the source's mark for the others
+(Spotify, Bluetooth, AirPlay, radio, Roon), as on the panel.
 
 ### A Home Assistant dashboard
 
@@ -1302,8 +1307,8 @@ On its page:
 | Idle screen: Clock, Clock format, Weather, Forecast, Weather icons | What the idle screen shows over the picture; forecasts come from Open-Meteo. *Weather icons* draws them in one of seven styles: Solid, Duotone, Neon, Modern (frosted glass), Futuristic (a heads-up display), Photographic (the real Sun and Moon, from NASA photographs) and Atmospheric. |
 | Idle screen: Weather icon motion | *Animated* or *Static*. Animated icons use about half of one of the Pi's four processor cores while the idle screen is up; Static uses almost none. |
 | Visualiser: Timeout, Stop when nothing is playing | When the visualiser takes the screen while music plays, and when it gives it back. |
-| Visualiser: Skin type, Rotate skin per track, Skin | Which skins it uses; tap a skin to preview it, then *Use this skin*. |
-| Visualiser tweaks | How the bars and needles move, how far the needles follow the volume, how high they read (*Gain*), and whether turntables and tapes turn. Only what the chosen *Skin type* draws is listed: the spectrum's smoothing for skins with a spectrum, the needles' rows for skins with meters, the turntables' and tapes' animation for those (and Fanart, mostly turntables), and the record speed for turntables. *All* lists everything. |
+| Visualiser: Skin type, Rotate skin per track, Skins in rotation, Skin | Which skins it uses. With *Rotate skin per track* on, each time the visualiser opens and at every track it shows a skin of the type at random, every one once before any comes back. *Skins in rotation* narrows that to the skins ticked: they are listed by type, with *All* and *None* for each, and tapping a name previews it; with none ticked, every skin of the type takes its turn, and with *Skin type* on *All*, only the ticked ones do. Off, it keeps the *Skin* chosen: tap a skin to preview it, then *Use this skin*. |
+| Visualiser tweaks | How smoothly the needles move, how far they follow the volume, how high they read (*Gain*), and whether turntables and tapes turn (off, they turn at the slowest the visualiser allows, close to still). Only what the chosen *Skin type* draws is listed: the needles' rows for skins with meters, the turntables' and tapes' animation for those (and Fanart, mostly turntables), and the record speed for turntables. *All* lists everything. |
 
 ### Enrichment — *Lyrics and artist info*
 

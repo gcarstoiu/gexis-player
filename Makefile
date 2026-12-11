@@ -8,8 +8,8 @@ SKINS_DIR := $(CURDIR)/skins
 # `git clean` cannot delete 150MB, and writable because the build fills it.
 BUILD_CACHE_DIR := $(if $(GEXIS_BUILD_CACHE),$(GEXIS_BUILD_CACHE),$(HOME)/.cache/gexis-player/downloads)
 IMG_NAME := $(shell grep -oP '^IMG_NAME="\K[^"]+' image/config)
-PEPPYALSA_REPO := https://github.com/project-owner/peppyalsa
-PEPPYALSA_COMMIT := $(shell grep -oP '^COMMIT=\K[0-9a-f]{40}' packaging/peppyalsa/build.sh)
+GLASS_REPO := https://github.com/foonerd/glass
+GLASS_VERSION := $(shell grep -oP '^GLASS_VERSION=\K\S+' packaging/glass/build.sh)
 GO_LIBRESPOT_REPO := https://github.com/devgianlu/go-librespot
 GO_LIBRESPOT_VERSION := $(shell grep -oP 'GO_LIBRESPOT_VERSION="\K[^"]+' packaging/go-librespot/pins.sh)
 # Every build gets a version, tagged or not. `--tags --always --dirty`:
@@ -25,7 +25,7 @@ IMAGE_VERSION := $(shell git describe --tags --match 'v[0-9]*' --always --dirty)
 # outside the pinned pi-gen submodule and is bind-mounted in at build time
 # (see image/config's STAGE_LIST and image/README.md).
 #
-# peppyalsa and go-librespot aren't apt packages, so pi-gen's own manifest
+# Glass and go-librespot aren't apt packages, so pi-gen's own manifest
 # (the .info file, dpkg -l) doesn't cover them. Their pinned versions, the
 # image version, and the wall-clock build time are appended here, on the
 # host, after the fact — not inside pi-gen.
@@ -94,7 +94,7 @@ IMAGE_VERSION := $(shell git describe --tags --match 'v[0-9]*' --always --dirty)
 #
 # `npm ci` rather than `npm install`: it installs exactly what
 # package-lock.json pins and fails if the two disagree, which is the same
-# pin-and-verify discipline the rest of this build applies to peppyalsa,
+# pin-and-verify discipline the rest of this build applies to Glass,
 # go-librespot and alsa-lib.
 ui:
 	cd ui && npm ci && npm run build
@@ -146,9 +146,8 @@ prune:
 skins:
 	python3 -c "import sys; sys.path.insert(0, 'core/src'); from gexis_core.skins import main; raise SystemExit(main(['skins']))"
 
-# Finding 131: every skin of every pack the image carries, drawn whole and
-# drawn again after a lost frame, through the driver and engine that ship
-# (packaging/skin-packs/check.sh; Docker, about a minute).
+# Finding 131, for the engine that ships since ADR-0195: every skin of every
+# pack drawn whole by Glass, headless (packaging/skin-packs/check.sh; Docker).
 check-skins:
 	packaging/skin-packs/check.sh
 
@@ -185,11 +184,11 @@ image: packages skins check-skins prune fresh-stage-gexis
 	if [ -n "$$info" ]; then \
 		{ echo ""; \
 		  echo "Image version: $(IMAGE_VERSION)"; \
-		  echo "peppyalsa: $(PEPPYALSA_COMMIT) ($(PEPPYALSA_REPO))"; \
+		  echo "glass: $(GLASS_VERSION) ($(GLASS_REPO))"; \
 		  echo "go-librespot: $(GO_LIBRESPOT_VERSION) ($(GO_LIBRESPOT_REPO))"; \
 		  echo "Build time: $${elapsed}s"; \
 		} >> "$$info"; \
-		echo "Annotated $$info with image version ($(IMAGE_VERSION)), peppyalsa commit, go-librespot version, and build time"; \
+		echo "Annotated $$info with image version ($(IMAGE_VERSION)), Glass version, go-librespot version, and build time"; \
 	else \
 		echo "WARNING: could not find deploy manifest (image/deploy/*-gexis-player.info) to annotate"; \
 	fi
@@ -257,11 +256,11 @@ fetch-deploy:
 		image/deploy/build.log 2>/dev/null); \
 	{ echo ""; \
 	  echo "Image version: $$version"; \
-	  echo "peppyalsa: $(PEPPYALSA_COMMIT) ($(PEPPYALSA_REPO))"; \
+	  echo "glass: $(GLASS_VERSION) ($(GLASS_REPO))"; \
 	  echo "go-librespot: $(GO_LIBRESPOT_VERSION) ($(GO_LIBRESPOT_REPO))"; \
 	  echo "Build time: $${elapsed:-unknown}s (pi-gen elapsed, recovered via make fetch-deploy)"; \
 	} >> "$$info"; \
-	echo "Annotated $$info with image version ($$version), peppyalsa commit, go-librespot version, and build time"
+	echo "Annotated $$info with image version ($$version), Glass version, go-librespot version, and build time"
 
 clean:
 	# Two reasons to remove the container, not just one since

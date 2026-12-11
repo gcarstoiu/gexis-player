@@ -361,6 +361,18 @@ sink's one-second suspend closes the device and ends the feeder as before.
 
 George confirmed the fix on sofapi, in its group, the same day.
 
+## Fixed 2026-12-11: an undo with Lyrion stopped the leader
+
+George undid a group of sofapi (leading) and the bar while Lyrion played:
+sofapi stopped and the bar played on, against the design's rule that the
+music stays on the leader. Lyrion stops a player taken out of its sync and
+plays on with the rest, and at the undo every player took itself out; the
+leader, asked first, was out first. It had done so since the group began.
+
+**The leader now takes the members' players out of Lyrion's sync and stays
+in it**; a member still takes itself out, as before (Claude's technical
+call).
+
 ## Not in this record
 
 - AirPlay 2 (Phase 23) and its own multiroom from Apple's devices.

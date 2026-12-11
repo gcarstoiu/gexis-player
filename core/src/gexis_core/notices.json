@@ -397,53 +397,26 @@
       ]
     },
     {
-      "name": "PeppyMeter",
+      "name": "Glass",
       "group": "visualiser",
-      "role": "The needle meters of the visualiser.",
-      "author": "project-owner (Peppy), with the foonerd fork",
-      "licence": "GPL-3.0-or-later",
-      "url": "https://github.com/foonerd/PeppyMeter",
-      "arrives": "Fetched at a pinned commit when the image is built",
+      "role": "Draws the visualiser: the skins' needle meters, spectrum, turntables and tape decks, with its own fonts (PeppyFont and DSEG7).",
+      "author": "foonerd (Just a nerd)",
+      "licence": "MIT; its spectrum analyser Apache-2.0",
+      "url": "https://github.com/foonerd/glass",
+      "arrives": "Its release, at a pinned version, checked against the release's signature when the packages are built",
       "sources": [
-        "codeload.github.com/foonerd/PeppyMeter"
+        "github.com/foonerd/glass",
+        "raw.githubusercontent.com/foonerd/glass"
       ]
     },
     {
-      "name": "PeppySpectrum",
+      "name": "evotap",
       "group": "visualiser",
-      "role": "The spectrum bars of the visualiser.",
-      "author": "project-owner (Peppy), with the foonerd fork",
-      "licence": "GPL-3.0",
-      "url": "https://github.com/foonerd/PeppySpectrum",
-      "arrives": "Fetched at a pinned commit when the image is built",
-      "sources": [
-        "codeload.github.com/foonerd/PeppySpectrum"
-      ]
-    },
-    {
-      "name": "peppyalsa",
-      "group": "visualiser",
-      "role": "Feeds the music's levels to the visualiser. Modified here: one write per frame, and the spectrum's bands (50 Hz to 16 kHz at every sample rate).",
-      "author": "project-owner (Peppy)",
-      "licence": "GPL-3.0 (modified by Gexis Player; the change is in image/stage-gexis/00-alsa/files)",
-      "url": "https://github.com/project-owner/peppyalsa",
-      "arrives": "Built from a pinned commit with our patch when the image is built",
-      "sources": [
-        "github.com/project-owner/peppyalsa"
-      ]
-    },
-    {
-      "name": "PeppyMeter screensaver for Volumio",
-      "group": "visualiser",
-      "role": "The turntable, tape, progress and icon behaviour our visualiser reimplements, and the 15 stock skins in the 1280 × 800 skins.",
-      "author": "foonerd; originally 2aCD; with Wheaten",
-      "licence": "MIT (2aCD's original ISC)",
-      "url": "https://github.com/foonerd/peppy_screensaver",
-      "arrives": "Fetched at a pinned commit when the image and the 1280 × 800 skins are built; its designs reimplemented in our own code",
-      "sources": [
-        "codeload.github.com/foonerd/peppy_screensaver",
-        "raw.githubusercontent.com/foonerd/peppy_screensaver"
-      ]
+      "role": "Measures the music for the visualiser on its way to the output, passing it through unchanged.",
+      "author": "foonerd (Just a nerd)",
+      "licence": "MIT",
+      "url": "https://github.com/foonerd/evotap",
+      "arrives": "In Glass's release, at the same pinned version"
     },
     {
       "name": "Gelo5 skins",
@@ -458,15 +431,15 @@
       ]
     },
     {
-      "name": "peppy_templates skins",
+      "name": "glass_templates skins",
       "group": "skins",
-      "role": "Most of each screen size's skins, the turntable, tape and cassette ones among them.",
+      "role": "Most of each screen size's skins, the turntable, tape and cassette ones among them, and Glass's own.",
       "author": "Gelo5, Pakit S and others, collected by foonerd",
       "licence": "No terms of their own; distributed under their hosting repository's MIT licence",
-      "url": "https://github.com/foonerd/peppy_templates",
+      "url": "https://github.com/foonerd/glass_templates",
       "arrives": "Fetched at a pinned version when the skin packs are built; installed from the player's own release only once the visualiser is agreed to, in setup or under Plugins; the 1280 × 720 ones letterboxed into 1280 × 800",
       "sources": [
-        "raw.githubusercontent.com/foonerd/peppy_templates"
+        "raw.githubusercontent.com/foonerd/glass_templates"
       ]
     },
     {
@@ -496,10 +469,7 @@
       "author": "keshikan",
       "licence": "OFL-1.1",
       "url": "https://github.com/keshikan/DSEG",
-      "arrives": "Fetched from its release when the image is built",
-      "sources": [
-        "github.com/keshikan/DSEG"
-      ]
+      "arrives": "In Glass's release, with its other fonts"
     },
     {
       "name": "Nunito Sans",
@@ -606,11 +576,11 @@
     {
       "name": "Spotify icon",
       "group": "marks",
-      "role": "Shows that Spotify is playing.",
+      "role": "Shows that Spotify is playing, on the panel and in the visualiser's badge.",
       "author": "Spotify AB",
       "licence": "Trademark of Spotify AB; the official icon, used to name Spotify",
       "url": "https://developer.spotify.com/documentation/design",
-      "arrives": "Included in the player",
+      "arrives": "Included in the player and the skin packs",
       "credit": false
     },
     {
@@ -747,15 +717,14 @@
       ]
     },
     {
-      "name": "Pygame and Pillow",
+      "name": "Pillow",
       "group": "core",
-      "role": "Draw the visualiser.",
-      "author": "The pygame community; Jeffrey A. Clark and the Pillow contributors",
-      "licence": "See /usr/share/doc/python3-pygame/copyright on the device",
-      "url": "https://www.pygame.org",
+      "role": "Reads the skins' pictures for their previews.",
+      "author": "Jeffrey A. Clark and the Pillow contributors",
+      "licence": "See /usr/share/doc/python3-pil/copyright on the device",
+      "url": "https://python-pillow.org",
       "arrives": "Debian packages",
       "packages": [
-        "python3-pygame",
         "python3-pil"
       ]
     },

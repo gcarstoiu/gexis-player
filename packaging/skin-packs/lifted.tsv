@@ -1,0 +1,29 @@
+# ADR-0195 C19: texts PeppyMeter drew over a skin's foreground picture, which Glass
+# draws over them. Per skin, the boxes (screen pixels) whose foreground is laid onto the
+# background picture and cleared from the foreground; `fgr` is the first 16 hex of the
+# foreground's SHA256, which must still match or the build fails. Measured from Glass's
+# own record of each skin, drawn with its fonts; each listed in the pack's fixed.txt.
+size	folder	kind	skin	boxes	fgr	reason
+1280x800	gelo5	templates	35G5_Hartman	567,474,712,503;590,380,685,475	d8a2e6915ef0cd75	under the foreground, which Glass draws over the texts: 44.1 kHz 16 bit (100%), the badge (100%)
+800x480	gelo5	templates	06G5_Kenwood Rev	734,253,795,267	9b0470743a6c0180	under the foreground, which Glass draws over the texts: 44.1 kHz 16 bit (50%)
+800x480	gelo5	templates	28G5_Technisc_I1600_Silver	12,408,781,450	3d5c4d1f5284f90e	under the foreground, which Glass draws over the texts: Title Of The Song (88%)
+1280x400	gelo5	templates	12G5_Sony TA-N77	588,188,718,219	218701bd76cd828f	under the foreground, which Glass draws over the texts: 00:33 (11%)
+1280x400	gelo5	templates	82G5_Weston ONLY meters	578,338,745,377	fc01588871a4350a	under the foreground, which Glass draws over the texts: 02:47 (100%)
+1480x320	gelo5	templates	01G5_Accuphase	685,268,795,291	adea0bc3826bcaf3	under the foreground, which Glass draws over the texts: 44.1 kHz 16 bit (100%)
+1480x320	gelo5	templates	02G5_Accuphase Black	863,289,1447,318;31,289,615,318	a9019f4786dd571a	under the foreground, which Glass draws over the texts: Title Of The Song (64%), Name Of The Artist (56%)
+1480x320	gelo5	templates	12G5_Luxman	973,288,1467,317;328,288,822,317	27c82ab2979f3b29	under the foreground, which Glass draws over the texts: Title Of The Song (100%), Name Of The Artist (100%)
+1480x320	gelo5	templates	13G5_McIntosh	28,273,1432,315	d62b0438c143406c	under the foreground, which Glass draws over the texts: Title Of The Song (9%)
+1480x320	gelo5	templates	14G5_McIntosh RED	28,273,1432,315	437fe005ed8b42cc	under the foreground, which Glass draws over the texts: Title Of The Song (9%)
+1480x320	gelo5	templates	17G5_Technics	663,258,853,302	f8d9c5376d2c0c62	under the foreground, which Glass draws over the texts: 00:43 (100%)
+1480x320	gelo5	templates	18G5_Technics Black	663,258,853,302	9c2873d5750cef17	under the foreground, which Glass draws over the texts: 00:42 (100%)
+1480x320	gelo5	templates	22G5_BlackBlur	663,266,871,314	9afcf45aedd697dc	under the foreground, which Glass draws over the texts: 00:35 (39%)
+1480x320	gelo5	templates	34G5_Yamaha MX2000	218,230,1252,272	ef0b2cffb4628e25	under the foreground, which Glass draws over the texts: Title Of The Song (9%)
+1480x320	gelo5	templates	45G5_Eher only meters	847,285,998,314	ba9c5ed50ee99534	under the foreground, which Glass draws over the texts: 44.1 kHz 16 bit (30%)
+1480x320	gelo5	templates	61G5_AdvanceX220_ONLY meters	704,288,825,311;660,275,700,315	4c1fa3bffcd0e0cb	under the foreground, which Glass draws over the texts: 44.1 kHz 16 bit (100%), the badge (100%)
+1480x320	gelo5-520	templates	117G5_OldPipe S+M	1126,232,1218,251;1147,200,1185,238	dece6e48a217f9b3	under the foreground, which Glass draws over the texts: 44.1 kHz 16 bit (100%), the badge (100%)
+1480x320	gelo5-521	templates	121G5_Sony_U909ES S+M	861,243,1155,272	936616797263fe3e	under the foreground, which Glass draws over the texts: Name Of The Artist (50%)
+1480x320	gelo5-521	templates	124G5_Magnetocord S+M	453,283,957,307;21,283,247,307	29ee7c4a019b9c0a	under the foreground, which Glass draws over the texts: Title Of The Song (100%), Name Of The Artist (100%)
+1920x1080	gelo5	templates	22G5_Hitachi HMA7500 Black	198,563,1712,602	e702a476b538b655	under the foreground, which Glass draws over the texts: Name Of The Artist (100%)
+1920x1080	gelo5	templates	23G5_Hitachi HCA7500 Silver	1006,833,1123,857	4153a19511f808d0	under the foreground, which Glass draws over the texts: 44.1 kHz 16 bit (100%)
+1920x1080	gelo5	templates	07G5_Marantz Silver	909,910,1009,1010	005bb5f15c5796fc	under the foreground, which Glass draws over the texts: the badge (100%)
+1920x1080	gelo5	templates	08G5_Marantz Black	909,920,1009,1020	f330113e5c16d571	under the foreground, which Glass draws over the texts: the badge (100%)

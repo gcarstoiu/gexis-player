@@ -459,6 +459,18 @@ def labels(root: Path) -> dict[str, str]:
     return out
 
 
+#: **The section a skin is listed under** in the skins in rotation (ADR-0195
+#: C18): its kind, named as the *Skin type* row names it.
+KIND_WORDS = {METERS: "VU meters", SPECTRUM: "Spectrum", BOTH: "VU meters + spectrum",
+              TURNTABLE: "Turntables", TAPE: "Tapes"}
+
+
+def kinds(root: Path, pack: str | None = None, resolution: str = RESOLUTION) -> dict[str, str]:
+    """Each installed skin's section, as a name -> skin type word map."""
+    return {skin.name: KIND_WORDS.get(skin.kind, KIND_WORDS[METERS])
+            for skin, _ in installed(root, pack, resolution)}
+
+
 def names(root: Path, corpus: str, pack: str | None = None, resolution: str = RESOLUTION) -> list[str]:
     """The skin names a `skin_corpus` word offers, in corpus order - what the
     `skin` row's picker lists (ADR-0051 §4)."""
@@ -481,6 +493,7 @@ def record_rpm(word: object) -> float:
 def write_selection(
     corpus: str, skin: str | None, rotate: bool, path: Path = SELECTION_PATH,
     motion: bool = True, record_rpm: float = 33.0, smooth: bool = False,
+    chosen: list[str] | None = None,
 ) -> bool:
     """Publish the selection for the renderer. Written through a temporary
     file and renamed, like the metadata file: the driver reads this on a
@@ -494,7 +507,9 @@ def write_selection(
 
     payload = json.dumps({"corpus": corpus, "skin": skin, "rotate": bool(rotate),
                           "motion": bool(motion), "record_rpm": float(record_rpm),
-                          "smooth": bool(smooth)})
+                          "smooth": bool(smooth),
+                          # ADR-0195 C18: the skins in rotation; none, all.
+                          "chosen": [str(name) for name in (chosen or ())]})
     tmp = path.with_name(path.name + ".tmp")
     try:
         path.parent.mkdir(parents=True, exist_ok=True)

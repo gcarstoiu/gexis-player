@@ -1,6 +1,7 @@
 #!/bin/bash
 # ADR-0111: gexis-skins-<W>x<H>, one screen size's skins as a Debian package -
-# Gelo5's set for that size and every foonerd/peppy_templates pack of it,
+# Gelo5's set for that size and every foonerd/glass_templates pack of it
+# (ADR-0195: the collection Glass reads, once peppy_templates),
 # previews and byte-identical repeats left out. Runs inside gexis-deb-builder
 # with the repository at /src and the output in /out:
 #
@@ -10,8 +11,7 @@
 # catalog/index.json for each of its zips, the index itself pinned) and goes
 # through fetch_cached. assemble.py decides what a skin is and what repeats,
 # and applies removed.tsv and overrides.tsv (George's review, 2026-10-02);
-# describe.py writes pack.json and the licence files; slots.py measures each
-# skin's badge slot into the pack's badge-slots.json.
+# describe.py writes pack.json and the licence files.
 set -euo pipefail
 # Some archives name files outside ASCII (`... — kopia.png` in
 # 1280x800_g5_420_meters.zip): bsdtar refuses those in the C locale.
@@ -40,9 +40,9 @@ rm -rf "$STAGE" "$WORK"
 mkdir -p "$WORK/zips" "$WORK/cat" "$WORK/gelo5"
 
 COMMIT=$(pin catalog commit)
-RAW="https://raw.githubusercontent.com/foonerd/peppy_templates/$COMMIT"
+RAW="https://raw.githubusercontent.com/foonerd/glass_templates/$COMMIT"
 fetch_cached "$RAW/catalog/index.json" "$(pin catalog index_sha256)" "$WORK/index.json"
-fetch_cached "$RAW/LICENSE" "$(pin catalog licence_sha256)" "$WORK/LICENSE.peppy_templates"
+fetch_cached "$RAW/LICENSE" "$(pin catalog licence_sha256)" "$WORK/LICENSE.glass_templates"
 fetch_cached "$(pin gelo5 licence_url)" "$(pin gelo5 licence_sha256)" "$WORK/LICENSE.PeppyMeter.doc"
 fetch_cached "$(pin gelo5 release)/$(pin gelo5 sets "$SIZE" file)" \
 	"$(pin gelo5 sets "$SIZE" sha256)" "$WORK/gelo5.zip"
@@ -67,20 +67,8 @@ while IFS=$'\t' read -r name sha path; do
 done < "$WORK/catalog.tsv"
 rm -rf "$WORK/zips" "$WORK/gelo5.zip"
 
-# Decision 14: the 1280x800 pack has peppy_screensaver's stock skins, as
-# gexis-skins does - the commit's tarball, its 1280x800 folders only.
-stock=()
-if [ "$SIZE" = 1280x800 ]; then
-	fetch_cached "https://codeload.github.com/foonerd/peppy_screensaver/tar.gz/$(pin screensaver commit)" \
-		"$(pin screensaver sha256)" "$WORK/screensaver.tar.gz"
-	mkdir -p "$WORK/stock"
-	tar -xzf "$WORK/screensaver.tar.gz" -C "$WORK/stock" --strip-components=1 --no-same-owner \
-		--wildcards '*/LICENSE' '*/templates/1280x800_custom_*' '*/templates_spectrum/1280x800_custom_*'
-	echo "$(pin screensaver licence_sha256)  $WORK/stock/LICENSE" | sha256sum -c - >/dev/null \
-		|| { echo "ERROR: peppy_screensaver's LICENSE is not the pinned one" >&2; exit 1; }
-	rm "$WORK/screensaver.tar.gz"
-	stock=(--stock "$WORK/stock")
-fi
+# ADR-0195: peppy_screensaver's stock skins are no longer in the 1280x800 pack:
+# their only source is an archived repository.
 
 # The corpora the repository validates (`make skins`) must be what ships,
 # as gexis-skins holds them: Gelo5's 1280x800 configuration files, and the
@@ -104,12 +92,10 @@ fi
 ROOT="$STAGE/opt/gexis-peppy/packs/$SIZE"
 python3 "$HERE/assemble.py" --size "$SIZE" --index "$WORK/index.json" \
 	--catalog "$WORK/cat" --gelo5 "$WORK/gelo5" --out "$ROOT" --work "$WORK/assemble" \
-	--report "$WORK/report.json" --letterbox "$FILES/letterbox.py" "${stock[@]}" \
-	--removed "$HERE/removed.tsv" --overrides "$HERE/overrides.tsv"
+	--report "$WORK/report.json" --letterbox "$FILES/letterbox.py" \
+	--removed "$HERE/removed.tsv" --overrides "$HERE/overrides.tsv" --lifted "$HERE/lifted.tsv" \
+	--equaliser "$HERE/equaliser.tsv" --marks /src/design/marks --spotify /src/ui/src/assets/icon-spotify.png
 python3 "$HERE/describe.py" "$WORK/report.json" "$HERE/pins.json" "$STAGE"
-# Each skin's badge slot, measured here in this pack's pixels; the reviewed
-# 1280x800 table stands for the skins it was reviewed on (slots.py).
-python3 "$HERE/slots.py" "$ROOT" "$SIZE" - "$FILES/badge-slots.json"
 # Each skin's display name, "Brand · Model · variant" (George, 2026-10-02);
 # the skin's own name stays its key. Fails on two skins reading the same.
 python3 "$HERE/names.py" "$ROOT" "$SIZE" "$HERE/names.tsv"
@@ -123,12 +109,11 @@ said = json.load(open(sys.argv[2])).get(sys.argv[3])
 if built != said:
     sys.exit(f"ERROR: the pack has {built} skins; core/src/gexis_core/skin_counts.json says {said}")
 PY
-install -m 644 "$WORK/LICENSE.peppy_templates" "$WORK/LICENSE.PeppyMeter.doc" "$STAGE/usr/share/doc/$PACKAGE/"
-[ "$SIZE" != 1280x800 ] || install -m 644 "$WORK/stock/LICENSE" "$STAGE/usr/share/doc/$PACKAGE/LICENSE.peppy_screensaver"
+install -m 644 "$WORK/LICENSE.glass_templates" "$WORK/LICENSE.PeppyMeter.doc" "$STAGE/usr/share/doc/$PACKAGE/"
 
 # The 1280x800 set holds what gexis-skins carried, folder for folder.
 if [ "$SIZE" = 1280x800 ]; then
-	for want in gelo5/templates gelo5-420/templates gelo5-420/templates_spectrum stock/templates \
+	for want in gelo5/templates gelo5-420/templates gelo5-420/templates_spectrum \
 		1280x720_g5_710_Turntables/templates 1280x720_g5_711_Tape_Recorder/templates \
 		1280x720_g5_712_Cassette/templates 1280x800_t1800_pack7/templates; do
 		[ -s "$ROOT/$want/1280x800/meters.txt" ] || [ -s "$ROOT/$want/1280x800/spectrum.txt" ] \
@@ -145,8 +130,7 @@ find "$STAGE" -type f -exec chmod 644 {} +
 
 skins=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["skins"])' "$ROOT/pack.json")
 letterboxed=""
-[ "$SIZE" = 1280x800 ] && letterboxed=", the 1280x720 ones letterboxed, with
- peppy_screensaver's stock skins"
+[ "$SIZE" = 1280x800 ] && letterboxed=", the 1280x720 ones letterboxed"
 mkdir -p "$STAGE/DEBIAN"
 cat > "$STAGE/DEBIAN/control" <<CTL
 Package: $PACKAGE
@@ -159,7 +143,7 @@ Priority: optional
 Description: Gexis Player's visualiser skins for a $SIZE screen
  $skins PeppyMeter skins drawn for $SIZE, under /opt/gexis-peppy/packs/$SIZE:
  Gelo5's set from project-owner/PeppyMeter.doc 2024.03.02 and every
- foonerd/peppy_templates pack of this size at
+ foonerd/glass_templates pack of this size at
  $COMMIT$letterboxed (ADR-0111).
  Previews and byte-identical repeats are left out;
  /usr/share/doc/$PACKAGE/dropped.txt names them.

@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-08 (on R2D2).
+Last updated: 2026-12-11 (on R2D2).
 
 ## Start here
 
@@ -20,7 +20,15 @@ and the ideas as Must / Should / Could. It follows `docs/DEVELOPMENT.md`'s
 phases; change it when a phase opens, closes or moves, and show George first. History: `docs/HANDOFF-ARCHIVE.md`
 (search it; never read it whole).
 
-**Testing and Stable: 1.20.1** (2026-12-07, at George's word: Testing
+**Testing: 1.21.0** (2026-12-09, at George's word: serial 82, read back
+from `gh release download channels` with a good signature; notes approved
+by George 2026-12-09): Phase 40. Release run 48269936613, nothing refused;
+the tag on the notes commit (b2b83cd0), so `gexis-core` is `1.21.0`;
+README's roadmap after it (98460cbc). **PR #123** (`release-1.21.0`) for
+George to merge - push `next` again only once its checks have finished.
+The signing worktree removed.
+
+**Stable: 1.20.1** (2026-12-07, at George's word: Testing
 serial 81, Stable serial 22, both read back from `gh release download
 channels` with a good signature; `releases/latest` is r1.20.1, its image,
 checksum and signature served; notes approved by George 2026-12-07): the
@@ -78,15 +86,106 @@ Documents on the branch: the manual (three pictures from the demo
 library), the FAQ, the technical guide, the API description, the design
 notes. Branch pushed (f4397472, *Tests* green, run 48170818868); **the
 preview built** (release run 48170827724, kit in
-`~/projects/scratch/ph40/preview`). **On sofapi since 2026-12-09 08:21**
-(George's word; core, UI, player 1.20.1+git21.f439747; dry run 3 upgraded,
-none removed; core restarted, NRestarts 0, no Traceback; More answered for
-a real album on his server). **Next:** his look. Open: album id 1 on his
-server got Lyrion's *Server disconnected* (502, "unreachable") - likely an
-id it lacks; not yet told apart from a real outage. Not read on a real
+`~/projects/scratch/ph40/preview`). **On sofapi 2026-12-09 08:21**
+(George's word; dry run 3 upgraded, none removed; core restarted,
+NRestarts 0, no Traceback); **George: good**, straight to Testing. Found on
+the preview, fixed as C11 (17bbd56e): More for an id Lyrion no longer holds
+came back *unreachable* - its info menus close the connection on an
+unknown id, as its load does (Finding 165 §2) - now looked up and *gone*.
+Merged into `next` (898e563b) and **on Testing in 1.21.0** (above).
+**Next:** George merges PR #123, the post-merge steps; the phase closes
+when 1.21.0 reaches Stable. Not read on a real
 server: Popular Artists' plays (a trailing *(n)* is drawn as *n plays*
 whatever Lyrion sends); an app's own context entries (no app in the test
 Lyrion).
+
+**Phase 41, the visualiser on Glass** (`ph-glass`, worktree
+`~/projects/gexis-player-glass`), in progress from 2026-12-09: George chose
+Glass as foonerd releases it, our tap only if Glass could read it with every
+gain (it cannot: Glass reads its own ring only, so evotap), and every new
+collection skin, Glass's own included; the rest Claude's (ADR-0195, C1-C13).
+Built and pushed (f44896c2; Tests green), preview packages from release run
+48290776840 in `~/projects/scratch/ph41/preview2`, the 1280x800 pack built
+locally (`packaging/out` of the worktree). **On sofapi since
+2026-12-09 13:22** (George's word; dry run 5 upgraded, gexis-glass new, none
+removed; core, meter and peppy restarted, NRestarts 0; output.conf evotap).
+Finding 167 (scripts in `~/projects/scratch/ph41/device`; the screen shown
+by its flag and wlrctl as the core does, since the core's route lowers it
+when nothing has played): 7.5 % against 25.9 % at 44.1 kHz, 13.2 against
+28.4 at 192, 96 MB against 408; evotap byte for byte on the player. Test
+files removed from sofapi. George saw a stop at each track change (C14):
+the gapless swap, then the old Glass ended with KILL and the flag stood up
+again, on sofapi since 14:23, waiting for his look. **Every skin drawn**
+at George's request (`~/projects/scratch/ph41/fulltest`: Glass x64
+headless as the host sets it up, an invented track, a music-like signal
+through evotap, Glass's own record of each scene): 1,111 of 1,116 pass
+every check (5,448 fields, 996 covers, 125 fanart frames, needles, bars,
+motion, badges, progress). Fixed: the sample rate on 46 skins (C15) and
+the format badge, empty on all 1,040 skins that have one (C16), commit
+5eb4294f, pushed; not yet in a preview (needs George's word). The 5
+left are upstream's and were the same before: two 1280x800 turntables
+with times at 1920x1080 positions and no room for them, MION24's rate
+hidden below the screen with its icon, Touch Video 3 and 5 with their
+cover box commented out. For George later: 39 skin folders carry
+upstream's own brand format icons, as the released packs already did.
+George saw the same first skin every time: the host opened on the hidden
+*Skin* setting while rotating; fixed as C17 (76cee809, pushed: random
+from the first, a shuffled deck as the old engine had). C15-C17 **on
+sofapi since 21:29** (George's word; release run 48395826707, dry run 3
+upgraded, none removed; core and peppy restarted, NRestarts 0), and the
+1280x800 pack with C15 built locally (`packaging/out`, git12.5eb4294) at
+21:33. **Skins in rotation** (C18; George's request and mock-ups on a
+design canvas, the link in the session, not here; he asked for it built
+and installed; an empty section under *All* left out, the recommendation
+he was shown, Claude's call under G4): `skin_rotation`, a `multi` picker
+with `optionsOpen`/`allowEmpty`, `optionGroups` from `skins.kinds`, the
+ticks in `visualisation.json` as `chosen`, `Host.pool` narrowed; checked
+on a mocked core (`~/projects/scratch/ph41/rotation-ui`, panel and
+phone); **on sofapi since 21:58** (release run 48401246103, a98d6b7a;
+dry run 4 upgraded with gexis-ui, none removed; core and peppy restarted,
+NRestarts 0; the row served with five sections; the kits removed from
+the player). ADR-0022's inventory updated on George's confirmation
+(C9's two rows ended, needle smoothing and animation as Glass's, C17,
+`skin_rotation`). **George's photos, 2026-12-10** (sample rate over the
+clock, under the cover; an artist's name under ALBUM): the first whole-skin check had
+only confirmed each field was drawn at its position. Redone: every skin
+drawn (`~/projects/scratch/ph41/fulltest`: `render3.py` keeps Glass's scene
+record, `geom.py` measures each text with Glass's fonts and rules against
+the others, the cover, the photo, the badge, the foreground and the
+edges), then every frame looked at by eye (field-named texts; nine
+reviewers, notes in `fulltest/review-notes`). Fixed: C15 widened to Gelo5's
+own sets (353 more), C19 texts under the foreground (21 skins,
+`lifted.tsv`), C20 the sample rate fitted to its box by the host (140
+cut), C21 overrides (RUNNING TIME shows elapsed in 12, a swapped
+TOTAL/ELAPSED, four unreadable colours, three badge boxes, two boxes too
+narrow, Titanium's rate). Final pass: no field hidden, cut or in a box
+printed for another; left as upstream drew them and listed for George:
+placements on bezels, weak contrast, bars a few px past a panel, needle
+tails in a letterbox band. The name under ALBUM: the skin is right (the
+field-named texts prove it), and Lyrion holds the track with exactly
+those artist and album fields, as do all the tracks of its album (read
+with George's consent, 2026-12-10): the library's tags, not the player. 1280x800 pack built locally with all of
+it (`packaging/out`, dirty build of git12); **on sofapi since 2026-12-10
+10:32** with the preview of 0b781dd (release run 48508954037; George's
+word; dry run 4 upgraded, none removed; core and peppy restarted,
+NRestarts 0; the kit removed from the player). **George's look,
+2026-12-10**: no source shown with Spotify (C16 amended, 453e4908: a
+stand-in plugin is the source it stands for), and bars over the word in
+the waveform format pictures. After two rounds of mock-ups George chose
+the equaliser for formats and the renderer's mark for sources, in every
+skin with a badge, centred in its space (C22, C23; 5a9ed6ed, pushed): the
+pack draws each skin its own marks, the host sends that picture's name and
+asks Glass for pictures. The 1280x800 pack built locally (`packaging/out`,
+dirty build of git15) and every skin drawn with it
+(`~/projects/scratch/ph41/c23test`, `check_c23.py`): 313 badge skins show
+their mark centred within half a pixel, the 290 others' format badges as
+before, the 17 waveform skins redrawn; one badge under its foreground
+lifted. Preview run 48662962781 for the host and core. **On sofapi since
+2026-12-11 08:41** with the 1280x800 pack (George's word; dry run 4
+upgraded, none removed; core and peppy restarted, NRestarts 0; the kit
+removed from the player). **Next:** George's look; before a release, the other four packs built and drawn the same way (marks, a badge
+under a foreground); the wiki (1.21.0 on Testing, 41 in progress) for his
+look; then merge into `next` and a release.
 
 **ADR-0182 in `main`**: `.github/workflows/upstream.yml` runs
 `packaging/upstream-daily.sh` daily (a bump branch for a part packaged here,

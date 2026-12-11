@@ -6,6 +6,29 @@
 Every release of Gexis Player and its notes, newest first. The player
 shows the last 10 under Settings → System → Change logs.
 
+## 1.22.0 — 11 December 2026
+
+### New
+
+- The visualiser is drawn by Glass, a new engine. It needs less than half the processor time and about a quarter of the memory.
+- The skin packs carry every skin of the collection at the player's screen sizes, Glass's own among them.
+- A skin with buttons of its own (play and pause, next, mute) answers a touch on them.
+- Skins in rotation chooses which skins take turns. They are listed by type, with All and None for each type, and a tap on a name previews it.
+- Where a skin has a place for it, a badge shows the file's format for music from Lyrion (FLAC, MP3, DSD…), or the source's mark for Spotify, AirPlay, Bluetooth, radio and Roon.
+- Spectrum bars run from 20 Hz to 20 kHz.
+
+### Fixed
+
+- Undo group while Lyrion was playing stopped the music on the player that leads and kept it on the others. It now stays on the player that leads.
+
+### Good to know
+
+- Needle fall time and Spectrum smoothing are gone; Glass sets how the needles fall and the bars move.
+- The bars show the music at its own level. Only the needles follow the volume, and Gain moves only the needles.
+- With Animate turntables and tapes off, turntables and tapes turn very slowly instead of standing still.
+- The 1280x800 skins that came with the previous engine are no longer included.
+- Skin packs are larger: from about 55 MB to about 675 MB, depending on the screen size.
+
 ## 1.21.0 — 9 December 2026
 
 ### New

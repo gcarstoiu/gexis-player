@@ -7,6 +7,7 @@ The rest are the policy the record sets: no pack in the image, none in the
 release's Depends, every pack in the release."""
 from __future__ import annotations
 
+import io
 import json
 import re
 import sys
@@ -36,7 +37,8 @@ def write(folder: Path, files: dict[str, bytes | str]) -> None:
 
 
 def run(tmp_path, gelo5: dict, catalog: dict[str, tuple[list, dict]], size="800x480",
-        stock: dict | None = None, removed: list[str] | None = None, overrides: list[str] | None = None):
+        stock: dict | None = None, removed: list[str] | None = None, overrides: list[str] | None = None,
+        lifted: list[str] | None = None, equaliser: list[str] | None = None, marks: bool = False):
     """`gelo5`: {"<top>/<folder>/<file>": data}. `catalog`: name -> (units,
     files), the units as catalog/index.json has them; a name starting with
     another size is that size's pack. `stock`: peppy_screensaver's files."""
@@ -55,7 +57,10 @@ def run(tmp_path, gelo5: dict, catalog: dict[str, tuple[list, dict]], size="800x
     if stock is not None:
         write(tmp_path / "stock", stock)
         extra += ["--stock", str(tmp_path / "stock")]
-    for flag, rows in (("--removed", removed), ("--overrides", overrides)):
+    if marks:
+        extra += ["--marks", str(REPO / "design/marks"), "--spotify", str(REPO / "ui/src/assets/icon-spotify.png")]
+    for flag, rows in (("--removed", removed), ("--overrides", overrides), ("--lifted", lifted),
+                       ("--equaliser", equaliser)):
         if rows is not None:
             table = tmp_path / f"{flag[2:]}.tsv"
             table.write_text("# a comment\nheader\n" + "".join(f"{r}\n" for r in rows))
@@ -262,9 +267,10 @@ def test_pins_cover_the_five_sizes_and_nothing_else():
     for entry in pins["gelo5"]["sets"].values():
         assert re.fullmatch(r"[0-9a-f]{64}", entry["sha256"])
         assert entry["file"].startswith("Gelo5_")
-    # The 1280x800 set is the one gexis-skins has always pinned.
-    old = (REPO / "packaging/skins/build.sh").read_text()
-    assert pins["gelo5"]["sets"]["1280x800"]["sha256"] in old
+    # The 1280x800 set is the one gexis-skins always pinned (its build went
+    # with ADR-0195; the sum is the one it held).
+    assert pins["gelo5"]["sets"]["1280x800"]["sha256"] == (
+        "3a0a99b1584915bc375bc6a2d137a22cbb29a45230ffb6e04a8ccb0bab466997")
 
 
 def test_packaging_builds_every_pack_by_default():
@@ -285,13 +291,12 @@ def test_the_image_installs_no_skins():
 
 def test_the_release_does_not_depend_on_skins():
     """Decisions 9 and 10: nothing pulls a pack in, and a device that has
-    gexis-skins keeps it - it hands over the one file gexis-player now
-    carries, the screensaver's licence."""
+    gexis-skins keeps it. (gexis-player carried the screensaver's licence
+    from it until ADR-0195, and still says it replaces gexis-skins.)"""
     player = (REPO / "packaging/player/build.sh").read_text()
     names = re.search(r"^for pkg in (.+?); do", player, re.M | re.S).group(1)
     assert "gexis-skins" not in names
     assert "Replaces: gexis-skins" in player
-    assert "licenses/peppy_screensaver/LICENSE" in player
 
 
 def test_the_release_carries_every_pack():
@@ -336,6 +341,73 @@ def test_an_override_changes_one_key_and_can_add_one(tmp_path):
     assert [f["key"] for f in report["fixed"]] == ["bgr.filename", "playinfo.artist.color"]
 
 
+def test_a_centred_sample_rate_left_of_the_screen_is_moved_onto_it(tmp_path):
+    """ADR-0195: Glass draws no line at a negative x, where the old engine
+    centred it in the box; the box comes onto the screen about the same
+    centre (189 here), as wide as the screen allows, never narrower than the
+    line (the second skin's centre, 20, gives a box from 0)."""
+    centred = "playinfo.center = True\nplayinfo.maxwidth = 778\nfont.size.light = 20\n"
+    rc, out, report = run(tmp_path, {
+        "templates/800x480_Gelo5 00-99 Skin_1000/meters.txt":
+            meter("01G5_A", "a.png", centred + "playinfo.samplerate.pos = -200,750,light")
+            + meter("02G5_B", "b.png", centred + "playinfo.samplerate.pos = -369,40"),
+        "templates/800x480_Gelo5 00-99 Skin_1000/a.png": b"A",
+        "templates/800x480_Gelo5 00-99 Skin_1000/b.png": b"B",
+        "templates/800x480_Gelo5 00-99 Skin_1000/n.png": b"N",
+    }, {})
+    assert rc == 0
+    sections = {n: assemble.options(l) for n, l in
+                assemble.blocks((out / "gelo5/templates/800x480/meters.txt").read_text()) if n}
+    assert sections["01G5_A"]["playinfo.samplerate.pos"] == "0,750,light"
+    assert sections["01G5_A"]["playinfo.samplerate.maxwidth"] == "378"
+    assert sections["02G5_B"]["playinfo.samplerate.pos"] == "0,40"
+    assert sections["02G5_B"]["playinfo.samplerate.maxwidth"] == "170"
+    assert [(f["skin"], f["key"]) for f in report["fixed"]] == [
+        ("01G5_A", "playinfo.samplerate.pos"), ("01G5_A", "playinfo.samplerate.maxwidth"),
+        ("02G5_B", "playinfo.samplerate.pos"), ("02G5_B", "playinfo.samplerate.maxwidth")]
+
+
+def test_a_centred_sample_rate_gets_the_skins_box_as_peppymeter_drew_it(tmp_path):
+    """ADR-0195 C15 as amended (George's photos, 2026-12-10): a centred line
+    with no box of its own was centred in the skin's text box; Glass makes
+    the box as wide as the line, and drew it over the clock. The skin's box
+    becomes the line's (A), narrowed about its centre where it would run off
+    the screen (B: centred at 400 + 389 = 789, 11 from the edge, so 22 wide
+    - under the line's least, 170, which then ends at the screen's edge);
+    a line with its own box, or in a skin that is not centred, is left
+    alone (C, D)."""
+    centred = "playinfo.center = True\nplayinfo.maxwidth = 778\nfont.size.light = 20\n"
+    rc, out, report = run(tmp_path, {
+        "templates/800x480_Gelo5 00-99 Skin_1000/meters.txt":
+            meter("01G5_A", "a.png", centred + "playinfo.samplerate.pos = 0,400,light")
+            + meter("02G5_B", "b.png", centred + "playinfo.samplerate.pos = 400,40")
+            + meter("03G5_C", "c.png", centred + "playinfo.samplerate.pos = 170,50\nplayinfo.samplerate.maxwidth = 90")
+            + meter("04G5_D", "d.png", "playinfo.maxwidth = 778\nplayinfo.samplerate.pos = 170,50"),
+        **{f"templates/800x480_Gelo5 00-99 Skin_1000/{c}.png": c.encode() for c in "abcdn"},
+    }, {})
+    assert rc == 0
+    sections = {n: assemble.options(l) for n, l in
+                assemble.blocks((out / "gelo5/templates/800x480/meters.txt").read_text()) if n}
+    assert (sections["01G5_A"]["playinfo.samplerate.pos"], sections["01G5_A"]["playinfo.samplerate.maxwidth"]) == ("0,400,light", "778")
+    assert (sections["02G5_B"]["playinfo.samplerate.pos"], sections["02G5_B"]["playinfo.samplerate.maxwidth"]) == ("630,40", "170")
+    assert sections["03G5_C"]["playinfo.samplerate.maxwidth"] == "90"
+    assert "playinfo.samplerate.maxwidth" not in sections["04G5_D"]
+    assert [(f["skin"], f["key"]) for f in report["fixed"]] == [
+        ("01G5_A", "playinfo.samplerate.maxwidth"),
+        ("02G5_B", "playinfo.samplerate.pos"), ("02G5_B", "playinfo.samplerate.maxwidth")]
+
+
+def test_a_sample_rate_left_of_the_screen_not_centred_fails_the_build(tmp_path, capsys):
+    rc, _, _ = run(tmp_path, {
+        "templates/800x480_Gelo5 00-99 Skin_1000/meters.txt":
+            meter("01G5_A", "a.png", "playinfo.maxwidth = 778\nplayinfo.samplerate.pos = -200,750"),
+        "templates/800x480_Gelo5 00-99 Skin_1000/a.png": b"A",
+        "templates/800x480_Gelo5 00-99 Skin_1000/n.png": b"N",
+    }, {})
+    assert rc == 1
+    assert "is not centred in a box" in capsys.readouterr().err
+
+
 def test_an_override_whose_old_value_moved_fails_the_build(tmp_path, capsys):
     rc, _, _ = run(tmp_path, GELO_TWO, {}, overrides=[
         "800x480\tgelo5\ttemplates\t01G5_A\tbgr.filename\tother.png\tb.png\ta typo"])
@@ -343,51 +415,200 @@ def test_an_override_whose_old_value_moved_fails_the_build(tmp_path, capsys):
     assert "is 'a.png', not 'other.png'" in capsys.readouterr().err
 
 
+def test_a_pack_made_for_glass_keeps_glass_s_sample_rate(tmp_path):
+    """ADR-0195 C15 as amended: only Gelo5's own sets were drawn for
+    PeppyMeter's rule; a catalog pack's line on the screen is Glass's (the
+    t1800 pack places it between its badge and its clock)."""
+    centred = "playinfo.center = True\nplayinfo.maxwidth = 480\nfont.size.light = 20\n"
+    rc, out, report = run(tmp_path, GELO_TWO, {
+        "800x480_t1800": ([unit("800x480_t1800")], {
+            "800x480_t1800/meters.txt": meter("tubes", "t.png", centred + "playinfo.samplerate.pos = 335,525,light"),
+            "800x480_t1800/t.png": b"T", "800x480_t1800/n.png": b"N"}),
+    })
+    assert rc == 0
+    tubes = assemble.options(next(l for n, l in assemble.blocks(
+        (out / "800x480_t1800/templates/800x480/meters.txt").read_text()) if n == "tubes"))
+    assert "playinfo.samplerate.maxwidth" not in tubes and not report["fixed"]
+
+
+def _png(path, colour, size=(40, 20)):
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGBA", size, colour).save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def test_a_text_under_the_foreground_is_drawn_over_it_again(tmp_path):
+    """ADR-0195 C19: inside the listed box the foreground's pixels move onto
+    the background and leave the foreground clear, in the skin's own copies
+    (another skin sharing the pictures keeps them); a foreground that is not
+    the one listed fails the build."""
+    import hashlib
+    from PIL import Image
+    folder = "templates/800x480_Gelo5 00-99 Skin_1000"
+    fgr, bgr = _png(None, (200, 0, 0, 255)), _png(None, (0, 0, 200, 255))
+    files = {f"{folder}/meters.txt": meter("01G5_A", "b.png", "fgr.filename = f.png\nmeter.x = 0\nmeter.y = 0")
+             + meter("02G5_B", "b.png", "fgr.filename = f.png\nmeter.x = 0\nmeter.y = 0\nplayinfo.title.pos = 1,1"),
+             f"{folder}/b.png": bgr, f"{folder}/f.png": fgr, f"{folder}/n.png": b"N"}
+    digest = hashlib.sha256(fgr).hexdigest()[:16]
+    rc, out, report = run(tmp_path, files, {}, lifted=[
+        f"800x480\tgelo5\ttemplates\t01G5_A\t10,5,20,15\t{digest}\tthe title under a bezel"])
+    assert rc == 0
+    sections = {n: assemble.options(l) for n, l in
+                assemble.blocks((out / "gelo5/templates/800x480/meters.txt").read_text()) if n}
+    a = sections["01G5_A"]
+    assert (a["bgr.filename"], a["fgr.filename"]) == ("b.01G5_A.lifted.png", "f.01G5_A.lifted.png")
+    assert (sections["02G5_B"]["bgr.filename"], sections["02G5_B"]["fgr.filename"]) == ("b.png", "f.png")
+    lifted_bgr = Image.open(out / "gelo5/templates/800x480" / a["bgr.filename"]).convert("RGBA")
+    lifted_fgr = Image.open(out / "gelo5/templates/800x480" / a["fgr.filename"]).convert("RGBA")
+    assert lifted_bgr.getpixel((15, 10)) == (200, 0, 0, 255) and lifted_bgr.getpixel((30, 10)) == (0, 0, 200, 255)
+    assert lifted_fgr.getpixel((15, 10))[3] == 0 and lifted_fgr.getpixel((30, 10)) == (200, 0, 0, 255)
+    assert [f["key"] for f in report["fixed"]] == ["bgr.filename", "fgr.filename"]
+    rc, _, _ = run(tmp_path / "again", files, {}, lifted=[
+        "800x480\tgelo5\ttemplates\t01G5_A\t10,5,20,15\t0000000000000000\tthe title under a bezel"])
+    assert rc == 1
+
+
+def _waveform(word: str) -> bytes:
+    """A format picture of the kind C22 redraws: dots and bars mirrored about
+    row 70, the bars' lower halves running into `word` (rows 100-150)."""
+    import badges
+    from PIL import Image, ImageDraw, ImageFont
+    im = Image.new("RGBA", (400, 200), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for x in (16, 32, 352, 368):
+        d.rounded_rectangle([x, 66, x + 7, 74], radius=4, fill=(255, 255, 255, 255))
+    for i, x in enumerate(range(60, 340, 16)):
+        half = 12 + (i * 37) % 44
+        d.rounded_rectangle([x, 70 - half, x + 7, 70 + half], radius=4, fill=(255, 255, 255, 255))
+    d.text((200, 100), word, font=ImageFont.truetype(badges.bold(), 70), fill=(255, 255, 255, 255), anchor="mt")
+    buf = io.BytesIO()
+    im.save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def _word_only(word: str):
+    import badges
+    from PIL import Image, ImageDraw, ImageFont
+    im = Image.new("L", (400, 200), 0)
+    ImageDraw.Draw(im).text((200, 100), word, font=ImageFont.truetype(badges.bold(), 70), fill=255, anchor="mt")
+    return im
+
+
+def test_a_waveform_running_into_its_word_is_redrawn_above_it(tmp_path):
+    """ADR-0195 C22: the listed set's waveform stands above its word, the
+    word drawn again where it was; a FLAC picture that is not the one listed
+    fails the build."""
+    import hashlib
+    import numpy as np
+    from PIL import Image
+    folder = "templates/800x480_Gelo5 00-99 Skin_1000"
+    flac = _waveform("FLAC")
+    files = {f"{folder}/meters.txt": meter("01G5_A", "a.png", "playinfo.type.pos = 0,0\n"
+                                                             "playinfo.type.dimension = 200,100\nplayinfo.type.mode = icon"),
+             f"{folder}/a.png": b"A", f"{folder}/n.png": b"N",
+             f"{folder}/format-icons/flac.png": flac, f"{folder}/format-icons/mp3.png": _waveform("MP3")}
+    digest = hashlib.sha256(flac).hexdigest()[:16]
+    rc, out, report = run(tmp_path, files, {}, equaliser=[f"800x480\tgelo5\ttemplates\t{digest}\tinto the word"])
+    assert rc == 0
+    icons = out / "gelo5/templates/800x480/format-icons"
+    for name, word in (("flac.png", "FLAC"), ("mp3.png", "MP3")):
+        alpha = np.array(Image.open(icons / name).convert("RGBA"))[..., 3] > 110
+        top = int(np.nonzero(np.array(_word_only(word)).any(axis=1))[0][0])
+        # Nothing between the bars' foot and the word (its edge's row aside);
+        # above it, the bars.
+        assert not alpha[top - 7:top - 1].any() and alpha[:top - 8].any()
+        # Below, the word alone, as drawn.
+        drawn = np.array(_word_only(word))[top:] > 110
+        mine = alpha[top:]
+        assert (mine & drawn).sum() / (mine | drawn).sum() > 0.85
+    assert [f["key"] for f in report["fixed"]] == ["format-icons"]
+    rc, _, _ = run(tmp_path / "again", files, {}, equaliser=["800x480\tgelo5\ttemplates\t0000000000000000\tx"])
+    assert rc == 1
+
+
+def _alpha_box(path):
+    import numpy as np
+    from PIL import Image
+    a = np.array(Image.open(path).convert("RGBA"))[..., 3] > 60
+    ys, xs = np.nonzero(a)
+    return xs.min(), ys.min(), xs.max(), ys.max()
+
+
+def test_every_badge_gets_each_source_s_mark_centred_in_its_box(tmp_path):
+    """ADR-0195 C23: one picture per source for each skin with a badge, the
+    box's size, the mark centred in it and named for the skin; 1.3 times
+    the badge's text size; the panel's light-theme colours on a light face
+    (the skin's pictures under the badge, else a dark badge colour)."""
+    import badges
+    import numpy as np
+    from PIL import Image
+    folder = "templates/800x480_Gelo5 00-99 Skin_1000"
+    files = {f"{folder}/meters.txt":
+             meter("01G5_A", "a.png", "playinfo.type.pos = 10,10\nplayinfo.type.dimension = 80,40\n"
+                                      "playinfo.type.color = 255,255,255\nfont.size.light = 20")
+             + meter("02G5_B", "a.png", "playinfo.type.pos = 10,10\nplayinfo.type.dimension = 60,60\n"
+                                        "playinfo.type.color = 0,0,0\nfont.size.light = 20")
+             + meter("03G5_C", "a.png")
+             + meter("04G5_D", "w.png", "playinfo.type.pos = 10,10\nplayinfo.type.dimension = 60,60\n"
+                                        "playinfo.type.color = 255,255,255\nmeter.x = 0\nmeter.y = 0"),
+             f"{folder}/a.png": b"A", f"{folder}/n.png": b"N", f"{folder}/w.png": _png(None, (240, 240, 240, 255), (100, 100))}
+    rc, out, report = run(tmp_path, files, {}, marks=True)
+    assert rc == 0 and report["marks"] == 15
+    icons = out / "gelo5/templates/800x480/format-icons"
+    assert sorted(p.name for p in icons.iterdir()) == sorted(
+        badges.mark_name(s, n) for s in badges.SOURCES for n in ("01G5_A", "02G5_B", "04G5_D"))
+    spotify = icons / badges.mark_name("spotify", "01G5_A")
+    assert Image.open(spotify).size == (80, 40)
+    x0, y0, x1, y1 = _alpha_box(spotify)
+    # The text size: 20, held to 45 % of the 40-pixel box (18); the mark 1.3 times it.
+    assert abs((x0 + x1) / 2 - 39.5) <= 0.5 and abs((y0 + y1) / 2 - 19.5) <= 0.5
+    assert abs((x1 - x0 + 1) - 23.4) <= 1.5
+    def ink(source, skin):
+        rgba = np.array(Image.open(icons / badges.mark_name(source, skin)).convert("RGBA"))
+        got = np.median(rgba[rgba[..., 3] > 200][:, :3], axis=0)
+        return lambda want: bool(np.abs(got - np.array(want)).max() <= 6)
+    assert ink("bluetooth", "01G5_A")((0x9f, 0xb4, 0xe8))
+    assert ink("bluetooth", "02G5_B")((0x2f, 0x55, 0x78))
+    assert ink("roon", "02G5_B")((0, 0, 0))
+    # The face is judged from the skin's own pictures under the badge where
+    # it has them: a light background, whatever the badge's colour.
+    assert ink("bluetooth", "04G5_D")((0x2f, 0x55, 0x78))
+
+
+def test_format_pictures_no_skin_asked_for_go_and_a_set_sizes_the_mark(tmp_path):
+    """ADR-0195 C23: every skin now draws pictures, so a folder's format
+    pictures that none of its skins asked for, never shown, are left out;
+    where a skin asked, its set stays and the mark stands 70 % as high as
+    the set's pictures do in its box."""
+    import badges
+    folder = "templates/800x480_Gelo5 00-99 Skin_1000"
+    other = "templates/800x480_Gelo5 Spec&Met_1001"
+    box = "playinfo.type.pos = 0,0\nplayinfo.type.dimension = 200,200\n"
+    files = {f"{folder}/meters.txt": meter("01G5_A", "a.png", box),
+             f"{folder}/a.png": b"A", f"{folder}/n.png": b"N", f"{folder}/format-icons/flac.png": _png(None, (9, 9, 9, 255), (400, 200)),
+             f"{other}/meters.txt": meter("02G5_B", "b.png", box + "playinfo.type.mode = icon"),
+             f"{other}/b.png": b"B", f"{other}/n.png": b"N", f"{other}/format-icons/flac.png": _png(None, (9, 9, 9, 255), (400, 200))}
+    rc, out, report = run(tmp_path, files, {}, marks=True)
+    assert rc == 0
+    gone = [f["file"] for f in report["dropped_files"] if "C23" in f["reason"]]
+    assert gone == ["templates/800x480/format-icons/flac.png"]
+    assert not (out / "gelo5/templates/800x480/format-icons/flac.png").exists()
+    kept = out / "gelo5-1001/templates/800x480/format-icons"
+    assert (kept / "flac.png").exists()
+    x0, y0, x1, y1 = _alpha_box(kept / badges.mark_name("spotify", "02G5_B"))
+    # The set's 400x200 pictures stand 100 high in the 200x200 box.
+    assert abs((y1 - y0 + 1) - 70) <= 1.5
+
+
 def test_the_tables_name_skins_of_the_five_sizes_only():
-    for name, width in (("removed.tsv", 7), ("overrides.tsv", 8)):
+    for name, width in (("removed.tsv", 7), ("overrides.tsv", 8), ("lifted.tsv", 7), ("equaliser.tsv", 5)):
         lines = [l for l in (HERE / name).read_text().splitlines() if l and not l.startswith("#")]
         assert lines[0].split("\t")[0] == "size"
         for line in lines[1:]:
             cells = line.split("\t")
             assert len(cells) == width and cells[0] in SIZES, line
 
-
-def test_a_badge_slot_is_measured_from_the_picture(tmp_path):
-    """slots.py: the window around the declared box, by flood fill."""
-    Image = pytest.importorskip("PIL.Image")
-    import slots
-    picture = Image.new("RGB", (800, 480), (120, 90, 60))
-    picture.paste((10, 10, 10), (100, 100, 300, 160))       # a dark window, 200x60
-    picture.save(tmp_path / "bg.png")
-    skin = {"screen.bgr": "bg.png", "playinfo.type.pos": "110,105", "playinfo.type.dimension": "50,50"}
-    assert slots.measure(skin, tmp_path, (800, 480)) == ([100, 100, 300, 160], "measured")
-    # The time in the same window: the skin's own layout, left alone.
-    slot, why = slots.measure({**skin, "time.remaining.pos": "200,110"}, tmp_path, (800, 480))
-    assert slot is None and "shares the window" in why
-    # Open background: no window to centre in.
-    Image.new("RGB", (800, 480), (120, 90, 60)).save(tmp_path / "plain.png")
-    slot, why = slots.measure({**skin, "screen.bgr": "plain.png"}, tmp_path, (800, 480))
-    assert slot is None
-
-
-def test_a_box_wider_than_its_window_is_measured_around_the_mark(tmp_path):
-    """slots.py (George, 2026-10-02): the box overflows the window the mark
-    sits in, so the fill around the box fails; the window around the mark,
-    which has room for it, is the slot."""
-    Image = pytest.importorskip("PIL.Image")
-    import slots
-    picture = Image.new("RGB", (800, 480), (120, 90, 60))
-    picture.paste((10, 10, 10), (410, 195, 490, 255))       # a window, 80x60
-    picture.save(tmp_path / "bg.png")
-    skin = {"screen.bgr": "bg.png", "playinfo.type.pos": "380,200", "playinfo.type.dimension": "120,40"}
-    assert slots.measure_box(skin, tmp_path, (800, 480))[0] is None
-    assert slots.measure(skin, tmp_path, (800, 480)) == ([410, 195, 490, 255], "measured around the mark")
-    # A title in that window: the skin's display, not the mark's window.
-    slot, why = slots.measure({**skin, "playinfo.title.pos": "420,240"}, tmp_path, (800, 480))
-    assert slot is None and "around the mark" in why
-
-
-# ---- display names (George, 2026-10-02: "C") --------------------------------
 
 def test_a_display_name_is_brand_model_variant():
     import names
