@@ -298,9 +298,10 @@ Rough, and subject to change:
   Room correction's measurement reworked: a check of the speakers before
   measuring, five microphone positions around the seat, and a check
   afterwards that takes out what does not help. Lyrion's own menus in the
-  player's look, with Play, Play next, Add and More on every row.
+  player's look, with Play, Play next, Add and More on every row. The
+  visualiser on a new engine, Glass, with every skin of its collection.
 - 🔜 **Next:** the equaliser and multiroom measured through real amplifiers
-  in two rooms; then a new engine for the visualiser.
+  in two rooms.
 - 💭 **Maybe:** ideas such as album shuffle, balance, the amplifier switched
   on and off with the music, an input such as a turntable as a source, and
   the Raspberry Pi 5; the full list is on the
