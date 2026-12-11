@@ -38,7 +38,12 @@ fetch_cached "$RELEASE/glass-$GLASS_VERSION-x64.tar.gz" "$X64_SHA256" "$work/gla
 fetch_cached "$RELEASE/glass-$GLASS_VERSION.zip" "$PLUGIN_SHA256" "$work/plugin.zip"
 mkdir -p "$work/glass" "$work/home"
 tar -xzf "$work/glass.tar.gz" -C "$work/glass" --strip-components=1
-(cd "$work/home" && bsdtar -xf "$work/plugin.zip" fonts format-icons)
+# Python's zipfile, not bsdtar: GitHub's runner has no bsdtar.
+python3 -I - "$work/plugin.zip" "$work/home" <<'EOF'
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as z:
+    z.extractall(sys.argv[2], [n for n in z.namelist() if n.split("/")[0] in ("fonts", "format-icons")])
+EOF
 unpack() { mkdir -p "$2" && (cd "$2" && ar x "$1" && tar xf data.tar.* && rm -f data.tar.* control.tar.* debian-binary); }
 
 docker build -q -t gexis-skins-check -f packaging/skin-packs/check.Dockerfile packaging/skin-packs >/dev/null
