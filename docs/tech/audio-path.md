@@ -1143,7 +1143,9 @@ leader's snapserver → network (FLAC, 32 bits) → each member's snapclient →
   delay is not counted.
 - **Lyrion in a group** of one Lyrion server: the leader keeps Lyrion's sync
   as the group is (`<leader> sync <member>`, and `<member> sync -` out), and
-  switches every member's player on while Lyrion plays there. Each member's
+  switches every member's player on while Lyrion plays there. At *Undo
+  group* it takes the members' players out and stays in, as Lyrion stops a
+  player taken out of a sync and plays on with the rest. Each member's
   own Squeezelite plays to its own chain, and its client is stopped while
   Lyrion is its active source, so Squeezelite has the card. Once a member
   without Lyrion, or on another server, is in the group (C3), the leader
