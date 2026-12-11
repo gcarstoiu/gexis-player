@@ -23,6 +23,11 @@
     removed = false,
     //: Search's text: its letters in the name drawn in the accent.
     query = '',
+    //: A line of its own in place of the station's quality: a Lyrion
+    //: station's what-it-plays-now (ADR-0118 K).
+    meta = null,
+    //: No heart where the station cannot be kept: internet radio off.
+    heart = true,
     //: Favourites' moves: `{up, down}`, each a function or null at an end.
     moves = null,
     onselect,
@@ -62,7 +67,7 @@
       {#if playing && !removed}
         <span class="meta meta--playing"><Icon name="meter" size={15} width={2.6} />{playingMeta}</span>
       {:else}
-        <span class="meta">{stationMeta(station)}</span>
+        <span class="meta">{meta ?? stationMeta(station)}</span>
       {/if}
     </span>
   </button>
@@ -80,7 +85,7 @@
     {/if}
     {#if removed}
       <button class="undo" type="button" onclick={onundo}>Undo</button>
-    {:else}
+    {:else if heart}
       <button class="heart" type="button" aria-label={favourite ? 'Remove from favourites' : 'Add to favourites'}
         aria-pressed={favourite} onclick={onheart}>
         <HeartIcon filled={favourite} size={24} />

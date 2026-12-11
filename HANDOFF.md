@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-07 (on R2D2).
+Last updated: 2026-12-08 (on R2D2).
 
 ## Start here
 
@@ -20,19 +20,17 @@ and the ideas as Must / Should / Could. It follows `docs/DEVELOPMENT.md`'s
 phases; change it when a phase opens, closes or moves, and show George first. History: `docs/HANDOFF-ARCHIVE.md`
 (search it; never read it whole).
 
-**Testing and Stable: 1.20.0** (2026-12-07, at George's word: Testing
-serial 80, Stable serial 21, both read back from `gh release download
-channels` with a good signature; `releases/latest` is r1.20.0, its image,
-checksum and signature served; notes approved by George 2026-12-06):
-Phase 37, ADR-0194's takeover volume, the equaliser's 3 dB margin (a hidden
-setting), the three Lyrion fixes, the stage's missed stop, AirPlay 0.1.1.
-Release run 47764477246; the first, 47761130214, refused Squeezelite -4
-and Shairport Sync 5.6.3-1 (the same files, `Depends` raised by Debian's
-ffmpeg 7.1.6): raised to -5 and 5.6.3-2 (c117b03a), the tag moved there
-(BUILD-TRAPS), so `gexis-core` is `1.19.1+git91.0f8b34e`. **PR #116**
-(`release-1.20.0`) merged by George 2026-12-07; `main` merged into `docs`
-and `next`, the release branch removed, the routine clean-up run the same
-day. **Spotify Soloist 0.1.8** released 2026-12-07
+**Testing and Stable: 1.20.1** (2026-12-07, at George's word: Testing
+serial 81, Stable serial 22, both read back from `gh release download
+channels` with a good signature; `releases/latest` is r1.20.1, its image,
+checksum and signature served; notes approved by George 2026-12-07): the
+fix for #120 (ADR-0088 amended), `fix-plugin-env-boot` merged on `next`
+after its preview on sofapi. Release run 47887957009, nothing refused; the
+tag on the notes commit (77e2d7d8), so `gexis-core` is `1.20.1`. **PR #121**
+(`release-1.20.1`, the tag plus README's version) merged by George
+2026-12-07, closing #120; `main` merged into `docs` and `next`, the release
+branch and `fix-plugin-env-boot` removed, the routine clean-up run the same
+day. 1.20.0 earlier the same day: its block in the archive. **Spotify Soloist 0.1.8** released 2026-12-07
 (`gexis-soloist` v0.1.8, `main` fast-forwarded to `app-level`), for players
 on 1.20.0 and later, in the plugin catalogue since 2026-12-07 (gexis-plugins
 #22, merged by George; **serial 13**, read back with a good signature).
@@ -40,38 +38,12 @@ AirPlay stays *Limited testing*. The
 integration's **0.7.1** (the card's transport under the cover at 345 px and
 under) released 2026-11-21 as Latest.
 
-**Phase 38 closed 2026-12-07** (George; `ph-soloist`, ADR-0190): the
-hand-over to the phone tried by him and fine; a second account and P4 (a
-refused account playing) not at hand - P4 a watch item, nothing public
-claims it. The plugin `gcarstoiu/gexis-soloist` (local
-`~/projects/gexis-soloist`). The equaliser's stage's two stops left as they
-are: issues #117 (Squeezelite's change of rate at once, refused 2 in 10, a
-5 s silence) and #118 (the restart at go-librespot's seeks). Its block is
-in the archive (2026-12-07, Phase 38 closed).
-
-**Released in 1.20.0 (2026-12-07)**, their stories in the archive (2026-12-07
-block): Lyrion's three bugs (Finding 165, ADR-0191); the stage's missed
-stop (ADR-0162, 2026-12-04); the takeover volume, the level playing leads
-(ADR-0194; AirPlay 0.1.1 keeps the sender's level, untried with an Apple
-device); the equaliser's 3 dB margin and its hidden setting `eq_margin`
-(ADR-0162 C2-C3). **The stutter at a skip** closed for now (George,
-2026-12-06: none heard with Soloist 0.1.7/0.1.8); the stage's stops and
-returns are logged with their gaps, to match the next hiccup to its cause.
-
 **The feature-request review** (2026-12-03) is done: every decision in
 `~/projects/scratch/room-research/feature-review-decisions.md`, the ideas
 on the wiki Roadmap (Should and Could), FAQ answers added. Left: Music
 Assistant over AirPlay (blocked: R2D2 lets only SSH in), Lyrion add-on
 trials (George's OK at the time), George's hardware checks (a WPA3-only
 router, a USB SSD).
-
-**Phase 37, room measurement reworked** (`ph-room-measurement`), closed
-2026-12-07 with 1.20.0 on Stable (George): acceptance 1-4 met, 5 moved to
-Phase 39. Findings 158-160 and 166, ADR-0186-0189 and ADR-0192; results and
-scripts in `~/projects/scratch/ph37/`, the release drafts in `ph37/release/`.
-Its story is in the archive (2026-12-07 block). The research builds'
-branches `ph37-research` and `ph37-research-2` deleted at George's word
-(2026-12-07), here and on GitHub, with their worktree.
 
 **Phase 39, the equaliser and multiroom through the amplifiers**
 (`ph-amp-measure`, added 2026-12-06 by George): Phase 37's acceptance 5
@@ -81,6 +53,40 @@ sofapi's amplifier, CamillaDSP's capture peak included; C, multiroom with
 shelvespi for an hour of radio - prepared in
 `~/projects/scratch/ph37/acc5/PLAN.md` (to-dos `eq-measure`,
 `ph22-measure`). Nothing run on a player yet; shelvespi only at George's word.
+
+**Phase 40, Lyrion's own menus: the look** (`ph-lyrion-menus`), in progress
+from 2026-12-08 beside 39 (George). Its menus walked on the mocked core
+(`~/projects/scratch/ph40`, made-up tree; both families, Deep Teal and
+Bauhaus, the D-pad, text at 130 %): built as 13f drew them, behind today's
+design where Phase 31's Radio moved on. A list of 17 items and five
+mock-ups (Lyrion's radio and its stations, lists, search, a row's actions
+with More, portraits) went to George on a design page. **Decided the same
+day** (ADR-0118 K-U, one question at a time): all five as drawn, the heart
+on Lyrion's stations included; one set of row actions (Play · Play next ·
+Add · More) for the library too; More with Add to playlist, Lyrion's
+favourites, artist, album, an app's own entries and track details;
+Simple stays the default (ADR-0022); nothing on the phone. **Built
+2026-12-08** on `ph-lyrion-menus` (worktree `~/projects/gexis-player-ph40`;
+Claude's choices C1-C10 in ADR-0118): core `/menus/more`, `/library/more`,
+`/menus/do`, library `next`, stations and logos on Lyrion's rows; the
+panel's `RowActs`, `MoreSheet`, Lyrion's levels and radio in Radio's look,
+search, portraits, the bars; slate a theme family (`--c-slate-*`). Checked
+against Lyrion 9.1.1 in a container (`~/projects/scratch/ph40/lms`, Finding
+165's made-up library, TuneIn; `run_real.sh`) and the mocked tree
+(`run.sh`): both families, Deep Teal and Bauhaus, the D-pad, text at 130 %.
+Documents on the branch: the manual (three pictures from the demo
+library), the FAQ, the technical guide, the API description, the design
+notes. Branch pushed (f4397472, *Tests* green, run 48170818868); **the
+preview built** (release run 48170827724, kit in
+`~/projects/scratch/ph40/preview`). **On sofapi since 2026-12-09 08:21**
+(George's word; core, UI, player 1.20.1+git21.f439747; dry run 3 upgraded,
+none removed; core restarted, NRestarts 0, no Traceback; More answered for
+a real album on his server). **Next:** his look. Open: album id 1 on his
+server got Lyrion's *Server disconnected* (502, "unreachable") - likely an
+id it lacks; not yet told apart from a real outage. Not read on a real
+server: Popular Artists' plays (a trailing *(n)* is drawn as *n plays*
+whatever Lyrion sends); an app's own context entries (no app in the test
+Lyrion).
 
 **ADR-0182 in `main`**: `.github/workflows/upstream.yml` runs
 `packaging/upstream-daily.sh` daily (a bump branch for a part packaged here,
@@ -98,7 +104,9 @@ repositories by default from 2026-12-02). The key's
 master and revocation certificate wait in
 `~/projects/gexis-catalogue-key-for-george` until George has them. The
 mocked-screen checks (`~/projects/scratch/dpad`, `ph24`, `ph26/sources`)
-build from `~/projects/gexis-player-next` unless `WT` names a worktree.
+build from `~/projects/gexis-player-next` unless `WT` names a worktree;
+`ph40` mocks Lyrion's own menus (made-up tree, its own `ui-dist` built
+from `next`).
 
 **Roon** (Phase 26, closed): `gcarstoiu/gexis-roon` (local
 `~/projects/gexis-roon`) 0.2.1, pinned in `packaging/roon/pins.sh`. **Left
@@ -112,19 +120,20 @@ a group, the plugin off and on, Roon Bridge's own update.
 
 **sofapi runs hot** (2026-11-21): 78 °C with no page; a Home Assistant page with one camera was closed for the heat twice (Finding 157). ADR-0176 P8 kept as it is; George is bringing the temperature down.
 
-**The players** (2026-12-07): **sofapi** on 1.20.0 from Testing through
-its updater (George's word; 10:25, restarted for the kernel 6.18.65; the
-core and Soloist up, NRestarts 0, no warnings; its `gexis-ui`, the preview's
-at the same version, file for file the release's). Room correction on,
+**The players** (2026-12-07): **sofapi**, **guestpi** and **shelvespi** on
+1.20.1 through their updaters (George's word, 20:32-20:35; each dry run 2
+upgrades, gexis-core and gexis-player, nothing removed, no kernel change;
+dpkg clean, the core up, NRestarts 0, no warnings, no plugin restarted, no
+failed unit; sofapi's Soloist announced again). **bedroompi** on 1.20.0,
+unreachable since about 18:00 (no route to host); its updater takes
+1.20.1 when it is back. sofapi: kernel 6.18.65 since 10:25, the #120
+preview 18:59-20:32, rebooted 19:00 for the fix's test. Room correction on,
 Spotify Soloist 0.1.8 on with George's key, a USB isolator on its DAC's
 cable, its DAC's PCM filter *Sharp roll-off* since 24 Nov. On 23 Nov its
 DAC fell silent after an install while the stream ran; a USB replug brought
 it back (Lesson 98, cause open). Its old package kits removed (1.7 GB; 18 %
 of its card used); the updater's cache keeps 821 MB to go back with, and the
-kernels 6.18.50 and 6.18.60 stay installed (nothing removes old kernels). **shelvespi**, **guestpi** and **bedroompi** on 1.20.0 through
-their updaters (George's word, 2026-12-07, 14:15-14:21; they had found
-nothing at 03:30, before 1.20.0 reached Testing; each dry run 19
-upgrades, nothing removed, no kernel change; the core up, NRestarts 0).
+kernels 6.18.50 and 6.18.60 stay installed (nothing removes old kernels).
 All on Testing. **Open, small:** bedroompi's backlight (`10-0045`) refused
 a brightness write with an I/O error at the core's start, the core's and
 `systemd-backlight`'s at the same second - also at its boot on 3 Dec and at
@@ -146,23 +155,9 @@ screen change may miss full-screen (the HMTECH 10.1"; to-do
 `first-start-fullscreen`).
 
 **Open:**
-- **#120, a plugin started at boot misses its settings** (2026-12-07,
-  George: fix it for a 1.20.1). The core is `Type=simple`, so the plugins'
-  units start about ten seconds before their environment files are written;
-  Spotify Soloist on sofapi waited for its key from the 10:24 boot until its
-  unit was restarted by hand at 18:22 (announced again, NRestarts 0). ADR-0088
-  amended and the plugin contract with it; the fix on `fix-plugin-env-boot`
-  (worktree `~/projects/gexis-player-fix-plugin-env`, 3773 tests pass), its
-  preview built on GitHub. **sofapi on the preview** (gexis-core and
-  gexis-player `1.20.0+git21.09ef2f1`, installed at George's word 18:59, dry
-  run 2 upgraded, 0 removed): a core restart restarted no plugin; the reboot
-  at 19:00:17 started the plugins 0.6-1.2 s after the core and before their
-  files again (Soloist: no key yet), the files came at 19:00:34 and the core
-  restarted Beszel, Plexamp and Soloist; Soloist announced at 19:01:01, no
-  failed unit, NRestarts 0. Soloist's restart waited out the core's own
-  ~21 s pause at its start, there before the fix too (this morning's boot:
-  files 10:25:00, plugins served from 10:25:25). Next: George's look from
-  the Spotify app, then the 1.20.1 notes for his approval.
+- **#117 and #118** (Phase 38): the equaliser's stage's two stops left as
+  they are - Squeezelite's change of rate at once, and go-librespot's
+  seeks. P4 (a refused account playing) a watch item on the to-do list.
 - **Not checked:** iOS's handling of `interactive-widget` (the mini player
   on the phone's keyboard); Android's is.
 
@@ -186,18 +181,21 @@ in Claude's memory, not here) holds the open items with their detail.
 
 **Routine clean-up** (`docs/ROUTINE-CLEANUP.md`, George 2026-10-12): after
 every merged release PR, otherwise weekly on Sunday evening. **Last run:
-2026-12-07, after 1.20.0's PR #116**: the eight merged branches' worktrees
-and the two preview branches removed here and on GitHub (merges only, all
-in `main`), `app-level` in `gexis-soloist`; no dangling images; nothing in
-`image/deploy/`, `packaging/out/` or sofapi's `/tmp/pv`; HANDOFF trimmed
-(the blocks released in 1.20.0 archived verbatim); the ADR indexes
-complete.
+2026-12-07, after 1.20.1's PR #121**: `fix-plugin-env-boot` and its worktree
+and the signing worktree removed (`release-1.20.1` by GitHub); two dangling
+images (209 MB); the old preview kits of 1.16.2-1.17.0 on guestpi and
+shelvespi (about 300 MB each); nothing in `image/deploy/`, `packaging/out/`
+or the players' `/tmp` (bedroompi unreachable); HANDOFF trimmed (Phase 37's
+and 38's closing blocks and the 1.20.0 summary archived verbatim); the ADR
+indexes complete (187); nothing to replace in tracked files (the examples
+192.168.1.20 and 10.42.0.1 are the user-facing and setup ones); README's
+roadmap brought to the wiki's.
 
 ## Phases
 
 **Now: 39**, the equaliser and multiroom through the amplifiers (above),
-George present. Then 40 (Lyrion's own menus:
-the look) and 41 (Glass, a finding first), renumbered from 33 and 36 on
+George present, and **40** (Lyrion's own menus: the look) from 2026-12-08.
+Then 41 (Glass, a finding first); 40 and 41 renumbered from 33 and 36 on
 2026-12-07 so that the numbers follow the order (George; 33 and 36 left
 unused); MPD parked. Closed: 0-32, 34,
 35, 37 and 38 - 38 on 2026-12-07 (George; its later steps not at hand

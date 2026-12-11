@@ -140,6 +140,10 @@
   --c-bluetooth-rgb: 95, 53, 179;
   --c-display-rgb: 114, 87, 0;
   --c-ink-rgb: 20, 20, 20;
+  --c-slate-rgb: 76, 75, 73;
+  --c-slate-08: rgba(76,75,73,0.08);
+  --c-slate-40: rgba(76,75,73,0.4);
+  --c-slate-95: rgba(76,75,73,0.95);
   --c-lms-rgb: 26, 71, 196;
   --c-artist-06: rgba(209,38,28,0.066);
   --c-artist-08: rgba(209,38,28,0.088);
@@ -449,6 +453,10 @@
   --c-bluetooth-rgb: 47, 85, 120;
   --c-display-rgb: 107, 61, 120;
   --c-ink-rgb: 27, 36, 30;
+  --c-slate-rgb: 79, 85, 78;
+  --c-slate-08: rgba(79,85,78,0.08);
+  --c-slate-40: rgba(79,85,78,0.4);
+  --c-slate-95: rgba(79,85,78,0.95);
   --c-lms-rgb: 36, 90, 61;
   --c-artist-06: rgba(168,64,31,0.066);
   --c-artist-08: rgba(168,64,31,0.088);
@@ -727,6 +735,10 @@
   --c-bluetooth-rgb: 169, 185, 242;
   --c-display-rgb: 201, 163, 234;
   --c-ink-rgb: 242, 224, 210;
+  --c-slate-rgb: 187, 171, 160;
+  --c-slate-08: rgba(187,171,160,0.08);
+  --c-slate-40: rgba(187,171,160,0.4);
+  --c-slate-95: rgba(187,171,160,0.95);
   --c-lms-rgb: 217, 180, 92;
   --c-artist-06: rgba(242,147,154,0.06);
   --c-artist-08: rgba(242,147,154,0.08);
@@ -998,6 +1010,10 @@
   --c-bluetooth-rgb: 185, 163, 255;
   --c-display-rgb: 240, 179, 122;
   --c-ink-rgb: 230, 236, 247;
+  --c-slate-rgb: 175, 181, 193;
+  --c-slate-08: rgba(175,181,193,0.08);
+  --c-slate-40: rgba(175,181,193,0.4);
+  --c-slate-95: rgba(175,181,193,0.95);
   --c-lms-rgb: 127, 200, 255;
   --c-artist-06: rgba(255,143,168,0.06);
   --c-artist-08: rgba(255,143,168,0.08);
@@ -1300,6 +1316,10 @@
   --c-bluetooth-rgb: 242, 122, 217;
   --c-display-rgb: 179, 164, 255;
   --c-ink-rgb: 231, 233, 228;
+  --c-slate-rgb: 178, 180, 176;
+  --c-slate-08: rgba(178,180,176,0.08);
+  --c-slate-40: rgba(178,180,176,0.4);
+  --c-slate-95: rgba(178,180,176,0.95);
   --c-lms-rgb: 63, 211, 230;
   --c-artist-06: rgba(255,210,31,0.06);
   --c-artist-08: rgba(255,210,31,0.08);
@@ -1602,6 +1622,10 @@
   --c-bluetooth-rgb: 159, 180, 232;
   --c-display-rgb: 200, 162, 216;
   --c-ink-rgb: 233, 238, 242;
+  --c-slate-rgb: 176, 188, 196;
+  --c-slate-08: rgba(176, 188, 196, 0.08);
+  --c-slate-40: rgba(176, 188, 196, 0.4);
+  --c-slate-95: rgba(176, 188, 196, 0.95);
   --c-lms-rgb: 126, 214, 188;
   --c-artist-06: rgba(242, 164, 143, 0.06);
   --c-artist-08: rgba(242,164,143,0.08);

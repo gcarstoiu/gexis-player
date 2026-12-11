@@ -4592,6 +4592,32 @@ radio may play for the hour (George, 2026-12-01).
 
 **ID:** `ph-lyrion-menus` · numbered 40 on 2026-12-07, after the equaliser and multiroom through the amplifiers, so that the numbers follow the order (George); numbered 33 on 2026-11-03, after Plexamp and Beszel to the catalogue (George); numbered 32 on 2026-11-02, after releases built on GitHub (George); numbered 31 on 2026-11-01, after the Roon plugin (George); numbered 30 on 2026-10-26 (29 from 2026-10-25, 25 earlier that day, 24 from 2026-10-21, 23 from 2026-10-20, 22 from 2026-10-19, 21 from 2026-10-15, 20 from 2026-10-14, 19 from 2026-10-13; was 16).
 
+**In progress from 2026-12-08** (George), beside Phase 39, whose sessions
+wait for him. First step: the menus as built set against the player's
+design as it is now (Phase 31's Radio, the themes, the library), with
+made-up data, and a list of what they lack, with mock-ups where a topic
+needs design - for George's own pass (acceptance 1).
+
+**Decided 2026-12-08** (George, from the mock-ups, one question at a
+time; ADR-0118 K-U): Lyrion's radio and every station on Radio's station
+row, with the heart where Lyrion gives the address; Radio's list
+conventions and search; one set of row actions for the library and
+Lyrion's menus, Play · Play next · Add · More, More holding Add to
+playlist, Lyrion's favourites, the artist, the album, an app's own
+entries and the track's details; portraits in the artist lists; the four
+items D left out stay out; Home's tile *Favourites*, *Lyrion's*; nothing
+on the phone. Acceptance 3: Simple stays the default (ADR-0022). Built
+from the mock-ups, the bars from Radio's bar layouts, and seen by George
+on a preview before any release (acceptance 2).
+
+**Built 2026-12-08** on `ph-lyrion-menus` (ADR-0118, *Built*: Claude's
+choices C1-C10), checked against Lyrion 9.1.1 with a made-up library and
+on a mocked core. **Seen by George** on a preview on sofapi, 2026-12-09:
+good, to Testing next (acceptance 2). Found on the preview: a More for an
+id Lyrion no longer holds came back as *unreachable* - Lyrion's info menus
+close the connection on it, as its load does (Finding 165 §2); it is now
+looked up and said to be gone. **Release 1.21.0 in preparation.**
+
 **Added 2026-10-12** (George, taking it out of the first public release:
 *"create a separate phase for this at the end of the current phase list"*).
 Phase 13f built Lyrion's own menu tree, plugins included, and it ships behind

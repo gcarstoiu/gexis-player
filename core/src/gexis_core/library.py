@@ -118,7 +118,10 @@ TARGETS = {"album": "album_id", "artist": "artist_id", "track": "track_id",
            "playlist": "playlist_id"}
 #: `shuffle` is `play` with LMS's shuffle turned on instead of off - the
 #: design's Shuffle all beside Play all (George, 2026-09-18).
-ACTIONS = {"play": "cmd:load", "add": "cmd:add", "shuffle": "cmd:load"}
+ACTIONS = {"play": "cmd:load", "add": "cmd:add", "shuffle": "cmd:load",
+           # **Play next** (ADR-0118 N): after the playing track, as Lyrion's
+           # own menus do it (`add-hold`).
+           "next": "cmd:insert"}
 #: Adding to a saved playlist is not a `playlistcontrol` at all: LMS takes
 #: one track URL at a time, and ignores `album_id`/`track_id` there without
 #: an error (Finding 029 §3). So the tracks are resolved first.
