@@ -97,19 +97,12 @@ for name in left_ptr arrow pointer hand1 hand2 text xterm grab grabbing wait \
 	ln -s default "$STAGE$B/$name"
 done
 
-# --- The visualiser's driver (05-peppy); the engines and skins are their own ---
+# --- The visualiser's host (05-peppy, ADR-0195); Glass and the skins are their own ---
 P=/opt/gexis-peppy
+# The core's engine file: the pack, the screen and the needle's smoothing,
+# which the host reads (kept across updates by preinst and postinst below).
 put 644 "$S/05-peppy/files/peppy-meter.txt" "$P/peppymeter/config.txt"
-# Rewritten by the driver (ADR-0051 §3), owned by the service user: placed once.
-put 644 "$S/05-peppy/files/peppy-spectrum.txt" "$DEF/peppy-spectrum.txt"
-put 755 "$S/05-peppy/files/gexis-peppy-driver.py" "$P/driver.py"
-for m in gexis_peppy_render gexis_peppy_motion gexis_peppy_gauges gexis_peppy_fanart; do
-	put 644 "$S/05-peppy/files/$m.py" "$P/$m.py"
-done
-put 644 "$S/05-peppy/files/badge-slots.json" "$P/badge-slots.json"
-for icon in "$S"/05-peppy/files/icons/*; do
-	put 644 "$icon" "$P/icons/$(basename "$icon")"
-done
+put 755 "$S/05-peppy/files/gexis-glass-host.py" "$P/host.py"
 put 644 "$S/05-peppy/files/gexis-peppy.service" "$U/gexis-peppy.service"
 put 755 "$S/05-peppy/files/gexis-peppy-start" /usr/bin/gexis-peppy-start
 
@@ -163,7 +156,6 @@ place() {  # default destination mode owner
 place "$DEF/output.conf" /etc/alsa/conf.d/output.conf 644 0:0
 place "$DEF/device-name.env" /etc/gexis/device-name.env 644 0:0
 place "$DEF/machine-info" /etc/machine-info 644 0:0
-place "$DEF/peppy-spectrum.txt" /opt/gexis-peppy/spectrum/config.txt 644 1000:1000
 install -d -m 755 -o 1000 -g 1000 /var/lib/gexis-kiosk
 
 # Wi-Fi power saving off now, not at the next connection, which is when
@@ -275,7 +267,7 @@ Package: gexis-system
 Version: $VERSION
 Architecture: all
 Maintainer: Gexis Player <noreply@github.com>
-Depends: gexis-core, gexis-peppy-engines, gexis-peppyalsa
+Depends: gexis-core, gexis-glass
 Section: sound
 Priority: optional
 Description: Gexis Player's system files

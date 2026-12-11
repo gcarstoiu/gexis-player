@@ -1,0 +1,28 @@
+# ADR-0195 C22: format-picture sets whose waveform, mirrored about the row of its dots, ran
+# its lower half down into the word. Each is redrawn by the pack build: the upper half standing
+# above the word, the word set again as drawn. `flac` is the first 16 hex of the SHA256 of the
+# set's FLAC picture, which must still match or the build fails; each listed in fixed.txt.
+size	folder	kind	flac	reason
+1280x800	1280x800_Alu_Glass	templates	1469e1997f683e1e	the waveform ran into the word under it
+1280x800	1280x800_Aluminium_spectrum	templates	33ebb4a5ff167dc9	the waveform ran into the word under it
+1280x800	1280x800_Audiowood_Black_Barky	templates	9647b2fae958b0e4	the waveform ran into the word under it
+1280x800	1280x800_DD_01	templates	33ebb4a5ff167dc9	the waveform ran into the word under it
+1280x800	1280x800_DarkSideOfTheMoon	templates	9647b2fae958b0e4	the waveform ran into the word under it
+1280x800	1280x800_GM	templates	1469e1997f683e1e	the waveform ran into the word under it
+1280x800	1280x800_Pro-Ject_Metallica_M72	templates	9647b2fae958b0e4	the waveform ran into the word under it
+1280x800	1280x800_Project_HarleyDavidson	templates	9647b2fae958b0e4	the waveform ran into the word under it
+1280x800	1280x800_Vertical_01	templates	c76d0001bc89274b	the waveform ran into the word under it
+1280x800	1280x800_Yellow_Submarine	templates	9647b2fae958b0e4	the waveform ran into the word under it
+1280x800	1280x800_dagostino_s250mxv	templates	1469e1997f683e1e	the waveform ran into the word under it
+1280x800	1280x800_project_ACDC	templates	9647b2fae958b0e4	the waveform ran into the word under it
+1280x800	1280x800_project_elvis	templates	9647b2fae958b0e4	the waveform ran into the word under it
+1280x800	1280x800_project_peanuts	templates	9647b2fae958b0e4	the waveform ran into the word under it
+1280x800	1280x800_project_rolling_stones	templates	9647b2fae958b0e4	the waveform ran into the word under it
+1280x800	1280x800_south_park_room	templates	33ebb4a5ff167dc9	the waveform ran into the word under it
+1280x800	1280x800_wood_01	templates	1469e1997f683e1e	the waveform ran into the word under it
+1920x1080	1920x1080_Audiowood_Black_Barky	templates	9647b2fae958b0e4	the waveform ran into the word under it
+1920x1080	1920x1080_NAD_Monitor	templates	9c00fe743af2a5cf	the waveform ran into the word under it
+1920x1080	1920x1080_Project_HarleyDavidson	templates	9647b2fae958b0e4	the waveform ran into the word under it
+1920x1080	1920x1080_Project_VTER	templates	1d0ebd35997fb544	the waveform ran into the word under it
+1920x1080	1920x1080_Vertical_01	templates	9647b2fae958b0e4	the waveform ran into the word under it
+1920x1080	1920x1080_cd_changer_4	templates	da9692e0eb2a4a53	the waveform ran into the word under it

@@ -31,11 +31,13 @@ These come up on every page, so they are stated once here.
   (ADR-0017) aggregates every renderer into one playback model and pushes it
   over a WebSocket. The UI and the phone are views of that state.
 - **Everything stays resident.** Renderers stay loaded while idle, Chromium
-  never restarts, and the visualiser is raised and hidden rather than
-  started (ARCHITECTURE.md §10, ADR-0026). A source switched off in Settings
-  is the exception: its unit is stopped and disabled (ADR-0077). So is
-  internet radio's mpv, which the core starts when a station is played and
-  stops with it (ADR-0180).
+  never restarts, and the visualiser's host stays running (ARCHITECTURE.md
+  §10, ADR-0026). A source switched off in Settings is the exception: its
+  unit is stopped and disabled (ADR-0077). So is internet radio's mpv,
+  which the core starts when a station is played and stops with it
+  (ADR-0180), and so is Glass, the visualiser's display, which its host
+  starts at each show and lets go when the screen is hidden: it opens its
+  window in about a third of a second (ADR-0195, Finding 133).
 - **Plugins are separate processes** that speak JSON lines over a Unix socket
   (ADR-0016, ADR-0084). The built-in renderers describe themselves with the
   same manifest a plugin uses (ADR-0086), though their adapters still live
@@ -51,7 +53,7 @@ flowchart TB
     subgraph Presentation
         kiosk["Chromium kiosk under labwc<br/>(the panel)"]
         phone["Phone browser<br/>(the remote, Radio and Settings)"]
-        peppy["Peppy screen<br/>native PeppyMeter / PeppySpectrum"]
+        peppy["Peppy screen<br/>native Glass window"]
     end
     subgraph Control["Control plane (Python)"]
         core["gexis-core<br/>state, arbitration, volume, library,<br/>settings, enrichment, plugins, updates"]
@@ -67,7 +69,7 @@ flowchart TB
         rd["mpv<br/>(internet radio)"]
     end
     subgraph Audio["ALSA (pcm.output)"]
-        out["type meter + peppyalsa scope"]
+        out["type evotap<br/>(the visualiser's tap)"]
         sv["softvol Gexis<br/>(Volume on Software)"]
         pl["plug<br/>(HDMI only)"]
         hw["hw:&lt;card name&gt;<br/>DAC HAT, USB DAC, jack or HDMI"]
@@ -77,7 +79,7 @@ flowchart TB
     Renderers --> out --> hw
     out -.-> sv -.-> hw
     sv -.-> pl -.-> hw
-    Renderers -. "HDMI on Fixed:<br/>plug only, no meter" .-> pl
+    Renderers -. "HDMI on Fixed:<br/>plug only, no tap" .-> pl
 ```
 
 ## Processes and how they talk
@@ -92,7 +94,7 @@ flowchart LR
         core["gexis-core.service<br/>HTTP + WebSocket :8090"]
         meter["gexis-meter.service<br/>WebSocket /meter :8091"]
         kiosk["gexis-kiosk.service<br/>labwc + Chromium"]
-        peppyu["gexis-peppy.service<br/>PeppyMeter window"]
+        peppyu["gexis-peppy.service<br/>host.py, runs Glass"]
         sq["squeezelite.service"]
         gl["go-librespot.service<br/>API :3678"]
         bluez["bluetoothd + bluealsa"]
@@ -100,7 +102,8 @@ flowchart LR
         lyr["gexis-lyrion.service<br/>(optional on-device LMS :9000)"]
         upd["gexis-update-*<br/>check timer + install"]
         sock[("/run/gexis/plugins.sock")]
-        run[("/run/gexis/<br/>nowplaying.json<br/>visualisation.json<br/>meter + spectrum FIFOs")]
+        run[("/run/gexis/<br/>nowplaying.json<br/>visualisation.json<br/>visualiser-shown")]
+        shm[("/dev/shm/evometer.gexis.*<br/>(evotap's ring, written<br/>inside the renderer)")]
     end
     lms["Lyrion server<br/>(on the LAN, or on-device)"]
     ph["Phone browser"]
@@ -115,8 +118,9 @@ flowchart LR
     px -- "JSON lines" --> sock
     sock --- core
     core -- "writes" --> run
-    meter -- "reads FIFOs, republishes" --> run
-    peppyu -- "reads passthrough FIFOs<br/>and nowplaying.json" --> run
+    meter -- "reads the ring, republishes" --> shm
+    peppyu -- "Glass reads the ring" --> shm
+    peppyu -- "reads nowplaying.json,<br/>visualisation.json" --> run
     core -- "wlrctl raise / hide" --> peppyu
     core -- "systemctl start" --> upd
     upd -- "status.json" --> core
@@ -131,13 +135,16 @@ Notes on the diagram:
   the request comes from: loopback with this boot's token is the panel,
   anything else is a remote surface (`/surface` in
   `core/src/gexis_core/wsserver.py`; ADR-0032, ADR-0101, ADR-0170).
-- **The Peppy screen is not in the browser.** It is a native PeppyMeter
-  window that labwc keeps behind Chromium; the core raises and hides it
-  with `wlrctl` (`core/src/gexis_core/peppy.py`, ADR-0026).
-- **The meter service runs as its own process** so the peppyalsa FIFOs have
-  one reader (a FIFO splits bytes between readers). It republishes on
-  passthrough FIFOs for PeppyMeter, a WebSocket and optionally PeppyMeter's
-  HTTP format (ADR-0011, `core/src/gexis_core/meter_service.py`).
+- **The Peppy screen is not in the browser.** It is foonerd's Glass, a
+  native window under labwc. Its host (`gexis-peppy.service`) starts it
+  when the core shows the screen and lets it go when the screen is hidden;
+  the core raises and hides the window with `wlrctl`
+  (`core/src/gexis_core/peppy.py`, ADR-0026, ADR-0195).
+- **The meter service runs as its own process**, so its 30 Hz loop never
+  shares the core's event loop. It reads evotap's ring and republishes on a
+  WebSocket and optionally PeppyMeter's HTTP format (ADR-0011,
+  `core/src/gexis_core/meter_service.py`); Glass reads the ring itself
+  (ADR-0195).
 - **Lyrion (LMS) is normally on another machine.** The image ships no server
   address; it comes from setup or Settings, and with none, LMS is off
   (`config.py`). The on-device server is an optional plugin, off by default

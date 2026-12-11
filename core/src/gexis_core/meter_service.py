@@ -13,7 +13,10 @@ Three transports, one reader:
   which is the only push shape upstream accepts (`vumeterhandler.py`).
   Configured off by default; it exists so an unmodified PeppyMeter elsewhere
   can be fed without touching this service.
-- **Passthrough FIFOs** — what our own vendored PeppyMeter reads.
+
+**Its source is the tap's ring since ADR-0195** (`meters.RingSource`):
+evotap, Glass's tap, measures in-line and publishes there; peppyalsa's pipes
+and the passthrough pipes the old engines read are gone with them.
 """
 from __future__ import annotations
 
@@ -31,6 +34,7 @@ from gexis_core.meters import (
     FifoPassthrough,
     FifoSource,
     Levels,
+    RingSource,
     attenuate,
     read_attenuation,
     read_gain,
@@ -68,7 +72,7 @@ class _Watched:
 
 
 class MeterServer:
-    def __init__(self, source: FifoSource, *, passthrough: FifoPassthrough | None = None,
+    def __init__(self, source: FifoSource | RingSource, *, passthrough: FifoPassthrough | None = None,
                  http_target: str = "", interval: float = 1 / 30,
                  attenuation_path: Path | None = None,
                  gain_path: Path | None = None,
@@ -148,15 +152,9 @@ class MeterServer:
 async def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     config = Config.load()
-    source = FifoSource(config.meter_fifo, config.spectrum_fifo, bands=config.spectrum_bands)
-    passthrough = FifoPassthrough(
-        config.meter_passthrough,
-        config.spectrum_passthrough,
-        spectrum_consumer_config=config.spectrum_consumer_config,
-    )
+    source = RingSource(bands=config.spectrum_bands)
     server = MeterServer(
         source,
-        passthrough=passthrough,
         http_target=config.meter_http_target,
         interval=1 / config.meter_frame_rate,
         attenuation_path=Path(config.attenuation_path),
@@ -171,7 +169,6 @@ async def main() -> None:
         await server.run_loop()
     finally:
         source.close()
-        passthrough.close()
         await runner.cleanup()
 
 

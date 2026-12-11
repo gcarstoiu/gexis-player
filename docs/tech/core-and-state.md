@@ -6,9 +6,11 @@ model, arbitrates who holds the audio device, serves the UI bundle and its
 API, stores settings, enriches what is playing and hosts the plugin socket.
 Everything below lives in `core/src/gexis_core/`.
 
-Two things it is **not**: the meter/visualiser feed is a separate process
-(`gexis-meter.service`, `meter_service.py`, ADR-0011) so a 30 Hz loop never
-shares the daemon's event loop; and the updater is a separate program
+Two things it is **not**: the meter feed for remote clients is a separate
+process (`gexis-meter.service`, `meter_service.py`, ADR-0011) so a 30 Hz
+loop never shares the daemon's event loop - the visualiser itself, Glass,
+reads its tap's ring directly and runs under its own host
+(`gexis-peppy.service`, ADR-0195); and the updater is a separate program
 (`core/updater/gexis-update`, see `updates-and-releases.md`).
 
 ## Process structure
@@ -66,7 +68,7 @@ flowchart TB
   SET --- DB[(settings.db)]
   ST -- subscribe --> WS[wsserver.py<br/>StateServer :8090]
   ST -- subscribe --> MF[metadata_file.py<br/>currentsong.txt]
-  ST -- subscribe --> PM[peppy_metadata.py<br/>for PeppyMeter]
+  ST -- subscribe --> PM["peppy_metadata.py<br/>nowplaying.json, for Glass's host"]
   ST -- subscribe --> EN[enrichment.py<br/>pre-fetch, found covers]
   EN --- PR[providers.py] --- CACHE[(enrichment.db)]
   WS --> LIB[library.py<br/>typed LMS queries]
@@ -287,7 +289,7 @@ is described in `audio-path.md`.
 
 | | `config.py` → `/etc/gexis/core.toml` | `settings.py` → `/var/lib/gexis-core/settings.db` |
 |---|---|---|
-| What | Deployment-time paths and ports (LMS host/port, state port 8090, meter port 8091, FIFO paths, UI dir) | Runtime choices a user makes in Settings |
+| What | Deployment-time paths and ports (LMS host/port, state port 8090, meter port 8091, UI dir) | Runtime choices a user makes in Settings |
 | Format | TOML, read once at start; unknown keys refuse to load | SQLite, one `key → JSON value` table |
 | Changed by | The image, or by hand | `PUT /settings/{key}` |
 
@@ -303,7 +305,10 @@ fields. Types: `toggle`, `choice`, `number`, `text`, `multi`, `intervals` (setta
 `readonly`, `action`, `group` (a sub-heading), `list` (items from discovery,
 such as Wi-Fi networks) and `document` (Legal, Credits). ADR-0044 added the
 row mechanics `list`, `warn`, `onlyWhen`, `optionsFrom`, `picker` and
-`surfaced`. A row that opens its own sheet shows its `note` there, not on the
+`surfaced`. A `multi` with `optionsOpen` keeps values beyond the options
+offered now and, with `allowEmpty`, may be empty; with `picker` and
+`optionGroups` (each option's section) it opens the full-screen list in
+sections with a tick each - *Skins in rotation*, ADR-0195 C18. A row that opens its own sheet shows its `note` there, not on the
 tile; `summary` is the one line it shows on the tile instead (2026-10-18,
 *Personalise*). A choice's options can carry `optionTags` (a word beside an
 option: only *Tested* since 2026-10-18, for a model tested here or reported
@@ -892,7 +897,8 @@ plugin may send: `acquire`, `release`, `available`, `metadata`, `queue`,
 | `/var/cache/gexis-core/fanart/` | The visualiser's artist photos |
 | `/var/cache/gexis-core/radio/`, `/var/cache/gexis-core/radio-logos/` | Internet radio's directory lists (a day) and station logos (30 days) |
 | `/var/local/www/currentsong.txt` | moOde-compatible metadata file |
-| `/run/gexis/` | Runtime files: plugin socket, plugin env files, meter FIFOs, visualiser selection |
+| `/run/gexis/` | Runtime files: plugin socket, plugin env files, the meters' attenuation, gain and follow, visualiser selection and shown flag |
+| `/dev/shm/evometer.gexis.*`, `/dev/shm/evotap.demand` | The visualiser's tap: evotap's rings, written inside the renderer, and what the skin on show asks it to measure (ADR-0195) |
 | `/usr/share/gexis/plugins/` | Shipped plugin manifests |
 | `/var/lib/gexis/plugins/` | Uploaded plugins, those from the catalogue included |
 | `/var/lib/gexis/catalogue/` | The plugin catalogue's last good read, its signature and serial |

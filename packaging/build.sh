@@ -19,16 +19,13 @@ inputs() {
 		# ADR-0133: the pictures change rarely; their package with them.
 		wallpapers) echo wallpapers packaging/wallpapers ;;
 		system) echo image/stage-gexis packaging/system ;;
-		skins) echo skins packaging/skins image/stage-gexis/fetch-cached.sh \
-			image/stage-gexis/05-peppy/files/letterbox.py \
-			image/stage-gexis/05-peppy/files/meter-background-check.awk ;;
 		# One version for all five: they are built from the same files, and
 		# a pack changes only when one of them does - not with each release.
 		# Not the whole-pack check (`make check-skins`): it reads the packs,
 		# it is not in them - a change to it gave all five a new version and
 		# every player 760 MB to fetch again (2026-10-21).
 		skins-*) echo skins packaging/skin-packs image/stage-gexis/fetch-cached.sh \
-			image/stage-gexis/05-peppy/files/letterbox.py image/stage-gexis/05-peppy/files/badge-slots.json \
+			image/stage-gexis/05-peppy/files/letterbox.py design/marks ui/src/assets/icon-spotify.png \
 			core/src/gexis_core/skin_counts.json \
 			':(exclude)packaging/skin-packs/frames.py' ':(exclude)packaging/skin-packs/check.sh' \
 			':(exclude)packaging/skin-packs/check.Dockerfile' ;;
@@ -109,9 +106,9 @@ reused=""
 # The skin packs (ADR-0111) are built with the rest, and the release carries
 # them all; the image installs none (decision 9: 01-packages leaves them out).
 SKIN_PACKS="skins-1920x1080 skins-1280x400 skins-1480x320 skins-800x480 skins-1280x800"
-for pkg in ${*:-core ui system wallpapers skins $SKIN_PACKS peppyalsa peppy-engines go-librespot squeezelite camilladsp lyrion-server nqptp shairport-sync airplay roon player}; do
+for pkg in ${*:-core ui system wallpapers $SKIN_PACKS glass go-librespot squeezelite camilladsp lyrion-server nqptp shairport-sync airplay roon player}; do
 	case "$pkg" in
-		skins|skins-*|wallpapers)
+		skins-*|wallpapers)
 			ver=$(version_for "$pkg")
 			cached="$DEB_CACHE/gexis-${pkg}_${ver}_all.deb"
 			case "$ver" in *.dirty) ;; *)

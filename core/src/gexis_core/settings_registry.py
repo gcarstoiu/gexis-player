@@ -40,6 +40,9 @@ STAND_IN_ROWS = {"spotify": ("spotify_enabled", ("start_max",))}
 #: Credits, whose text the core serves at `/notices/<document>`.
 TYPES = SETTABLE | {"readonly", "action", "group", "list", "document"}
 TEXT_MAX = 500
+#: The most a `multi` row with `optionsOpen` holds: every skin of the
+#: largest pack, five times over (ADR-0195 C18).
+OPEN_MOST = 2000
 
 #: `onlyWhen: [key, value]` hides a row unless that key holds that value.
 #: ANY means "holds anything non-empty" - the sentinel the design writes as
@@ -471,6 +474,17 @@ def validate(row: dict, value: Any, *, options: Any = None) -> Any:
         # the readout is stable whatever order they were tapped in.
         if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
             raise InvalidValue("expected a list of options")
+        if row.get("optionsOpen"):
+            # ADR-0195 C18: **a selection that spans what is offered now** -
+            # the skins in rotation keep their ticks in the other skin types,
+            # which the row's options (this type's skins) do not list. Kept
+            # as given, once each; empty only where the row allows it.
+            if len(value) > OPEN_MOST or any(not v or len(v) > TEXT_MAX for v in value):
+                raise InvalidValue("not a list of options")
+            chosen = list(dict.fromkeys(value))
+            if not chosen and not row.get("allowEmpty"):
+                raise InvalidValue("at least one has to stay selected")
+            return chosen
         options = row["options"]
         unknown = [v for v in value if v not in options]
         if unknown:
@@ -860,6 +874,7 @@ class Settings:
         notes: dict[str, Callable[[], str | None]] | None = None,
         seed_path: Path = SEED_PATH,
         labels: dict[str, Callable[[], dict]] | None = None,
+        groups: dict[str, Callable[[], dict]] | None = None,
         restrictions: dict[str, Callable[[], dict]] | None = None,
         shown: dict[str, Callable[[], bool]] | None = None,
         option_notes: dict[str, Callable[[], dict]] | None = None,
@@ -875,6 +890,9 @@ class Settings:
         #: where the stored value is a key and not a name to read (the skins'
         #: section names, ADR-0111: George's "Brand · Model" names).
         self._labels = labels or {}
+        #: Which section each option is listed under, by `optionsFrom`
+        #: source: a skin's type, for the skins in rotation (ADR-0195 C18).
+        self._option_groups = groups or {}
         self._groups = registry if registry is not None else load_registry()
         self._rows = {r["key"]: r for g in self._groups for r in g["rows"]
                       if r["type"] != "group" and not r.get("mirror")}
@@ -1131,6 +1149,8 @@ class Settings:
                         public["optionProblems"] = OPTION_PROBLEMS[source]()
                     if source in self._labels:
                         public["optionLabels"] = self._labels[source]()
+                    if source in self._option_groups and row["type"] == "multi":
+                        public["optionGroups"] = self._option_groups[source]()
                 # The value already worked out for `visible`: a row's
                 # default can be a system read, and every one was being made
                 # twice per request (2026-10-05).

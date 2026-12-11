@@ -1,14 +1,10 @@
 #!/bin/bash
-# The Peppy screen's process (ADR-0026, Phase 5).
+# The Peppy screen's process (ADR-0026, Phase 5; ADR-0195).
 #
-# Started with the panel and kept running, hidden: entry must show a finished
-# screen, never a starting process (Finding 025 measured 8 % of one core while
-# minimised, and the first frame after a raise already complete).
-#
-# `python3 -u` is not cosmetic. The spectrum engine's config loader calls
-# os._exit(0) when it cannot find its file, which bypasses stdout flushing:
-# buffered, that failure is an exit 0 with an empty log and no clue
-# (docs/reference/peppymeter-fork-on-moode.md, symptom A).
+# Since ADR-0195 this runs the visualiser's host, which starts foonerd's
+# Glass whenever the core shows the screen and lets it go when the screen is
+# lowered: Glass opens its window in a third of a second (Finding 133), so
+# nothing draws, hidden, while the screen is down.
 set -u
 
 export SDL_VIDEODRIVER=wayland
@@ -26,18 +22,4 @@ if [ ! -S "${XDG_RUNTIME_DIR}/${WAYLAND_DISPLAY}" ]; then
 	exit 1
 fi
 
-# Hide it once it has a window. Raising it is Phase 5's entry path; until
-# that is wired the panel would otherwise boot straight into the meters.
-( for _ in $(seq 1 40); do
-	if wlrctl toplevel list 2>/dev/null | grep -q "pygame window"; then
-		wlrctl toplevel minimize title:"pygame window"
-		exit 0
-	fi
-	sleep 0.5
-  done
-  echo "WARNING: never saw the meter window; it may be sitting over the panel" >&2 ) &
-
-# The driver runs both engines in one process: a skin with meter.visible =
-# False draws no meter, so its whole motion is the spectrum (Finding 026).
-# It changes directory itself, per engine, because each reads ./config.txt.
-exec python3 -u /opt/gexis-peppy/driver.py
+exec python3 -u /opt/gexis-peppy/host.py

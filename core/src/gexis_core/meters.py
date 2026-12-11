@@ -192,6 +192,113 @@ class FifoSource:
         self._meter_fd = self._spectrum_fd = None
 
 
+#: **ADR-0195: the tap is evotap**, Glass's, and it publishes into a ring
+#: under `/dev/shm` rather than into peppyalsa's pipes. Its layout is a
+#: written contract (`crates/tap/src/ring.rs` at the pinned release; the
+#: magic names it, the version counts its changes): a 256-byte header, then
+#: slots of the sequence, the time, the frames so far, the peak and RMS per
+#: channel, the bank per channel and its peak hold, and the sequence again.
+RING_DIR = Path("/dev/shm")
+RING_PREFIX = "evometer.gexis."
+RING_MAGIC = b"EVOMETER"
+RING_VERSION = 2
+RING_HEADER = 256
+#: Written within this long, a ring is live (the contract's `LIVE_NS`).
+RING_LIVE_NS = 3_000_000_000
+
+
+def ring_levels(peaks: tuple[float, float], bank: list[list[float]], bands: int) -> Levels:
+    """The ring's levels in the pipes' units: the peak, linear, in 0-100 as
+    peppyalsa's meter pipe sent it; the bank, both channels' mean, grouped
+    into `bands` and set on peppyalsa's logarithmic scale
+    (`SPECTRUM_DB_FULL_SCALE`), a full-scale sine reading 1.0 in its band."""
+    left, right = (round(max(0.0, min(1.0, p)) * 100) for p in peaks)
+    width = len(bank[0]) if bank and bank[0] else 0
+    grouped = []
+    for k in range(bands):
+        lo = k * width // bands
+        hi = max(lo + 1, (k + 1) * width // bands)
+        values = [(bank[0][i] + bank[-1][i]) / 2 for i in range(lo, min(hi, width))]
+        v = max(values) if values else 0.0
+        db = 20 * math.log10(v) if v > 0 else -SPECTRUM_DB_FULL_SCALE
+        grouped.append(max(0, min(100, round(100 + db * 100 / SPECTRUM_DB_FULL_SCALE))))
+    return Levels(left, right, tuple(grouped))
+
+
+class RingSource:
+    """The tap's newest live ring, read at the meter service's rate, in
+    `FifoSource`'s shape: the last levels held while nothing new arrives,
+    zero once no ring is live."""
+
+    def __init__(self, directory: Path = RING_DIR, bands: int = SPECTRUM_BANDS,
+                 clock_ns=time.monotonic_ns) -> None:
+        self._dir = directory
+        self._bands = bands
+        self._clock_ns = clock_ns
+        self._seq = 0
+        self._last = Levels(0, 0, (0,) * bands)
+
+    def open(self) -> None:
+        """Nothing is held open: each read looks at the newest live ring."""
+
+    @staticmethod
+    def _header(data: bytes) -> dict | None:
+        if len(data) < RING_HEADER or data[:8] != RING_MAGIC:
+            return None
+        version, header, _rate, channels, _fft, bins, slots, slot_bytes = struct.unpack_from("<8I", data, 8)
+        if version != RING_VERSION or header != RING_HEADER or not slots or not slot_bytes:
+            return None
+        seq, written = struct.unpack_from("<QQ", data, 48)
+        return {"channels": channels, "bins": bins, "slots": slots, "slot_bytes": slot_bytes,
+                "seq": seq, "written": written}
+
+    def _rings(self) -> list[Path]:
+        try:
+            found = [(p.stat().st_mtime, p) for p in self._dir.glob(RING_PREFIX + "*")]
+        except OSError:
+            return []
+        return [p for _, p in sorted(found, reverse=True)]
+
+    def latest(self) -> tuple[int, Levels] | None:
+        """The newest whole slot of the newest live ring, or None."""
+        now = self._clock_ns()
+        for path in self._rings():
+            try:
+                with open(path, "rb") as f:
+                    head = self._header(f.read(RING_HEADER))
+                    if head is None or not head["seq"] or now - head["written"] > RING_LIVE_NS:
+                        continue
+                    seq = head["seq"]
+                    f.seek(RING_HEADER + (seq % head["slots"]) * head["slot_bytes"])
+                    slot = f.read(head["slot_bytes"])
+            except OSError:
+                continue
+            bins = head["bins"]
+            # The bank and its hold for two channels, then the sequence again.
+            tail = 40 + bins * 2 * 4 * 2
+            if len(slot) < tail + 8:
+                continue
+            if struct.unpack_from("<Q", slot, 0)[0] != seq or struct.unpack_from("<Q", slot, tail)[0] != seq:
+                continue  # caught mid-write: the next read has it
+            peaks = struct.unpack_from("<2f", slot, 24)
+            bank = [list(struct.unpack_from(f"<{bins}f", slot, 40 + ch * bins * 4)) for ch in range(2)]
+            if head["channels"] < 2:
+                bank, peaks = bank[:1], (peaks[0], peaks[0])
+            return seq, ring_levels(peaks, bank, self._bands)
+        return None
+
+    def read(self) -> Levels:
+        found = self.latest()
+        if found is None:
+            self._last = Levels(0, 0, (0,) * self._bands)
+        elif found[0] != self._seq:
+            self._seq, self._last = found
+        return self._last
+
+    def close(self) -> None:
+        """Nothing is held open."""
+
+
 #: **100 meter units of spectrum are this many dB.** peppyalsa's spectrum is
 #: logarithmic (`logarithmic_amplitude 1`): it sends
 #: `100 * log10(magnitude) / 4.82`, and a magnitude of 65535 is 96.3 dB above
