@@ -633,9 +633,19 @@ class Multiroom:
         await self._rechain()
 
     async def _leave(self, old: Record) -> None:
-        if self._lms is not None and self._lms_on() and self._lms.sync_group[1]:
+        lms = self._lms
+        if lms is not None and self._lms_on() and lms.sync_group[1]:
             self._lms_commanded = time.monotonic()
-            await self._lms.unsync()
+            if old.leader == self.group.me:
+                # Lyrion stops a player taken out of its sync and plays on
+                # with the rest, so the leader takes the members out and
+                # stays in (sofapi, 2026-12-11: it took itself out, and the
+                # music stayed on the member).
+                members = {(self._lyrion_of(m.id) or {}).get("player") for m in self._others(old)}
+                for player in sorted(set(lms.sync_group[1]) & members):
+                    await lms.unsync(player)
+            else:
+                await lms.unsync()
         active = self._local_active()
         # Lyrion on this player's own chain is not restarted by it (B2).
         holds = active is not None and not (active == "lms" and self.chain == outputs.BUT_LYRION)
