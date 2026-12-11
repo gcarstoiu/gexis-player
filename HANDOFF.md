@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-10 (on R2D2).
+Last updated: 2026-12-11 (on R2D2).
 
 ## Start here
 
@@ -180,9 +180,10 @@ dirty build of git15) and every skin drawn with it
 (`~/projects/scratch/ph41/c23test`, `check_c23.py`): 313 badge skins show
 their mark centred within half a pixel, the 290 others' format badges as
 before, the 17 waveform skins redrawn; one badge under its foreground
-lifted. Preview run 48662962781 for the host and core. **Not on sofapi
-yet** (needs George's word). **Next:** install at George's word; before a
-release, the other four packs built and drawn the same way (marks, a badge
+lifted. Preview run 48662962781 for the host and core. **On sofapi since
+2026-12-11 08:41** with the 1280x800 pack (George's word; dry run 4
+upgraded, none removed; core and peppy restarted, NRestarts 0; the kit
+removed from the player). **Next:** George's look; before a release, the other four packs built and drawn the same way (marks, a badge
 under a foreground); the wiki (1.21.0 on Testing, 41 in progress) for his
 look; then merge into `next` and a release.
 
