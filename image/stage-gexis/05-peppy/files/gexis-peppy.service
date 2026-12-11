@@ -1,5 +1,5 @@
 [Unit]
-Description=Gexis Peppy screen (PeppyMeter, ADR-0026)
+Description=Gexis Peppy screen (Glass, ADR-0195)
 # The compositor owns the screen, so there is nothing to draw on without it.
 After=gexis-kiosk.service gexis-core.service
 Requires=gexis-kiosk.service

@@ -526,7 +526,9 @@ def test_the_driver_is_told_when_the_screen_is_up(tmp_path, monkeypatch):
     screen = PeppyScreen(wlrctl="/usr/bin/wlrctl", shown_path=flag, settle_s=0.25)
     assert flag.read_text() == "0"
     assert screen.show() is True
-    assert order[-1] == ("focus", "1") and slept == [0.25]
+    # Glass's window is looked for first (ADR-0195), then raised; found at
+    # once, nothing is slept.
+    assert order[0] == ("find", "1") and order[-1] == ("focus", "1") and slept == []
     assert screen.hide() is True
     assert flag.read_text() == "0"
 
@@ -719,8 +721,7 @@ async def test_a_touch_during_a_raise_lowers_it_after_not_before(tmp_path, monke
         returncode = 0
         stderr = b""
 
-    order = []
-    monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: (order.append(cmd[2]), Done())[1])
+    order = _wlrctl_logged(monkeypatch, window_after=0.05)
     screen = PeppyScreen(wlrctl="/usr/bin/wlrctl", shown_path=tmp_path / "shown", settle_s=0.05)
     controller = PeppyController(screen, UnattendedPlayback(300))
     raising = asyncio.ensure_future(controller.request_async("show"))
@@ -732,13 +733,24 @@ async def test_a_touch_during_a_raise_lowers_it_after_not_before(tmp_path, monke
     assert order == ["fullscreen", "focus", "minimize"] and not screen.visible
 
 
-def _wlrctl_logged(monkeypatch):
+def _wlrctl_logged(monkeypatch, window_after: float = 0.0):
+    """wlrctl, logged - all but the looks for Glass's window, which find it
+    `window_after` seconds in: the raise's settle, as the host starting Glass
+    makes it (ADR-0195)."""
     class Done:
         returncode = 0
         stderr = b""
 
     order = []
-    monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: (order.append(cmd[2]), Done())[1])
+
+    def run(cmd, **kw):
+        if cmd[2] == "find":
+            time.sleep(window_after)
+            return Done()
+        order.append(cmd[2])
+        return Done()
+
+    monkeypatch.setattr(subprocess, "run", run)
     return order
 
 
@@ -750,7 +762,7 @@ async def test_a_touch_or_a_new_source_while_the_timer_s_raise_settles_still_low
     meter then came up over the panel the user had just touched."""
     import asyncio
 
-    order = _wlrctl_logged(monkeypatch)
+    order = _wlrctl_logged(monkeypatch, window_after=0.1)
     screen = PeppyScreen(wlrctl="/usr/bin/wlrctl", shown_path=tmp_path / "shown", settle_s=0.1)
     clock = [0.0]
     timer = UnattendedPlayback(60, now=lambda: clock[0])
@@ -784,7 +796,7 @@ async def test_a_touch_during_a_raise_the_user_asked_for_leaves_it_up(tmp_path, 
     tap, and lowering on it took down the meter the user had just asked for."""
     import asyncio
 
-    order = _wlrctl_logged(monkeypatch)
+    order = _wlrctl_logged(monkeypatch, window_after=0.05)
     screen = PeppyScreen(wlrctl="/usr/bin/wlrctl", shown_path=tmp_path / "shown", settle_s=0.05)
     controller = PeppyController(screen, UnattendedPlayback(300))
     raising = asyncio.ensure_future(controller.request_async("show"))
@@ -842,7 +854,7 @@ def test_a_raise_asks_for_full_screen_first_so_a_window_moved_by_standby_comes_b
     monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: (calls.append(cmd[2:]), Done())[1])
     screen = PeppyScreen(wlrctl="/usr/bin/wlrctl", shown_path=tmp_path / "shown", settle_s=0)
     assert screen.show() is True
-    assert calls == [["fullscreen", "title:pygame window"], ["focus", "title:pygame window"]]
+    assert calls == [["fullscreen", "title:Glass"], ["focus", "title:Glass"]]
 
 
 def test_a_hide_that_finds_no_window_is_hidden_all_the_same(monkeypatch, tmp_path):

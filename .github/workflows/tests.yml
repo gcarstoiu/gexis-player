@@ -35,6 +35,9 @@ jobs:
       - name: Install
         working-directory: core
         run: pip install -e ".[test]"
+      # The skin packs draw the renderers' marks from SVG (ADR-0195 C23).
+      - name: rsvg-convert
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends librsvg2-bin
       - name: Test
         working-directory: core
         env:

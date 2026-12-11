@@ -107,8 +107,8 @@ def test_a_player_already_running_lyrion_keeps_its_folders(tmp_path):
 def test_the_migration_runs_only_on_a_player_already_set_up():
     from gexis_core import settings_migrations as sm
 
-    step = sm.MIGRATIONS[-1]
-    assert "lyrion-server" in step.note and step.existing_only
+    step = next(m for m in sm.MIGRATIONS if "lyrion-server" in m.note)
+    assert step.existing_only
 
 
 def test_the_sheet_names_what_each_drive_has_added(tmp_path):

@@ -1850,15 +1850,10 @@ async def main() -> None:
                 if p.kind == "renderer" and not p.built_in and p.unit]
 
     def _tuning() -> outputs.Tuning:
-        """ADR-0058's two peppyalsa numbers, as the settings have them."""
-        return outputs.Tuning(
-            decay_ms=int(settings.value("meter_fall") or outputs.DECAY_MS),
-            smoothing_factor=int(
-                settings.value("spectrum_smoothing")
-                if settings.value("spectrum_smoothing") is not None
-                else outputs.SMOOTHING_FACTOR
-            ),
-        )
+        """ADR-0058's two peppyalsa numbers: since ADR-0195 neither is a
+        setting nor reaches `output.conf` (Glass has ballistics of its own);
+        the defaults, so the writers' calls stay as they are."""
+        return outputs.Tuning()
 
     def _with_software(output):
         """ADR-0124: the output as the software stage will play it, when the
@@ -1938,14 +1933,10 @@ async def main() -> None:
         if equaliser is not None:
             await equaliser.sync(restart=True)
 
-    def _apply_scope_tuning(_value=None) -> None:
-        """`spectrum_smoothing` and `meter_fall` both live in `output.conf`."""
-        asyncio.ensure_future(_rewrite_output_conf("the visualisation was retuned"))
-
     def _apply_meter_smoothing(value=None) -> None:
-        """`meter_smoothing` lives in PeppyMeter's own config, which it reads
-        once at start - so this restarts the visualiser, and only when the
-        file actually changed."""
+        """`meter_smoothing` lives in the engine file the visualiser's host
+        reads at start (Glass's `smooth.buffer.size`, ADR-0195) - so this
+        restarts the visualiser, and only when the file actually changed."""
         window = int(value if value is not None else (settings.value("meter_smoothing") or 240))
         if not set_meter_smoothing(window, Path(config.meter_consumer_config)):
             return
@@ -2312,6 +2303,7 @@ async def main() -> None:
             motion=settings.value("skin_motion") is not False,
             record_rpm=skins.record_rpm(settings.value("record_speed")),
             smooth=settings.value("rotation_mode") == "Smooth",
+            chosen=list(settings.value("skin_rotation") or []),
         )
 
     def apply_corpus(word: object) -> None:
@@ -3228,6 +3220,9 @@ async def main() -> None:
         labels={"skin_corpus": lambda: skins.labels(skins_at()[0]) if skins_at() else {},
                 # ADR-0180: *Popular here*'s countries by name.
                 "countries": settings_registry_module.country_names},
+        # ADR-0195 C18: the skins in rotation are listed by type.
+        groups={"skin_corpus": lambda: (lambda at: skins.kinds(at[0], resolution=at[1])
+                                        if at else {})(skins_at())},
         # George, 2026-10-05: a skin type this screen has no skins of is not
         # offered - greyed, with why (ADR-0044's `unavailable`), and a stored
         # one falls back to the first type that has some.
@@ -3430,6 +3425,8 @@ async def main() -> None:
                # ADR-0051: read by the driver, through the file these write.
                "skin": publish_visualisation,
                "skin_rotate": publish_visualisation,
+               # ADR-0195 C18: the skins in rotation, in the same file.
+               "skin_rotation": publish_visualisation,
                # ADR-0096 as amended: the same file carries both.
                "skin_motion": publish_visualisation,
                "record_speed": publish_visualisation,
@@ -3437,8 +3434,6 @@ async def main() -> None:
                "skin_corpus": apply_corpus,
                # ADR-0058. Two of the three are peppyalsa's and go in
                # `output.conf`; the third is PeppyMeter's own.
-               "spectrum_smoothing": _apply_scope_tuning,
-               "meter_fall": _apply_scope_tuning,
                "meter_smoothing": _apply_meter_smoothing,
                # ADR-0146: read by the meter service from the file, at once.
                "meter_follow": lambda value: meters.publish_needle_follow(
@@ -3554,19 +3549,6 @@ async def main() -> None:
     if settings.value("skin_corpus") == "Random":
         settings.set("skin_corpus", skins.ALL)
 
-    # **The visualiser's four pipes, made by the one process that can.**
-    # peppyalsa (inside each renderer) and the meter service open them; this
-    # daemon is root and owns /run/gexis, so it creates them. Until
-    # 2026-09-22 they lived in /tmp, where `bluealsa-aplay`'s `PrivateTmp=yes`
-    # hid ours from it and the visualiser was blind for the whole of
-    # Bluetooth (ADR-0011, amended).
-    for fifo in (
-        config.meter_fifo,
-        config.spectrum_fifo,
-        config.meter_passthrough,
-        config.spectrum_passthrough,
-    ):
-        meters.ensure_fifo(fifo)
 
     # The driver starts with whatever this says, so it is written once here
     # rather than only on a change: a device that has never touched the three
@@ -4118,7 +4100,7 @@ async def main() -> None:
 
     # What the Peppy screen draws (criterion 7). A separate file from
     # currentsong.txt, which is moOde's format for moOde's readers.
-    peppy_writer = PeppyMetadataWriter()
+    peppy_writer = PeppyMetadataWriter(stand_ins={p.id: p.replaces for p in installed_plugins if p.replaces})
     state_store.subscribe(peppy_writer.write)
 
     # Phase 7 (ADR-0038): the same server, and the same player, the renderer

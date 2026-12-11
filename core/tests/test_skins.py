@@ -275,8 +275,11 @@ def test_the_selection_is_published_whole_or_not_at_all(tmp_path):
     assert write_selection("Spectrum", "101G5_Bars", False, path) is True
     assert json.loads(path.read_text()) == {
         "corpus": "Spectrum", "skin": "101G5_Bars", "rotate": False,
-        "motion": True, "record_rpm": 33.0, "smooth": False,
+        "motion": True, "record_rpm": 33.0, "smooth": False, "chosen": [],
     }
+    # ADR-0195 C18: the skins in rotation travel in the same file.
+    assert write_selection("All", None, True, path, chosen=["101G5_Bars", "Thorens"]) is True
+    assert json.loads(path.read_text())["chosen"] == ["101G5_Bars", "Thorens"]
     assert not list(path.parent.glob("*.tmp"))
 
     # A second write replaces it, and nothing else is left behind.

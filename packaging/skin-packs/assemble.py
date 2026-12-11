@@ -397,6 +397,9 @@ def assemble(args) -> dict:
     # -- reviewed: duplicates left out, keys corrected ----------------------
     reviewed = apply_removals(a, args.removed) if args.removed else []
     fixed = apply_overrides(a, args.overrides) if args.overrides else []
+    fixed += place_sample_rates(a)
+    fixed += apply_lifts(a, args.lifted) if args.lifted else []
+    fixed += apply_equaliser(a, args.equaliser) if args.equaliser else []
 
     # -- Finding 050, held ------------------------------------------------
     check_backgrounds(a)
@@ -404,6 +407,8 @@ def assemble(args) -> dict:
     left = clashes(a)
     if left:
         raise PackError(f"names still shared after renaming: {left[:5]}")
+    # After the renames: each skin's marks carry its final name.
+    marks = draw_marks(a, args.marks, args.spotify) if args.marks else 0
 
     report = {
         "size": size,
@@ -415,6 +420,7 @@ def assemble(args) -> dict:
         "fixed": fixed,
         "dropped_files": a.dropped_files,
         "renamed": renamed,
+        "marks": marks,
     }
     return report
 
@@ -571,6 +577,216 @@ def apply_overrides(a: Assembly, table: Path) -> list[dict]:
     return out
 
 
+#: A sample-rate line wider than its box is cut, not scrolled: a moved box is
+#: never narrower than this many times its font size ("352.8 kHz 24 bit").
+SAMPLE_LINE_EMS = 8.5
+
+
+def place_sample_rates(a: Assembly) -> list[dict]:
+    """**The sample-rate line where PeppyMeter put it** (ADR-0195 C15, as
+    amended 2026-12-10 on George's photos). In a centred skin whose line has
+    no box of its own, PeppyMeter and the old engine centred it in the
+    skin's text box, `playinfo.maxwidth`, starting at the line's position:
+    Gelo5's `113G5_Old Spectrum S+M` puts it at x 170 in a 1250 box, so in
+    the right-hand window at x 795. Glass makes the box only as wide as the
+    line, and drew it over the clock at x 250. Each such line is given the
+    skin's box as its own; one whose box starts left of the screen (where
+    Glass, reading the position as unsigned, drew nothing) or runs past its
+    right edge has it narrowed about the same centre, never narrower than
+    the line. Only Gelo5's own sets (`gelo5*`) were drawn for PeppyMeter's
+    rule; another pack's line on the screen is left to Glass's. Recorded
+    with the overrides; a line left of the screen that is not centred in a
+    box fails the build."""
+    width = int(a.size.split("x")[0])
+    out = []
+    for meters in sorted(a.out.glob(f"*/templates/{a.size}/meters.txt")):
+        pack = meters.parent.parent.parent.name
+        parsed = blocks(read_text(meters))
+        changed = False
+        for name, lines in parsed:
+            if name is None:
+                continue
+            o = options(lines)
+            pos = o.get("playinfo.samplerate.pos", "")
+            if not pos or "playinfo.samplerate.maxwidth" in o:
+                continue
+            parts = [p.strip() for p in pos.split(",")]
+            centred = (o.get("playinfo.center") or o.get("playinfo.text.center") or "").lower() == "true"
+            box = int(o.get("playinfo.maxwidth", "0") or 0)
+            if not centred or not box:
+                if parts[0].startswith("-"):
+                    raise PackError(f"{pack} [{name}]: the sample rate at {pos} is not centred in a box")
+                continue
+            # On the screen, only Gelo5's own sets were drawn for PeppyMeter's
+            # rule; a pack made for Glass places the line for Glass's (the
+            # t1800 pack's between its badge and its clock).
+            if not parts[0].startswith("-") and not pack.startswith("gelo5"):
+                continue
+            style = parts[2] if len(parts) > 2 and parts[2] else "light"
+            least = round(SAMPLE_LINE_EMS * int(o.get(f"font.size.{style}", "20") or 20))
+            centre = int(parts[0]) + box / 2
+            own = int(2 * min(centre, width - centre, box / 2))
+            x = round(centre - own / 2)
+            if own < least:
+                own, x = least, max(0, min(width - least, round(centre - least / 2)))
+            new_pos = ",".join([str(x), *parts[1:]])
+            # The last of a repeated key is the one read (options()).
+            i = max(i for i, l in enumerate(lines) if re.match(r"^\s*playinfo\.samplerate\.pos\s*=", l))
+            m = re.match(r"^(\s*)playinfo\.samplerate\.pos(\s*=\s*)", lines[i])
+            ending = "\r\n" if lines[i].endswith("\r\n") else "\n"
+            why = (f"centred at x {centre:g} in the skin's text box, as PeppyMeter drew it; "
+                   "Glass makes the box as wide as the line")
+            if new_pos != pos:
+                lines[i] = f"{m.group(1)}playinfo.samplerate.pos{m.group(2)}{new_pos}{ending}"
+                out.append({"pack": pack, "skin": name, "key": "playinfo.samplerate.pos",
+                            "from": pos, "to": new_pos, "reason": why})
+            lines.insert(i + 1, f"playinfo.samplerate.maxwidth = {own}{ending}")
+            out.append({"pack": pack, "skin": name, "key": "playinfo.samplerate.maxwidth",
+                        "from": "-", "to": str(own), "reason": why})
+            changed = True
+        if changed:
+            meters.write_bytes("".join("".join(l) for _n, l in parsed).encode("utf-8", "surrogateescape"))
+    return out
+
+
+def set_last(lines: list[str], key: str, value: str) -> None:
+    """A section's key set to a value, the last of a repeated key being the
+    one read (options())."""
+    pattern = re.compile(r"^(\s*)" + re.escape(key) + r"(\s*=\s*)")
+    i = max(i for i, l in enumerate(lines) if pattern.match(l))
+    m = pattern.match(lines[i])
+    ending = "\r\n" if lines[i].endswith("\r\n") else "\n"
+    lines[i] = f"{m.group(1)}{key}{m.group(2)}{value}{ending}"
+
+
+def apply_lifts(a: Assembly, table: Path) -> list[dict]:
+    """**A text PeppyMeter drew over the foreground stays over it** (ADR-0195
+    C19). PeppyMeter drew the texts after the meter, its foreground picture
+    included; Glass draws the foreground last. For each listed skin, the
+    foreground's pixels inside each listed box (screen pixels, the field's
+    box) are laid onto the background picture and cleared from the
+    foreground, both written as the skin's own copies: the text is drawn
+    over the same pixels, and nothing else changes. The foreground must be
+    the picture listed (the first 16 hex of its SHA256), or the build fails."""
+    from PIL import Image
+
+    out = []
+    for size, folder, kind, skin, rects, digest, reason in table_rows(table, a.size, 7):
+        directory = a.out / folder / kind / a.size
+        meters = directory / "meters.txt"
+        if not meters.is_file():
+            raise PackError(f"lifted.tsv: no {folder}/{kind}/meters.txt")
+        parsed = blocks(read_text(meters))
+        lines = next((l for n, l in parsed if n == skin), None)
+        if lines is None:
+            raise PackError(f"lifted.tsv: no [{skin}] in {folder}")
+        o = options(lines)
+        fgr_name, bgr_name = o.get("fgr.filename"), o.get("bgr.filename")
+        if not fgr_name or not bgr_name:
+            raise PackError(f"lifted.tsv: {folder} [{skin}] has no foreground and background")
+        if sha256(directory / fgr_name)[:16] != digest:
+            raise PackError(f"lifted.tsv: {folder} [{skin}] {fgr_name} is not the picture listed")
+        mx, my = int(o.get("meter.x", "0") or 0), int(o.get("meter.y", "0") or 0)
+        fgr = Image.open(directory / fgr_name).convert("RGBA")
+        bgr = Image.open(directory / bgr_name).convert("RGBA")
+        for rect in rects.split(";"):
+            x0, y0, x1, y1 = (int(v) for v in rect.split(","))
+            box = (max(0, x0 - mx), max(0, y0 - my),
+                   min(fgr.width, bgr.width, x1 - mx), min(fgr.height, bgr.height, y1 - my))
+            if box[2] <= box[0] or box[3] <= box[1]:
+                continue
+            bgr.paste(Image.alpha_composite(bgr.crop(box), fgr.crop(box)), box[:2])
+            fgr.paste(Image.new("RGBA", (box[2] - box[0], box[3] - box[1]), (0, 0, 0, 0)), box[:2])
+        stem = SAFE.sub("_", skin)
+        new_bgr = f"{Path(bgr_name).stem}.{stem}.lifted.png"
+        new_fgr = f"{Path(fgr_name).stem}.{stem}.lifted.png"
+        bgr.save(directory / new_bgr, optimize=True)
+        fgr.save(directory / new_fgr, optimize=True)
+        set_last(lines, "bgr.filename", new_bgr)
+        set_last(lines, "fgr.filename", new_fgr)
+        meters.write_bytes("".join("".join(l) for _n, l in parsed).encode("utf-8", "surrogateescape"))
+        why = f"{reason} (foreground under {rects} moved into the background)"
+        out += [{"pack": folder, "skin": skin, "key": "bgr.filename", "from": bgr_name, "to": new_bgr, "reason": why},
+                {"pack": folder, "skin": skin, "key": "fgr.filename", "from": fgr_name, "to": new_fgr, "reason": why}]
+    return out
+
+
+def apply_equaliser(a: Assembly, table: Path) -> list[dict]:
+    """**The format pictures' waveform stands clear of the word** (ADR-0195
+    C22). Each listed set is redrawn in place (`badges.equalise_set`); an
+    SVG set, which Glass tints to its one skin's badge colour, as PNGs in
+    that colour. The set's FLAC picture must be the one listed (the first
+    16 hex of its SHA256), and every picture's word must be found as drawn,
+    or the build fails."""
+    import badges
+
+    out = []
+    for size, folder, kind, digest, reason in table_rows(table, a.size, 5):
+        directory = a.out / folder / kind / a.size
+        icons = directory / "format-icons"
+        flac = badges.set_picture(icons) if icons.is_dir() else None
+        if flac is None or not (directory / "meters.txt").is_file():
+            raise PackError(f"equaliser.tsv: no {folder}/{kind} set")
+        if sha256(flac)[:16] != digest:
+            raise PackError(f"equaliser.tsv: {folder} {flac.name} is not the picture listed")
+        sections = [(n, options(l)) for n, l in blocks(read_text(directory / "meters.txt")) if n]
+        skins = [n for n, o in sections if badges.asked_for_pictures(o)]
+        colour = None
+        if flac.suffix.lower() == ".svg":
+            if len(skins) != 1:
+                raise PackError(f"equaliser.tsv: {folder}'s SVG set serves {len(skins)} skins, not one")
+            o = dict(sections)[skins[0]]
+            colour = (badges.colour_of(o.get("playinfo.type.color")) or badges.colour_of(o.get("font.color"))
+                      or (255, 255, 255))
+        try:
+            done = badges.equalise_set(icons, colour)
+        except badges.BadgeError as exc:
+            raise PackError(f"equaliser.tsv: {folder}: {exc}") from None
+        out.append({"pack": folder, "skin": ", ".join(skins), "key": "format-icons",
+                    "from": f"{len(done)} pictures as drawn",
+                    "to": "the waveform's upper half standing above the word", "reason": reason})
+    return out
+
+
+def draw_marks(a: Assembly, marks: Path, spotify: Path) -> int:
+    """**A source's badge is its renderer's mark** (ADR-0195 C23). For each
+    skin with a badge, one picture per source, the size of its badge box,
+    the panel's mark centred in it, named for the skin
+    (`badges.mark_name`), since skins sharing a folder share its pictures.
+    The host asks Glass for pictures in every skin, so a folder's format
+    pictures that none of its skins asked for, never shown, would now
+    replace their text: they are left out."""
+    import badges
+
+    drawn = 0
+    for meters in sorted(a.out.glob(f"*/*/{a.size}/meters.txt")):
+        directory = meters.parent
+        icons = directory / "format-icons"
+        sections = [(n, options(l)) for n, l in blocks(read_text(meters)) if n]
+        if icons.is_dir() and not any(badges.asked_for_pictures(o) for _, o in sections):
+            for f in sorted(icons.rglob("*")):
+                if f.is_file():
+                    a.dropped_files.append({
+                        "pack": meters.parents[2].name, "file": str(f.relative_to(meters.parents[2])),
+                        "reason": "a format picture no skin of its folder asked for, never shown "
+                                  "(ADR-0195 C23: every skin now draws pictures)"})
+            shutil.rmtree(icons)
+        for name, o in sections:
+            try:
+                plan = badges.skin_marks(o, icons)
+            except badges.BadgeError as exc:
+                raise PackError(f"{meters.parents[2].name} [{name}]: {exc}") from None
+            if plan is None:
+                continue
+            box, diameter, ink, light = plan
+            icons.mkdir(exist_ok=True)
+            for source in badges.SOURCES:
+                picture = badges.mark_picture(source, box, diameter, ink, light, marks, spotify)
+                picture.save(icons / badges.mark_name(source, name), optimize=True)
+                drawn += 1
+    return drawn
+
+
 def rename_clashes(a: Assembly) -> list[dict]:
     """**Decision 13: a name two different skins share keeps both.** The
     visualiser chooses a skin by its section name, so the later of two
@@ -644,6 +860,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--stock", type=Path, help="peppy_screensaver, extracted (1280x800 only)")
     p.add_argument("--removed", type=Path, help="removed.tsv: duplicates left out after review")
     p.add_argument("--overrides", type=Path, help="overrides.tsv: per-skin key corrections")
+    p.add_argument("--lifted", type=Path, help="lifted.tsv: foreground over a text, moved under it")
+    p.add_argument("--equaliser", type=Path, help="equaliser.tsv: format pictures whose waveform is redrawn")
+    p.add_argument("--marks", type=Path, help="the renderers' marks (design/marks), drawn for every badge")
+    p.add_argument("--spotify", type=Path, help="Spotify's mark, as the panel shows it")
     args = p.parse_args(argv)
     try:
         report = assemble(args)
@@ -653,7 +873,8 @@ def main(argv: list[str] | None = None) -> int:
     args.report.write_text(json.dumps(report, indent=1, sort_keys=True) + "\n")
     print(f"{args.size}: {report['skins']} skins in {len(report['packs'])} packs; "
           f"{len(report['dropped_skins'])} repeated skins and {len(report['dropped_packs'])} packs dropped, "
-          f"{len(report['dropped_files'])} files left out, {len(report['renamed'])} renamed")
+          f"{len(report['dropped_files'])} files left out, {len(report['renamed'])} renamed, "
+          f"{report['marks']} marks drawn")
     return 0
 
 

@@ -583,7 +583,7 @@ toggled from the phone page.
 
 **There is no visualiser, or no skins to choose from.**
 The skins are a separate download: *Settings → Plugins → Visualiser → Visualiser
-skins*. Each screen size gets its own set (from about 50 MB to about 490 MB);
+skins*. Each screen size gets its own set (from about 55 MB to about 675 MB);
 switching it off removes them. While music plays, or for 10 minutes after a
 phone connects over Spotify or Bluetooth, the set downloads at no more than
 3 MB/s, so the music keeps its share of the network; otherwise at full
@@ -591,7 +591,7 @@ speed. Over HDMI audio output the visualiser moves only with
 *Settings → Audio → Volume* on *Software*; on *Fixed* it does not.
 
 **What do a spectrum's bars show?**
-The music's loudness from 50 Hz on the left to 16 kHz on the right, spaced the
+The music's loudness from 20 Hz on the left to 20 kHz on the right, spaced the
 way pitch is heard, so the bass has several bars of its own. It is the same
 at every sample rate. Each bar is the music's own level in its range, as an
 audio analyser measures it: most recordings carry less in the treble than in
@@ -602,19 +602,25 @@ almost nothing up there leaves them nearly still.
 Under *Settings → Display → Visualiser*, choose a *Skin type*, switch off
 *Rotate skin per track*, and choose a *Skin*: tapping one previews it, and
 nothing changes until *Use this skin*. On the phone, swiping left or right
-moves to the next or previous skin. Note that applying *Spectrum smoothing*
-or *Needle fall time* under *Visualiser tweaks* stops the music for a moment
-while the sound card is reopened.
+moves to the next or previous skin.
+
+**How do I choose which skins take turns?**
+Leave *Rotate skin per track* on and open *Skins in rotation*: the skins are
+listed by type, and a tick keeps one in the rotation, at once. *All* and
+*None* tick or clear a whole type; tapping a name previews it. Every track
+then brings one of the ticked skins at random. With none ticked, every skin
+of the *Skin type* takes its turn; with *Skin type* on *All*, a type with
+none ticked is left out. Ticks are kept when the *Skin type* changes.
 
 **Do the needles and bars follow the volume?**
-Yes, with *Volume type* on *Software* or *Hardware*: they show what comes
-out, so they fall as the volume comes down - the bars by the whole drop, the
-needles by half of it, so they still move when listening low. *Needles
-follow the volume* set to *Like a real amplifier* makes the needles follow
-all of it, as an amplifier's meters do. On *Fixed* the
-player does not change the level, so they show the recording. *Gain* under
-*Settings → Display → Visualiser → Visualiser tweaks* raises or lowers both,
-from −10 to +20 dB, for a quiet recording or a low listening level.
+The needles do, with *Volume type* on *Software* or *Hardware*: they fall as
+the volume comes down, by half of the drop, so they still move when listening
+low. *Needles follow the volume* set to *Like a real amplifier* makes them
+follow all of it, as an amplifier's meters do. On *Fixed* the player does not
+change the level, so they show the recording. The bars always show the music
+at its own level. *Gain* under *Settings → Display → Visualiser → Visualiser
+tweaks* raises or lowers the needles, from −10 to +20 dB, for a quiet
+recording or a low listening level.
 
 **Some skins show a slideshow of the artist. Where do the photos come from?**
 From the Lyrion server's Music & Artist Information plugin. They are the

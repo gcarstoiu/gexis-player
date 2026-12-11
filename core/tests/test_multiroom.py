@@ -803,6 +803,32 @@ async def test_a_player_off_the_groups_lyrion_joining_does_not_pause_the_group(t
     assert "player-a" not in server.paused and living.stopped == []
 
 
+@pytest.mark.parametrize("asked", ["living", "kitchen"])
+async def test_undo_takes_the_members_out_of_lyrions_sync_and_leaves_the_leader_in_it(tmp_path, asked):
+    """Lyrion stops a player taken out of its sync and plays on with the
+    rest: the leader took itself out at the undo, so the music stopped
+    there and stayed on the member (sofapi, 2026-12-11)."""
+    server = LyrionServer()
+    net = Net(tmp_path)
+    living = net.add("living", "Living Room", lyrion=("server-uuid", "player-a"))
+    kitchen = net.add("kitchen", "Kitchen", lyrion=("server-uuid", "player-b"))
+    server.take(living, "player-a")
+    server.take(kitchen, "player-b")
+    await net.settle()
+    await living.room.join("kitchen")
+    await net.settle()
+    assert server.sync_of("player-a") == {"player-a", "player-b"}
+    living.play("lms")
+    kitchen.room.peers.states["living"] = {"active": "lms"}
+    kitchen.play("lms")
+    await net.settle()
+    await {"living": living, "kitchen": kitchen}[asked].room.undo()
+    for _ in range(3):
+        await net.settle()
+    assert server.unsynced == ["player-b"], "the member out of Lyrion's sync, not the leader"
+    assert "player-a" not in server.paused and living.stopped == []
+
+
 def test_a_leaders_relative_pictures_are_made_reachable():
     assert mr.absolute("/music/1/cover.jpg", "http://living.local:8090/") == \
         "http://living.local:8090/music/1/cover.jpg"

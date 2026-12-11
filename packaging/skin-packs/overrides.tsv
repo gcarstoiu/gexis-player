@@ -1,9 +1,12 @@
 # ADR-0111, George 2026-10-02: per-skin corrections, one key of one section
 # each. `from` is the value upstream ships, and must still be what the pack
-# holds or the build fails. Two kinds: a key that draws metadata where it
-# cannot be read (text off the screen, the colour of what is behind it,
-# under a frame), and a picture named with a typo of a file that is in the
-# skin's own folder. Each row is recorded in the pack's doc folder (fixed.txt).
+# holds or the build fails; `-` adds a key, an empty `to` empties one (a
+# position Glass then does not draw). Three kinds: a key that draws metadata
+# where it cannot be read (text off the screen, the colour of what is behind
+# it, under a frame, cut by its box), a field in a box printed for another
+# (ADR-0195, 2026-12-10: RUNNING TIME showing the time remaining), and a
+# picture named with a typo of a file that is in the skin's own folder. Each
+# row is recorded in the pack's doc folder (fixed.txt).
 size	folder	kind	skin	key	from	to	reason
 1280x400	1280x400_nad_6100	templates	nad-6100	playinfo.title.color	134,44,66	235,70,90	the title is dark red on dark grey (contrast 1.4:1): the same red, lighter
 1280x400	1280x400_nad_6100	templates	nad-6100	playinfo.artist.color	134,44,66	235,70,90	the artist is dark red on dark grey (contrast 1.3:1): the same red, lighter
@@ -12,5 +15,50 @@ size	folder	kind	skin	key	from	to	reason
 800x480	800x480_g5_713_CD	templates	178G5_Thinkya Cust	playstate.icon	icons/THY.png,icons/THY_pause.png,icons/THY_play.png	icons/THY_stop.png,icons/THY_pause.png,icons/THY_play.png	icons/THY.png is not in the pack; THY_stop.png is, and is the stop state the list's first entry names
 1280x800	1280x720_g5_713_CD	templates	178G5_Thinkya Cust	playstate.icon	icons/THY.png,icons/THY_pause.png,icons/THY_play.png	icons/THY_stop.png,icons/THY_pause.png,icons/THY_play.png	icons/THY.png is not in the pack; THY_stop.png is, and is the stop state the list's first entry names
 1920x1080	1920x1080_g5_713_CD	templates	178G5_Thinkya Cust	playstate.icon	icons/THY.png,icons/THY_pause.png,icons/THY_play.png	icons/THY_stop.png,icons/THY_pause.png,icons/THY_play.png	icons/THY.png is not in the pack; THY_stop.png is, and is the stop state the list's first entry names
-1920x1080	1920x1080_g5_RADIO	templates	502G5_Retro	progress.slider.tip	retro_tip.png	Retro_tip.png	the file is Retro_tip.png: the name differs in case only
-1920x1080	1920x1080_g5_RADIO	templates	515G5_Denver	progress.slider.tip	retro_tip.png	Retro_tip.png	the file is Retro_tip.png: the name differs in case only
+1280x800	1280x800_Titanium	templates	Titanium	playinfo.samplerate.pos	1080,200,italic	1060,200,italic	the sample rate runs off the right edge (a 300 box from the icon's x, centred): centred under the format icon instead, at 1135
+1280x800	1280x800_Titanium	templates	Titanium	playinfo.samplerate.maxwidth	300	150	the same: a box the line fits, about the icon's centre
+1280x800	1280x720_g5_710_Turntables	templates	149G5_01_Thorens	time.elapsed.pos	-	850,683	the box is printed RUNNING TIME and showed the time remaining: the elapsed time there instead
+1280x800	1280x720_g5_710_Turntables	templates	149G5_01_Thorens	time.remaining.pos	850,683		the box is printed RUNNING TIME and showed the time remaining: the elapsed time there instead
+1280x800	1280x720_g5_710_Turntables	templates	149G5_02_Thorens	time.elapsed.pos	-	850,683	the box is printed RUNNING TIME and showed the time remaining: the elapsed time there instead
+1280x800	1280x720_g5_710_Turntables	templates	149G5_02_Thorens	time.remaining.pos	850,683		the box is printed RUNNING TIME and showed the time remaining: the elapsed time there instead
+1280x800	1280x720_g5_710_Turntables	templates	149G5_03_Thorens	time.elapsed.pos	-	850,683	the box is printed RUNNING TIME and showed the time remaining: the elapsed time there instead
+1280x800	1280x720_g5_710_Turntables	templates	149G5_03_Thorens	time.remaining.pos	850,683		the box is printed RUNNING TIME and showed the time remaining: the elapsed time there instead
+1920x1080	1920x1080_g5_710_Turntables	templates	149G5_01_Thorens	time.elapsed.pos	-	1275,965	the box is printed RUNNING TIME and showed the time remaining: the elapsed time there instead
+1920x1080	1920x1080_g5_710_Turntables	templates	149G5_01_Thorens	time.remaining.pos	1275,965		the box is printed RUNNING TIME and showed the time remaining: the elapsed time there instead
+1920x1080	1920x1080_g5_710_Turntables	templates	149G5_02_Thorens	time.elapsed.pos	-	1275,965	the box is printed RUNNING TIME and showed the time remaining: the elapsed time there instead
+1920x1080	1920x1080_g5_710_Turntables	templates	149G5_02_Thorens	time.remaining.pos	1275,965		the box is printed RUNNING TIME and showed the time remaining: the elapsed time there instead
+1920x1080	1920x1080_g5_710_Turntables	templates	149G5_03_Thorens	time.elapsed.pos	-	1275,965	the box is printed RUNNING TIME and showed the time remaining: the elapsed time there instead
+1920x1080	1920x1080_g5_710_Turntables	templates	149G5_03_Thorens	time.remaining.pos	1275,965		the box is printed RUNNING TIME and showed the time remaining: the elapsed time there instead
+1480x320	1480x320_g5_910_turntables	templates	103G5_Thorens	time.elapsed.pos	-	373,286	the box is printed RUNNING TIME and showed the time remaining: the elapsed time there instead
+1480x320	1480x320_g5_910_turntables	templates	103G5_Thorens	time.remaining.pos	373,286		the box is printed RUNNING TIME and showed the time remaining: the elapsed time there instead
+1280x400	gelo5	templates	84G5_Rudeer Only	time.elapsed.pos	-	564,308	the box is printed RUNNING TIME and showed the time remaining: the elapsed time there instead
+1280x400	gelo5	templates	84G5_Rudeer Only	time.remaining.pos	564,308		the box is printed RUNNING TIME and showed the time remaining: the elapsed time there instead
+1280x400	gelo5-220	templates	109G5_Nixie Spectrum	time.elapsed.pos	-	1097,348	the box is printed RUNNING TIME and showed the time remaining: the elapsed time there instead
+1280x400	gelo5-220	templates	109G5_Nixie Spectrum	time.remaining.pos	1097,348		the box is printed RUNNING TIME and showed the time remaining: the elapsed time there instead
+1480x320	gelo5	templates	56G5_Nixie Spectrum	time.elapsed.pos	-	1353,55	the box is printed RUNNING TIME and showed the time remaining: the elapsed time there instead
+1480x320	gelo5	templates	56G5_Nixie Spectrum	time.remaining.pos	1353,55		the box is printed RUNNING TIME and showed the time remaining: the elapsed time there instead
+1480x320	gelo5	templates	67G5_Rudeer Only	time.elapsed.pos	-	676,255	the box is printed RUNNING TIME and showed the time remaining: the elapsed time there instead
+1480x320	gelo5	templates	67G5_Rudeer Only	time.remaining.pos	676,255		the box is printed RUNNING TIME and showed the time remaining: the elapsed time there instead
+1480x320	gelo5-520	templates	104G5_Nixie Spectrum	time.elapsed.pos	-	882,277	the box is printed RUNNING TIME and showed the time remaining: the elapsed time there instead
+1480x320	gelo5-520	templates	104G5_Nixie Spectrum	time.remaining.pos	882,277		the box is printed RUNNING TIME and showed the time remaining: the elapsed time there instead
+1920x1080	1920x1080_g5_TouchCassette	templates	760G5_RevoxCass Touch	time.elapsed.pos	763,150	856,150	the boxes printed TOTAL and ECLAPSET held each other's time: elapsed under ECLAPSET
+1920x1080	1920x1080_g5_TouchCassette	templates	760G5_RevoxCass Touch	time.total.pos	856,150	763,150	the same: the track's length under TOTAL
+1920x1080	1920x1080_g5_TouchCassette	templates	760G5_RevoxCass Touch	time.elapsed.color	22.22,22	22,22,22	a colour with a slip (a dot for a comma), which is no colour: the total's
+1920x1080	1920x1080_g5_TouchMetGBS	templates	803G5_Pioneer Touch	playinfo.type.color	0,0,0	190,190,190	the format badge is black in its black TYPE window: light grey
+1920x1080	1920x1080_g5_TouchMetGBS	templates	803G5_Pioneer Touch	playinfo.samplerate.color	-	0,0,0	the sample rate, on the light panel below, took the badge's colour: black, as it was
+1280x400	1280x400_nad_6100	templates	nad-6100	playinfo.type.color	134,44,66	235,70,90	the format badge and the sample rate (which takes its colour) are dark red on dark grey (contrast 1.1:1): the title's lighter red
+1280x400	1280x400_esoteric-grandioso-t1	templates	esoteric-grandioso-t1	playinfo.title.color	18,186,219	12,74,99	the title is light cyan on light grey (contrast 1.1:1): the same hue, dark
+1280x400	1280x400_esoteric-grandioso-t1	templates	esoteric-grandioso-t1	playinfo.artist.color	18,186,219	12,74,99	the artist line likewise
+800x480	800x480_custom_14	templates	BandRecorder-1	playinfo.title.color	0,255,0	0,110,0	light green on the pale grey screen (contrast 1.4:1): the same green, dark
+800x480	800x480_custom_14	templates	BandRecorder-1	playinfo.artist.color	0,255,0	0,110,0	likewise
+800x480	800x480_custom_14	templates	BandRecorder-1	playinfo.album.color	0,255,0	0,110,0	likewise
+800x480	800x480_custom_14	templates	BandRecorder-1	playinfo.type.color	0,255,0	0,110,0	likewise, the format badge
+800x480	800x480_custom_14	templates	BandRecorder-1	playinfo.samplerate.color	0,255,0	0,110,0	likewise, the sample rate
+800x480	gelo5-1020	templates	101G5_475A Oscil S+M	playinfo.type.dimension	15,15	26,15	a 15 px box cut the format label to FLA: as wide as the label, up to where the sample rate starts
+1480x320	1480x320_g5_910_turntables	templates	103G5_Thorens	playinfo.type.pos	382,258	376,258	a 13 px box cut the format label in its TYPE window: the window's width
+1480x320	1480x320_g5_910_turntables	templates	103G5_Thorens	playinfo.type.dimension	13,13	28,13	the same
+1280x400	gelo5	templates	09G5_Advence	playinfo.type.fontsize	-	15	the format label ran past its 40 px box and lost its last letter: a size that fits
+1280x800	1280x720_g5_711_Tape_Recorder	templates	159G5_Metaxas Rec	playinfo.samplerate.pos	393,447,regular	381,447,regular	a 56 px box cut even the rate without its bit depth: 80 px about the same centre, between the reels
+1280x800	1280x720_g5_711_Tape_Recorder	templates	159G5_Metaxas Rec	playinfo.samplerate.maxwidth	56	80	the same
+1920x1080	1920x1080_g5_711_Tape_Recorder	templates	159G5_Metaxas Rec	playinfo.samplerate.pos	589,610,regular	571,610,regular	an 84 px box cut even the rate without its bit depth: 120 px about the same centre, between the reels
+1920x1080	1920x1080_g5_711_Tape_Recorder	templates	159G5_Metaxas Rec	playinfo.samplerate.maxwidth	84	120	the same

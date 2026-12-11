@@ -24,7 +24,7 @@ import asyncio
 import aiohttp
 import pytest
 
-from gexis_core.adapters.lms import QUEUE_CEILING, QUEUE_LIMIT, LmsAdapter
+from gexis_core.adapters.lms import METADATA_TAGS, QUEUE_CEILING, QUEUE_LIMIT, LmsAdapter
 from gexis_core.model import TrackMetadata
 
 
@@ -542,6 +542,16 @@ def test_report_metadata_maps_the_current_song():
             transport="playing",
         )
     ]
+
+
+def test_the_file_type_is_kept_for_the_visualiser_s_badge():
+    """ADR-0195 C16: tag `o` is asked for, and its `type` carried."""
+    assert "o" in METADATA_TAGS
+    adapter = LmsAdapter("127.0.0.1", 9000, "gexis")
+    received = []
+    adapter.on_metadata_change(received.append)
+    adapter._report_metadata(_status_result(song={"type": "flc"}))
+    assert received[0].file_type == "flc"
 
 
 def _radio(song, **top):

@@ -127,7 +127,7 @@ is from, whether it came from Spotify, your own files, Plex or a phone. When
 nothing is playing: a clock, the weather and wallpapers - the player's own
 public-domain photographs, changing with the time of day, the seasons and
 the holidays, or photos from Pixabay - space among them. When you just want to
-watch the music: up to 287 visualiser skins, from studio VU meters and a
+watch the music: up to 362 visualiser skins, from studio VU meters and a
 spectrum from 50 Hz to 16 kHz to turntables and tape decks whose records and
 reels turn as the music plays.
 
@@ -212,7 +212,7 @@ or removed from Settings, with its progress shown in the switch itself.
 | 📡 **Multiroom** | Players joined into a group play the same music in sync, for every source · music started on any of them plays on all · each keeps its own level and equaliser, and an *All* slider moves them together · Lyrion's own sync for Lyrion, and Lyrion's synced players grouped too · groups last until undone, restarts included |
 | 🖼️ **Now playing** | Artwork · synced or plain lyrics · artist information and photos · the Lyrion queue |
 | 📚 **Library** | Lyrion's albums, artists, genres and playlists on the screen, with search, and Lyrion's radio inside the player's own · the Lyrion server you already run, or the Lyrion Server plugin on the player, reading the folders you tick on USB drives, network shares and its own Music share, its progress shown, at the lowest priority |
-| 📈 **Visualiser** | Up to 287 skins, depending on the screen · VU meters, spectrum, turntables and tape decks · progress, time, volume and play-state in each skin's own style · skins that rotate per track |
+| 📈 **Visualiser** | Up to 362 skins, depending on the screen · VU meters, spectrum, turntables and tape decks · progress, time, volume and play-state in each skin's own style · skins that rotate per track |
 | 🌙 **Idle screen** | A clock, 24 h or 12 h · the weather with a three-day forecast and, at night, the moon in tonight's phase · seven styles of weather icons, animated or still · behind it the player's own public-domain wallpapers, following the time of day, the seasons and the holidays, or artist pictures, photos from Pixabay, pictures copied onto the player, or black · or a web page of your choice · standby at set times |
 | 🖥️ **Screens** | HDMI touchscreens from 7" to 13.3", including 7.9" and 11.9" bar displays, and DSI screens on the Pi's own display connector, leaving HDMI free for sound · recognised and laid out for their shape · or Headless, with no screen at all |
 | 🎨 **Themes** | Deep Teal, Bauhaus, Sage, Velvet, Ink and Gauge, one per player, on its screen and on every phone showing it · the colours, the corners and the typeface of figures and labels; nothing moves or changes size |
@@ -298,9 +298,10 @@ Rough, and subject to change:
   Room correction's measurement reworked: a check of the speakers before
   measuring, five microphone positions around the seat, and a check
   afterwards that takes out what does not help. Lyrion's own menus in the
-  player's look, with Play, Play next, Add and More on every row.
+  player's look, with Play, Play next, Add and More on every row. The
+  visualiser on a new engine, Glass, with every skin of its collection.
 - 🔜 **Next:** the equaliser and multiroom measured through real amplifiers
-  in two rooms; then a new engine for the visualiser.
+  in two rooms.
 - 💭 **Maybe:** ideas such as album shuffle, balance, the amplifier switched
   on and off with the music, an input such as a turntable as a source, and
   the Raspberry Pi 5; the full list is on the
@@ -334,7 +335,7 @@ with what.
 
 ## 🙏 Credits
 
-Gexis Player stands on the shoulders of PeppyMeter and its skin artists,
+Gexis Player stands on the shoulders of PeppyMeter, Glass and their skin artists,
 squeezelite, go-librespot, CamillaDSP, bluez-alsa, Lyrion, Raspberry Pi OS and many more,
 all listed in [THIRD-PARTY.md](THIRD-PARTY.md). None of this would exist if
 they had not shared their work first. Thank you.

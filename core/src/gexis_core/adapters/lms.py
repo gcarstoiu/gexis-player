@@ -95,7 +95,10 @@ ARTWORK_ROW = 100
 #: `I` (samplesize, bits) added 2026-10-02 for the visualiser's sample-rate
 #: field (ADR-0036 as amended). `T` is in Hz, measured that day against
 #: George's server ("44100"), whatever LMS-CLI.md's table says.
-METADATA_TAGS = "aldcTKseyI"
+#:
+#: `o` (type: "flc", "mp3", "dsf"...) added 2026-12-09 for the visualiser's
+#: format badge (ADR-0195 C16).
+METADATA_TAGS = "aldcTKseyIo"
 
 #: ADR-0053. LMS's volume is 0-100, which is the panel's own scale exactly,
 #: so a position makes the round trip without being renamed (Finding 046
@@ -720,6 +723,7 @@ class LmsAdapter(Adapter):
                 # mismatch. Confirmed Hz against George's server, 2026-10-02.
                 sample_rate=int(song["samplerate"]) if "samplerate" in song else None,
                 bit_depth=_as_int(song.get("samplesize")),
+                file_type=song.get("type") if isinstance(song.get("type"), str) else None,
                 position=_as_float(result.get("time")),
                 duration=_as_float(result.get("duration")),
                 source_type="lms",
