@@ -264,9 +264,11 @@ under the core, the tap, every pack at every size, the settings.
   with no picture of its own still shows as its text, in the same place.
   So that formats stay as they were, the pack leaves out the format
   pictures of the Gelo5 1920x1080 folders none of whose skins asked for
-  pictures, which were never shown; `dropped.txt` names them. One skin's
-  badge lay under its foreground, which Glass draws last; its foreground
-  there is lifted as C19 lifts a text (`lifted.tsv`).
+  pictures, which were never shown; `dropped.txt` names them. Five
+  skins' badges lay under their foreground, which Glass draws last (one at
+  1280x800, two at 1480x320, two at 1920x1080, found drawing every skin of
+  every pack); their foreground there is lifted as C19 lifts a text
+  (`lifted.tsv`).
 
 ## As built (2026-12-09)
 
