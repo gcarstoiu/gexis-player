@@ -729,6 +729,14 @@
     document.documentElement.classList.toggle('on-panel', surface === 'panel');
   });
 
+  // **Nothing moves under the standby cover** (ADR-0196). Where standby
+  // leaves the output on - a DSI panel's backlight off, a TV carrying the
+  // sound - the page went on compositing every frame under the black: 67 %
+  // of one core all night, against 13 % with the output off (Finding 168).
+  $effect(() => {
+    document.documentElement.classList.toggle('standby-up', surface === 'panel' && !!$panel.standby);
+  });
+
   //: **The theme** (ADR-0171; George, 2026-11-01): one per player, on its
   //: screen and every phone on it, applied at once. Deep Teal is no
   //: attribute at all, so today's tokens stand as they are.
@@ -1223,6 +1231,9 @@
     inset: 0;
     z-index: 2000;
     background: #000;
+  }
+  :global(html.standby-up body *) {
+    animation-play-state: paused !important;
   }
   :global(*, *::before, *::after) {
     box-sizing: border-box;

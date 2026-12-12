@@ -259,18 +259,16 @@
     {
       "name": "Build tools left in the image",
       "group": "system",
-      "role": "Compile peppyalsa on the device image: GCC, make, autotools, git, ALSA and FFTW headers.",
-      "author": "The GNU project, FFTW and others",
+      "role": "Come with Raspberry Pi OS Lite: GCC, make, gdb and pkg-config.",
+      "author": "The GNU project and others",
       "licence": "Each package's own, in /usr/share/doc/<package>/copyright",
       "url": "https://www.debian.org",
       "arrives": "Debian packages",
       "packages": [
         "build-essential",
-        "automake",
-        "libtool",
-        "git",
-        "libasound2-dev",
-        "libfftw3-dev"
+        "gdb",
+        "pkg-config",
+        "manpages-dev"
       ],
       "credit": false
     },
@@ -293,10 +291,9 @@
       "author": "devgianlu and contributors",
       "licence": "GPL-3.0",
       "url": "https://github.com/devgianlu/go-librespot",
-      "arrives": "Upstream's own build of a commit after its 0.10.5 release, kept in this project's download mirror and checked against a pinned checksum when the image is built",
+      "arrives": "Fetched from its release when the image is built, checked against a pinned checksum",
       "sources": [
-        "github.com/devgianlu/go-librespot",
-        "github.com/gcarstoiu/gexis-player/releases/download/inputs/6bc182075bb3037896001707037f9de91030988a5a1489295fdee32c5953127b"
+        "github.com/devgianlu/go-librespot"
       ]
     },
     {
@@ -434,7 +431,7 @@
       "name": "glass_templates skins",
       "group": "skins",
       "role": "Most of each screen size's skins, the turntable, tape and cassette ones among them, and Glass's own.",
-      "author": "Gelo5, Pakit S and others, collected by foonerd",
+      "author": "Gelo5, Wheaten, Pakit S and others, collected by foonerd",
       "licence": "No terms of their own; distributed under their hosting repository's MIT licence",
       "url": "https://github.com/foonerd/glass_templates",
       "arrives": "Fetched at a pinned version when the skin packs are built; installed from the player's own release only once the visualiser is agreed to, in setup or under Plugins; the 1280 × 720 ones letterboxed into 1280 × 800",

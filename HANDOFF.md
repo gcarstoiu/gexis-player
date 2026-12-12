@@ -183,9 +183,27 @@ before, the 17 waveform skins redrawn; one badge under its foreground
 lifted. Preview run 48662962781 for the host and core. **On sofapi since
 2026-12-11 08:41** with the 1280x800 pack (George's word; dry run 4
 upgraded, none removed; core and peppy restarted, NRestarts 0; the kit
-removed from the player). **Next:** George's look; before a release, the other four packs built and drawn the same way (marks, a badge
-under a foreground); the wiki (1.21.0 on Testing, 41 in progress) for his
-look; then merge into `next` and a release.
+removed from the player). **1.22.0 prepared for Testing** (George,
+2026-12-11): `ph-glass` and `fix-undo-lyrion` merged into `next`
+(fa564ba1). Undo group with Lyrion stopped the leader and kept the music
+on the members (sofapi leading the bar, 08:22; the leader took itself out
+of Lyrion's sync first): the leader now takes the members out (ADR-0166,
+fixed 2026-12-11; 30f8afb2). The release dry runs found three faults of
+the build on GitHub, fixed on `ph-glass`: the marks' tests need
+rsvg-convert, the skin check used bsdtar, and ran Glass's x64 build on
+the arm64 runner (now the armv8 archive gexis-glass packs; 120 of 120
+skins of a pack the same under emulation). Every skin of the other four
+packs drawn with the marks (`~/projects/scratch/ph41/c23test`,
+`render-size.sh`, `check_c23.py SIZE`): four more badges under their
+foreground lifted (OldPipe, AdvanceX220, the Marantz pair; 518b79b3).
+Dry run 48768438427 at fa564ba1 passed (all five packs drawn whole, the
+image checked). Its core and player **on sofapi since 10:56** (George's
+word; dry run 2 upgraded, none removed; core and peppy restarted,
+NRestarts 0; the kit removed). **Next:** George's try of Undo group and
+his approval of the notes (shown in the session); then the notes commit
+on `next`, tag `v1.22.0`, sign for Testing, PR into `main` (after #123),
+the wiki line (prepared in `~/projects/scratch/wiki/gexis-player.wiki`,
+not pushed).
 
 **ADR-0182 in `main`**: `.github/workflows/upstream.yml` runs
 `packaging/upstream-daily.sh` daily (a bump branch for a part packaged here,
