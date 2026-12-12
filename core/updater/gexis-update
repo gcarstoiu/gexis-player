@@ -63,8 +63,10 @@ REBOOT_MARKER = Path("/var/lib/gexis/reboot-required")
 NEVER_RESTART = {"gexis-update-install.service", "gexis-update-check.service",
                  "gexis-update-checknow.service", "gexis-update-postboot.service",
                  "gexis-park.service"}
-#: Packages whose new version only takes effect at a boot.
-REBOOT_PACKAGES = re.compile(r"^(linux-image-|raspi-firmware|raspberrypi-sys-mods|libc6|systemd|initramfs-tools)")
+#: Packages whose new version only takes effect at a boot. **dbus too**
+#: (ADR-0105 amended 2026-12-12): restarted under a running system, it took
+#: logind off the bus until the next boot, and every later install failed.
+REBOOT_PACKAGES = re.compile(r"^(linux-image-|raspi-firmware|raspberrypi-sys-mods|libc6|systemd|initramfs-tools|dbus)")
 BACKUP_S = 120      # how long a backup may take to appear
 #: ADR-0105 §4 step 5, amended 2026-10-07 (George: "Build them"): what an
 #: update that ends in a reboot leaves for the boot to check - the release it
@@ -112,6 +114,27 @@ def write_synced(path: Path, text: str) -> None:
 
 
 INHIBIT = ["systemd-inhibit", "--what=shutdown:sleep", "--who=gexis-update", "--mode=block"]
+HOLD_PROBE_S = 40
+
+
+def can_hold() -> bool:
+    """Whether logind takes a hold now: false when it is off the bus."""
+    try:
+        r = subprocess.run(INHIBIT + ["--why=gexis-update: checking", "true"],
+                           capture_output=True, text=True, timeout=HOLD_PROBE_S)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        print(f"gexis-update: no hold on shutdown: {exc}", file=sys.stderr)
+        return False
+    if r.returncode:
+        print(f"gexis-update: no hold on shutdown: {r.stderr.strip()}", file=sys.stderr)
+    return r.returncode == 0
+
+
+def hold(why: str) -> list[str]:
+    """**The prefix that holds off shutdown, or none** (ADR-0105 amended
+    2026-12-12): a hold logind cannot give no longer fails the install; a
+    shutdown during it is finished at the next boot (amended 2026-10-12)."""
+    return INHIBIT + [f"--why={why}"] if can_hold() else []
 #: **ADR-0110 §3: every step listed from the start**, each pending, active,
 #: done or failed, so the modal and the panel can say what comes next.
 STEPS = ("download", "backup", "stop", "install", "restart", "check")
@@ -518,7 +541,7 @@ def finish_cut_short(where: str = REPAIR_HERE) -> bool:
             raise Stop(CUT_SHORT)
         return True
     stop_playback()
-    inhibit = INHIBIT + [f"--why=Finishing the install of {target}"]
+    inhibit = hold(f"Finishing the install of {target}")
     repos, pins = parts_of(target)
     opts = apt_env(repos)
     if apt(opts, "update").returncode:
@@ -1117,7 +1140,7 @@ def go_back(about: dict, channel: str, target: str, current: str, back_repos, ba
     report("going-back", **{**about, "release": current}, message=f"{failure}; putting {current} back")
     back = apt_env(back_repos, back_pins)
     apt(back, "--no-download", "--allow-downgrades", "--allow-change-held-packages",
-        "dist-upgrade", prefix=INHIBIT + [f"--why=Putting {current} back"])
+        "dist-upgrade", prefix=hold(f"Putting {current} back"))
     run("dpkg", "--configure", "-a", check=False)
     # Gone back: nothing left for a boot to check or finish.
     pending().unlink(missing_ok=True)
@@ -1231,7 +1254,7 @@ def install(args) -> int:
             "back_repos": back_repos, "back_pins": back_pins, "backup": backup, "changes": changes}
     leave_for_the_boot({**left, "steps": PROGRESS.get("steps"), "how": CUT_SHORT_HOW})
     opts = apt_env(repos)
-    inhibit = INHIBIT + [f"--why=Installing {target}"]
+    inhibit = hold(f"Installing {target}")
     # ADR-0111 decision 10: a device that has gexis-skins keeps it. Releases
     # since 0.4 no longer depend on it, so apt would call it "no longer
     # required" and an autoremove - ours never runs one, a person might -

@@ -141,7 +141,8 @@ Notes on the diagram:
   the core raises and hides the window with `wlrctl`
   (`core/src/gexis_core/peppy.py`, ADR-0026, ADR-0195).
 - **The meter service runs as its own process**, so its 30 Hz loop never
-  shares the core's event loop. It reads evotap's ring and republishes on a
+  shares the core's event loop; the loop waits while no client or
+  PeppyMeter target is there (ADR-0196). It reads evotap's ring and republishes on a
   WebSocket and optionally PeppyMeter's HTTP format (ADR-0011,
   `core/src/gexis_core/meter_service.py`); Glass reads the ring itself
   (ADR-0195).

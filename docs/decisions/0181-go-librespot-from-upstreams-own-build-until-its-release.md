@@ -71,3 +71,10 @@ nothing removed in the dry run and the install; go-librespot started as
 player's own config kept. ShelvesPi and sofapi were playing and were left.
 - Same libraries as 0.10.5 (`readelf -d`: libasound, libc, libm, libpthread,
   libresolv).
+
+## Ended in 1.18.1 (noted 2026-12-12)
+
+go-librespot 0.10.7, a release containing `775ba5883`, replaced the build in
+1.18.1 (decision 5). The credits kept the build's wording and mirror link
+until 1.22.1, which returns them to the release's; `test_notices.py` now
+fails on a mirror link `packaging/inputs.tsv` no longer lists.

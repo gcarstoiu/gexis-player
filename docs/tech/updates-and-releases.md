@@ -507,11 +507,13 @@ key, or for another release, stops the update.
    one was empty after a real power cut, Finding 123), so a boot after a
    power cut mid-install finds it; then
    `apt-get --no-download dist-upgrade`, then `install
-   gexis-player=<version>`, under `systemd-inhibit --what=shutdown:sleep`.
+   gexis-player=<version>`, under `systemd-inhibit --what=shutdown:sleep`
+   when logind gives the hold; without it when logind is off the bus
+   (logged; ADR-0105 amended 2026-12-12).
    Then **verify**: `gexis-player` is the target version, `dpkg --audit` is
    clean, and `libasound2t64` matches the release's pinned dependency.
-5. **restart** - a reboot if a kernel/firmware/libc/systemd/initramfs package
-   changed (or a reboot marker exists): the updater first writes
+5. **restart** - a reboot if a kernel/firmware/libc/systemd/initramfs/dbus
+   package changed (or a reboot marker exists): the updater first writes
    `/var/lib/gexis/updates/pending-check.json` (the release, what to go back
    to, the steps so far) and reports `restarting` with the restart step
    active; after the boot `gexis-update-postboot.service` (after the core;
@@ -764,9 +766,12 @@ GitHub (ADR-0182, *A release of one part* above): it reads each
 maker's own "latest" feed and reports which pins are behind (exit 1) or
 unreadable (exit 2). It changes nothing; a new version is tried on a device
 before its pin moves. A pin on upstream's own build of a commit, as
-go-librespot's is (ADR-0181: `0.10.5+git20261111.775ba58`, kept in the
-`inputs` mirror since upstream keeps such builds a week), is reported as
-waiting until a release contains that commit, and behind from then on.
+go-librespot's was from 1.16.3 to 1.18.0 (ADR-0181:
+`0.10.5+git20261111.775ba58`, kept in the `inputs` mirror since upstream
+keeps such builds a week), is reported as waiting until a release contains
+that commit, and behind from then on. The credits name the source of what
+ships: a mirror link in `notices.json` must be a file `packaging/inputs.tsv`
+still lists (its test).
 
 **Our plugins** (Lyrion server, AirPlay, Roon) update **with the
 release** - one catalogue, one Updates screen (ADR-0106). Plexamp, and
