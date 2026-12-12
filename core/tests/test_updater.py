@@ -21,6 +21,8 @@ def up(tmp_path, monkeypatch):
     module = importlib.util.module_from_spec(spec)
     loader.exec_module(module)
     monkeypatch.setattr(module, "STATE", tmp_path / "updates")
+    # logind answers, as on a healthy device; never asked on this computer.
+    monkeypatch.setattr(module, "can_hold", lambda: True)
     return module
 
 
@@ -216,6 +218,36 @@ def test_an_update_never_restarts_itself_or_the_shutdown_pause(up, monkeypatch):
     monkeypatch.setattr(up, "REBOOT_MARKER", up.STATE / "no-marker")
     up.restart([("gexis-core", "1", "2")])
     assert restarted == ["gexis-core.service"]
+
+
+def test_a_dbus_change_restarts_the_device(up, monkeypatch):
+    """ADR-0105 amended 2026-12-12: dbus restarted under a running system
+    took logind off the bus, and the next install could not hold off a
+    shutdown."""
+    monkeypatch.setattr(up, "REBOOT_MARKER", up.STATE / "no-marker")
+    monkeypatch.setattr(up, "run", lambda *a, **kw: (_ for _ in ()).throw(AssertionError(a)))
+    for package in ("dbus", "dbus-daemon", "dbus-system-bus-common"):
+        assert up.restart([(package, "1.16.5", "1.16.6")]) == "reboot", package
+
+
+def test_a_hold_logind_cannot_give_does_not_stop_an_install(up, monkeypatch, capsys):
+    """ADR-0105 amended 2026-12-12: the step runs without the hold."""
+    loader = importlib.machinery.SourceFileLoader("gexis_update_probe", str(PATH))
+    spec = importlib.util.spec_from_loader("gexis_update_probe", loader)
+    real = importlib.util.module_from_spec(spec)
+    loader.exec_module(real)
+    asked = []
+    def logind_off(args, **kw):
+        asked.append(args)
+        return subprocess.CompletedProcess(args, 1, "", "Failed to inhibit: Connection timed out")
+    monkeypatch.setattr(real.subprocess, "run", logind_off)
+    assert real.hold("Installing 2") == []
+    assert asked and asked[0][:len(real.INHIBIT)] == real.INHIBIT and asked[0][-1] == "true"
+    assert "no hold on shutdown" in capsys.readouterr().err
+    def logind_on(args, **kw):
+        return subprocess.CompletedProcess(args, 0, "", "")
+    monkeypatch.setattr(real.subprocess, "run", logind_on)
+    assert real.hold("Installing 2") == real.INHIBIT + ["--why=Installing 2"]
 
 
 def test_manual_never_installs_at_night(up, monkeypatch):

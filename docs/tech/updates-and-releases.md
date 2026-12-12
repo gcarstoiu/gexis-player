@@ -507,11 +507,13 @@ key, or for another release, stops the update.
    one was empty after a real power cut, Finding 123), so a boot after a
    power cut mid-install finds it; then
    `apt-get --no-download dist-upgrade`, then `install
-   gexis-player=<version>`, under `systemd-inhibit --what=shutdown:sleep`.
+   gexis-player=<version>`, under `systemd-inhibit --what=shutdown:sleep`
+   when logind gives the hold; without it when logind is off the bus
+   (logged; ADR-0105 amended 2026-12-12).
    Then **verify**: `gexis-player` is the target version, `dpkg --audit` is
    clean, and `libasound2t64` matches the release's pinned dependency.
-5. **restart** - a reboot if a kernel/firmware/libc/systemd/initramfs package
-   changed (or a reboot marker exists): the updater first writes
+5. **restart** - a reboot if a kernel/firmware/libc/systemd/initramfs/dbus
+   package changed (or a reboot marker exists): the updater first writes
    `/var/lib/gexis/updates/pending-check.json` (the release, what to go back
    to, the steps so far) and reports `restarting` with the restart step
    active; after the boot `gexis-update-postboot.service` (after the core;

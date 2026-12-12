@@ -281,3 +281,21 @@ names it `gexis-<name>.before-update-<stamp>.tgz` and deletes the update
 backups beyond the newest three. Backups made by hand, copied in, or made
 before this change are never deleted
 ([ADR-0083](0083-a-backup-leaves-the-device.md) amended today).
+
+## Amended 2026-12-12 (dbus restarted under a running system)
+
+**Seen on two Testing players, 2026-12-11.** 1.21.0's tested set moved
+`dbus` (a Debian security update), and step 6 restarted `dbus.service` with
+the rest of the changed units. logind lost the bus until the next boot, and
+the next install, 1.22.0, failed at its first apt run: `systemd-inhibit`
+could not reach logind ("Failed to inhibit … timed out"). The players went
+back cleanly; a reboot cleared it.
+
+- **§4 step 6: a change to any `dbus` package restarts the device**, as
+  `systemd` and `libc6` do (`REBOOT_PACKAGES`).
+- **§4 step 4: a hold logind cannot give no longer fails the update.**
+  Before each install, repair or going back, the updater asks logind for the
+  hold; when it does not answer within 40 s the step runs without it, and
+  says so in the journal. A shutdown during such an install is finished at
+  the next boot (amended 2026-10-12). A device left in this state by 1.21.0
+  installs the next release without a restart by hand.
