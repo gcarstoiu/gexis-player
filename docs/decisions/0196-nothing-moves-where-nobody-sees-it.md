@@ -2,7 +2,7 @@
 
 **Status:** **Accepted** 2026-12-12 (Claude's, as changes that alter nothing
 seen; George asked for idle CPU lowered without losing function, speed or
-looks, 2026-12-11). How much visible motion to trade is George's, owed.
+looks, 2026-12-11). Visible motion stays as it is (George, 2026-12-12).
 **Relates to:** [ADR-0135](0135-display-standby.md) (standby),
 [Finding 118](../findings/118-the-hidden-library-over-an-hour.md),
 [Finding 168](../findings/168-idle-cpu-on-the-panel.md).
@@ -29,6 +29,7 @@ anyone sees.
 
 - **The Glass host's 10 Hz loop** (0.8 %): its reads are already gated on
   change times; a slower loop would delay the visualiser.
-- **Visible motion** (the waiting rings, the weather icons): what it costs
-  and the ways to lower it are in Finding 168; *Weather icon motion:
-  Static* (Finding 118) stays as it is until George decides.
+- **Visible motion** (the waiting rings, the weather icons): George kept
+  it as it is (2026-12-12), from the costs in Finding 168 and four options
+  (as now; *Static* stilling the rings too; motion in moments; fewer
+  updates a second). *Weather icon motion* (Finding 118) unchanged.
