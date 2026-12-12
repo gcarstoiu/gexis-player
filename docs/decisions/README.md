@@ -216,6 +216,7 @@ been written properly. **0098 has no record either.**
 | [0193](0193-a-source-starts-at-its-apps-level-no-louder-than-the-starting-volume.md) | A source starts at its app's level, no louder than the starting volume | **Accepted** 2026-12-04, kept for AirPlay alone by 0194 (George: D1-D2): the phone's level capped at 60; every source handed its level |
 | [0194](0194-at-a-takeover-the-level-playing-leads-and-the-app-is-told.md) | At a takeover the level playing leads, and the app is told | **Accepted** 2026-12-05 (George: D1-D2): the level before, capped; the app's first seconds ignored, told once; AirPlay keeps its sender's level |
 | [0195](0195-the-visualiser-on-glass.md) | The visualiser on Glass | **Accepted** 2026-12-09 (George: G1-G4): Glass as released, its tap in-line, every collection skin; C1-C13 Claude's |
+| [0196](0196-nothing-moves-where-nobody-sees-it.md) | Nothing moves where nobody sees it | **Accepted** 2026-12-12 (Claude's; nothing seen changes): animations paused under the standby cover; the meter loop only for a listener |
 
 ## Cross-cutting rules
 

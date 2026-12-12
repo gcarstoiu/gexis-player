@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import os
 import struct
 
@@ -146,6 +147,34 @@ async def test_the_websocket_publishes_levels(tmp_path):
             message = await asyncio.wait_for(ws.receive_json(), timeout=2)
 
     assert message == {"left": 60, "right": 63, "mono": 62, "bands": list(range(30))}
+    source.close()
+
+
+async def test_the_loop_reads_only_while_someone_listens(tmp_path):
+    """ADR-0196: with no client and no PeppyMeter target, nothing is read."""
+    reads = []
+
+    class Counted(FifoSource):
+        def read(self):
+            reads.append(1)
+            return super().read()
+
+    source = Counted(str(tmp_path / "absent"), str(tmp_path / "gone"))
+    server = MeterServer(source, interval=0.01)
+    async with TestClient(TestServer(server.make_app())) as client:
+        loop = asyncio.create_task(server.run_loop())
+        await asyncio.sleep(0.2)
+        assert reads == [], "read with nobody listening"
+        async with client.ws_connect("/meter") as ws:
+            message = await asyncio.wait_for(ws.receive_json(), timeout=2)
+            assert set(message) == {"left", "right", "mono", "bands"}
+        await asyncio.sleep(0.1)
+        settled = len(reads)
+        await asyncio.sleep(0.2)
+        assert len(reads) - settled <= 1, "went on reading after the client left"
+        loop.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await loop
     source.close()
 
 
