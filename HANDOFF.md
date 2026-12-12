@@ -96,12 +96,14 @@ a group, the plugin off and on, Roon Bridge's own update.
 
 **sofapi runs hot** (2026-11-21): 78 °C with no page; a Home Assistant page with one camera was closed for the heat twice (Finding 157). ADR-0176 P8 kept as it is; George is bringing the temperature down.
 
-**The players** (2026-12-11): all four on 1.22.0 through their updaters
-(George: all players); dpkg clean, the core up, NRestarts 0, no failed unit
+**The players** (2026-12-12): all four on 1.22.1 through their updaters
+(George: all players; 13:23-13:29, each gated and dry-run first: 2
+upgrades on sofapi and guestpi, from the preview, 5 on shelvespi and
+bedroompi, nothing removed, no Debian package, no reboot); dpkg clean, the
+core and meter up, NRestarts 0, no warning but the old core's one lost
+go-librespot connection during its upgrade (back in 5 s), no failed unit
 but bedroompi's backlight (#119: its backlight refused a brightness write
-at the core's start; cause not looked into). sofapi and guestpi have run
-1.22.1's preview since 2026-12-12 10:56 / 10:57 (run 48956612695, the
-commit before the credits fix). bedroompi is headless, its
+at the core's start; cause not looked into). bedroompi is headless, its
 visualiser off by design. sofapi: room correction on, Spotify Soloist
 0.1.8 on with George's key, a USB isolator on its DAC's cable, the DAC's
 PCM filter *Sharp roll-off*; once fell silent after an install while a
