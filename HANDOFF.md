@@ -39,9 +39,13 @@ Raspberry Pi OS ships them), `fix-updater-dbus` (below),
 release page gone), the bot's `bump-go-librespot-0.10.8` (PR #122) and
 `fix-idle-cpu` (below). Preview run 48956612695. Notes approved by George
 2026-12-12 and committed (503d8355; local suite 3,726 passed).
-**Next:** the preview on sofapi and guestpi (AirPlay on there, for
-Shairport Sync's checklist) at George's word; then tag `v1.22.1`, signing
-for Testing, the PR; #122, #124 and #125 closed with it. The `inputs`
+**The preview on sofapi and guestpi since 2026-12-12 10:56 / 10:57**
+(George's word; dry runs 5 upgraded, none removed; core, meter and kiosk
+restarted, NRestarts 0, no warning but guestpi's one lost go-librespot
+connection during its restart; guestpi's Shairport Sync 5.8.2 owns its
+D-Bus name and is advertised, go-librespot 0.10.8 answers; the kits
+removed). **Next:** George's look; then tag `v1.22.1`, signing for
+Testing, the PR; #122, #124 and #125 closed with it. The `inputs`
 mirror lacked Phase 41's 50 downloads (1.22.0 fetched them upstream);
 filled 2026-12-12.
 
