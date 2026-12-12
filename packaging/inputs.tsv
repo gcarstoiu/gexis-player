@@ -4,7 +4,7 @@
 # The two "source of the binary we ship" are not built from: they sit beside
 # the GPL binaries we redistribute.
 d9a17092923ebfe5d20a770c6b6a7eb2268f9700f999bf604b9db09f518aca5a	GPL-3.0	CamillaDSP, binary v4.1.3	https://github.com/HEnquist/camilladsp/releases/download/v4.1.3/camilladsp-linux-aarch64.tar.gz
-1959a87033c5d8ff012e6f8acd1ca1994234104455d9796b688c8d2193e7f28b	GPL-3.0	go-librespot, binary v0.10.7	https://github.com/devgianlu/go-librespot/releases/download/v0.10.7/go-librespot_linux_arm64.tar.gz
+eb479598e2fc42654c10541621bb4762d20f3af751d9fe528836b63faa0a6444	GPL-3.0	go-librespot, binary v0.10.8	https://github.com/devgianlu/go-librespot/releases/download/v0.10.8/go-librespot_linux_arm64.tar.gz
 8ca95e97c1ac8f1c51d9cb34e5f3622fccf05baa1370f96c460b82e4bc32cc4f	GPL-3.0	gexis-airplay 0.1.1, our plugin's adapter	https://github.com/gcarstoiu/gexis-airplay/releases/download/v0.1.1/gexis-airplay-${PLUGIN_VERSION}.tar.gz
 414b5dedaffab5f1c9e0b37955cc54e1ad6b0661fbab67d2f221a22f04efb3b5	GPL-3.0	gexis-roon 0.2.1, our plugin's adapter	https://github.com/gcarstoiu/gexis-roon/releases/download/v0.2.1/gexis-roon-${PLUGIN_VERSION}.tar.gz
 fadcff52f88ebe5b0e2845d405c8fcc3c57ab87048a3f2e137ecd19b3cd2efbd	MIT	Glass 0.11.80 (foonerd), armv8 release archive with evotap 0.1.2	https://github.com/foonerd/glass/releases/download/v0.11.80/glass-0.11.80-armv8.tar.gz
@@ -192,5 +192,5 @@ c4f57ae7cae1e9a24b546d76d34e0596e1b67d7898f521d2821b08938a4eb5ef	GPL-3.0	Gelo5's
 553ee276fac0427083f98966602973846ad4753fbdf5d10a055b0125a5a3551f	GPL-3.0	squeezelite, source	https://codeload.github.com/ralph-irving/squeezelite/tar.gz/262994a989dc29ce3be4390c57c6a43373dfdca2
 3e90e2ea1f52f5c1559a5a46b2cdadb46ac6532a08a34f8cd7e77aa39f6a90c7	GPL-2.0	nqptp, source	https://codeload.github.com/mikebrady/nqptp/tar.gz/ab8fb67483411640fd7f1e193889482f2421c37c
 a6008b424152ff2fd9df14ab4782d3900c2005fc71bba9b6b6c1a78d0dbdc60f	MIT and others, per file	shairport-sync, source	https://codeload.github.com/mikebrady/shairport-sync/tar.gz/28b969a4137090d59c7fc8c18c2e1665d6ef7822
-dc249e97cfd33993c8642da256cc025b32ae3584ae4bd049eee8c390b37d1184	GPL-3.0	go-librespot v0.10.7, source of the binary we ship	https://codeload.github.com/devgianlu/go-librespot/tar.gz/v0.10.7
+aca6152722d8ee218466f41b9d4436f62fb25b42a86a4170cce41ccb5071ed96	GPL-3.0	go-librespot v0.10.8, source of the binary we ship	https://codeload.github.com/devgianlu/go-librespot/tar.gz/v0.10.8
 7e2fdca1e9c73885426ac889d27682c76d49ea1ea52c5f5bfe5356d7fdfa52df	GPL-3.0	CamillaDSP v4.1.3, source of the binary we ship	https://codeload.github.com/HEnquist/camilladsp/tar.gz/v4.1.3
