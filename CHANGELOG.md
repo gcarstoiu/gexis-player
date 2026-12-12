@@ -6,6 +6,19 @@
 Every release of Gexis Player and its notes, newest first. The player
 shows the last 10 under Settings → System → Change logs.
 
+## 1.22.1 — 12 December 2026
+
+### Fixed
+
+- An update could fail and go back on a player not restarted since 1.21.0. It now installs.
+- In standby, a screen whose picture stays on (a DSI screen, or a TV that carries the sound) no longer keeps half a processor core busy all night.
+- The credits name every designer of the skins and the tools the player is built with.
+
+### Good to know
+
+- Spotify Connect comes from go-librespot 0.10.8, with fixes for dropped connections.
+- AirPlay comes from Shairport Sync 5.8.2, with security fixes.
+
 ## 1.22.0 — 11 December 2026
 
 ### New
