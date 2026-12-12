@@ -22,53 +22,20 @@ phases; change it when a phase opens, closes or moves, and show George first. Hi
 
 **Testing: 1.22.1** (2026-12-12, at George's word: serial 84, read back
 from `gh release download channels` with a good signature; notes approved
-by George 2026-12-12): the updater and dbus, idle CPU, the credits,
-go-librespot 0.10.8, Shairport Sync 5.8.2 (below). Release run
-48968408112, the tag on the credits commit (eecb9c88). **PR #127 waits
-for George's merge.** 1.22.0 (Phase 41 and the Undo-group fix, serial 83,
-PR #126, merged by George) before it.
+by George 2026-12-12): the updater and dbus (ADR-0105 amended 2026-12-12:
+a dbus change reboots; a hold logind cannot give no longer fails the
+install), idle CPU (ADR-0196, Finding 168: animations paused under the
+standby cover, the meter loop only for a listener; visible motion kept,
+George 2026-12-12), the credits, go-librespot 0.10.8 and Shairport Sync
+5.8.2. Release run 48968408112, the tag on the credits commit (eecb9c88).
+**PR #127** merged by George; `main` merged into `docs` and `next`; #122
+shown as merged, #124 and #125 closed. Not seen on a device: the dbus path
+of a real update (tests only), music through AirPlay or Spotify Connect on
+1.22.1. 1.22.0 (Phase 41 and the Undo-group fix, serial 83, PR #126)
+before it.
 
 **Stable: 1.20.1** (2026-12-07, Stable serial 22, read back). 1.21.0,
 1.22.0 and 1.22.1 wait for George's word.
-
-**1.22.1** (George, 2026-12-12: go-librespot 0.10.8 and
-Shairport Sync 5.8.2 go in 1.22.1). `release-1.22.1` (worktree
-`~/projects/gexis-player-rel-1.22.1`) is `next` with `fix-credits`
-(Wheaten among glass_templates' designers; the image's build tools as
-Raspberry Pi OS ships them), `fix-updater-dbus` (below),
-`bump-shairport-sync-5.8.2` (issue #125; #124's 5.8.1 superseded, its
-release page gone), the bot's `bump-go-librespot-0.10.8` (PR #122) and
-`fix-idle-cpu` (below). Preview run 48956612695. Notes approved by George
-2026-12-12 and committed (503d8355; local suite 3,726 passed).
-**The preview on sofapi and guestpi since 2026-12-12 10:56 / 10:57**
-(George's word; dry runs 5 upgraded, none removed; core, meter and kiosk
-restarted, NRestarts 0, no warning but guestpi's one lost go-librespot
-connection during its restart; guestpi's Shairport Sync 5.8.2 owns its
-D-Bus name and is advertised, go-librespot 0.10.8 answers; the kits
-removed). The credits' go-librespot entry had kept ADR-0181's build and
-its mirror link since 1.18.1: back to the release's, with a test on
-mirror links (eecb9c88; local suite 3,727 passed); the first tag
-(0714265f) was moved for it before its build uploaded anything. The
-`inputs` mirror lacked Phase 41's 50 downloads (1.22.0 fetched them
-upstream); filled 2026-12-12. **Next:** George merges PR #127; then
-`main` into `docs` and `next`, #122 seen as merged (its commit comes
-with the release; else closed with a note), #124 and #125 closed by the
-PR, and the routine clean-up.
-
-**The updater and dbus** (2026-12-11): 1.21.0's tested set moved `dbus`;
-the update's restart step restarted `dbus.service` live and logind lost
-the bus, so 1.22.0's install failed on guestpi at `systemd-inhibit` and
-went back cleanly. guestpi and bedroompi rebooted, then updated. Fixed on
-`fix-updater-dbus` (ADR-0105 amended 2026-12-12): a dbus change reboots,
-and a hold logind cannot give no longer fails the install. Until 1.22.1, a
-Testing player not restarted since 1.21.0 needs one restart to take 1.22.0.
-
-**Idle CPU** (Finding 168, ADR-0196; sofapi, 2026-12-11/12): 67-73 % of
-one core while anything animates (home's waiting rings, the idle screen's
-weather icons), 16-20 % with nothing moving; standby with the output off
-13 %, with the output on under the black cover 67 % (paused in 1.22.1);
-the meter loop's 2 % ends in 1.22.1. Visible motion kept as it is (George,
-2026-12-12, from Finding 168's figures and four options).
 
 **The feature-request review** (2026-12-03) is done: every decision in
 `~/projects/scratch/room-research/feature-review-decisions.md`, the ideas
@@ -132,7 +99,9 @@ a group, the plugin off and on, Roon Bridge's own update.
 **The players** (2026-12-11): all four on 1.22.0 through their updaters
 (George: all players); dpkg clean, the core up, NRestarts 0, no failed unit
 but bedroompi's backlight (#119: its backlight refused a brightness write
-at the core's start; cause not looked into). bedroompi is headless, its
+at the core's start; cause not looked into). sofapi and guestpi have run
+1.22.1's preview since 2026-12-12 10:56 / 10:57 (run 48956612695, the
+commit before the credits fix). bedroompi is headless, its
 visualiser off by design. sofapi: room correction on, Spotify Soloist
 0.1.8 on with George's key, a USB isolator on its DAC's cable, the DAC's
 PCM filter *Sharp roll-off*; once fell silent after an install while a
@@ -178,14 +147,15 @@ in Claude's memory, not here) holds the open items with their detail.
 
 **Routine clean-up** (`docs/ROUTINE-CLEANUP.md`, George 2026-10-12): after
 every merged release PR, otherwise weekly on Sunday evening. **Last run:
-2026-12-12, after 1.22.0's PR #126**: the worktrees and branches of
-`fix-undo-lyrion`, `ph-glass` and `ph-lyrion-menus` removed (here and on
-GitHub), `release-1.22.0` here; Phase 41's dry-run downloads and skin zips
-in scratch; dangling images (1.1 GB); free space 219 → 227 GB; nothing in
-`image/deploy/`, `packaging/out/` or the players' `/tmp`; HANDOFF trimmed
-(the 1.21.0 and 1.20.1 blocks, Phases 40 and 41, the old players block
-archived verbatim); the ADR indexes complete (188); nothing to replace in
-tracked files.
+2026-12-12, after 1.22.1's PR #127**: the worktrees and branches of
+`fix-credits`, `fix-idle-cpu`, `fix-updater-dbus`,
+`bump-shairport-sync-5.8.2` and `release-1.22.1` removed (here and on
+GitHub); the preview's packages, Shairport Sync's source and the test
+folders in scratch (about 200 MB); free space 226 → 227 GB; nothing in
+`image/deploy/`, `packaging/out/` or the players' `/tmp`, no DevTools port
+or tunnel open; HANDOFF trimmed (1.22.1's preparation, the updater and
+dbus, idle CPU, the players and the clean-up blocks archived verbatim);
+the ADR indexes complete (189); nothing to replace in tracked files.
 
 ## Phases
 
