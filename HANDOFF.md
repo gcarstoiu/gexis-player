@@ -37,10 +37,10 @@ Shairport Sync 5.8.2 go in 1.22.1). `release-1.22.1` (worktree
 Raspberry Pi OS ships them), `fix-updater-dbus` (below),
 `bump-shairport-sync-5.8.2` (issue #125; #124's 5.8.1 superseded, its
 release page gone), the bot's `bump-go-librespot-0.10.8` (PR #122) and
-`fix-idle-cpu` (below). Preview run 48956612695. Notes drafted in
-`~/projects/scratch/rel-1.22.1/notes-1.22.1.txt`, for George's approval.
-**Next:** the preview on sofapi at George's word, with AirPlay on for
-Shairport Sync's checklist; then the notes commit, tag `v1.22.1`, signing
+`fix-idle-cpu` (below). Preview run 48956612695. Notes approved by George
+2026-12-12 and committed (503d8355; local suite 3,726 passed).
+**Next:** the preview on sofapi and guestpi (AirPlay on there, for
+Shairport Sync's checklist) at George's word; then tag `v1.22.1`, signing
 for Testing, the PR; #122, #124 and #125 closed with it. The `inputs`
 mirror lacked Phase 41's 50 downloads (1.22.0 fetched them upstream);
 filled 2026-12-12.
@@ -57,9 +57,8 @@ Testing player not restarted since 1.21.0 needs one restart to take 1.22.0.
 one core while anything animates (home's waiting rings, the idle screen's
 weather icons), 16-20 % with nothing moving; standby with the output off
 13 %, with the output on under the black cover 67 % (paused in 1.22.1);
-the meter loop's 2 % ends in 1.22.1. **Owed by George:** how much visible
-motion to trade (Finding 168's figures); *Weather icon motion* (Finding
-118) unchanged meanwhile.
+the meter loop's 2 % ends in 1.22.1. Visible motion kept as it is (George,
+2026-12-12, from Finding 168's figures and four options).
 
 **The feature-request review** (2026-12-03) is done: every decision in
 `~/projects/scratch/room-research/feature-review-decisions.md`, the ideas
