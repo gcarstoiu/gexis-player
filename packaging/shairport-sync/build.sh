@@ -11,17 +11,17 @@
 set -eu
 
 VERSION_ARG="$1"   # the repository's version: unused, Shairport Sync has its own
-TAG=5.6.3
-COMMIT=7ce90d89529dd760488f20592a7cbff626672f6c
-COMMIT_DATE=20261110
+TAG=5.8.2
+COMMIT=28b969a4137090d59c7fc8c18c2e1665d6ef7822
+COMMIT_DATE=20261210
 # sha256 of every tracked file, sorted by name (as Squeezelite's pin).
-SOURCE_SHA256=5622daeda8347946eabe795be2f1cb96a528468b7c0e604305ef40067c63771f
+SOURCE_SHA256=e74e7879df17e01452c916417b47b31ed7a90b118f64baf12a8bc08fb654b221
 # GitHub's archive of the commit (fetch-source.sh, ADR-0173), in the inputs
 # mirror like every download. That the tag is this commit was checked when
 # it was pinned.
-ARCHIVE_SHA256=f5b3b66f57197f11526de2e3c1c22e24ed6552e247242bf0ec89e5d3d7410dd5
+ARCHIVE_SHA256=a6008b424152ff2fd9df14ab4782d3900c2005fc71bba9b6b6c1a78d0dbdc60f
 # The revision is ours: raised with every change to the build (LESSONS 53).
-VERSION="${TAG}-2"
+VERSION="${TAG}-1"
 PKG=gexis-shairport-sync
 STAGE=/tmp/pkg/debian/$PKG
 SRC=/tmp/shairport-sync

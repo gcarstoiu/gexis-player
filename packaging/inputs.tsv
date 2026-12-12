@@ -191,6 +191,6 @@ c4f57ae7cae1e9a24b546d76d34e0596e1b67d7898f521d2821b08938a4eb5ef	GPL-3.0	Gelo5's
 3a0a99b1584915bc375bc6a2d137a22cbb29a45230ffb6e04a8ccb0bab466997	GPL-3.0	Gelo5's skins for 1280x800 (PeppyMeter.doc 2024.03.02)	https://github.com/project-owner/PeppyMeter.doc/releases/download/2024.03.02/Gelo5_1280x800.84skins.zip
 553ee276fac0427083f98966602973846ad4753fbdf5d10a055b0125a5a3551f	GPL-3.0	squeezelite, source	https://codeload.github.com/ralph-irving/squeezelite/tar.gz/262994a989dc29ce3be4390c57c6a43373dfdca2
 3e90e2ea1f52f5c1559a5a46b2cdadb46ac6532a08a34f8cd7e77aa39f6a90c7	GPL-2.0	nqptp, source	https://codeload.github.com/mikebrady/nqptp/tar.gz/ab8fb67483411640fd7f1e193889482f2421c37c
-f5b3b66f57197f11526de2e3c1c22e24ed6552e247242bf0ec89e5d3d7410dd5	MIT and others, per file	shairport-sync, source	https://codeload.github.com/mikebrady/shairport-sync/tar.gz/7ce90d89529dd760488f20592a7cbff626672f6c
+a6008b424152ff2fd9df14ab4782d3900c2005fc71bba9b6b6c1a78d0dbdc60f	MIT and others, per file	shairport-sync, source	https://codeload.github.com/mikebrady/shairport-sync/tar.gz/28b969a4137090d59c7fc8c18c2e1665d6ef7822
 dc249e97cfd33993c8642da256cc025b32ae3584ae4bd049eee8c390b37d1184	GPL-3.0	go-librespot v0.10.7, source of the binary we ship	https://codeload.github.com/devgianlu/go-librespot/tar.gz/v0.10.7
 7e2fdca1e9c73885426ac889d27682c76d49ea1ea52c5f5bfe5356d7fdfa52df	GPL-3.0	CamillaDSP v4.1.3, source of the binary we ship	https://codeload.github.com/HEnquist/camilladsp/tar.gz/v4.1.3
