@@ -20,17 +20,18 @@ and the ideas as Must / Should / Could. It follows `docs/DEVELOPMENT.md`'s
 phases; change it when a phase opens, closes or moves, and show George first. History: `docs/HANDOFF-ARCHIVE.md`
 (search it; never read it whole).
 
-**Testing: 1.22.0** (2026-12-11, at George's word: serial 83, read back
+**Testing: 1.22.1** (2026-12-12, at George's word: serial 84, read back
 from `gh release download channels` with a good signature; notes approved
-by George 2026-12-11): Phase 41 and the Undo-group fix for Lyrion
-(ADR-0166). Release run 48802976666, the tag on the notes commit
-(51ddc129). **PR #126** merged by George; `main` merged into `docs` and
-`next`. 1.21.0 (Phase 40, PR #123, merged by George) before it.
+by George 2026-12-12): the updater and dbus, idle CPU, the credits,
+go-librespot 0.10.8, Shairport Sync 5.8.2 (below). Release run
+48968408112, the tag on the credits commit (eecb9c88). **PR #127 waits
+for George's merge.** 1.22.0 (Phase 41 and the Undo-group fix, serial 83,
+PR #126, merged by George) before it.
 
-**Stable: 1.20.1** (2026-12-07, Stable serial 22, read back). 1.21.0 and
-1.22.0 wait for George's word.
+**Stable: 1.20.1** (2026-12-07, Stable serial 22, read back). 1.21.0,
+1.22.0 and 1.22.1 wait for George's word.
 
-**1.22.1 in preparation** (George, 2026-12-12: go-librespot 0.10.8 and
+**1.22.1** (George, 2026-12-12: go-librespot 0.10.8 and
 Shairport Sync 5.8.2 go in 1.22.1). `release-1.22.1` (worktree
 `~/projects/gexis-player-rel-1.22.1`) is `next` with `fix-credits`
 (Wheaten among glass_templates' designers; the image's build tools as
@@ -44,10 +45,15 @@ release page gone), the bot's `bump-go-librespot-0.10.8` (PR #122) and
 restarted, NRestarts 0, no warning but guestpi's one lost go-librespot
 connection during its restart; guestpi's Shairport Sync 5.8.2 owns its
 D-Bus name and is advertised, go-librespot 0.10.8 answers; the kits
-removed). **Next:** George's look; then tag `v1.22.1`, signing for
-Testing, the PR; #122, #124 and #125 closed with it. The `inputs`
-mirror lacked Phase 41's 50 downloads (1.22.0 fetched them upstream);
-filled 2026-12-12.
+removed). The credits' go-librespot entry had kept ADR-0181's build and
+its mirror link since 1.18.1: back to the release's, with a test on
+mirror links (eecb9c88; local suite 3,727 passed); the first tag
+(0714265f) was moved for it before its build uploaded anything. The
+`inputs` mirror lacked Phase 41's 50 downloads (1.22.0 fetched them
+upstream); filled 2026-12-12. **Next:** George merges PR #127; then
+`main` into `docs` and `next`, #122 seen as merged (its commit comes
+with the release; else closed with a note), #124 and #125 closed by the
+PR, and the routine clean-up.
 
 **The updater and dbus** (2026-12-11): 1.21.0's tested set moved `dbus`;
 the update's restart step restarted `dbus.service` live and logind lost
