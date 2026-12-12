@@ -47,6 +47,16 @@ def test_every_fetch_in_the_build_is_accounted_for(data):
     assert not missing, f"fetched but not in notices.json: {missing}"
 
 
+def test_a_mirror_link_names_a_file_the_build_still_lists(data):
+    """A source in the `inputs` mirror is one packaging/inputs.tsv lists: go-librespot's
+    pointed at ADR-0181's build from 1.18.1 to 1.22.0, after its pin moved to releases."""
+    listed = {line.split("\t", 1)[0] for line in (ROOT / "packaging" / "inputs.tsv").read_text().splitlines()
+              if line and not line.startswith("#")}
+    stale = sorted(s for c in data["components"] for s in c.get("sources", [])
+                   if (m := re.search(r"/releases/download/inputs/([0-9a-f]{64})", s)) and m.group(1) not in listed)
+    assert not stale, f"in notices.json, not in packaging/inputs.tsv: {stale}"
+
+
 def test_every_package_the_stages_install_is_accounted_for(data):
     packages = set()
     for listing in STAGES.glob("*/00-packages*"):
