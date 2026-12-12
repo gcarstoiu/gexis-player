@@ -91,6 +91,8 @@ class MeterServer:
         self._follow = _Watched(follow_path, read_needle_follow, NEEDLE_VOLUME_TRACKING)
         self._clients: set[web.WebSocketResponse] = set()
         self._session: aiohttp.ClientSession | None = None
+        #: ADR-0196: set while anyone is there to send to.
+        self._listening = asyncio.Event()
 
     def make_app(self) -> web.Application:
         app = web.Application()
@@ -101,6 +103,7 @@ class MeterServer:
         ws = web.WebSocketResponse()
         await ws.prepare(request)
         self._clients.add(ws)
+        self._listening.set()
         logger.info("meter: client connected (%d total)", len(self._clients))
         try:
             async for _ in ws:
@@ -108,6 +111,10 @@ class MeterServer:
         finally:
             self._clients.discard(ws)
         return ws
+
+    def wanted(self) -> bool:
+        """Whether anyone takes the levels: a client, PeppyMeter, the pipes."""
+        return bool(self._clients) or bool(self._http_target) or self._passthrough is not None
 
     async def publish(self, levels: Levels) -> None:
         if self._passthrough is not None:
@@ -141,6 +148,12 @@ class MeterServer:
         self._session = aiohttp.ClientSession() if self._http_target else None
         try:
             while True:
+                # **ADR-0196: read only for someone.** Idle, nobody listens
+                # (the panel does not), and 30 reads a second cost 2 % of a
+                # core for nothing (Finding 168).
+                if not self.wanted():
+                    self._listening.clear()
+                    await self._listening.wait()
                 await self.publish(attenuate(self._source.read(), self.attenuation(), self.gain(),
                                              needle_tracking=self._follow.value()))
                 await asyncio.sleep(self._interval)

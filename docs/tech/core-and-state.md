@@ -8,7 +8,7 @@ Everything below lives in `core/src/gexis_core/`.
 
 Two things it is **not**: the meter feed for remote clients is a separate
 process (`gexis-meter.service`, `meter_service.py`, ADR-0011) so a 30 Hz
-loop never shares the daemon's event loop - the visualiser itself, Glass,
+loop - which waits while nobody listens, ADR-0196 - never shares the daemon's event loop - the visualiser itself, Glass,
 reads its tap's ring directly and runs under its own host
 (`gexis-peppy.service`, ADR-0195); and the updater is a separate program
 (`core/updater/gexis-update`, see `updates-and-releases.md`).
@@ -907,7 +907,8 @@ plugin may send: `acquire`, `release`, `available`, `metadata`, `queue`,
 
 `standby.py`. `Standby` holds whether the screen is off and why (`asked`,
 `schedule`); `sleep()` publishes `panel.standby` first - the panel draws a
-black cover, which also takes the waking tap - then turns the output off with
+black cover, which also takes the waking tap, and pauses every animation
+under it (`html.standby-up`, ADR-0196) - then turns the output off with
 `wlr-randr` in the kiosk's labwc session (`runuser -u pi`, the connector and
 turn from `/etc/gexis/screen.env`; with no connector there, the port a screen
 is connected to); `wake()` turns it back on with the turn
