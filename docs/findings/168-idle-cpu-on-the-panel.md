@@ -56,3 +56,16 @@ NetworkManager 0.3.
    the panel does not read it, and no phone or PeppyMeter was connected.
 5. The Glass host's 0.8 is a 10 Hz loop whose reads are already gated on
    the files' change times; a slower loop would delay the visualiser.
+
+## Checked on the 1.22.1 preview (sofapi, 2026-12-12)
+
+The same sampler, nothing playing, after ADR-0196's two changes:
+
+| State | Machine, % of one core | Browser |
+|---|---|---|
+| Idle, animations running | 65-71 | 48-54 |
+| **Standby, output on under the black cover** | **22** (was 67) | **8** (was 56) |
+
+The meter service no longer shows among the busiest (it was 2.0). In the
+standby window the core read 9.8 against its usual 3: its only weather
+refresh of the day fell inside it (11:02:30); awake again it read 2.9.
