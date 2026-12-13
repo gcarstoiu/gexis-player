@@ -761,12 +761,17 @@ CamillaDSP: headroom (Aux1) → each side's 12 band slots → each speaker's roo
   Peaking filters (Q √2, 31.25 × 2ⁿ Hz); a parametric setting fills each
   side's own with its bands, Peaking, Lowshelf or Highshelf (10 Hz-20 kHz,
   ±20 dB, Q 0.1-20). A change is a `PatchConfig` of the slots that moved,
-  type, frequency, gain and Q together, heard at once: CamillaDSP 4.1.3 swaps
-  a biquad's coefficients and keeps its state for any of them. Its
-  GraphicEqualizer is not used, because it rebuilds its filters on each
-  change and clicks (Finding 138). 4.1.3 can make a loud transient when a
-  band's frequency moves a long way at once (its 5.0 changelog); measured on
-  a player before the phase closes.
+  type, frequency, gain and Q together: CamillaDSP 4.1.3 swaps a biquad's
+  coefficients and keeps its state for any of them. Its GraphicEqualizer is
+  not used, because it rebuilds its filters on each change and clicks
+  (Finding 138). **How a change is heard** (`equaliser.stage_moves`, Finding
+  169): a jump in the response clicks even with the state kept, so a band
+  moves at once by up to a third of an octave, 2 dB and a doubling of its
+  width; further, in up to four parts 30 ms apart, the fader lowered by the
+  most any part needs; anything else - a band's type, another setting, a
+  band taken out, loudness on or off, crossfeed - is **ducked**: the
+  headroom fader 60 dB down over its ramp, the change, and back, about
+  0.3 s of near silence in place of a click.
 - **Balance** (ADR-0197 G1, G2) is a `Volume` filter on each side, on faders
   Aux2 and Aux3, ramped over 200 ms: the side it leans away from is turned
   down by the balance, up to 12 dB, the other not at all. A cut: no
@@ -783,8 +788,8 @@ CamillaDSP: headroom (Aux1) → each side's 12 band slots → each speaker's roo
   Wang-Yue's camilladsp-crossfeed: a mixer from two channels to four, a low
   shelf (Q 0.5) on each direct path, a first-order lowpass at 650 or 700 Hz
   and its gain on each cross path, and a mixer back to two. Its mixers are in
-  the pipeline only while it is on, so switching it rebuilds the stage (a
-  moment of silence); a change of strength patches its filters.
+  the pipeline only while it is on, so switching it rebuilds the stage, under
+  the duck; a change of strength patches its filters, ducked too.
 - **The headroom** (D3) is the combined curve's peak at the worst of every
   rate the stage runs at (`equaliser.RATES`, 44.1 to 768 kHz: near half the
   lower rates the top bands narrow, so a treble boost peaks higher at the
@@ -810,7 +815,12 @@ CamillaDSP: headroom (Aux1) → each side's 12 band slots → each speaker's roo
   check every 2 s while it runs (its count starts again with each stream's
   configuration), summed, and logged every 10 minutes when there were any
   (`eq_engine.CLIPS_S`). It is set before each stream starts; when
-  it rises the fader moves first and the bands follow the ramp.
+  it rises the fader moves first and the bands follow the ramp. **A stream
+  starts with the `Volume` filters unramped** (`camilla_config(ramps=False)`):
+  each begins where its fader is set, where with a ramp the headroom began at
+  0 dB and took 200 ms to come down, and the loudest settings clipped there
+  (Finding 169); once CamillaDSP runs, a `PatchConfig` gives them their ramps
+  back (`eq_engine._ramps_on`), and live changes wait for it.
 - **The volume gives the headroom back** (D3 as amended): the level control
   after CamillaDSP - the card's own or the software stage - cuts that much
   less, so a setting plays as loud as Flat at the same level. Within twice
@@ -860,7 +870,11 @@ crossfeed. `/state` carries it as `equaliser`; the routes are in
 open-source players when first searched, keeps a compact copy in
 `/var/cache/gexis-core/opra.json` for 30 days (an older one when OPRA
 cannot be reached), and searches it by the start of each word of the maker
-and model. A profile with a band type the stage lacks (five have a
+and model. The download (about 13 MB) is read by a process of its own,
+`python -m gexis_core.headphones`, which writes that copy: read in the core
+it left the core about 120 MB larger for good (Finding 169). The core holds
+the copy (about 40 MB) from a search until ten minutes after the last
+(`IDLE_S`). A profile with a band type the stage lacks (five have a
 low-pass) or past its limits is left out (nine of 12,594 on 2026-12-13).
 Added, it becomes one of the owner's settings, both sides the same; its
 preamp line is not used, the headroom being worked out from the bands. The

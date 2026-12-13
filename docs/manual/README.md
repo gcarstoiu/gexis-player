@@ -1031,8 +1031,8 @@ Plexamp first* until Plexamp is claimed.
 | Maximum volume | The loudest the player will go, on any input. At 80, 100 % on every control means that level. Hidden with Volume on *Fixed*. |
 | Volume curve | How the slider's travel maps to loudness. *Cubic* (half travel is −15.5 dB) is the usual shape; *Linear* puts half travel at −30 dB. |
 | Balance | Left-right balance, for the output in use: a slider from L to R, up to 12 dB quieter on one side in 0.5 dB steps; **Centre** puts it back. The side it leans away from is turned down; the centre changes nothing. The row says *Centre*, or the side turned down (*Left −2 dB*). With room correction, which already matches the speakers' level, it is for a seat that is not in the middle. |
-| Loudness | Fuller bass and treble when the volume is low, fading out as it rises: none from about two thirds of the slider up, all of it from about a third down. For the output in use; hidden with Volume on *Fixed*, where the player does not know the level. |
-| Crossfeed | For headphones: a little of each side reaches the other ear, filtered, as it would from speakers. *Off*, *Light* (650 Hz at 9.5 dB), *Medium* (700 Hz at 6 dB) or *Strong* (700 Hz at 4.5 dB), for the output in use. Switching it on or off is a moment of silence; a change of strength is heard at once. |
+| Loudness | Fuller bass and treble when the volume is low, fading out as it rises: none from about two thirds of the slider up, all of it from about a third down. Switching it is heard after a moment's dip in the sound. For the output in use; hidden with Volume on *Fixed*, where the player does not know the level. |
+| Crossfeed | For headphones: a little of each side reaches the other ear, filtered, as it would from speakers. *Off*, *Light* (650 Hz at 9.5 dB), *Medium* (700 Hz at 6 dB) or *Strong* (700 Hz at 4.5 dB), for the output in use. Switching it on or off, or another strength, is heard after a moment's dip in the sound. |
 | Equaliser | Opens the equaliser, for the output in use; the row says what it uses (*Rock*, *Custom*) or *Off*. See below. |
 | Room correction | Opens room correction, for the output in use; the row says *Full range · measured 3 November* (or *Bass*), *Without*, *Off*, *Speakers aligned* (the speakers' delay and level alone) or *Not measured yet*. See below. |
 
@@ -1052,7 +1052,8 @@ which output it is setting.
 - **A setting**: one of the presets - *Flat*, *Rock*, *Pop*, *Jazz*,
   *Classical*, *Electronic*, *Hip-hop*, *Acoustic*, *Vocal* and *Late
   night* (more bass and treble for listening quietly) - or one of your own.
-  Choosing one is heard at once, and the bands move to it.
+  Choosing one is heard at once, after a moment's dip in the sound (a
+  switch, rather than a click), and the bands move to it.
 - **The bands**: drag one up or down; the change is heard as it moves.
   Moving a band of a preset or of one of your own makes it **Custom**
   (*From Rock · not saved*), until it is saved.
@@ -1093,7 +1094,9 @@ each band:
   graph - has its **type** (*Peak*, *Low shelf* or *High shelf*) and its
   **frequency**, **gain** and **width** on steppers, for exact values and
   the remote's D-pad: a semitone, 0.5 dB and a sixth of an octave a step.
-  On a bar screen the type is one button that steps through the three.
+  On a bar screen the type is one button that steps through the three. A
+  new type, like taking a band out, is heard after a moment's dip in the
+  sound.
 - **+ Add band** places a peak at 0 dB in the widest gap; **Remove** takes
   the chosen one out. Up to 12 bands, each from 10 Hz to 20 kHz and −20 to
   +20 dB.
