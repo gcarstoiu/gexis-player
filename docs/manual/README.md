@@ -1030,6 +1030,9 @@ Plexamp first* until Plexamp is claimed.
 | Volume | How the level is set. *Hardware* (default): by the sound card's own volume control, bit-perfect at every level. *Software*: by the player recalculating the sound, on any output; not bit-perfect below 100 %. *Fixed*: always full level, for an amplifier that sets the volume itself; it asks first. Any change of volume type stops playback while the sources reconnect on it. On a DAC that takes DSD natively (some USB DACs), *Fixed* also plays DSD files from Lyrion as DSD, unconverted, and the Fixed choice says so; otherwise DSD files are converted to PCM. A DSD file of more than two channels is always converted, and folded down to stereo. The visualiser stays still during DSD. On an output with no volume control of its own, such as HDMI, Hardware is greyed out and Software is used in its place. The level carries across between Hardware and Software. |
 | Maximum volume | The loudest the player will go, on any input. At 80, 100 % on every control means that level. Hidden with Volume on *Fixed*. |
 | Volume curve | How the slider's travel maps to loudness. *Cubic* (half travel is −15.5 dB) is the usual shape; *Linear* puts half travel at −30 dB. |
+| Balance | Left-right balance, for the output in use: a slider from L to R, up to 12 dB quieter on one side in 0.5 dB steps; **Centre** puts it back. The side it leans away from is turned down; the centre changes nothing. The row says *Centre*, or the side turned down (*Left −2 dB*). With room correction, which already matches the speakers' level, it is for a seat that is not in the middle. |
+| Loudness | Fuller bass and treble when the volume is low, fading out as it rises: none from about two thirds of the slider up, all of it from about a third down. For the output in use; hidden with Volume on *Fixed*, where the player does not know the level. |
+| Crossfeed | For headphones: a little of each side reaches the other ear, filtered, as it would from speakers. *Off*, *Light* (650 Hz at 9.5 dB), *Medium* (700 Hz at 6 dB) or *Strong* (700 Hz at 4.5 dB), for the output in use. Switching it on or off is a moment of silence; a change of strength is heard at once. |
 | Equaliser | Opens the equaliser, for the output in use; the row says what it uses (*Rock*, *Custom*) or *Off*. See below. |
 | Room correction | Opens room correction, for the output in use; the row says *Full range · measured 3 November* (or *Bass*), *Without*, *Off*, *Speakers aligned* (the speakers' delay and level alone) or *Not measured yet*. See below. |
 
@@ -1037,7 +1040,8 @@ Plexamp first* until Plexamp is claimed.
 
 ![The equaliser](images/panel-equaliser.webp)
 
-Ten bands, an octave apart from 31 Hz to 16 kHz, each from −12 to +12 dB.
+Ten bands, an octave apart from 31 Hz to 16 kHz, each from −12 to +12 dB;
+or, for a setting of your own, **free bands** (see below).
 **Each output keeps its own**: the DAC, HDMI and optical each remember
 whether the equaliser is on and which setting it uses, and the page says
 which output it is setting.
@@ -1067,11 +1071,49 @@ which output it is setting.
   100 %, and the quick change says so. With *Volume* on *Fixed* there is no
   volume to give it back with: the music plays that much quieter, and the
   note says to turn the amplifier up to match.
+- **Off is bit-perfect** only when nothing else uses the equaliser's stage:
+  with *Balance* off centre, *Loudness* or *Crossfeed* on (Settings →
+  Audio), or room correction, the page says *Off* and the note names what is
+  in use.
 - **DSD** plays untouched: while a DSD track plays natively, the equaliser
   stands aside, and it is back for the next PCM track.
 
 Every source plays through it - Lyrion, Spotify, AirPlay, Bluetooth, Plexamp and Roon -
 and the visualiser shows the music as it arrives, before the equaliser.
+
+**Free bands (parametric)**. **Make parametric**, beside *Save as…*, turns
+the setting in use into free bands with the same sound, as *Custom*; save it
+to keep it. In your list such a setting is marked *Parametric*. Its page
+draws the true response, from 20 Hz to 20 kHz, with one numbered point for
+each band:
+
+- **Drag a point** across for its frequency and up or down for its gain;
+  the change is heard as it moves.
+- **The chosen band** - its number lit, in the row of bands under the
+  graph - has its **type** (*Peak*, *Low shelf* or *High shelf*) and its
+  **frequency**, **gain** and **width** on steppers, for exact values and
+  the remote's D-pad: a semitone, 0.5 dB and a sixth of an octave a step.
+  On a bar screen the type is one button that steps through the three.
+- **+ Add band** places a peak at 0 dB in the widest gap; **Remove** takes
+  the chosen one out. Up to 12 bands, each from 10 Hz to 20 kHz and −20 to
+  +20 dB.
+- **Channel**: *Both* edits the two sides together; *Left* or *Right* edits
+  one, and the other side's curve shows dashed where it differs. A setting
+  whose sides differ opens on *Left*. Editing under *Both* makes the two
+  sides the same.
+
+On the phone the bands are rows under the curve; tap one to open its type
+and steppers.
+
+**Headphone profiles**. **+ Headphone profile**, at the foot of your list,
+searches **OPRA**, Roon Labs' open database of headphone corrections (most
+of them fitted by AutoEQ to published measurements): type the maker or the
+model, pick one, **Add**. It joins your settings as a parametric one, marked
+*Headphones*, with who made it, and the output then uses it; change it like
+any other. The first search fetches OPRA's list over the internet (about
+13 MB), kept on the player for a month. Use it on the output your headphones
+are on - the headphone jack, or a USB DAC with a headphone output -
+together with *Crossfeed* if you like.
 
 #### Room correction
 

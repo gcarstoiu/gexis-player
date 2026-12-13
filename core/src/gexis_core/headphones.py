@@ -31,8 +31,9 @@ from gexis_core import equaliser as eq
 logger = logging.getLogger("gexis_core.headphones")
 
 #: OPRA's mirror for open-source and non-commercial players (Cloudflare,
-#: at most 5 minutes behind its repository).
-URL = "http://opra.roonlabs.net/database_v1.jsonl"
+#: at most 5 minutes behind its repository); its guide gives it as http, and
+#: it answers over https too (2026-12-13).
+URL = "https://opra.roonlabs.net/database_v1.jsonl"
 LINK = "https://github.com/opra-project/OPRA"
 ATTRIBUTION = {
     "name": "OPRA",

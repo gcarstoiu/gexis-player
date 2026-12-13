@@ -68,7 +68,7 @@ refused rather than converted, because nothing in the chain is a `plug`
 | `pcm.output` | `type evotap` over `hw:sndrpihifiberry`, `ring "gexis"`: the visualiser's tap in line (ADR-0195) | go-librespot, bluealsa-aplay, mpv (internet radio), and (through `default`) Plexamp |
 | `pcm.output_wait` | The same chain, but the slave is opened with `nonblock 0` so a busy DAC makes the open *wait* instead of failing (ADR-0095) | squeezelite only |
 | `gexis_softvol`, `gexis_softvol_wait` | **With Volume on Software (ADR-0124, ADR-0127):** `evotap → copy → softvol → card`; on HDMI `evotap → copy → softvol → plug → card` (a tap there since 2026-10-07, Finding 116; HDMI on Fixed is `plug → card` with no tap). One control for both, `Gexis Playback Volume` (`Gexis` to amixer), -90..0 dB in 0.25 dB steps; at 0 dB it passes every sample unchanged (Finding 115). Before any renderer starts, `gexis-softvol-restore.service` (ADR-0140) makes the control and writes the saved level, so a renderer resuming after a power cut never plays through it at the 0 dB ALSA makes it with; the core makes it again at start and sets the same level (`softvol_boot.start_level`), parks the card's own control at 0 dB only after that level reads back, and gives the card the level back when Hardware is chosen again. On every change of output the core closes its mixer handles and frees libasound's cached configuration (`volume.forget_mixers`): a running process otherwise keeps resolving `output` to the card it first saw | every renderer, through `output` / `output_wait` |
-| `gexis_eq_out` | **With the equaliser or room correction on (ADR-0162, ADR-0175):** what CamillaDSP plays to - the rest of the output's chain: `hw:` the card, `plug → card` on HDMI, `gexis_softvol → card` on Software. `pcm.output` and `pcm.output_wait` then end on the loopback, `hw:Loopback,0,0` (see [The equaliser](#the-equaliser)) | CamillaDSP |
+| `gexis_eq_out` | **With the equaliser, room correction, balance, loudness or crossfeed on (ADR-0162, ADR-0175, ADR-0197):** what CamillaDSP plays to - the rest of the output's chain: `hw:` the card, `plug → card` on HDMI, `gexis_softvol → card` on Software. `pcm.output` and `pcm.output_wait` then end on the loopback, `hw:Loopback,0,0` (see [The equaliser](#the-equaliser)) | CamillaDSP |
 | `ctl.output` | The DAC's control interface, so `amixer -D output` and the core reach the hardware mixer by name | gexis-core |
 | `pcm_type.evotap` | Glass's tap, `/opt/gexis-glass/lib/libevotap.so` (ADR-0195): passes the stream through byte for byte and publishes peak, RMS and a spectrum bank per channel into a shared-memory ring, `/dev/shm/evometer.gexis.<pid>.<n>` (see [Meters and the visualiser](#meters-and-the-visualiser)) | loaded inside whichever renderer has the device open |
 
@@ -699,12 +699,16 @@ is unchanged.
 
 ## The equaliser
 
-ADR-0162, Finding 138. Off, nothing below exists and `output.conf` is
-exactly what it was: bit-perfect. On, for the output in use:
+ADR-0162, Finding 138; ADR-0197 for free bands, balance, loudness and
+crossfeed. Off - and with balance centred, loudness and crossfeed off, and no
+room correction - nothing below exists and `output.conf` is exactly what it
+was: bit-perfect. Otherwise, for the output in use:
 
 ```text
 renderer → pcm.output (evotap; integers only) → hw:Loopback,0,0
-           hw:Loopback,1,0 → CamillaDSP (headroom fader, ten Peaking filters) → gexis_eq_out → card
+           hw:Loopback,1,0 → CamillaDSP → gexis_eq_out → card
+CamillaDSP: headroom (Aux1) → each side's 12 band slots → each speaker's room correction
+            → loudness (Aux4) → [crossfeed: 2→4 mixer, filters, 4→2] → each side's balance (Aux2, Aux3)
 ```
 
 - **The loopback** is `snd-aloop` with one substream, by its id `Loopback`
@@ -750,10 +754,37 @@ renderer → pcm.output (evotap; integers only) → hw:Loopback,0,0
   is converted to 48 kHz where the card takes it, else to its highest
   (`eq_engine.playing_rate()`; a card's highest can be 768 kHz, where the
   stage's cost is not measured).
-- **The bands** are ten Peaking filters (Q √2, 31.25 × 2ⁿ Hz), all in the
-  pipeline at 0 dB too. A change is a `PatchConfig` of the bands that moved,
-  heard at once; CamillaDSP's GraphicEqualizer is not used, because it
-  rebuilds its filters on each change and clicks (Finding 138).
+- **The bands** are twelve `Biquad` slots on each side (`band_l_1` …
+  `band_r_12`), all in the pipeline at 0 dB too, so a change of setting -
+  ten bands or free ones - changes values, never the pipeline's shape
+  (ADR-0197 C1). Ten bands fill the first ten slots of both sides with
+  Peaking filters (Q √2, 31.25 × 2ⁿ Hz); a parametric setting fills each
+  side's own with its bands, Peaking, Lowshelf or Highshelf (10 Hz-20 kHz,
+  ±20 dB, Q 0.1-20). A change is a `PatchConfig` of the slots that moved,
+  type, frequency, gain and Q together, heard at once: CamillaDSP 4.1.3 swaps
+  a biquad's coefficients and keeps its state for any of them. Its
+  GraphicEqualizer is not used, because it rebuilds its filters on each
+  change and clicks (Finding 138). 4.1.3 can make a loud transient when a
+  band's frequency moves a long way at once (its 5.0 changelog); measured on
+  a player before the phase closes.
+- **Balance** (ADR-0197 G1, G2) is a `Volume` filter on each side, on faders
+  Aux2 and Aux3, ramped over 200 ms: the side it leans away from is turned
+  down by the balance, up to 12 dB, the other not at all. A cut: no
+  headroom. In the pipeline always, at 0 dB centred.
+- **Loudness** (G5) is CamillaDSP's own `Loudness` filter on fader Aux4,
+  which carries no `Volume` filter: the core sends the player's level in dB
+  (the level control's scale, before the give-back) with
+  `SetFaderExternalVolume` at every change of volume, the only way a 4.1.3
+  Loudness filter follows such a fader. Shelves at 70 Hz and 3.5 kHz, 12 dB
+  an octave, none at −10 dB and above, all of it (+7 and +4 dB) at −30 dB
+  and below, linear in dB between (`equaliser.LOUDNESS_*`). Off is its boosts
+  at 0. Not under Fixed volume, which has no level.
+- **Crossfeed** (G7) is bs2b's three presets as CamillaDSP filters, after
+  Wang-Yue's camilladsp-crossfeed: a mixer from two channels to four, a low
+  shelf (Q 0.5) on each direct path, a first-order lowpass at 650 or 700 Hz
+  and its gain on each cross path, and a mixer back to two. Its mixers are in
+  the pipeline only while it is on, so switching it rebuilds the stage (a
+  moment of silence); a change of strength patches its filters.
 - **The headroom** (D3) is the combined curve's peak at the worst of every
   rate the stage runs at (`equaliser.RATES`, 44.1 to 768 kHz: near half the
   lower rates the top bands narrow, so a treble boost peaks higher at the
@@ -761,7 +792,17 @@ renderer → pcm.output (evotap; integers only) → hw:Loopback,0,0
   a filter does anything (D3 as amended 2026-12-05: the curve bounds steady
   tones only, and narrow cuts ring; 119 clipped samples in 50 minutes on
   sofapi with the curve alone), on the fader Aux1 of a `Volume` filter that
-  ramps over 200 ms. The margin is a hidden setting, `eq_margin` (0-6 dB in
+  ramps over 200 ms. **With free bands, loudness or crossfeed** it is the true
+  curve of each side - shelves included, from 5 Hz, room correction's
+  filters as measured, loudness's shelves at the player's level (each boost
+  rounded up to 0.5 dB) - and crossfeed's bound (each ear's own side through
+  the direct path plus the other side's through the cross path, in phase),
+  at the worst rate (`equaliser.stage_headroom_db`); ten bands with none of
+  them are worked out as before. **Loudness's share moves with the volume**:
+  the lower the level, the more boost and the more headroom, all of it
+  given back where the volume has room to; at high volume there is none,
+  so the top of the slider loses nothing. A rising boost waits for its
+  headroom, as a band does. The margin is a hidden setting, `eq_margin` (0-6 dB in
   0.5 dB steps, not shown in Settings), read when the core starts; a new
   value restarts the core. With every band at 0 and no correction it is 0. The
   room run's check sweeps play the curve's peak lower, without the margin
@@ -803,9 +844,28 @@ renderer → pcm.output (evotap; integers only) → hw:Loopback,0,0
   starts.
 
 The state is kept in the settings database (`_equaliser`): for each output,
-by its card id, `on`, the setting (`sel`, `from`) and the bands; and the
-owner's list. `/state` carries it as `equaliser`; the routes are in
+by its card id, `on`, the setting (`sel`, `from`), the ten bands or the free
+ones (`pbands`, left and right), `balance`, `loudness` and `crossfeed`; and
+the owner's list, each ten-band or parametric, a headphone profile marked
+with its origin and credit. Settings → Audio's *Balance*, *Loudness* and
+*Crossfeed* rows read and write the output in use's (the plain key written
+by Settings is moved into this state). The stage is in the path for an
+output when any of these is in use (`OutputEq.stage_wanted`); a measurement
+of the room flattens the bands and hears none of balance, loudness or
+crossfeed. `/state` carries it as `equaliser`; the routes are in
 [api.md](api.md).
+
+**Headphone profiles** come from OPRA (ADR-0197 G6; data CC BY-SA 4.0):
+`headphones.Catalogue` fetches `database_v1.jsonl` over https from OPRA's mirror for
+open-source players when first searched, keeps a compact copy in
+`/var/cache/gexis-core/opra.json` for 30 days (an older one when OPRA
+cannot be reached), and searches it by the start of each word of the maker
+and model. A profile with a band type the stage lacks (five have a
+low-pass) or past its limits is left out (nine of 12,594 on 2026-12-13).
+Added, it becomes one of the owner's settings, both sides the same; its
+preamp line is not used, the headroom being worked out from the bands. The
+sheet shows OPRA's logo, licence and link, and each profile's maker, as
+OPRA's README asks.
 
 ## Room correction
 

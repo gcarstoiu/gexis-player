@@ -52,8 +52,9 @@ exceptions: over HDMI the sound is not bit-perfect; with *Settings → Audio →
 Volume* on *Software* it is not bit-perfect below 100 %; and Plexamp lowers its
 volume inside its own software, so below 100 in the Plexamp app it is not
 bit-perfect either. With the equaliser, room correction or the speakers'
-alignment on, the sound is changed on purpose, so it is not bit-perfect;
-with all of them off, it is as before.
+alignment on - or *Balance* off centre, *Loudness* or *Crossfeed* on - the
+sound is changed on purpose, so it is not bit-perfect; with all of them off,
+it is as before.
 
 **Is there an equaliser?**
 Yes: *Settings → Audio → Equaliser*, and from the volume drawer, the bar's
@@ -61,7 +62,28 @@ tray or the button beside the phone's volume for a quick change. Ten bands from 
 16 kHz, presets (*Flat*, *Rock*, *Pop*, *Jazz*, *Classical*, *Electronic*,
 *Hip-hop*, *Acoustic*, *Vocal*, *Late night*) and up to ten of your own.
 Each output (the DAC, HDMI, optical) keeps its own setting, and it is off
-until switched on. Every source plays through it.
+until switched on. Every source plays through it. A setting of your own can
+also be **parametric**: up to 12 free bands - peaks and shelves at any
+frequency, gain and width - set for both sides together or each on its own.
+
+**Is there a balance control?**
+Yes: *Settings → Audio → Balance*, up to 12 dB quieter on one side, kept for
+each output. Turning it never makes the other side louder. Off centre, the
+sound is no longer bit-perfect. Room correction already matches the two
+speakers' level; balance is for a seat that is not in the middle.
+
+**Can it correct my headphones?**
+Yes, from OPRA, Roon Labs' open database of headphone corrections (most of
+them fitted by AutoEQ): in the equaliser, **+ Headphone profile**, search for
+your model and add it. It becomes one of your settings, parametric, and can
+be changed like any other. For a more speaker-like stereo picture on
+headphones, *Settings → Audio → Crossfeed* (Light, Medium or Strong).
+
+**Is there a loudness control?**
+Yes: *Settings → Audio → Loudness* adds bass and treble as the volume goes
+down, as ears hear less of both when it is quiet, and nothing at high volume.
+It follows the player's volume, so it is not offered with *Volume* on
+*Fixed*. The *Late night* preset is a fixed version of the same idea.
 
 **Does the equaliser make the music quieter?**
 Not at most volumes. A band that rises would clip a loud passage, so the
