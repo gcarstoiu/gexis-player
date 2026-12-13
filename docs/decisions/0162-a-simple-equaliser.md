@@ -6,7 +6,8 @@ the loopback, a skip's too; held in the engine it refused Squeezelite's
 change of rate, so it was not kept; the Soloist plugin's sink runs on instead;
 amended 2026-12-04, Claude: a stop the look misses caught within about 60 ms;
 amended 2026-12-05, George: D3 lowers 3 dB more than the curve, practically never clipping;
-the margin a hidden setting, George 2026-12-06)
+the margin a hidden setting, George 2026-12-06;
+amended 2026-12-13 by ADR-0197: free bands, balance, loudness and crossfeed in the same stage)
 through a card (below, *Built*). C1-C18 confirmed by George on 2026-10-26;
 D3 amended the same day (the volume gives the headroom back), after his
 question on it. The settings confirmed by
@@ -439,3 +440,13 @@ promise *never*.
   and the number in the equaliser's row - comes from the one value, read
   where they are made, and a rare change does not earn a live path.
   ADR-0022's row appended the same day.
+
+## Amended 2026-12-13: free bands, balance, loudness and crossfeed (ADR-0197)
+
+Phase 42 shares this stage: a setting of the owner's can be parametric (up
+to twelve free bands a side, peak or shelf), and each output keeps balance,
+loudness and crossfeed beside the equaliser. The stage holds twelve band
+slots a side in place of the ten shared bands; it is in the path while any
+of them is in use, so *Off* is bit-perfect only with all of them off. The
+ten bands, the presets, their headroom and this record's decisions are
+otherwise unchanged. See [ADR-0197](0197-balance-and-a-fuller-equaliser.md).
