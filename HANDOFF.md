@@ -84,9 +84,9 @@ stream's first 60 ms, the faders' ramp, now off at the start (C20, seen on
 the real stage: 0 ms at *Starting*, 200 ms after); OPRA's list cost the core
 120 MB, now read by its own process (C21). Settings' three rows and OPRA's
 fetch checked through sofapi's core, each value put back. The manual's panel
-pictures retaken from made-up data (a24502fb). **Open:** George's
-confirmation of the settings rows (ADR-0022), loudness's values by his
-ear, the visualiser beside the stage. Kit: `~/projects/scratch/ph42/meas/`;
+pictures retaken from made-up data (a24502fb). Settings rows appended to
+ADR-0022 on George's confirmation (2026-12-13). **Open:** loudness's values
+by his ear, the visualiser beside the stage. Kit: `~/projects/scratch/ph42/meas/`;
 research notes `~/projects/scratch/ph42/research.md`.
 
 **ADR-0182 in `main`**: `.github/workflows/upstream.yml` runs

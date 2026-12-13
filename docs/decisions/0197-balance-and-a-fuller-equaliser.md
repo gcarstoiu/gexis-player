@@ -241,6 +241,7 @@ by default; hidden under Fixed volume); **[N] Crossfeed** (Audio, for each
 output; Off, Light, Medium, Strong; Off by default); **[H]** loudness's
 reference (−10 dB) and boosts (+7, +4 dB); **[N]** the owner's settings
 gaining a kind (ten bands or parametric) and headphone profiles among them.
+Confirmed by George on 2026-12-13 and appended there.
 
 ## Measured before it is called done
 

@@ -768,3 +768,15 @@ Confirmed by George, 2026-12-06, [ADR-0162](0162-a-simple-equaliser.md) (amended
 | Setting | Mark | Notes |
 |---|---|---|
 | Equaliser margin | [N] | `eq_margin`, under Audio: how much more than the curve's highest point the stage lowers whenever a filter is in it; 0-6 dB in 0.5 dB steps, 3 by default. A hidden setting: not shown in Settings, changed through the API, kept in backups; the core restarts to use a new value |
+
+### Appended 2026-12-13 — balance and a fuller equaliser
+
+Confirmed by George, 2026-12-13, [ADR-0197](0197-balance-and-a-fuller-equaliser.md) C5, C7 and C8:
+
+| Setting | Mark | Notes |
+|---|---|---|
+| Balance | [N] | `balance`, under Audio, kept for each output and in backups; *Centre* by default, up to 12 dB off on either side in 0.5 dB steps (the far side turned down) |
+| Loudness | [N] | `loudness`, under Audio, on or off, kept for each output and in backups; off by default; hidden, and not heard, under Fixed volume |
+| Crossfeed | [N] | `crossfeed`, under Audio, *Off*, *Light*, *Medium* or *Strong*, kept for each output and in backups; *Off* by default |
+| Loudness's strength | [H] | None at −10 dB and above on the volume's dB scale, all of it at −30 dB and below: +7 dB at 70 Hz, +4 dB at 3.5 kHz (to be tuned by ear) |
+| Your equaliser settings: their kind | [N] | Each of the ten is *ten bands* or *parametric* (up to twelve free bands a side); a headphone profile taken from OPRA is saved as one of them |
