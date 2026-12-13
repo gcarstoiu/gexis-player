@@ -85,8 +85,10 @@ first.
   B: to silence at the end.
 - **G3 — Free bands beside the ten.** A: a second kind of setting - the
   presets and today's editor unchanged; one of the owner's can be
-  parametric, up to 12 bands, peak, low shelf or high shelf, 20 Hz-20 kHz,
-  ±12 dB; *Make parametric* keeps the sound; headphone profiles land there.
+  parametric, up to 12 bands, peak, low shelf or high shelf, 10 Hz-20 kHz,
+  ±20 dB (796 of OPRA's 12,594 profiles have a band past ±12 dB, none past
+  ±21; FusionDSP ±20, moOde ±24); *Make parametric* keeps the sound;
+  headphone profiles land there.
   B: the ten bands made movable.
 - **G4 — Each channel on its own.** A: parametric settings only, *Both ·
   Left · Right*. B: every setting.
