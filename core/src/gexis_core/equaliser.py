@@ -904,6 +904,86 @@ LOUDNESS_FADER = 4
 BALANCE_RAMP_MS = 200
 
 
+#: **The stage's three `Volume` filters**: made with no ramp when a stream
+#: starts, so each begins where its fader is set; with one they began at
+#: 0 dB and ramped down over the stream's first 200 ms, and the loudest
+#: settings clipped there (Finding 169). `ramps_on` puts the ramps back once
+#: CamillaDSP runs, so every later move ramps.
+VOLUME_FILTERS = ("headroom", "balance_l", "balance_r")
+
+
+def ramps_on() -> dict:
+    """PatchConfig's filters giving the three `Volume` filters their ramps."""
+    return {"headroom": {"parameters": {"ramp_time": HEADROOM_RAMP_MS}},
+            **{f"balance_{SIDES[side]}": {"parameters": {"ramp_time": BALANCE_RAMP_MS}} for side in (LEFT, RIGHT)}}
+
+
+#: **The largest move a band takes at once without a click** (Finding 169,
+#: a 1 kHz tone through CamillaDSP 4.1.3): a third of an octave, 2 dB, its
+#: width halved or doubled - each heard as nothing (under −63 dBFS against
+#: −24). An octave at once left −54 dBFS, two −36; 6 dB −59, 12 dB −55.
+GLIDE_SEMITONES = 4.0
+GLIDE_DB = 2.0
+GLIDE_Q = 2.0
+#: A move past them goes in parts, one every `GLIDE_S` (more than a chunk,
+#: so each is heard on its own), up to `GLIDE_PARTS`; a longer one is
+#: ducked instead, as a step is.
+GLIDE_PARTS = 4
+GLIDE_S = 0.03
+
+
+def _parts(was, now) -> int:
+    """How many parts one slot's move from `was` to `now` takes."""
+    if was == now:
+        return 0
+    if was[0] != now[0]:
+        return GLIDE_PARTS + 1
+    if not was[2] and not now[2]:
+        return 1  # both at 0 dB: neither does anything
+    _, f0, g0, q0 = was
+    _, f1, g1, q1 = now
+    return max(1, math.ceil(abs(12 * math.log2(f1 / f0)) / GLIDE_SEMITONES - 1e-9),
+               math.ceil(abs(g1 - g0) / GLIDE_DB - 1e-9),
+               math.ceil(abs(math.log2(q1 / q0)) / math.log2(GLIDE_Q) - 1e-9))
+
+
+def stage_moves(was: StagePlay, now: StagePlay, crossfeed_plays: bool = True) -> tuple | None:
+    """**How the stage goes from `was` to `now` without a click** (Finding
+    169): the plays to send in turn, `now` the last - one when the change is
+    small, a few when one band moves far, each part a move a band takes at
+    once. None when it is heard as a step, which is ducked instead: a band's
+    type, more than one band on a side (another setting, a band taken out),
+    a move past `GLIDE_PARTS` parts, loudness on or off, crossfeed's
+    strength or crossfeed on or off (`crossfeed_plays`: two channels).
+    Balance is the faders' and ramps by itself."""
+    if was.loudness != now.loudness:
+        return None
+    if crossfeed_plays and was.crossfeed != now.crossfeed:
+        return None
+    moved = []
+    for side in (LEFT, RIGHT):
+        changed = [slot for slot, (a, b) in enumerate(zip(was.slots[side], now.slots[side])) if a != b]
+        if len(changed) > 1:
+            return None
+        moved += [(side, slot) for slot in changed]
+    parts = max((_parts(was.slots[side][slot], now.slots[side][slot]) for side, slot in moved), default=1)
+    if parts > GLIDE_PARTS:
+        return None
+    if parts <= 1:
+        return (now,)
+    out = []
+    for i in range(1, parts):
+        t = i / parts
+        sides = [list(was.slots[side]) for side in (LEFT, RIGHT)]
+        for side, slot in moved:
+            kind, f0, g0, q0 = was.slots[side][slot]
+            _, f1, g1, q1 = now.slots[side][slot]
+            sides[side][slot] = (kind, f0 * (f1 / f0) ** t, g0 + (g1 - g0) * t, q0 * (q1 / q0) ** t)
+        # Its own curve for the headroom, not the ten bands' sum.
+        out.append(replace(now, slots=(tuple(sides[LEFT]), tuple(sides[RIGHT])), gains=None))
+    return (*out, now)
+
+
 def slot_filter(slot) -> dict:
     kind, freq, gain, q = slot
     return {"type": "Biquad", "parameters": {"type": CAMILLA_TYPES[kind], "freq": float(freq),
@@ -1047,7 +1127,7 @@ def room_lift(room) -> tuple | None:
 
 
 def camilla_config(rate: int, fmt: str, channels: int, gains, playback: str, room=None, delays=None,
-                   levels=None) -> dict:
+                   levels=None, ramps: bool = True) -> dict:
     """**CamillaDSP's configuration for one stream**: captured from the
     loopback at the stream's own rate, format and channels (the renderer
     opened it first and set them), lowered on the headroom fader, then each
@@ -1056,6 +1136,9 @@ def camilla_config(rate: int, fmt: str, channels: int, gains, playback: str, roo
     after its delay (`delays`, ms, or `room`'s) and its level (`levels`, dB,
     or `room`'s), loudness, crossfeed while it is on (two channels), and each
     side's balance; played to `playback` (the rest of the output's chain).
+
+    `ramps` False: the `Volume` filters made without their ramps, for a
+    stream's start (`VOLUME_FILTERS`).
 
     Rate adjust tunes the loopback's clock to the card's (*PCM Rate Shift*),
     which passes the samples through unchanged; `stop_on_inactive` lets the
@@ -1116,4 +1199,7 @@ def camilla_config(rate: int, fmt: str, channels: int, gains, playback: str, roo
         for channel in (LEFT, RIGHT):
             pipeline.append({"type": "Filter", "channels": [channel], "names": [f"balance_{SIDES[channel]}"]})
     config["pipeline"] = pipeline
+    if not ramps:
+        for name in VOLUME_FILTERS:
+            filters[name]["parameters"]["ramp_time"] = 0
     return config

@@ -3,6 +3,7 @@ crossfeed and headphone profiles - the model, the headroom, CamillaDSP's
 configuration, the engine's live changes and the controller."""
 import json
 import math
+from dataclasses import replace
 
 import pytest
 
@@ -233,7 +234,7 @@ async def _playing(monkeypatch, tmp_path, play):
     monkeypatch.setattr(eq_engine, "RAMP_S", 0)
     await rig.engine.configure("sndrpihifiberry", play)
     rig.amixer = contents()
-    await rig.engine._look()
+    await rig.look()
     rig.camilla.sent.clear()
     return rig
 
@@ -257,6 +258,8 @@ async def test_a_bands_type_and_frequency_change_in_place(monkeypatch, tmp_path)
     assert patch == {f"band_{s}_1": {"parameters": {"type": "Highshelf", "freq": 8000.0, "gain": 3.0, "q": 0.7}}
                      for s in "lr"}
     assert not [s for s in rig.camilla.sent if s[0] == "SetConfigJson"], "the pipeline's shape stays"
+    assert min(a[1] for n, a in rig.camilla.sent if n == "SetFaderVolume" and a[0] == 1) < -60, \
+        "a type is a step: ducked (Finding 169)"
 
 
 async def test_loudness_follows_the_level_and_its_room_comes_first(monkeypatch, tmp_path):
@@ -389,3 +392,100 @@ async def test_the_catalogue_keeps_its_copy_and_falls_back_to_an_old_one(tmp_pat
     found = await catalogue.search("orla")
     assert found["count"] == 1 and found["attribution"]["licence"] == "CC BY-SA 4.0"
     assert (await catalogue.profile("orla:one::a"))["name"] == "Orla One"
+
+
+
+class _Serving:
+    """OPRA's mirror, from memory."""
+
+    def __init__(self, body):
+        self.body = body
+        self.status = 200
+        self.content = self
+
+    def get(self, *a, **k):
+        return self
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *exc):
+        return False
+
+    async def iter_chunked(self, n):
+        for i in range(0, len(self.body), n):
+            yield self.body[i:i + n]
+
+    async def close(self):
+        pass
+
+
+async def test_the_list_is_read_by_a_process_of_its_own_and_let_go_when_idle(tmp_path):
+    """Read in the core, the download left it about 120 MB larger for good
+    (Finding 169)."""
+    cache = tmp_path / "opra.json"
+    body = "\n".join(json.dumps(line) for line in OPRA).encode()
+    catalogue = headphones.Catalogue(user_agent="t", cache=cache, session_factory=lambda: _Serving(body),
+                                     clock=lambda: 1_000_000.0)
+    assert (await catalogue.search("orla"))["count"] == 1
+    kept = json.loads(cache.read_text())
+    assert kept["at"] == 1_000_000.0 and [p["id"] for p in kept["profiles"]] == ["orla:one::a"]
+    assert [p.name for p in tmp_path.iterdir()] == ["opra.json"], "the download and the part gone"
+    catalogue._forget()
+    assert catalogue._profiles is None
+    assert (await catalogue.profile("orla:one::a"))["name"] == "Orla One", "read again from the kept copy"
+
+
+# ---- Finding 169: how the stage moves ------------------------------------------
+
+def _play(*bands, **extras):
+    side = eq.slots_of(bands)
+    return eq.StagePlay((side, side), gains=None, **extras)
+
+
+def test_a_small_move_goes_at_once():
+    was = _play(("peak", 1000.0, 6.0, 2.0))
+    for now in (_play(("peak", 1000.0 * 2 ** (4 / 12), 6.0, 2.0)), _play(("peak", 1000.0, 8.0, 2.0)),
+                _play(("peak", 1000.0, 6.0, 4.0)), _play(("peak", 1000.0, 6.0, 2.0), balance=3.0)):
+        assert eq.stage_moves(was, now) == (now,)
+
+
+def test_a_far_move_goes_in_parts_each_small():
+    was, now = _play(("peak", 1000.0, 6.0, 2.0)), _play(("peak", 2000.0, 0.0, 2.0))
+    moves = eq.stage_moves(was, now)
+    assert len(moves) == 3 and moves[-1] == now, "an octave: three thirds; 6 dB: three 2 dB"
+    freqs = [was.slots[0][0][1]] + [m.slots[0][0][1] for m in moves]
+    gains = [was.slots[0][0][2]] + [m.slots[0][0][2] for m in moves]
+    assert all(12 * math.log2(b / a) <= eq.GLIDE_SEMITONES + 1e-9 for a, b in zip(freqs, freqs[1:]))
+    assert all(abs(b - a) <= eq.GLIDE_DB + 1e-9 for a, b in zip(gains, gains[1:]))
+    assert all(m.slots[0] == m.slots[1] for m in moves), "both sides together"
+    assert all(m.gains is None for m in moves[:-1]), "their own curves for the headroom"
+
+
+def test_a_step_is_none():
+    was = _play(("peak", 1000.0, 6.0, 2.0), ("peak", 3000.0, -2.0, 1.0))
+    assert eq.stage_moves(was, _play(("low_shelf", 1000.0, 6.0, 0.71), ("peak", 3000.0, -2.0, 1.0))) is None
+    assert eq.stage_moves(was, _play(("peak", 3000.0, -2.0, 1.0))) is None, "a band out: both slots move"
+    assert eq.stage_moves(was, _play(("peak", 1000.0 * 2 ** 2, 6.0, 2.0), ("peak", 3000.0, -2.0, 1.0))) is None, \
+        "two octaves at once: past four parts"
+    assert eq.stage_moves(was, replace(was, loudness=True)) is None
+    assert eq.stage_moves(was, replace(was, crossfeed="light")) is None
+    assert eq.stage_moves(replace(was, crossfeed="light"), replace(was, crossfeed="strong")) is None
+
+
+def test_crossfeed_that_does_not_play_and_a_silent_band_are_no_step():
+    was = _play(("peak", 1000.0, 6.0, 2.0))
+    now = replace(was, crossfeed="medium")
+    assert eq.stage_moves(was, now, crossfeed_plays=False) == (now,), "one channel: no crossfeed"
+    added = _play(("peak", 1000.0, 6.0, 2.0), ("peak", 5000.0, 0.0, 1.0))
+    assert eq.stage_moves(was, added) == (added,), "a band added at 0 dB does nothing yet"
+
+
+def test_the_start_s_configuration_has_no_ramps_and_the_patch_puts_them_back():
+    config = eq.camilla_config(44100, "S32_LE", 2, _play(("peak", 1000.0, 6.0, 2.0)), "out", ramps=False)
+    assert {n: config["filters"][n]["parameters"]["ramp_time"] for n in eq.VOLUME_FILTERS} == \
+        {"headroom": 0, "balance_l": 0, "balance_r": 0}
+    built = eq.camilla_config(44100, "S32_LE", 2, _play(("peak", 1000.0, 6.0, 2.0)), "out")
+    patch = eq.ramps_on()
+    for name in eq.VOLUME_FILTERS:
+        assert patch[name]["parameters"]["ramp_time"] == built["filters"][name]["parameters"]["ramp_time"] == 200

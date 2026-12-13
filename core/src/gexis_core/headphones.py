@@ -9,6 +9,12 @@ way); open-source players fetch `database_v1.jsonl` from its mirror (its
 searches, keeps a compact copy for a month, and searches that copy. Nothing
 of it ships in the player's packages.
 
+**Its memory** (Finding 169): read in the core, the download left the core
+about 120 MB larger for good. It is read by a process of its own
+(`python -m gexis_core.headphones`), which writes the compact copy; the core
+holds only that (about 40 MB on a Pi 4), and lets it go `IDLE_S` after the
+last search.
+
 A profile added becomes one of the owner's settings, parametric (the
 equaliser's `add_profile`). OPRA asks a browser of its database to show its
 logo, what it is and a link, and each profile to credit its maker, more
@@ -20,6 +26,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import sys
 import time
 from pathlib import Path
 from typing import Callable
@@ -45,6 +52,10 @@ CACHE = Path("/var/cache/gexis-core/opra.json")
 #: A month: profiles are added, rarely changed.
 FRESH_S = 30 * 86400
 FETCH_TIMEOUT_S = 90
+#: Reading the download (about 4 s on a Pi 4).
+PARSE_TIMEOUT_S = 120
+#: The list let go this long after its last use.
+IDLE_S = 600
 RESULTS = 30
 
 KINDS = {"over_the_ear": "Over-ear", "on_ear": "On-ear", "in_ear": "In-ear", "earbuds": "Earbuds"}
@@ -149,6 +160,7 @@ class Catalogue:
         self._profiles: list[dict] | None = None
         self._by_id: dict[str, dict] = {}
         self._lock = asyncio.Lock()
+        self._forget_at: asyncio.TimerHandle | None = None
 
     async def search(self, text: str) -> dict:
         profiles = await self._ready()
@@ -164,6 +176,7 @@ class Catalogue:
 
     async def _ready(self) -> list[dict]:
         async with self._lock:
+            self._used()
             if self._profiles is not None:
                 return self._profiles
             kept = self._read()
@@ -172,6 +185,17 @@ class Catalogue:
             self._profiles = kept
             self._by_id = {p["id"]: p for p in kept}
             return kept
+
+    def _used(self) -> None:
+        if self._forget_at is not None:
+            self._forget_at.cancel()
+        self._forget_at = asyncio.get_running_loop().call_later(IDLE_S, self._forget)
+
+    def _forget(self) -> None:
+        """Let the list go; the next search reads the kept copy again."""
+        self._profiles = None
+        self._by_id = {}
+        self._forget_at = None
 
     def _read(self) -> list[dict] | None:
         try:
@@ -185,17 +209,22 @@ class Catalogue:
         return data if isinstance(data, list) else None
 
     async def _fetch(self) -> list[dict]:
+        """The download to a file, read by a process of its own into the
+        kept copy, which is then read here."""
         logger.info("headphones: fetching OPRA's list")
+        raw = self._cache.with_name(self._cache.name + ".download")
         session = (self._session_factory() if self._session_factory
                    else aiohttp.ClientSession(headers={"User-Agent": self._user_agent}))
         try:
             async with session.get(self._url, timeout=aiohttp.ClientTimeout(total=FETCH_TIMEOUT_S)) as response:
                 if response.status != 200:
                     raise HeadphonesError("The list of headphones could not be fetched. Try again later.")
-                lines = []
-                async for line in response.content:
-                    lines.append(line)
+                self._cache.parent.mkdir(parents=True, exist_ok=True)
+                with open(raw, "wb") as out:
+                    async for chunk in response.content.iter_chunked(1 << 16):
+                        out.write(chunk)
         except (aiohttp.ClientError, asyncio.TimeoutError, OSError) as exc:
+            raw.unlink(missing_ok=True)
             logger.warning("headphones: OPRA's list could not be fetched: %s", exc)
             stale = self._read_stale()
             if stale is not None:
@@ -204,16 +233,33 @@ class Catalogue:
                                   "Check the player is online.") from exc
         finally:
             await session.close()
-        profiles = await asyncio.get_running_loop().run_in_executor(None, parse, lines)
-        logger.info("headphones: %d profiles from OPRA", len(profiles))
         try:
-            self._cache.parent.mkdir(parents=True, exist_ok=True)
-            temporary = self._cache.with_suffix(".tmp")
-            temporary.write_text(json.dumps({"at": self._clock(), "profiles": profiles}))
-            temporary.replace(self._cache)
-        except OSError as exc:
-            logger.warning("headphones: cannot keep OPRA's list: %s", exc)
-        return profiles
+            await self._parse(raw)
+        finally:
+            raw.unlink(missing_ok=True)
+        kept = self._read()
+        if kept is None:
+            raise HeadphonesError("The list of headphones could not be read. Try again later.")
+        logger.info("headphones: %d profiles from OPRA", len(kept))
+        return kept
+
+    async def _parse(self, raw: Path) -> None:
+        written = self._cache.with_name(self._cache.name + ".tmp")
+        proc = await asyncio.create_subprocess_exec(
+            sys.executable, "-m", "gexis_core.headphones", str(raw), str(written), repr(float(self._clock())),
+            stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE)
+        try:
+            _, err = await asyncio.wait_for(proc.communicate(), PARSE_TIMEOUT_S)
+        except asyncio.TimeoutError:
+            proc.kill()
+            await proc.wait()
+            err = b"timed out"
+        if proc.returncode != 0:
+            written.unlink(missing_ok=True)
+            why = err.decode("utf-8", "replace").strip().splitlines() or [f"exit {proc.returncode}"]
+            logger.warning("headphones: OPRA's list could not be read: %s", why[-1])
+            raise HeadphonesError("The list of headphones could not be read. Try again later.")
+        written.replace(self._cache)
 
     def _read_stale(self) -> list[dict] | None:
         """An old copy rather than none, when OPRA cannot be reached."""
@@ -222,3 +268,17 @@ class Catalogue:
         except (OSError, ValueError, AttributeError):
             return None
         return data if isinstance(data, list) else None
+
+
+def _main(argv: list[str]) -> int:
+    """`python -m gexis_core.headphones <download> <out> <at>`: the download
+    read into the kept copy, stamped `at`."""
+    raw, out, at = argv[1], Path(argv[2]), float(argv[3])
+    with open(raw, "rb") as lines:
+        profiles = parse(lines)
+    out.write_text(json.dumps({"at": at, "profiles": profiles}))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(_main(sys.argv))
