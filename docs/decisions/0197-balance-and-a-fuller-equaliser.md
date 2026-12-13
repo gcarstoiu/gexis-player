@@ -211,6 +211,27 @@ a sound.
   numbers; the new stage's curve runs from 5 Hz on the same spacing, for
   free bands down to 10 Hz.
 
+After the measurement on sofapi ([Finding 169](../findings/169-balance-and-a-fuller-equaliser-measured.md)):
+
+- **C18 - A band moves at once by up to a third of an octave, 2 dB and a
+  doubling of its width**; further, in up to four parts 30 ms apart, the
+  fader lowered by the most any part needs (`equaliser.stage_moves`), so a
+  quick drag stays clean. CamillaDSP 5.0 is not needed for it.
+- **C19 - A change heard as a step is ducked**: a band's type, another
+  setting (choosing a preset included, which clicked before this phase), a
+  band taken out, *Make parametric*, a move past four parts, loudness on or
+  off, crossfeed's strength or crossfeed on or off. The headroom fader goes
+  60 dB down over its ramp, the change is made, and it comes back: about
+  0.3 s of near silence in place of a click. Room correction's changes stay
+  as they were.
+- **C20 - A stream starts with the `Volume` filters unramped**, given their
+  ramps back once CamillaDSP runs: the headroom began at 0 dB and took
+  200 ms to come down, and the loudest settings clipped there.
+- **C21 - OPRA's download is read by a process of its own**, and the core
+  lets the list go ten minutes after the last search: read in the core it
+  left the core about 120 MB larger for good; the compact copy is about
+  40 MB while it is held.
+
 ## Settings (ADR-0022)
 
 Proposed to George at the end of the build, appended only after he
@@ -222,6 +243,12 @@ reference (−10 dB) and boosts (+7, +4 dB); **[N]** the owner's settings
 gaining a kind (ten bands or parametric) and headphone profiles among them.
 
 ## Measured before it is called done
+
+Measured 2026-12-13 on sofapi, silently ([Finding 169](../findings/169-balance-and-a-fuller-equaliser-measured.md)):
+small moves clean, steps ducked or moved in parts (C18, C19); the cost
+3.0 % of a core at 44.1 kHz and 11.4 % at 192 kHz with everything at once;
+nothing clipped once the start was fixed (C20); balance exact to 0.001 dB.
+Still open: loudness's values by ear, and the visualiser beside it.
 
 - No click when a band's frequency, width or type moves under music (if
   4.1.3 clicks: small steps, or CamillaDSP 5.0); none when balance, loudness
