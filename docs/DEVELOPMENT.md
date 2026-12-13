@@ -4743,8 +4743,22 @@ volume. All in the equaliser's stage (ADR-0162), beside room correction
 
 First step (2026-12-13): what the stage holds and what each part costs,
 the decisions for George, and mock-ups of the change, made-up data only;
-recorded as [ADR-0197](decisions/0197-balance-and-a-fuller-equaliser.md),
-proposed. Nothing built.
+recorded as [ADR-0197](decisions/0197-balance-and-a-fuller-equaliser.md).
+
+**Decided 2026-12-13** (George): the recommendation on each of G1-G7 -
+balance in the stage, up to 12 dB a side, kept for each output; free bands
+as a second kind of setting (up to 12 a side, ±20 dB after the industry's
+ranges were laid beside it); each side apart for parametric settings;
+loudness's room taken from the volume; headphone profiles from OPRA;
+crossfeed Off, Light, Medium, Strong on every output. The choices after
+these are Claude's, shown to George at the end of the build (ADR-0197
+C1-C17).
+
+**Built 2026-12-13** on `ph-eq-balance`: core suite and UI build green, the
+screens checked with made-up data on the panel, the bars and the phone; the
+manual, FAQ, technical guide and API document updated. Not yet on a player
+(acceptance 2 and 3: a preview on sofapi at George's word, then the
+measurements).
 
 **Acceptance (draft):**
 

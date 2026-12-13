@@ -1,7 +1,10 @@
 # ADR-0197 — Balance and a fuller equaliser
 
-**Status:** **Proposed** 2026-12-13 (Claude, from Phase 42's investigation;
-G1-G7 are George's, put to him one at a time with mock-ups of each change).
+**Status:** **Accepted** 2026-12-13 (George took the recommendation on each
+of G1-G7 the same day, G3 at ±20 dB; the choices after these are Claude's,
+by his word, shown to him at the end of the build: C1-C17 below). Proposed
+the same day from Phase 42's investigation. **Built** 2026-12-13 on
+`ph-eq-balance`; not yet on a player.
 **Amends:** [ADR-0162](0162-a-simple-equaliser.md) (a second kind of setting;
 the stage in the path for balance, loudness and crossfeed). Phase 42
 (`ph-eq-balance`).
@@ -71,8 +74,12 @@ committed):
 
 ## The choices (George's)
 
-The mock-ups show the recommendations (made-up data only). Recommended
-first.
+The mock-ups showed the recommendations (made-up data only). Recommended
+first. **Decided 2026-12-13 (George): A on each.** After the decision was
+put, the industry's practice for each was laid beside it (the research
+notes); it changed G3's range from ±12 to ±20 dB, since 796 of OPRA's
+12,594 profiles have a band past ±12. George also handed the choices from
+here on to Claude, to be shown to him at the end of the build.
 
 - **G1 — Where balance acts.** A: in the stage, a ramped level on each
   speaker - every output and volume type, Fixed included; it keeps the stage
@@ -106,7 +113,7 @@ first.
   every output, off by default. B: on or off, one strength, the 3.5 mm jack
   only.
 
-## Claude's (technical), shown to George after the build
+## Claude's (technical), as proposed
 
 - The pipeline's shape fixed: twelve slots on each side hold the ten bands
   or a parametric setting, so a change of setting changes values only.
@@ -120,11 +127,99 @@ first.
   balance set, the editor says *Off*, not *bit-perfect*.
 - The routes *internal* until the phase closes (ADR-0162 C16).
 
+## Built (2026-12-13)
+
+On `ph-eq-balance` from `next`: `equaliser.py` (free bands, each side,
+balance, loudness, crossfeed, the stage for an output, its headroom and
+CamillaDSP's configuration), `eq_engine.py` (the live changes, the level for
+loudness), `eq_control.py` (the routes' operations, the stage in the path),
+`headphones.py` (OPRA's list), the routes `/equaliser/headphones`, the
+Settings rows; `EqParametric.svelte`, the editor, the headphone sheet and
+Balance's sheet on the panel, the bars and the phone. Core suite and the UI
+build green; the screens checked with made-up data at 1280 × 800, 1280 ×
+400, 1850 × 400 and the phone. Not yet on a player: nothing of it has made
+a sound.
+
+### Claude's choices (by George's word, shown to him at the end)
+
+- **C1 - The stage's shape is fixed**: twelve `Biquad` slots a side
+  (`band_l_1` … `band_r_12`); ten bands fill the first ten of both sides, a
+  parametric setting each side's own; a spare slot is a Peaking filter at
+  0 dB. A change of setting, kind or band changes values only.
+- **C2 - The faders**: the headroom on Aux1 as before; balance a `Volume`
+  filter on each side on Aux2 and Aux3, ramped over 200 ms; loudness on Aux4
+  through `SetFaderExternalVolume`, sent only while loudness is on, so a
+  volume moved without it sends CamillaDSP nothing.
+- **C3 - The order in the stage**: headroom, bands, room correction,
+  loudness, crossfeed, then balance last, so it sets what each speaker or
+  ear finally gets.
+- **C4 - The stage in the path** while any part is in use
+  (`OutputEq.stage_wanted`); loudness does not count under Fixed volume.
+  With the equaliser off and the stage kept, the editor says *Off* (not
+  *bit-perfect*) and its note names what is in use.
+- **C5 - Balance, Loudness and Crossfeed are Settings → Audio rows** whose
+  values are the output in use's, kept in the equaliser's own state; the
+  plain key Settings writes is moved there. Balance is edited in the
+  Settings slider sheet every number row uses (L to R, with **Centre**, the
+  fill from the centre), not on an inline slider as the mock-up drew it; the
+  row reads *Centre* or *Left −2 dB*.
+- **C6 - A room measurement** flattens the bands and hears none of balance,
+  loudness or crossfeed.
+- **C7 - Loudness's starting values**: none at −10 dB and above on the
+  volume's dB scale, all of it at −30 dB and below (about two thirds and a
+  third of the cubic slider); +7 dB bass, +4 dB treble. To be tuned by
+  George's ear on a preview. Its headroom follows the level, each boost
+  rounded up to 0.5 dB; a rising boost waits for its room.
+- **C8 - Headphone profiles**: both sides the same; credited to their author
+  and details (*AutoEQ · Measured by …*); a name taken gets *2*, *3*; they
+  count among the ten of one's own; a profile's preamp line is not used (the
+  headroom is worked out from the bands). OPRA's list is fetched over https
+  when first searched, kept 30 days in `/var/cache/gexis-core/opra.json`, an
+  older copy used when OPRA cannot be reached; searched by the start of each
+  word of the maker and model, 30 shown. The nine the stage cannot play (a
+  low-pass band, more than 12 bands, a band below 10 Hz) are left out.
+- **C9 - A free band's values**: 10 Hz-20 kHz kept to 0.1 Hz, ±20 dB to
+  0.1 dB, Q 0.1-20 to 0.01. Steppers move a semitone, 0.5 dB and a sixth
+  of an octave's ratio; a drag sets frequency and gain at once, gain in
+  0.5 dB steps within the graph's ±12 dB; past it the steppers go, and the
+  point sits on the edge.
+- **C10 - Make parametric** turns only the bands off 0 dB into free peaks
+  (same centres and width, so the same sound), as Custom from the setting it
+  came from; on every screen.
+- **C11 - Channel**: *Both* edits the two sides together, making them the
+  same; a setting whose sides differ opens on *Left*; the other side's curve
+  is dashed.
+- **C12 - The bars' compact form**: Add and Remove as small buttons and
+  *Channel* in the row of bands; the type one button that steps through the
+  three; the steppers without their labels (their values name them). Checked
+  at the bars' logical sizes.
+- **C13 - The free bands' graph** is 20 Hz-20 kHz on a log axis, ±12 dB as
+  the ten bands', drawing the true response (the ten bands keep their line
+  through the knobs).
+- **C14 - OPRA's logo** is bundled, its own drawn light on the dark screens
+  at 192 px, beside its name, licence and link on the sheet; credited in
+  *Settings → Credits* with OPRA as a service and with bs2b and Wang-Yue's
+  crossfeed values.
+- **C15 - Crossfeed's filters** are Wang-Yue's for bs2b's three presets (a
+  Q 0.5 low shelf on the direct path, a first-order lowpass and its gain on
+  the cross); *Light* 650 Hz at 9.5 dB, *Medium* 700 at 6, *Strong* 700 at
+  4.5. Linkwitz's lighter setting, which moOde and FusionDSP add, is left
+  out, as G7 had it.
+- **C16 - The routes stay *internal*** until the phase closes (ADR-0162
+  C16).
+- **C17 - The ten bands' headroom is worked out as before**, to the same
+  numbers; the new stage's curve runs from 5 Hz on the same spacing, for
+  free bands down to 10 Hz.
+
 ## Settings (ADR-0022)
 
-Proposed once G1-G7 are decided, appended only after George confirms:
-balance, loudness and crossfeed, each kept for each output; the owner's
-settings gaining a kind and, when parametric, each side's bands.
+Proposed to George at the end of the build, appended only after he
+confirms: **[N] Balance** (Audio, for each output; Centre by default, up to
+12 dB a side in 0.5 dB steps); **[N] Loudness** (Audio, for each output; off
+by default; hidden under Fixed volume); **[N] Crossfeed** (Audio, for each
+output; Off, Light, Medium, Strong; Off by default); **[H]** loudness's
+reference (−10 dB) and boosts (+7, +4 dB); **[N]** the owner's settings
+gaining a kind (ten bands or parametric) and headphone profiles among them.
 
 ## Measured before it is called done
 

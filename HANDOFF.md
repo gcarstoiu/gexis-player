@@ -66,10 +66,15 @@ needle tails in a letterbox band).
 
 **Phase 42, balance and a fuller equaliser** (`ph-eq-balance`, added and
 started 2026-12-13 by George, beside 39): the Roadmap's *Balance* and *A
-fuller equaliser* as one phase. Investigated the same day: ADR-0197
-proposed with the choices for George (G1-G7), mock-ups of each change with
-made-up data, the outside facts in `~/projects/scratch/ph42/research.md`.
-Nothing built; next, George's decisions, one at a time.
+fuller equaliser* as one phase. Investigated, decided (George: the
+recommendation on each of G1-G7, G3 at ±20 dB; the rest Claude's, C1-C17 in
+ADR-0197) and built the same day on `ph-eq-balance` in
+`~/projects/gexis-player-ph42`: core suite and UI build green, screens
+checked with made-up data (`~/projects/scratch/ph42/run.sh`, a mocked
+core). Next: the end-of-build list to George (C1-C17 and the settings rows
+for ADR-0022), then a preview on sofapi at his word and acceptance 3's
+measurements; the manual's equaliser pictures retaken there with the demo
+library. Research notes: `~/projects/scratch/ph42/research.md`.
 
 **ADR-0182 in `main`**: `.github/workflows/upstream.yml` runs
 `packaging/upstream-daily.sh` daily (a bump branch for a part packaged here,
