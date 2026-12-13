@@ -4728,6 +4728,38 @@ GPL-3.0) and how a fix made upstream would reach us.
    visualiser button behave as before.
 6. Nothing in the build fetched from an archived repository.
 
+### Phase 42 — Balance and a fuller equaliser
+
+**ID:** `ph-eq-balance` · added 2026-12-13 as 42 (George).
+
+**Added and started 2026-12-13** (George), beside Phase 39, whose sessions
+wait for him: the Roadmap's ideas *Balance* (Should) and *A fuller
+equaliser* (Could, 2026-12-03's review of Volumio's and moOde's requests)
+made one phase. Balance between the speakers; bands with free frequency,
+width and gain, shelves among them; each channel set on its own; headphone
+profiles (AutoEQ); crossfeed for headphones; loudness that follows the
+volume. All in the equaliser's stage (ADR-0162), beside room correction
+(ADR-0175, ADR-0177, ADR-0187).
+
+First step (2026-12-13): what the stage holds and what each part costs,
+the decisions for George, and mock-ups of the change, made-up data only;
+recorded as [ADR-0197](decisions/0197-balance-and-a-fuller-equaliser.md),
+proposed. Nothing built.
+
+**Acceptance (draft):**
+
+1. ADR-0197 decided by George; its settings appended to ADR-0022's
+   inventory once he confirms them.
+2. Built as decided and drawn on the panel, the bars and the phone, and seen
+   by George on a preview before any release.
+3. Measured on a Pi 4 before it is called done: no click when a band's
+   frequency, width or type changes under music, nor when balance, loudness
+   or crossfeed changes; the stage's cost with the most bands on both
+   channels, crossfeed and loudness, at 44.1 and 192 kHz with the
+   visualiser; nothing clipped through the loudest setting with test tones
+   at -1 dBFS; balance's level on each side read through the card.
+4. The manual, FAQ, technical guide and the API's documents updated.
+
 
 ### Parked
 

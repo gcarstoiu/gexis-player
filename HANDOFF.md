@@ -64,6 +64,13 @@ skin folders carry upstream's own brand format icons; placements left as
 upstream drew them (on bezels, weak contrast, bars a few px past a panel,
 needle tails in a letterbox band).
 
+**Phase 42, balance and a fuller equaliser** (`ph-eq-balance`, added and
+started 2026-12-13 by George, beside 39): the Roadmap's *Balance* and *A
+fuller equaliser* as one phase. Investigated the same day: ADR-0197
+proposed with the choices for George (G1-G7), mock-ups of each change with
+made-up data, the outside facts in `~/projects/scratch/ph42/research.md`.
+Nothing built; next, George's decisions, one at a time.
+
 **ADR-0182 in `main`**: `.github/workflows/upstream.yml` runs
 `packaging/upstream-daily.sh` daily (a bump branch for a part packaged here,
 an issue otherwise). *Allow GitHub Actions to create and approve pull
