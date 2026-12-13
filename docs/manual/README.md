@@ -1102,6 +1102,8 @@ each band:
   whose sides differ opens on *Left*. Editing under *Both* makes the two
   sides the same.
 
+![Free bands, the left side chosen](images/panel-equaliser-parametric.webp)
+
 On the phone the bands are rows under the curve; tap one to open its type
 and steppers.
 
