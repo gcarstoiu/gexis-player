@@ -71,7 +71,7 @@ recommendation on each of G1-G7, G3 at ±20 dB; the rest Claude's, C1-C17 in
 ADR-0197) and built the same day on `ph-eq-balance` in
 `~/projects/gexis-player-ph42`: core suite and UI build green, screens
 checked with made-up data (`~/projects/scratch/ph42/run.sh`, a mocked
-core). Next: the end-of-build list to George (C1-C17 and the settings rows
+core); GitHub's checks green on the branch, preview packages built (release run 49125777630, not installed). Next: the end-of-build list to George (C1-C17 and the settings rows
 for ADR-0022), then a preview on sofapi at his word and acceptance 3's
 measurements; the manual's equaliser pictures retaken there with the demo
 library. Research notes: `~/projects/scratch/ph42/research.md`.
