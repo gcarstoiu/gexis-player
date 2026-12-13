@@ -428,6 +428,52 @@
         }
       },
       {
+        "key": "balance",
+        "type": "number",
+        "label": "Balance",
+        "marks": "N",
+        "note": "The side it leans away from is turned down; the centre changes nothing. Kept for each output.",
+        "min": -12,
+        "max": 12,
+        "step": 0.5,
+        "unit": "dB",
+        "default": 0,
+        "widget": "balance"
+      },
+      {
+        "key": "loudness",
+        "type": "toggle",
+        "label": "Loudness",
+        "marks": "N",
+        "note": "Fuller bass and treble when the volume is low, fading out as it rises. Kept for each output.",
+        "default": false,
+        "onlyWhen": [
+          "output_mode",
+          {
+            "not": "Fixed"
+          }
+        ]
+      },
+      {
+        "key": "crossfeed",
+        "type": "choice",
+        "label": "Crossfeed",
+        "marks": "N",
+        "options": [
+          "Off",
+          "Light",
+          "Medium",
+          "Strong"
+        ],
+        "default": "Off",
+        "optionNotes": {
+          "Off": "Each ear hears only its own side, as headphones do.",
+          "Light": "For headphones: 650 Hz at 9.5 dB (Jan Meier), the least.",
+          "Medium": "For headphones: 700 Hz at 6 dB (Chu Moy).",
+          "Strong": "For headphones: 700 Hz at 4.5 dB (bs2b's own), the most."
+        }
+      },
+      {
         "key": "equaliser",
         "type": "readonly",
         "kind": "equaliser",

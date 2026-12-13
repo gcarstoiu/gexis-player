@@ -2,6 +2,7 @@
 CamillaDSP, systemd and ALSA's tools played by fakes."""
 import asyncio
 import json
+import math
 from pathlib import Path
 
 import pytest
@@ -141,13 +142,16 @@ async def test_a_stream_starts_it_at_its_own_rate_lowered_first(monkeypatch, tmp
     rig.amixer = contents(rate=96000, fmt=6)
     await rig.engine._look()
     names = [s[0] for s in rig.camilla.sent if s[0] != "close"]
-    assert names[:2] == ["SetFaderVolume", "SetConfigJson"], "the room before the boost"
+    assert names[:5] == ["SetFaderVolume"] * 3 + ["SetFaderExternalVolume", "SetConfigJson"], \
+        "the room before the boost; balance's faders and loudness's level before the stage runs"
     assert rig.camilla.sent[1] == ("SetFaderVolume", [1, -8.0]), "Rock's 5 dB and the margin"
+    assert rig.camilla.sent[2:4] == [("SetFaderVolume", [2, -0.0]), ("SetFaderVolume", [3, -0.0])], "centred"
     config = json.loads(next(a for n, a in rig.camilla.sent if n == "SetConfigJson"))
     assert config["devices"]["samplerate"] == 96000
     assert config["devices"]["capture"]["format"] == "S24_4_RJ_LE"
     assert config["devices"]["playback"]["device"] == "gexis_eq_out"
-    assert config["filters"]["band_31"]["parameters"]["gain"] == 4
+    assert config["filters"]["band_l_1"]["parameters"]["gain"] == 4
+    assert config["filters"]["band_r_1"]["parameters"]["gain"] == 4
 
 
 async def test_a_dragged_band_is_patched_and_the_headroom_moves_first(monkeypatch, tmp_path):
@@ -160,11 +164,15 @@ async def test_a_dragged_band_is_patched_and_the_headroom_moves_first(monkeypatc
     await rig.engine.configure("sndrpihifiberry", (0, 0, 6, 0, 0, 0, 0, 0, 0, 0))
     await rig.settle()
     assert rig.camilla.sent[0] == ("SetFaderVolume", [1, -9.0]), "a rising headroom first"
-    assert rig.camilla.sent[1] == ("PatchConfig", {"filters": {"band_125": {"parameters": {"gain": 6}}}})
+    band = {"type": "Peaking", "freq": 125.0, "gain": 6.0, "q": math.sqrt(2)}
+    assert rig.camilla.sent[1] == ("PatchConfig", {"filters": {"band_l_3": {"parameters": band},
+                                                               "band_r_3": {"parameters": band}}})
     rig.camilla.sent.clear()
     await rig.engine.configure("sndrpihifiberry", eq.FLAT)
     await rig.settle()
-    assert rig.camilla.sent == [("PatchConfig", {"filters": {"band_125": {"parameters": {"gain": 0}}}}),
+    flat = {**band, "gain": 0.0}
+    assert rig.camilla.sent == [("PatchConfig", {"filters": {"band_l_3": {"parameters": flat},
+                                                             "band_r_3": {"parameters": flat}}}),
                                 ("SetFaderVolume", [1, -0.0])], "a falling one after the cut"
 
 
@@ -177,7 +185,7 @@ async def test_a_change_while_nothing_plays_waits_for_the_next_stream(monkeypatc
     rig.amixer = contents()
     await rig.engine._look()
     config = json.loads(next(a for n, a in rig.camilla.sent if n == "SetConfigJson"))
-    assert config["filters"]["band_31"]["parameters"]["gain"] == 3
+    assert config["filters"]["band_l_1"]["parameters"]["gain"] == 3
 
 
 async def test_dsd_goes_past_it_untouched(monkeypatch, tmp_path):
@@ -327,8 +335,10 @@ async def test_a_rising_headroom_is_given_back_after_the_lowering_and_a_falling_
     rig.camilla.sent.clear()
     await rig.engine.configure("sndrpihifiberry", eq.FLAT)
     await rig.settle()
+    flat = {"type": "Peaking", "freq": 125.0, "gain": 0.0, "q": math.sqrt(2)}
     assert rig.camilla.sent == [("give", 0.0),
-                                ("PatchConfig", {"filters": {"band_125": {"parameters": {"gain": 0}}}}),
+                                ("PatchConfig", {"filters": {"band_l_3": {"parameters": flat},
+                                                             "band_r_3": {"parameters": flat}}}),
                                 ("SetFaderVolume", [1, -0.0])]
 
 
@@ -338,7 +348,8 @@ async def test_a_stream_starts_with_the_headroom_already_given_back(monkeypatch,
     rig.amixer = contents()
     await rig.engine._look()
     sent = [s for s in rig.camilla.sent if s[0] != "close"]
-    assert sent[0] == ("give", 8.0) and [s[0] for s in sent[1:3]] == ["SetFaderVolume", "SetConfigJson"]
+    assert sent[0] == ("give", 8.0) and [s[0] for s in sent[1:6]] == [
+        "SetFaderVolume"] * 3 + ["SetFaderExternalVolume", "SetConfigJson"]
     assert [s for s in sent if s[0] == "give"] == [("give", 8.0)]
 
 

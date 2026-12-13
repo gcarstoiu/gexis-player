@@ -23,7 +23,10 @@ class Engine:
         self.dsd = False
 
     async def configure(self, card, gains, restart=False, room=None):
-        self.calls.append((card, tuple(gains), restart))
+        # ADR-0197: the stage as a `StagePlay`; its ten bands when that is
+        # what it holds.
+        self.play = gains if isinstance(gains, eq.StagePlay) else None
+        self.calls.append((card, gains.gains if isinstance(gains, eq.StagePlay) else tuple(gains), restart))
         self.room = room
 
     def status(self):

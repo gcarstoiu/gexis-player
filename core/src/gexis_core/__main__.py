@@ -23,6 +23,7 @@ from dbus_next.aio import MessageBus
 from gexis_core import alsa, bluetooth_adapter_state, bluetooth_agent, device_name, journal, meters, screen_detect, skins, wifi
 from gexis_core import board_apply, panel_token, placement, plugin_permissions, plugin_store, screen_apply, screen_watch, screens, skin_packs, skin_previews
 from gexis_core import mdns_block
+from gexis_core import headphones as headphones_module
 from gexis_core.adapters.base import VolumeMechanism
 from gexis_core.adapters.bluetooth import BluetoothAdapter
 from gexis_core.adapters.lms import LmsAdapter
@@ -118,7 +119,7 @@ from gexis_core import snapcast
 from gexis_core import eq_engine
 from gexis_core.eq_engine import EqEngine
 from gexis_core.players import own_id
-from gexis_core.equaliser import (Equaliser, MARGIN_DB as EQ_MARGIN_DB, latency_ms as eq_latency_ms,
+from gexis_core.equaliser import (Equaliser, EqualiserError, MARGIN_DB as EQ_MARGIN_DB, latency_ms as eq_latency_ms,
                                   set_margin as eq_set_margin)
 from gexis_core.setup_network import SetupNetwork
 from gexis_core.setup_network import country_for as zone_country
@@ -747,8 +748,11 @@ async def main() -> None:
     # had it on comes up with it.
     # ADR-0175: room correction shares the stage - on for an output, or
     # measuring there, it is in the chain as well.
+    # ADR-0197: so do balance, loudness and crossfeed, whether the equaliser
+    # is on or not (loudness only where the volume is not Fixed).
     outputs.eq_in_path = lambda card: (
-        Equaliser.from_settings(settings_store.get(eq_control.KEY)).output(card).on
+        Equaliser.from_settings(settings_store.get(eq_control.KEY)).output(card).stage_wanted(
+            settings_store.get(VOLUME_KEY) == FIXED)
         or (room.in_path(card) if room is not None
             else room_correction.Room.from_settings(settings_store.get(room_correction.KEY)).in_path(card)))
     #: The equaliser's controller, made once the rest it needs exists.
@@ -1105,6 +1109,9 @@ async def main() -> None:
     #: sends goes to the renderer. `remote.percent()` is None when there is
     #: nothing to be a remote for, and then the hardware's own percentage is
     #: published exactly as before.
+    #: ADR-0197 G5: the stage's engine, told the level for loudness once it
+    #: exists (`EqEngine.set_level`).
+    loudness_follows: dict = {"set": None}
     remote = RemoteVolume(
         get_active_renderer=lambda: supervisor.active,
         on_change=lambda: publish_volume(),
@@ -1118,8 +1125,11 @@ async def main() -> None:
     def _publish_cut(raw: int) -> None:
         """The dB the device cuts, for the meters (ADR-0057, ADR-0146 §3).
         Fixed cuts nothing, on every output - a USB DAC without a control
-        of its own included, which writes no level to say so."""
+        of its own included, which writes no level to say so. **Loudness
+        follows the same level** (ADR-0197 G5)."""
         publish_attenuation(hardware_max() if volume_fixed_output() else raw)
+        if loudness_follows["set"] is not None:
+            loudness_follows["set"](None if volume_fixed_output() else raw_to_db(raw))
 
     def publish_volume(raw: int | None = None) -> None:
         """One place builds the published level.
@@ -2002,6 +2012,27 @@ async def main() -> None:
     def _choose_volume(value=None) -> None:
         """ADR-0127: the Volume row - Hardware, Software or Fixed."""
         asyncio.ensure_future(_change_volume_type())
+
+    def _stage_option(key: str, value) -> None:
+        """**Balance, Loudness or Crossfeed set from Settings** (ADR-0197 C5):
+        kept for the output in use in the equaliser's state, so the plain
+        key the row was written under goes again and the row reads the
+        output's own."""
+        settings_store.delete(key)
+        if equaliser is None:
+            return
+
+        async def apply() -> None:
+            try:
+                await equaliser.set_option(key, value)
+            except EqualiserError as exc:
+                logger.warning("equaliser: %s not set: %s", key, exc)
+        asyncio.ensure_future(apply())
+
+    def _balance_note() -> str:
+        output = outputs.in_force(settings.value("output_device"))[0]
+        where = f"For {output.label}. " if output is not None else ""
+        return where + "The side it leans away from is turned down; the centre changes nothing."
 
     def _equaliser_republish() -> None:
         """The equaliser's note says up to where on the slider its headroom is
@@ -3148,6 +3179,11 @@ async def main() -> None:
         defaults={
             # ADR-0162: the Equaliser row says what is in use.
             "equaliser": lambda: equaliser.summary() if equaliser is not None else "Off",
+            # ADR-0197 C5: Balance, Loudness and Crossfeed are the output in
+            # use's, kept in the equaliser's own state.
+            **{key: (lambda key=key: equaliser.option(key) if equaliser is not None
+                     else {"balance": 0.0, "loudness": False, "crossfeed": "Off"}[key])
+               for key in eq_control.OPTIONS},
             # ADR-0175: the Room correction row says its state.
             "room_correction": lambda: (room.summary() or {}).get("row", "Not measured yet")
             if room is not None else "Not measured yet",
@@ -3267,6 +3303,8 @@ async def main() -> None:
         # The Release row's note: what the waiting or just-installed release
         # says changed (2026-10-01, George).
         notes={"software_update": updates.whats_new,
+               # ADR-0197: which output Balance is for.
+               "balance": lambda: _balance_note(),
                # ADR-0141 D5: why the jack is playing.
                "output_device": lambda: _standin_note(),
                "cable": cable.note,
@@ -3412,6 +3450,11 @@ async def main() -> None:
                # the level under a slider that has not been touched, so it
                # is re-applied rather than waiting for the next change.
                "travel_curve": lambda _value=None: (_reapply_level(), _equaliser_republish()),
+               # ADR-0197 C5: kept for each output in the equaliser's state, not
+               # as one value; the row reads the output in use's again.
+               "balance": lambda value: _stage_option("balance", value),
+               "loudness": lambda value: _stage_option("loudness", value),
+               "crossfeed": lambda value: _stage_option("crossfeed", value),
                # ADR-0046: chosen now, in force at the next legal moment.
                "output_mode": _choose_volume,
                # ADR-0055: rewrites output.conf, then restarts everything
@@ -5221,6 +5264,11 @@ async def main() -> None:
 
     equaliser_engine = EqEngine(on_change=_stage_changed,
                                 give_back=_equaliser_gives_back)
+    # ADR-0197 G5: loudness follows the level from here on, starting with
+    # the one in force.
+    loudness_follows["set"] = equaliser_engine.set_level
+    if state_store.state.volume is not None and not volume_fixed_output():
+        equaliser_engine.set_level(raw_to_db(state_store.state.volume.raw))
     equaliser = eq_control.EqualiserControl(
         settings_store, equaliser_engine,
         output=lambda: _with_software(outputs.in_force(settings.value("output_device"))[0]),
@@ -5322,7 +5370,8 @@ async def main() -> None:
         reopen=_equaliser_reopen,
         sync=lambda: equaliser.sync(),
         take=_room_take, release=_room_release, loud=_room_loud, quiet=_room_quiet,
-        eq_on=lambda card: Equaliser.from_settings(settings_store.get(eq_control.KEY)).output(card).on,
+        eq_on=lambda card: Equaliser.from_settings(settings_store.get(eq_control.KEY)).output(card).stage_wanted(
+            fixed_now["value"]),
         dsd=lambda: bool(equaliser_engine.status().get("dsd")),
         # In a group, not on the chain an undone group leaves (multiroom B3).
         grouped=lambda: multiroom.grouped() if multiroom is not None else outputs.group_in_path() is not None,
@@ -5376,6 +5425,7 @@ async def main() -> None:
         page_check=page_check,
         panel_input=panel_input,
         equaliser=equaliser,
+        headphones=headphones_module.Catalogue(user_agent=radio_agent),
         room=room,
         # Phase 7 (ADR-0038): the same server, and the same player, the
         # renderer adapter talks to.
