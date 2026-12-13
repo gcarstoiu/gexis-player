@@ -4756,9 +4756,13 @@ C1-C17).
 
 **Built 2026-12-13** on `ph-eq-balance`: core suite and UI build green, the
 screens checked with made-up data on the panel, the bars and the phone; the
-manual, FAQ, technical guide and API document updated. Not yet on a player
-(acceptance 2 and 3: a preview on sofapi at George's word, then the
-measurements).
+manual, FAQ, technical guide and API document updated. **On sofapi as a
+preview and measured 2026-12-13** (George's word; Finding 169, silently):
+small moves clean, steps ducked and far moves in parts (C18, C19), the cost
+3.0 % of a core at 44.1 kHz and 11.4 % at 192 kHz, nothing clipped once a
+stream starts without the faders' ramps (C20), balance exact; OPRA's list
+read apart (C21). Left: loudness's values by George's ear, the visualiser
+beside it, and his confirmation of the settings rows.
 
 **Acceptance (draft):**
 

@@ -71,10 +71,23 @@ recommendation on each of G1-G7, G3 at ±20 dB; the rest Claude's, C1-C17 in
 ADR-0197) and built the same day on `ph-eq-balance` in
 `~/projects/gexis-player-ph42`: core suite and UI build green, screens
 checked with made-up data (`~/projects/scratch/ph42/run.sh`, a mocked
-core); GitHub's checks green on the branch, preview packages built (release run 49125777630, not installed). Next: the end-of-build list to George (C1-C17 and the settings rows
-for ADR-0022), then a preview on sofapi at his word and acceptance 3's
-measurements; the manual's equaliser pictures retaken there with the demo
-library. Research notes: `~/projects/scratch/ph42/research.md`.
+core). Shown to George at the end of the build; at his word **on sofapi
+since 2026-12-13 21:25** (release run 49158621697: core
+`1.22.1+git17.9d7bc55`, ui `1.22.1+git12.6ef6c2c`, player
+`1.22.1+git18.f5b6164`; each install gated, dry run first, nothing removed;
+the core restarted, NRestarts 0; the kits removed). **Measured the same
+evening, silently** ([Finding 169](docs/findings/169-balance-and-a-fuller-equaliser-measured.md):
+a second CamillaDSP on stdin and a file, the core's own configuration): a
+jump in the response clicks with the state kept, so far moves go in parts
+and steps are ducked (C18, C19); the loudest settings clipped only in a
+stream's first 60 ms, the faders' ramp, now off at the start (C20, seen on
+the real stage: 0 ms at *Starting*, 200 ms after); OPRA's list cost the core
+120 MB, now read by its own process (C21). Settings' three rows and OPRA's
+fetch checked through sofapi's core, each value put back. The manual's panel
+pictures retaken from made-up data (a24502fb). **Open:** George's
+confirmation of the settings rows (ADR-0022), loudness's values by his
+ear, the visualiser beside the stage. Kit: `~/projects/scratch/ph42/meas/`;
+research notes `~/projects/scratch/ph42/research.md`.
 
 **ADR-0182 in `main`**: `.github/workflows/upstream.yml` runs
 `packaging/upstream-daily.sh` daily (a bump branch for a part packaged here,
