@@ -277,7 +277,8 @@ as one control (2026-12-14).
   any other setting is; each is written once, when the slider is let go.
 - C7's values become these settings' defaults; George's ear on a preview
   tunes the defaults, not the only values. ADR-0022's fixed row for
-  loudness's strength is replaced once George confirms the new rows.
+  loudness's strength is replaced by the two new rows (confirmed by George
+  2026-12-14).
 
 ## Measured before it is called done
 
