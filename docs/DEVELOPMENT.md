@@ -4763,9 +4763,10 @@ small moves clean, steps ducked and far moves in parts (C18, C19), the cost
 stream starts without the faders' ramps (C20), balance exact; OPRA's list
 read apart (C21). Its settings appended to ADR-0022 on George's
 confirmation (2026-12-13). **G8, 2026-12-14** (George): where loudness
-starts and its strength are settings, kept per output; built the same day.
-Left: the preview on sofapi, the two new rows confirmed, the defaults by
-George's ear and the visualiser beside it.
+starts and its strength are settings, kept per output; built the same day,
+on sofapi as a preview at his word, the two rows in ADR-0022 on his
+confirmation. Left: the defaults by George's ear and the visualiser beside
+it.
 
 **Acceptance (draft):**
 

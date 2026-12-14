@@ -88,10 +88,12 @@ pictures retaken from made-up data (a24502fb). Settings rows appended to
 ADR-0022 on George's confirmation (2026-12-13). **2026-12-14, G8** (George,
 after comparing Yamaha's variable loudness knob): loudness's start (a volume
 per cent, 65) and strength (1-10 dB, 7) are settings per output; built
-(5bdee528), checked on panel, bars and phone with made-up data; a preview
-built, not installed. **Open:** George's go-ahead to install it, his
-confirmation of the two ADR-0022 rows (which replace the fixed strength
-row), the defaults by his ear, the visualiser beside the stage. Kit: `~/projects/scratch/ph42/meas/`;
+(5bdee528), checked on panel, bars and phone with made-up data; on sofapi
+as a preview since 17:17 (George's word; gated, dry run first, 3 upgraded,
+nothing removed; core 1.22.1+git19.5bdee52, NRestarts 0; the strength
+written through the core and put back; kit removed). The two rows are in
+ADR-0022 on his confirmation (5862ffb2), replacing the fixed strength row.
+**Open:** the defaults by his ear, the visualiser beside the stage. Kit: `~/projects/scratch/ph42/meas/`;
 research notes `~/projects/scratch/ph42/research.md`.
 
 **ADR-0182 in `main`**: `.github/workflows/upstream.yml` runs
