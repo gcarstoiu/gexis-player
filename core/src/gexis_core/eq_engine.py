@@ -596,7 +596,7 @@ class EqEngine:
         for side, cut in zip((eq.LEFT, eq.RIGHT), eq.balance_cuts(play.balance)):
             await self._camilla.cmd("SetFaderVolume", [eq.BALANCE_FADERS[side], -cut])
         await self._camilla.cmd("SetFaderExternalVolume",
-                                [eq.LOUDNESS_FADER, eq.LOUDNESS_REF_DB if level is None else level])
+                                [eq.LOUDNESS_FADER, play.loudness_ref_db if level is None else level])
 
     async def _start_stream(self, stream: Stream) -> None:
         play = self._play
@@ -765,8 +765,8 @@ class EqEngine:
                 changed[eq.room_delay_name(channel)] = {"parameters": {"delay": delays[channel]}}
             if levels[channel] != old_levels[channel]:
                 changed[eq.room_level_name(channel)] = {"parameters": {"gain": levels[channel]}}
-        if play.loudness != old_play.loudness:
-            changed["loudness"] = {"parameters": eq.loudness_filter(play.loudness)["parameters"]}
+        if eq.loudness_filter(play) != eq.loudness_filter(old_play):
+            changed["loudness"] = {"parameters": eq.loudness_filter(play)["parameters"]}
         if xf_on and play.crossfeed != old_play.crossfeed:
             changed.update({k: {"parameters": v["parameters"]} for k, v in eq.crossfeed_filters(play.crossfeed).items()})
         return changed

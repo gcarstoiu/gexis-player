@@ -621,6 +621,13 @@ def _curve_db(fraction: float) -> float:
     return 20.0 * math.log10((fraction * (1.0 - floor) + floor) ** 3)
 
 
+def percent_db(percent: float) -> float:
+    """**A position of the volume, in per cent, as dB on the output's
+    scale**: where the slider at that position sets the level, under the
+    curve and the maximum in force (loudness's start, ADR-0197 G8)."""
+    return ceiling_db() + _curve_db(max(0.0, min(100.0, percent)) / 100.0)
+
+
 def renderer_value_to_hardware_raw(value: int, steps: int) -> int:
     """A renderer's own value, on its own scale, as a DAC level.
 

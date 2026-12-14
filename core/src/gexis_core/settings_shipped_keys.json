@@ -59,6 +59,8 @@
  "lms_server",
  "log_level",
  "loudness",
+ "loudness_start",
+ "loudness_strength",
  "lyrics",
  "max_ceiling",
  "meter_fall",

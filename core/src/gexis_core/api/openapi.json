@@ -9294,6 +9294,18 @@
             "type": "boolean",
             "description": "Loudness that follows the volume, for this output (not played under Fixed volume)."
           },
+          "loudness_start": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 100,
+            "description": "Where loudness starts: a position of the volume in per cent, at and above which it adds nothing; all of it 20 dB lower. Kept for each output."
+          },
+          "loudness_strength": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10,
+            "description": "dB of bass loudness adds at its fullest, in 0.5 dB steps; the treble follows at 4/7 of it. Kept for each output."
+          },
           "crossfeed": {
             "type": "string",
             "enum": [
@@ -9363,6 +9375,16 @@
           },
           "loudness": {
             "type": "boolean"
+          },
+          "loudness_start": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 100
+          },
+          "loudness_strength": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10
           },
           "crossfeed": {
             "type": "string",

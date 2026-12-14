@@ -7,7 +7,7 @@ from dataclasses import replace
 
 import pytest
 
-from gexis_core import eq_engine, headphones
+from gexis_core import eq_engine, headphones, volume
 from gexis_core import equaliser as eq
 from gexis_core.equaliser import Equaliser, EqualiserError
 
@@ -105,6 +105,42 @@ def test_balance_loudness_and_crossfeed_are_kept_for_each_output():
         e.set_loudness("dac", "yes")
     back = Equaliser.from_settings(json.loads(json.dumps(e.to_settings())))
     assert back == e
+
+
+def test_where_loudness_starts_and_its_strength_are_kept_for_each_output():
+    """ADR-0197 G8: a per cent of the volume, and the bass at its fullest in
+    0.5 dB steps; the defaults are not stored."""
+    e = Equaliser().set_loudness_start("dac", 72.4).set_loudness_strength("dac", 9.3)
+    assert e.output("dac").loudness_start == 72 and e.output("dac").loudness_strength == 9.5
+    assert e.output("jack").loudness_start == eq.LOUDNESS_START_DEFAULT == 65
+    assert e.output("jack").loudness_strength == eq.LOUDNESS_LOW_DB == 7.0
+    assert "loudness_start" not in eq.OutputEq().as_dict() and "loudness_strength" not in eq.OutputEq().as_dict()
+    for bad in (9, 101, "65", True, float("nan")):
+        with pytest.raises(EqualiserError):
+            e.set_loudness_start("dac", bad)
+    for bad in (0.5, 10.5, "7", False):
+        with pytest.raises(EqualiserError):
+            e.set_loudness_strength("dac", bad)
+    back = Equaliser.from_settings(json.loads(json.dumps(e.to_settings())))
+    assert back == e
+    odd = Equaliser.from_settings({"outputs": {"dac": {"loudness_start": 500, "loudness_strength": "x"}}})
+    assert (odd.output("dac").loudness_start, odd.output("dac").loudness_strength) == (65, 7.0), \
+        "read leniently: a bad value is the default"
+
+
+def test_where_loudness_starts_and_its_strength_shape_the_boost():
+    assert eq.loudness_boost(-30.0, -20.0, 10.0) == pytest.approx((5.0, 5.0 * 4 / 7))
+    assert eq.loudness_boost(-20.0, -20.0, 10.0) == (0.0, 0.0), "nothing at where it starts"
+    assert eq.loudness_boost(-60.0, -20.0, 3.0) == pytest.approx((3.0, 3.0 * 4 / 7))
+    here = eq.OutputEq(loudness=True, loudness_strength=10.0)
+    play = eq.stage_for(here, loudness_ref_db=-22.04)
+    assert (play.loudness_ref_db, play.loudness_low_db) == (-22.0, 10.0)
+    assert eq.stage_headroom_db(play, level_db=-15.0) == 0.0, "above where it starts: no room needed"
+    stronger = eq.stage_headroom_db(play, level_db=-50.0)
+    assert stronger > eq.stage_headroom_db(eq.stage_for(eq.OutputEq(loudness=True), loudness_ref_db=-22.0),
+                                           level_db=-50.0)
+    loud = eq.camilla_config(44100, "S32_LE", 2, play, "x")["filters"]["loudness"]["parameters"]
+    assert loud["reference_level"] == -22.0 and loud["low_boost"] == 10.0 and loud["high_boost"] == 5.71
 
 
 def test_anything_set_keeps_the_stage_in_the_path():
@@ -315,6 +351,19 @@ async def test_balance_alone_brings_the_stage_and_the_row_reads_it():
     assert rig.engine.calls[-1][0] is None
 
 
+async def test_where_loudness_starts_is_the_volume_s_own_place_in_decibels():
+    """ADR-0197 G8: the rows are the output's; the stage gets the start as
+    dB through the volume's curve, and the strength as it is."""
+    rig = ControlRig()
+    snap = await rig.control.update({"loudness": True, "loudness_start": 50, "loudness_strength": 4.5})
+    assert snap["loudness_start"] == 50 and snap["loudness_strength"] == 4.5
+    assert rig.control.option("loudness_start") == 50 and rig.control.option("loudness_strength") == 4.5
+    assert rig.engine.play.loudness_ref_db == round(volume.percent_db(50), 1) == -15.6
+    assert rig.engine.play.loudness_low_db == 4.5
+    with pytest.raises(EqualiserError):
+        await rig.control.set_option("loudness_start", 5)
+
+
 async def test_loudness_under_fixed_volume_is_not_played():
     rig = ControlRig()
     rig.fixed = True
@@ -471,6 +520,11 @@ def test_a_step_is_none():
     assert eq.stage_moves(was, replace(was, loudness=True)) is None
     assert eq.stage_moves(was, replace(was, crossfeed="light")) is None
     assert eq.stage_moves(replace(was, crossfeed="light"), replace(was, crossfeed="strong")) is None
+    on = replace(was, loudness=True)
+    assert eq.stage_moves(on, replace(on, loudness_low_db=9.0)) is None, "G8: its strength, a step"
+    assert eq.stage_moves(on, replace(on, loudness_ref_db=-20.0)) is None, "where it starts, a step"
+    off = replace(was, loudness_low_db=9.0, loudness_ref_db=-20.0)
+    assert eq.stage_moves(was, off) == (off,), "loudness off: nothing heard"
 
 
 def test_crossfeed_that_does_not_play_and_a_silent_band_are_no_step():

@@ -32,9 +32,10 @@ from gexis_core import equaliser as eq
 from gexis_core import outputs, volume
 from gexis_core.equaliser import Equaliser, EqualiserError
 
-#: The Settings rows kept here, for each output (ADR-0197 C5): Audio's
-#: Balance, Loudness and Crossfeed, whose values are the output in use's.
-OPTIONS = ("balance", "loudness", "crossfeed")
+#: The Settings rows kept here, for each output (ADR-0197 C5, G8): Audio's
+#: Balance, Loudness, where it starts and how strong, and Crossfeed, whose
+#: values are the output in use's.
+OPTIONS = ("balance", "loudness", "loudness_start", "loudness_strength", "crossfeed")
 #: Crossfeed's row shows names; the store keeps keys.
 CROSSFEED_NAMES = {"off": "Off", "light": "Light", "medium": "Medium", "strong": "Strong"}
 
@@ -177,6 +178,8 @@ class EqualiserControl:
                        "types": list(eq.TYPES)},
             "balance": here.balance,
             "loudness": here.loudness,
+            "loudness_start": here.loudness_start,
+            "loudness_strength": here.loudness_strength,
             "crossfeed": here.crossfeed,
             "stage_kept_by": keeping,
         }
@@ -201,8 +204,9 @@ class EqualiserControl:
 
     async def update(self, changes: dict) -> dict:
         """`on`, `sel`, `make_parametric`, `gains`, `band` with `gain`,
-        `pbands`, `balance`, `loudness`, `crossfeed`, for the output in use;
-        several at once apply in that order."""
+        `pbands`, `balance`, `loudness`, `loudness_start`,
+        `loudness_strength`, `crossfeed`, for the output in use; several at
+        once apply in that order."""
         if not isinstance(changes, dict) or not changes:
             raise EqualiserError("Nothing to change.")
         unknown = set(changes) - {"on", "sel", "make_parametric", "gains", "band", "gain", "pbands", *OPTIONS}
@@ -232,6 +236,10 @@ class EqualiserControl:
                 new = new.set_balance(card, changes["balance"])
             if "loudness" in changes:
                 new = new.set_loudness(card, changes["loudness"])
+            if "loudness_start" in changes:
+                new = new.set_loudness_start(card, changes["loudness_start"])
+            if "loudness_strength" in changes:
+                new = new.set_loudness_strength(card, changes["loudness_strength"])
             if "crossfeed" in changes:
                 new = new.set_crossfeed(card, changes["crossfeed"])
             await self._commit(new, card, reopen=self._path_change(old, new, card))
@@ -303,7 +311,8 @@ class EqualiserControl:
             # A measurement flattens the bands and hears the speakers as they
             # are: no balance, loudness or crossfeed either (ADR-0197 C6).
             measuring = self._bypassed(output.card)
-            play = eq.stage_for(here, fixed, bands=not measuring, extras=not measuring)
+            play = eq.stage_for(here, fixed, bands=not measuring, extras=not measuring,
+                                loudness_ref_db=volume.percent_db(here.loudness_start))
         room = self._room_stage(output.card) if card is not None else None
         try:
             await self._engine.configure(card, play if play is not None else eq.FLAT, restart=restart, room=room)

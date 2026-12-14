@@ -455,6 +455,55 @@
         ]
       },
       {
+        "key": "loudness_start",
+        "type": "number",
+        "label": "Loudness starts below",
+        "marks": "N",
+        "note": "Above this volume it adds nothing; below it, more as you turn down. Play at the loudest you usually listen and set it there. Kept for each output.",
+        "min": 10,
+        "max": 100,
+        "step": 1,
+        "unit": "%",
+        "default": 65,
+        "widget": "loudness_start",
+        "onlyWhen": [
+          [
+            "loudness",
+            true
+          ],
+          [
+            "output_mode",
+            {
+              "not": "Fixed"
+            }
+          ]
+        ]
+      },
+      {
+        "key": "loudness_strength",
+        "type": "number",
+        "label": "Loudness strength",
+        "marks": "N",
+        "note": "The bass it adds at its fullest; the treble rises with it, a little over half as much. Kept for each output.",
+        "min": 1,
+        "max": 10,
+        "step": 0.5,
+        "unit": "dB",
+        "default": 7,
+        "onlyWhen": [
+          [
+            "loudness",
+            true
+          ],
+          [
+            "output_mode",
+            {
+              "not": "Fixed"
+            }
+          ]
+        ]
+      },
+      {
         "key": "crossfeed",
         "type": "choice",
         "label": "Crossfeed",

@@ -2037,9 +2037,10 @@ async def main() -> None:
     def _equaliser_republish() -> None:
         """The equaliser's note says up to where on the slider its headroom is
         made up (ADR-0162 D3 as amended), which the ceiling and the curve
-        move."""
+        move; so do the dB where loudness starts (ADR-0197 G8), so the stage
+        follows too (`sync` publishes)."""
         if equaliser is not None:
-            equaliser.publish()
+            asyncio.ensure_future(equaliser.sync())
 
     def _reapply_level() -> None:
         """Put the level back where the *position* now says it belongs.
@@ -3454,6 +3455,8 @@ async def main() -> None:
                # as one value; the row reads the output in use's again.
                "balance": lambda value: _stage_option("balance", value),
                "loudness": lambda value: _stage_option("loudness", value),
+               "loudness_start": lambda value: _stage_option("loudness_start", value),
+               "loudness_strength": lambda value: _stage_option("loudness_strength", value),
                "crossfeed": lambda value: _stage_option("crossfeed", value),
                # ADR-0046: chosen now, in force at the next legal moment.
                "output_mode": _choose_volume,

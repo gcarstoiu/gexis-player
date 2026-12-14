@@ -11,7 +11,7 @@
   import SendStep from './SendStep.svelte';
   import { onMount, untrack } from 'svelte';
   import { pressing } from '../lib/press.svelte.js';
-  import { components, update, screenCheck, showScreenCheck, resetting, metadata, fixedOutput } from '../lib/state.js';
+  import { components, update, screenCheck, showScreenCheck, resetting, metadata, fixedOutput, volume as playerVolume } from '../lib/state.js';
   import UpdateModal from './UpdateModal.svelte';
   import ReleaseNotes from './ReleaseNotes.svelte';
   import ReleaseHistory from './ReleaseHistory.svelte';
@@ -3665,6 +3665,15 @@
               <button type="button" class="editor__centre" disabled={Number(draft) === 0}
                       onclick={() => { draft = 0; saveNumber(); }}>Centre</button>
               <span>R</span>
+            {:else if sheet.widget === 'loudness_start'}
+              <!-- ADR-0197 G8: Yamaha's way - play at the loudest you listen,
+                   then take that volume as where loudness starts. -->
+              {@const now = $playerVolume?.percent == null ? null
+                : Math.min(sheet.max, Math.max(sheet.min, Math.round($playerVolume.percent)))}
+              <span>{withUnit(String(sheet.min), sheet.unit)}</span>
+              <button type="button" class="editor__centre" disabled={now === null || Number(draft) === now}
+                      onclick={() => { draft = now; saveNumber(); }}>Use the volume now</button>
+              <span>{withUnit(String(sheet.max), sheet.unit)}</span>
             {:else}
               <span>{withUnit(String(sheet.min).replace('-', MINUS), sheet.unit)}</span>
               <span>{withUnit(String(sheet.max).replace('-', MINUS), sheet.unit)}</span>

@@ -93,14 +93,22 @@ BALANCE_STEP = 0.5
 
 #: **Loudness** (G5): CamillaDSP's own (RME's model): shelves at 70 Hz and
 #: 3.5 kHz, 12 dB an octave, scaled with the player's level over 20 dB below
-#: the reference - none at or above `LOUDNESS_REF_DB` on the volume's dB
-#: scale, all of it 20 dB lower. Claude's starting values, to be tuned by
-#: George's ear: the boost starts at about two thirds of the cubic slider
-#: and is full at about a third.
+#: the reference - none at or above it on the volume's dB scale, all of it
+#: 20 dB lower. **Where it starts and how strong it is are settings** (G8,
+#: George 2026-12-14), kept for each output: the start a position of the
+#: volume in per cent (turned into dB by the volume's own curve), the
+#: strength the bass added at its fullest, the treble following at
+#: `LOUDNESS_TREBLE` of it. The defaults are C7's: about −10 dB on the
+#: shipped curve, +7 dB bass and +4 dB treble.
 LOUDNESS_REF_DB = -10.0
 LOUDNESS_SPAN_DB = 20.0
+LOUDNESS_START = (10, 100)
+LOUDNESS_START_DEFAULT = 65
+LOUDNESS_STRENGTH = (1.0, 10.0)
+LOUDNESS_STRENGTH_STEP = 0.5
 LOUDNESS_LOW_DB = 7.0
-LOUDNESS_HIGH_DB = 4.0
+LOUDNESS_TREBLE = 4.0 / 7.0
+LOUDNESS_HIGH_DB = LOUDNESS_LOW_DB * LOUDNESS_TREBLE
 LOUDNESS_LOW_HZ = 70.0
 LOUDNESS_HIGH_HZ = 3500.0
 SHELF_Q = 1 / math.sqrt(2)  # a 12 dB/oct RBJ shelf (slope 1)
@@ -222,21 +230,44 @@ def crossfeed_from(value) -> str:
     return key
 
 
-def loudness_boost(level_db: float | None) -> tuple[float, float]:
+def loudness_start_from(value) -> int:
+    """Where loudness starts: a whole per cent of the volume (G8)."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value:
+        raise EqualiserError("Where loudness starts is a per cent of the volume.")
+    low, high = LOUDNESS_START
+    if not low <= value <= high:
+        raise EqualiserError(f"Loudness starts between {low} and {high} %.")
+    return int(round(value))
+
+
+def loudness_strength_from(value) -> float:
+    """Loudness's strength: the bass added at its fullest, in 0.5 dB steps (G8)."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value:
+        raise EqualiserError("Loudness's strength is a number of decibels.")
+    low, high = LOUDNESS_STRENGTH
+    if not low <= value <= high:
+        raise EqualiserError(f"Loudness's strength is {low:g} to {high:g} dB.")
+    return round(value / LOUDNESS_STRENGTH_STEP) * LOUDNESS_STRENGTH_STEP + 0.0
+
+
+def loudness_boost(level_db: float | None, ref_db: float = LOUDNESS_REF_DB,
+                   low_db: float = LOUDNESS_LOW_DB) -> tuple[float, float]:
     """**Loudness's two boosts at the player's level** (dB on the volume's
-    scale), as CamillaDSP works them out: none at or above the reference,
-    all of it 20 dB lower, linear in dB between."""
+    scale), as CamillaDSP works them out: none at or above the reference
+    `ref_db`, all of it (`low_db` bass, the treble `LOUDNESS_TREBLE` of it)
+    20 dB lower, linear in dB between."""
     if level_db is None:
         return (0.0, 0.0)
-    rel = min(1.0, max(0.0, (LOUDNESS_REF_DB - level_db) / LOUDNESS_SPAN_DB))
-    return (rel * LOUDNESS_LOW_DB, rel * LOUDNESS_HIGH_DB)
+    rel = min(1.0, max(0.0, (ref_db - level_db) / LOUDNESS_SPAN_DB))
+    return (rel * low_db, rel * low_db * LOUDNESS_TREBLE)
 
 
-def loudness_filters(level_db: float | None) -> tuple:
+def loudness_filters(level_db: float | None, ref_db: float = LOUDNESS_REF_DB,
+                     low_db: float = LOUDNESS_LOW_DB) -> tuple:
     """Loudness's shelves at the player's level, **each boost rounded up to
     0.5 dB** for the headroom: never less than CamillaDSP applies, and a
     level that moves a little leaves the headroom where it was."""
-    low, high = loudness_boost(level_db)
+    low, high = loudness_boost(level_db, ref_db, low_db)
     low, high = math.ceil(low * 2 - 1e-9) / 2, math.ceil(high * 2 - 1e-9) / 2
     return tuple(f for f in (("low_shelf", LOUDNESS_LOW_HZ, low, SHELF_Q),
                              ("high_shelf", LOUDNESS_HIGH_HZ, high, SHELF_Q)) if f[2])
@@ -506,7 +537,9 @@ class OutputEq:
 
     Beside it, the parts that are not the equaliser's switch but share its
     stage (ADR-0197): `balance` (dB, above 0 leaning right), `loudness`,
-    `crossfeed` (a key of `CROSSFEED_KEYS`)."""
+    where it starts (`loudness_start`, per cent of the volume) and how
+    strong it is (`loudness_strength`, dB of bass), `crossfeed` (a key of
+    `CROSSFEED_KEYS`)."""
     on: bool = False
     sel: str = "flat"
     source: str | None = None
@@ -515,6 +548,8 @@ class OutputEq:
     balance: float = 0.0
     loudness: bool = False
     crossfeed: str = "off"
+    loudness_start: int = LOUDNESS_START_DEFAULT
+    loudness_strength: float = LOUDNESS_LOW_DB
 
     @property
     def kind(self) -> str:
@@ -530,6 +565,10 @@ class OutputEq:
             out["loudness"] = True
         if self.crossfeed != "off":
             out["crossfeed"] = self.crossfeed
+        if self.loudness_start != LOUDNESS_START_DEFAULT:
+            out["loudness_start"] = self.loudness_start
+        if self.loudness_strength != LOUDNESS_LOW_DB:
+            out["loudness_strength"] = self.loudness_strength
         return out
 
     def stage_wanted(self, fixed: bool = False) -> bool:
@@ -633,6 +672,12 @@ class Equaliser:
 
     def set_crossfeed(self, key: str, value) -> Equaliser:
         return self._with(key, replace(self.output(key), crossfeed=crossfeed_from(value)))
+
+    def set_loudness_start(self, key: str, value) -> Equaliser:
+        return self._with(key, replace(self.output(key), loudness_start=loudness_start_from(value)))
+
+    def set_loudness_strength(self, key: str, value) -> Equaliser:
+        return self._with(key, replace(self.output(key), loudness_strength=loudness_strength_from(value)))
 
     def _setting_of(self, sel: str):
         """A setting's bands: (gains, pbands)."""
@@ -764,8 +809,16 @@ class Equaliser:
                     crossfeed = crossfeed_from(item.get("crossfeed", "off"))
                 except EqualiserError:
                     crossfeed = "off"
+                try:
+                    start = loudness_start_from(item.get("loudness_start", LOUDNESS_START_DEFAULT))
+                except EqualiserError:
+                    start = LOUDNESS_START_DEFAULT
+                try:
+                    strength = loudness_strength_from(item.get("loudness_strength", LOUDNESS_LOW_DB))
+                except EqualiserError:
+                    strength = LOUDNESS_LOW_DB
                 outputs[str(k)] = OutputEq(bool(item.get("on", False)), sel, source, gains, pbands,
-                                           balance, item.get("loudness") is True, crossfeed)
+                                           balance, item.get("loudness") is True, crossfeed, start, strength)
             except (AttributeError, TypeError, EqualiserError):
                 continue
         return cls(outputs, tuple(own))
@@ -786,6 +839,10 @@ class StagePlay:
     #: The ten bands, when that is what the slots hold: their headroom is
     #: worked out as it always was.
     gains: tuple | None = FLAT
+    #: Loudness's reference (dB on the volume's scale, from where it starts)
+    #: and its bass at the fullest (G8).
+    loudness_ref_db: float = LOUDNESS_REF_DB
+    loudness_low_db: float = LOUDNESS_LOW_DB
 
 
 def slots_of(filters) -> tuple:
@@ -799,11 +856,14 @@ def ten_slots(gains) -> tuple:
     return slots_of(("peak", c, float(g), Q) for c, g in zip(CENTRES, gains))
 
 
-def stage_for(here: OutputEq, fixed: bool = False, bands: bool = True, extras: bool = True) -> StagePlay:
+def stage_for(here: OutputEq, fixed: bool = False, bands: bool = True, extras: bool = True,
+              loudness_ref_db: float = LOUDNESS_REF_DB) -> StagePlay:
     """**The stage for one output**: its bands if the equaliser is on and
     `bands` (room correction's measuring flattens them), and balance,
     loudness (never under Fixed volume) and crossfeed if `extras` (a
-    measurement hears the speakers as they are)."""
+    measurement hears the speakers as they are). `loudness_ref_db` is where
+    loudness starts, in dB on the volume's scale (`volume.percent_db` of
+    the output's `loudness_start`)."""
     if bands and here.on and here.pbands is not None:
         slots, gains = (slots_of(b.filter() for b in here.pbands[LEFT]),
                         slots_of(b.filter() for b in here.pbands[RIGHT])), None
@@ -812,7 +872,8 @@ def stage_for(here: OutputEq, fixed: bool = False, bands: bool = True, extras: b
         slots = (ten_slots(gains),) * 2
     if not extras:
         return StagePlay(slots, gains=gains)
-    return StagePlay(slots, here.balance, here.loudness and not fixed, here.crossfeed, gains)
+    return StagePlay(slots, here.balance, here.loudness and not fixed, here.crossfeed, gains,
+                     round(float(loudness_ref_db), 1), here.loudness_strength)
 
 
 def stage_headroom_db(play: StagePlay | None, lift: tuple | None = None, level_db: float | None = None) -> float:
@@ -824,7 +885,7 @@ def stage_headroom_db(play: StagePlay | None, lift: tuple | None = None, level_d
     whenever a filter is in the stage. Balance only cuts: nothing."""
     if play is None:
         play = StagePlay()
-    loud = loudness_filters(level_db) if play.loudness else ()
+    loud = loudness_filters(level_db, play.loudness_ref_db, play.loudness_low_db) if play.loudness else ()
     crossfeed = play.crossfeed if play.crossfeed != "off" else None
     if play.gains is not None and not loud and crossfeed is None:
         return headroom_db(tuple(play.gains), lift)
@@ -958,6 +1019,9 @@ def stage_moves(was: StagePlay, now: StagePlay, crossfeed_plays: bool = True) ->
     Balance is the faders' and ramps by itself."""
     if was.loudness != now.loudness:
         return None
+    if now.loudness and (was.loudness_ref_db, was.loudness_low_db) != (now.loudness_ref_db, now.loudness_low_db):
+        # Where it starts or how strong: a step in its shelves (G8, C22).
+        return None
     if crossfeed_plays and was.crossfeed != now.crossfeed:
         return None
     moved = []
@@ -990,12 +1054,14 @@ def slot_filter(slot) -> dict:
                                              "gain": float(gain), "q": float(q)}}
 
 
-def loudness_filter(on: bool) -> dict:
+def loudness_filter(play: StagePlay) -> dict:
     """CamillaDSP's Loudness on Aux4: off is its boosts at 0, so switching it
-    changes values, not the pipeline."""
+    changes values, not the pipeline; where it starts and its strength are
+    the output's (G8)."""
+    on, low = play.loudness, play.loudness_low_db
     return {"type": "Loudness", "parameters": {
-        "fader": f"Aux{LOUDNESS_FADER}", "reference_level": LOUDNESS_REF_DB,
-        "low_boost": LOUDNESS_LOW_DB if on else 0.0, "high_boost": LOUDNESS_HIGH_DB if on else 0.0,
+        "fader": f"Aux{LOUDNESS_FADER}", "reference_level": play.loudness_ref_db,
+        "low_boost": low if on else 0.0, "high_boost": round(low * LOUDNESS_TREBLE, 2) if on else 0.0,
         "attenuate_mid": False}}
 
 
@@ -1150,7 +1216,7 @@ def camilla_config(rate: int, fmt: str, channels: int, gains, playback: str, roo
                                                                 gains=gains_from(gains))
     filters = {"headroom": {"type": "Volume",
                             "parameters": {"ramp_time": HEADROOM_RAMP_MS, "fader": f"Aux{HEADROOM_FADER}"}},
-               "loudness": loudness_filter(play.loudness)}
+               "loudness": loudness_filter(play)}
     for side in (LEFT, RIGHT):
         for slot, value in enumerate(play.slots[side]):
             filters[slot_name(side, slot)] = slot_filter(value)

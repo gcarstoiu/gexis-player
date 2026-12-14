@@ -83,7 +83,10 @@ headphones, *Settings → Audio → Crossfeed* (Light, Medium or Strong).
 Yes: *Settings → Audio → Loudness* adds bass and treble as the volume goes
 down, as ears hear less of both when it is quiet, and nothing at high volume.
 It follows the player's volume, so it is not offered with *Volume* on
-*Fixed*. The *Late night* preset is a fixed version of the same idea.
+*Fixed*. Where it starts and how strong it is are set under it (*Loudness
+starts below*, *Loudness strength*): play at the loudest you usually listen
+and use that volume as the start. The *Late night* preset is a fixed version
+of the same idea.
 
 **Does the equaliser make the music quieter?**
 Not at most volumes. A band that rises would clip a loud passage, so the

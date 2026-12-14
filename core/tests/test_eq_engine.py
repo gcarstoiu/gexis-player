@@ -897,13 +897,16 @@ async def test_loudness_and_crossfeed_s_strength_are_ducked(monkeypatch, tmp_pat
     await rig.engine.configure("sndrpihifiberry", _one_band(crossfeed="light"))
     rig.amixer = contents()
     await rig.look()
-    for play in (_one_band(crossfeed="strong"), _one_band(crossfeed="strong", loudness=True)):
+    for play in (_one_band(crossfeed="strong"), _one_band(crossfeed="strong", loudness=True),
+                 _one_band(crossfeed="strong", loudness=True, loudness_low_db=9.5)):
         rig.camilla.sent.clear()
         await rig.engine.configure("sndrpihifiberry", play)
         await rig.settle()
         faders = [a for n, a in rig.camilla.sent if n == "SetFaderVolume" and a[0] == 1]
         assert faders[0][1] < -60 and faders[-1][1] > -60, rig.camilla.sent
         assert [n for n, _ in rig.camilla.sent].count("PatchConfig") == 1
+    patch = next(a for n, a in rig.camilla.sent if n == "PatchConfig")["filters"]
+    assert patch["loudness"]["parameters"]["low_boost"] == 9.5, "G8: its strength, under the duck"
 
 
 async def test_crossfeed_on_is_built_again_under_the_duck(monkeypatch, tmp_path):

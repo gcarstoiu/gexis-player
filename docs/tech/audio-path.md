@@ -769,7 +769,8 @@ CamillaDSP: headroom (Aux1) → each side's 12 band slots → each speaker's roo
   moves at once by up to a third of an octave, 2 dB and a doubling of its
   width; further, in up to four parts 30 ms apart, the fader lowered by the
   most any part needs; anything else - a band's type, another setting, a
-  band taken out, loudness on or off, crossfeed - is **ducked**: the
+  band taken out, loudness on or off or where it starts or its strength,
+  crossfeed - is **ducked**: the
   headroom fader 60 dB down over its ramp, the change, and back, about
   0.3 s of near silence in place of a click.
 - **Balance** (ADR-0197 G1, G2) is a `Volume` filter on each side, on faders
@@ -781,9 +782,15 @@ CamillaDSP: headroom (Aux1) → each side's 12 band slots → each speaker's roo
   (the level control's scale, before the give-back) with
   `SetFaderExternalVolume` at every change of volume, the only way a 4.1.3
   Loudness filter follows such a fader. Shelves at 70 Hz and 3.5 kHz, 12 dB
-  an octave, none at −10 dB and above, all of it (+7 and +4 dB) at −30 dB
-  and below, linear in dB between (`equaliser.LOUDNESS_*`). Off is its boosts
-  at 0. Not under Fixed volume, which has no level.
+  an octave, none at its reference and above, all of it 20 dB lower, linear
+  in dB between. **Where it starts and how strong are each output's** (G8):
+  the start a position of the volume in per cent (65 by default), turned
+  into the reference in dB by the volume's curve and maximum
+  (`volume.percent_db`; the stage follows when either changes); the
+  strength the bass at its fullest (1-10 dB, 7 by default), the treble
+  4/7 of it. With the defaults and the shipped curve: none at about −10 dB
+  and above, +7 and +4 dB at about −30 dB and below. Off is its boosts at 0.
+  Not under Fixed volume, which has no level.
 - **Crossfeed** (G7) is bs2b's three presets as CamillaDSP filters, after
   Wang-Yue's camilladsp-crossfeed: a mixer from two channels to four, a low
   shelf (Q 0.5) on each direct path, a first-order lowpass at 650 or 700 Hz
@@ -855,10 +862,11 @@ CamillaDSP: headroom (Aux1) → each side's 12 band slots → each speaker's roo
 
 The state is kept in the settings database (`_equaliser`): for each output,
 by its card id, `on`, the setting (`sel`, `from`), the ten bands or the free
-ones (`pbands`, left and right), `balance`, `loudness` and `crossfeed`; and
-the owner's list, each ten-band or parametric, a headphone profile marked
-with its origin and credit. Settings → Audio's *Balance*, *Loudness* and
-*Crossfeed* rows read and write the output in use's (the plain key written
+ones (`pbands`, left and right), `balance`, `loudness`, `loudness_start`,
+`loudness_strength` and `crossfeed`; and the owner's list, each ten-band or
+parametric, a headphone profile marked with its origin and credit. Settings
+→ Audio's *Balance*, *Loudness*, *Loudness starts below*, *Loudness
+strength* and *Crossfeed* rows read and write the output in use's (the plain key written
 by Settings is moved into this state). The stage is in the path for an
 output when any of these is in use (`OutputEq.stage_wanted`); a measurement
 of the room flattens the bands and hears none of balance, loudness or

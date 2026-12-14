@@ -982,6 +982,21 @@ class TestTheVolumeCurveRow:
         assert volume_module.curve() == volume_module.CURVE_CUBIC
         assert raw_to_db(renderer_value_to_hardware_raw(50, 100)) == -15.5
 
+    def test_a_position_in_decibels_follows_the_curve_and_the_maximum(self):
+        """ADR-0197 G8: where loudness starts stays at its place on the
+        slider when the curve or the maximum moves."""
+        assert volume_module.percent_db(65) == pytest.approx(-9.86, abs=0.01), "C7's -10 dB, as shipped"
+        assert volume_module.percent_db(100) == 0.0
+        volume_module.set_curve_reader(lambda: volume_module.CURVE_LINEAR)
+        assert volume_module.percent_db(65) == pytest.approx(-21.0)
+        try:
+            volume_module.set_ceiling_reader(lambda: 80)
+            top = volume_module.ceiling_db()
+            assert top < 0 and volume_module.percent_db(100) == top
+            assert volume_module.percent_db(65) == pytest.approx(top - 21.0)
+        finally:
+            volume_module.set_ceiling_reader(lambda: None)
+
     def test_linear_spreads_the_decibels_evenly(self):
         volume_module.set_curve_reader(lambda: volume_module.CURVE_LINEAR)
 
