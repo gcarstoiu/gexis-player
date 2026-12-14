@@ -268,7 +268,7 @@ as one control (2026-12-14).
     volume's dB scale (CamillaDSP's span). Turned into dB through the
     volume's own curve and maximum (`volume.percent_db`), so it stays at
     the same place on the slider when either changes. Its sheet has
-    *Use the volume playing now* (Yamaha's step: play at the loudest one
+    *Use the volume now* (Yamaha's step: play at the loudest one
     listens, then tap).
   - **How strong** (`loudness_strength`): the bass added at its fullest,
     1-10 dB in 0.5 dB steps, **7 by default**; the treble follows at
