@@ -4,7 +4,9 @@
 of G1-G7 the same day, G3 at ±20 dB; the choices after these are Claude's,
 by his word, shown to him at the end of the build: C1-C17 below). Proposed
 the same day from Phase 42's investigation. **Built** 2026-12-13 on
-`ph-eq-balance`; not yet on a player.
+`ph-eq-balance`; on sofapi as a preview and measured the same evening.
+**Amended** 2026-12-14 (George, G8): loudness's start and strength are
+settings.
 **Amends:** [ADR-0162](0162-a-simple-equaliser.md) (a second kind of setting;
 the stage in the path for balance, loudness and crossfeed). Phase 42
 (`ph-eq-balance`).
@@ -203,8 +205,9 @@ a sound.
 - **C15 - Crossfeed's filters** are Wang-Yue's for bs2b's three presets (a
   Q 0.5 low shelf on the direct path, a first-order lowpass and its gain on
   the cross); *Light* 650 Hz at 9.5 dB, *Medium* 700 at 6, *Strong* 700 at
-  4.5. Linkwitz's lighter setting, which moOde and FusionDSP add, is left
-  out, as G7 had it.
+  4.5. Linkwitz's setting (700 Hz at 2 or 3 dB), which moOde and
+  FusionDSP add, is left out, as G7 had it; it feeds more across than
+  *Strong* (corrected 2026-12-14: this line called it lighter).
 - **C16 - The routes stay *internal*** until the phase closes (ADR-0162
   C16).
 - **C17 - The ten bands' headroom is worked out as before**, to the same
@@ -242,6 +245,39 @@ output; Off, Light, Medium, Strong; Off by default); **[H]** loudness's
 reference (−10 dB) and boosts (+7, +4 dB); **[N]** the owner's settings
 gaining a kind (ten bands or parametric) and headphone profiles among them.
 Confirmed by George on 2026-12-13 and appended there.
+
+## Amended 2026-12-14 — loudness's start and strength (G8)
+
+George compared loudness with the variable loudness knob of Yamaha's
+amplifiers: set flat at the loudest one listens, then turned down to the
+level wanted. How loud a position of the volume is depends on the
+speakers, the amplifier and the room, which the player cannot know; RME
+gives the same reason for its *Low Vol Ref*, and Volumio's FusionDSP has a
+threshold and a strength. The research had recorded both, but G5 left the
+start and strength as Claude's values to be tuned by ear, and the ADR-0022
+rows proposed them as fixed. George chose both as settings, the strength
+as one control (2026-12-14).
+
+- **G8 - Loudness's start and strength are settings**, under *Settings →
+  Audio*, kept for each output like Loudness itself, shown while it is on
+  and the volume is not Fixed:
+  - **Where it starts** (`loudness_start`): a position of the volume in
+    per cent, 10-100 in steps of 1, **65 by default** (−9.9 dB with the
+    shipped curve and no maximum: C7's −10 dB). Nothing is added at it and
+    above; below it the boost grows to its full 20 dB lower on the
+    volume's dB scale (CamillaDSP's span). Turned into dB through the
+    volume's own curve and maximum (`volume.percent_db`), so it stays at
+    the same place on the slider when either changes. Its sheet has
+    *Use the volume playing now* (Yamaha's step: play at the loudest one
+    listens, then tap).
+  - **How strong** (`loudness_strength`): the bass added at its fullest,
+    1-10 dB in 0.5 dB steps, **7 by default**; the treble follows at
+    today's proportion (4/7: 4 dB at 7).
+- **C22 - A change of either while loudness plays is ducked** (C19), as
+  any other setting is; each is written once, when the slider is let go.
+- C7's values become these settings' defaults; George's ear on a preview
+  tunes the defaults, not the only values. ADR-0022's fixed row for
+  loudness's strength is replaced once George confirms the new rows.
 
 ## Measured before it is called done
 
