@@ -104,8 +104,9 @@ FAQ and technical guide updated, the drawer's picture retaken (demo
 library). The manual's phone remote picture predates room correction's and
 loudness's chips. Preview built (release run 49548171471, green; Tests
 green): ui and player `1.22.1+git20.6720702`, the core unchanged at git19;
-in `~/projects/scratch/ph42/preview4`. Not installed: waiting for George's
-go-ahead.
+in `~/projects/scratch/ph42/preview4`. On sofapi since 14:21 (George's
+word; gated, dry run first, 2 upgraded, nothing removed; core restarted,
+NRestarts 0; the served bundle the new build; kit removed).
 **Open:** the defaults by his ear, the visualiser beside the stage. Kit: `~/projects/scratch/ph42/meas/`;
 research notes `~/projects/scratch/ph42/research.md`.
 
