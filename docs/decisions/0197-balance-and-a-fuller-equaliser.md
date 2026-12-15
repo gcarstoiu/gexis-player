@@ -291,15 +291,21 @@ get the same switch (2026-12-15).
 
 - **G9 - Loudness has a switch where the equaliser's and room
   correction's quick controls are**: in the panel's volume drawer, a row
-  under room correction's (*Loudness*, its state, a switch); in the
-  phone's volume row, a chip after room correction's. One tap turns it on
+  under room correction's (*Loudness*, its state, a switch; the drawer now
+  scrolls when it is taller than the screen, as it did grouped: at 130 %
+  text with other players it is 751 px on a 711 px screen); in the phone's
+  volume row, a chip after room correction's, *On* or *Off*. One tap turns it on
   or off for the output in use: the same setting as the row in *Settings →
   Audio*, where its start and strength stay. Hidden with Fixed volume, as
-  that row is.
-- **C23 - The bar's tray gets it too** (Claude's: the tray is the bar's
-  volume drawer and holds the other two): a pill after room correction's.
-- **C24 - Its state, and its switch** (Claude's): on, *Starts below 65 %
-  · 7 dB* (its two settings); off, *Off*. The switch moves from the press
+  that row is. Built, the phone's chip narrowed the volume bar from 210 to
+  133 px on a 390 px phone (209 to 156 at 360, its name hidden there);
+  offered the EQ sheet instead, George kept the volume row (2026-12-15).
+- **C23 - The bars get it in the equaliser's band** (Claude's), after its
+  Edit: its name and a switch. A pill in the tray's own row, after room
+  correction's, left the volume slider 0 px wide on a 1280 px bar with the
+  Group button showing.
+- **C24 - Its state, and its switch** (Claude's): on, *Starts below 65% ·
+  7 dB* (its two settings); off, *Off*. The switch moves from the press
   and the core's word wins in the end, as the equaliser's does. Turned on
   with the equaliser and room correction off, it brings the stage in and
   the output reopens, as the row in Settings does (C4).
