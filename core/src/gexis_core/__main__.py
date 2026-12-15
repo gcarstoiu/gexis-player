@@ -2032,7 +2032,13 @@ async def main() -> None:
     def _balance_note() -> str:
         output = outputs.in_force(settings.value("output_device"))[0]
         where = f"For {output.label}. " if output is not None else ""
-        return where + "The side it leans away from is turned down; the centre changes nothing."
+        return where + _room_level_note(output) + "The side it leans away from is turned down; the centre changes nothing."
+
+    def _room_level_note(output) -> str:
+        if output is None:
+            return ""
+        return room_correction.level_note(
+            room_correction.Room.from_settings(settings_store.get(room_correction.KEY)).stage(output.card))
 
     def _equaliser_republish() -> None:
         """The equaliser's note says up to where on the slider its headroom is

@@ -70,7 +70,9 @@ frequency, gain and width - set for both sides together or each on its own.
 Yes: *Settings → Audio → Balance*, up to 12 dB quieter on one side, kept for
 each output. Turning it never makes the other side louder. Off centre, the
 sound is no longer bit-perfect. Room correction already matches the two
-speakers' level; balance is for a seat that is not in the middle.
+speakers' level; balance is for a seat that is not in the middle. It adds
+to room correction's match, which its sheet names, for example *the right
+speaker down 1.5 dB*.
 
 **Can it correct my headphones?**
 Yes, from OPRA, Roon Labs' open database of headphone corrections (most of

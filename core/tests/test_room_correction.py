@@ -135,6 +135,20 @@ def test_the_alignment_plays_with_room_correction_off():
         Room().set_speakers("DAC", True)
 
 
+def test_balance_names_the_speaker_turned_down():
+    """ADR-0197 G11, C27: as the stage plays it - none while *Hear it
+    without* is set or with the alignment off."""
+    room = Room().keep("DAC", aligned()).keep_speakers("DAC", rc.Alignment(False, "x", (0.0, 0.62), (0.0, -1.5)))
+    assert rc.level_note(room.stage("DAC")) == (
+        "Room correction already turns the right speaker down 1.5\u00a0dB to match the left; balance adds to that. ")
+    left = room.keep_speakers("DAC", rc.Alignment(False, "x", (0.0, 0.62), (-2.25, 0.0)))
+    assert "the left speaker down 2.2\u00a0dB to match the right" in rc.level_note(left.stage("DAC"))
+    assert rc.level_note(room.set_without("DAC", True).stage("DAC")) == ""
+    assert rc.level_note(room.set_speakers("DAC", False).stage("DAC")) == ""
+    assert rc.level_note(room.keep_speakers("DAC", rc.Alignment(False, "x", (0.0, 0.62))).stage("DAC")) == ""
+    assert rc.level_note(None) == ""
+
+
 def test_the_check_on_its_own_keeps_room_correction_as_it_was():
     """ADR-0188 D1: *Keep* replaces the alignment and switches it on; the
     measurement stays."""

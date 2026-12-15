@@ -776,7 +776,10 @@ CamillaDSP: headroom (Aux1) → each side's 12 band slots → each speaker's roo
 - **Balance** (ADR-0197 G1, G2) is a `Volume` filter on each side, on faders
   Aux2 and Aux3, ramped over 200 ms: the side it leans away from is turned
   down by the balance, up to 12 dB, the other not at all. A cut: no
-  headroom. In the pipeline always, at 0 dB centred.
+  headroom. In the pipeline always, at 0 dB centred. It comes after room
+  correction's level match (ADR-0187 D2) and adds to it; the Balance row's
+  note names that match as the stage plays it (G11,
+  `room_correction.level_note`).
 - **Loudness** (G5) is CamillaDSP's own `Loudness` filter on fader Aux4,
   which carries no `Volume` filter: the core sends the player's level in dB
   (the level control's scale, before the give-back) with

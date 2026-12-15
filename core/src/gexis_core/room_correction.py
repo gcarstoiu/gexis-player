@@ -129,6 +129,18 @@ def _matched(level) -> bool:
     return min(level) <= -LEVEL_MIN_DB
 
 
+def level_note(play) -> str:
+    """**Balance's note** (ADR-0197 G11, C27): the speaker room correction
+    turns down, as the stage plays it (`play`: `Room.stage`'s result), which
+    balance adds to; empty when none."""
+    left, right = play.level if play is not None else (0.0, 0.0)
+    down = -min(left, right)
+    if down < 0.05:
+        return ""
+    side, other = ("left", "right") if left < right else ("right", "left")
+    return f"Room correction already turns the {side} speaker down {down:.1f}\u00a0dB to match the {other}; balance adds to that. "
+
+
 def _delay(value) -> tuple[float, float]:
     delay = tuple(max(0.0, min(MAX_DELAY_MS, float(d))) for d in value or (0.0, 0.0))
     if len(delay) != 2:
