@@ -7,7 +7,8 @@ the same day from Phase 42's investigation. **Built** 2026-12-13 on
 `ph-eq-balance`; on sofapi as a preview and measured the same evening.
 **Amended** 2026-12-14 (George, G8): loudness's start and strength are
 settings. **Amended** 2026-12-15 (George, G9): a Loudness switch beside
-the equaliser's and room correction's quick controls.
+the equaliser's and room correction's quick controls; the same day (G10)
+a slider from Off to 10 dB in its place.
 **Amends:** [ADR-0162](0162-a-simple-equaliser.md) (a second kind of setting;
 the stage in the path for balance, loudness and crossfeed). Phase 42
 (`ph-eq-balance`).
@@ -309,6 +310,28 @@ get the same switch (2026-12-15).
   and the core's word wins in the end, as the equaliser's does. Turned on
   with the equaliser and room correction off, it brings the stage in and
   the output reopens, as the row in Settings does (C4).
+
+### The same day - a slider, Off to 10 dB (G10)
+
+Seeing the switch on sofapi, George asked whether it was a switch rather
+than a slider. Offered one slider from Off to 10 dB, a switch with a
+strength slider, a switch with a start slider, or the switch as it was,
+he chose the first (2026-12-15).
+
+- **G10 - In the volume drawer, Loudness is one slider**: all the way
+  left is *Off*, then the strength, 1 to 10 dB in 0.5 dB steps (the
+  bass added at its fullest, as `loudness_strength`). Moving it off *Off*
+  turns loudness on at that strength; back to *Off* turns it off, the
+  strength kept for next time. Where it starts stays in *Settings →
+  Audio*. On the phone, the chip opens a sheet with the same slider.
+  This replaces G9's switch; its places stay.
+- **C25 - The slider is written when let go** (C22), the number beside
+  it moving with the finger; one request carries both `loudness` and
+  `loudness_strength` when both change. The phone's chip keeps *On* or
+  *Off*, so the volume bar is no narrower than G9 left it; its sheet
+  also opens *Loudness starts below* in Settings while loudness is on.
+- **C26 - The bars' band holds the same slider** in place of C23's
+  switch, its name and value beside it.
 
 ## Measured before it is called done
 
