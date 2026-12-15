@@ -6,7 +6,8 @@ by his word, shown to him at the end of the build: C1-C17 below). Proposed
 the same day from Phase 42's investigation. **Built** 2026-12-13 on
 `ph-eq-balance`; on sofapi as a preview and measured the same evening.
 **Amended** 2026-12-14 (George, G8): loudness's start and strength are
-settings.
+settings. **Amended** 2026-12-15 (George, G9): a Loudness switch beside
+the equaliser's and room correction's quick controls.
 **Amends:** [ADR-0162](0162-a-simple-equaliser.md) (a second kind of setting;
 the stage in the path for balance, loudness and crossfeed). Phase 42
 (`ph-eq-balance`).
@@ -279,6 +280,29 @@ as one control (2026-12-14).
   tunes the defaults, not the only values. ADR-0022's fixed row for
   loudness's strength is replaced by the two new rows (confirmed by George
   2026-12-14).
+
+## Amended 2026-12-15 — a Loudness switch close to the music (G9)
+
+George wanted loudness on the panel as well as in *Settings → Audio*. Of
+the places offered - the volume drawer beside the equaliser's and room
+correction's quick controls, the Equaliser page, or a row missing from
+Settings (a bug) - he chose the volume drawer, the phone's volume row to
+get the same switch (2026-12-15).
+
+- **G9 - Loudness has a switch where the equaliser's and room
+  correction's quick controls are**: in the panel's volume drawer, a row
+  under room correction's (*Loudness*, its state, a switch); in the
+  phone's volume row, a chip after room correction's. One tap turns it on
+  or off for the output in use: the same setting as the row in *Settings →
+  Audio*, where its start and strength stay. Hidden with Fixed volume, as
+  that row is.
+- **C23 - The bar's tray gets it too** (Claude's: the tray is the bar's
+  volume drawer and holds the other two): a pill after room correction's.
+- **C24 - Its state, and its switch** (Claude's): on, *Starts below 65 %
+  · 7 dB* (its two settings); off, *Off*. The switch moves from the press
+  and the core's word wins in the end, as the equaliser's does. Turned on
+  with the equaliser and room correction off, it brings the stage in and
+  the output reopens, as the row in Settings does (C4).
 
 ## Measured before it is called done
 
