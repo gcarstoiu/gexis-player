@@ -120,8 +120,11 @@ restarted, NRestarts 0; the served bundle the new build; kit removed).
 check's level change): Balance's note names room correction's level match,
 which it adds to (C27; `room_correction.level_note`). Built (47d6a970),
 checked with made-up data on the phone, the panel at 711 px and 130 % text
-and a 1200 px bar; manual, FAQ and technical guide updated. Preview: release
-run 49625556793. **Open:** the defaults by his ear, the visualiser beside the stage. Kit: `~/projects/scratch/ph42/meas/`;
+and a 1200 px bar; manual, FAQ and technical guide updated. Preview (release
+run 49625556793, Tests green): core and player `1.22.1+git22.47d6a97`, the
+ui unchanged at git21; on sofapi since 20:39 at George's word (gated, dry
+run first, 2 upgraded, nothing removed; core restarted, NRestarts 0, no
+errors; the note's room sentence present; kit removed). **Open:** the defaults by his ear, the visualiser beside the stage. Kit: `~/projects/scratch/ph42/meas/`;
 research notes `~/projects/scratch/ph42/research.md`.
 
 **ADR-0182 in `main`**: `.github/workflows/upstream.yml` runs
