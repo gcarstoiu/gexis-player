@@ -33,6 +33,7 @@
   import { equaliser } from '../../lib/equaliser.svelte.js';
   import EqQuick from '../eq/EqQuick.svelte';
   import RoomQuick from '../room/RoomQuick.svelte';
+  import LoudnessQuick from '../eq/LoudnessQuick.svelte';
   import GroupGlyph from '../../lib/GroupGlyph.svelte';
   import { dragStart, group, groupLevel, LevelSender, onPlayersChanged, setGroupMute } from '../../lib/group.svelte.js';
   import BarAddBand from '../group/BarAddBand.svelte';
@@ -432,7 +433,10 @@
   </div>
   {#if eqBand}
     <div class="eqband">
-      <EqQuick host="bartray" {armsAt} onedit={goEqualiser} />
+      <div class="eqband__eq"><EqQuick host="bartray" {armsAt} onedit={goEqualiser} /></div>
+      <!-- ADR-0197 C23: loudness's switch, in the equaliser's band - the
+           tray's own row has no room left for the volume. -->
+      <LoudnessQuick host="bartray" {armsAt} />
     </div>
   {:else if second === 'group' && $group}
     <BarGroupBand g={$group} onadd={openAdd} onundo={() => (confirming = true)} onerror={(text) => vol.flash(text)} />
@@ -518,6 +522,14 @@
     flex-shrink: 0;
     padding: 0 40px;
     border-top: 1px solid var(--c-ink-08);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .eqband__eq {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
   }
   .eqbtn {
     position: relative;

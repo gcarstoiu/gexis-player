@@ -18,6 +18,7 @@
   import { fixedMute, fixedOutput, setMute, setVolume, volume } from '../../lib/state.js';
   import { equaliser } from '../../lib/equaliser.svelte.js';
   import RoomQuick from '../room/RoomQuick.svelte';
+  import LoudnessQuick from '../eq/LoudnessQuick.svelte';
   import { FILLED } from './icons.js';
   import GroupGlyph from '../../lib/GroupGlyph.svelte';
   import { LevelSender, dragStart, group, groupLevel, setGroupMute } from '../../lib/group.svelte.js';
@@ -212,6 +213,8 @@
     </button>
     <!-- ADR-0175 (design/source/29, Q09-Q11): room correction's, after it. -->
     <RoomQuick host="phone" onopen={onroom} />
+    <!-- ADR-0197 G9: loudness's, after it. -->
+    <LoudnessQuick host="phone" />
   {/if}
 </div>
 

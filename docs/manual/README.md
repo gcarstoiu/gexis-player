@@ -170,7 +170,9 @@ the presets, then your own. **Edit** opens the whole equaliser (see
 **room correction**: *Without · Bass · Full range*, each a tap and heard at
 once - *Without* to compare, *Bass* or *Full range* for how far it reaches -
 and when it is off, **Open** goes to its page (see [Room
-correction](#room-correction)).
+correction](#room-correction)). Last, **Loudness** and its switch, with
+where it starts and how strong it is (*Starts below 65% · 7 dB*); both are
+set in *Settings → Audio*. It is hidden with *Volume* on *Fixed*.
 
 Between them, when other Gexis players are on the network, **Other players**
 and **Add players**, to play the same music on them; grouped, the volume is
@@ -855,6 +857,10 @@ between that and *Without* (amber), to compare; when it is off it opens room
 correction's page. Room correction is measured from the phone: see [Room
 correction](#room-correction).
 
+After it, the **Loudness** button, *On* or *Off*: a tap switches it. Where
+it starts and how strong it is are set in *Settings → Audio*. It is hidden
+with *Volume* on *Fixed*.
+
 ### Radio on the phone
 
 **Radio**, the second page, is internet radio (see [Radio](#radio)), laid
@@ -918,8 +924,8 @@ Pulled down from the top of any screen, the tray: Home, the visualiser,
 the equaliser's button and the volume. It stays until it is closed - tap
 below it, or push it back up - or the visualiser takes over or Home opens.
 The equaliser's button names the setting in use; tapped, it opens a second
-band under the first with the switch, the settings to change to and
-**Edit**. Beside it, once the room has been measured, **Room · Full range**
+band under the first with the switch, the settings to change to,
+**Edit**, and **Loudness** with its own switch. Beside it, once the room has been measured, **Room · Full range**
 (or *Bass*, how far it reaches): a tap switches between it and *Without*, to
 compare; *Room · Off* opens room correction's page. Then, with other Gexis players on the network, the **Group**
 button: its band adds players to play the same music, and grouped it holds
@@ -1031,7 +1037,7 @@ Plexamp first* until Plexamp is claimed.
 | Maximum volume | The loudest the player will go, on any input. At 80, 100 % on every control means that level. Hidden with Volume on *Fixed*. |
 | Volume curve | How the slider's travel maps to loudness. *Cubic* (half travel is −15.5 dB) is the usual shape; *Linear* puts half travel at −30 dB. |
 | Balance | Left-right balance, for the output in use: a slider from L to R, up to 12 dB quieter on one side in 0.5 dB steps; **Centre** puts it back. The side it leans away from is turned down; the centre changes nothing. The row says *Centre*, or the side turned down (*Left −2 dB*). With room correction, which already matches the speakers' level, it is for a seat that is not in the middle. |
-| Loudness | Fuller bass and treble when the volume is low, fading out as it rises. How loud a place on the slider sounds depends on the speakers, the amplifier and the room, so where it starts and how strong it is can be set below. Switching it is heard after a moment's dip in the sound. For the output in use; hidden with Volume on *Fixed*, where the player does not know the level. |
+| Loudness | Fuller bass and treble when the volume is low, fading out as it rises. How loud a place on the slider sounds depends on the speakers, the amplifier and the room, so where it starts and how strong it is can be set below. Switching it is heard after a moment's dip in the sound. Also switched from the volume drawer, the bar's equaliser band and the phone's volume row. For the output in use; hidden with Volume on *Fixed*, where the player does not know the level. |
 | Loudness starts below | Shown while Loudness is on. The volume, in per cent of the slider, at and above which Loudness adds nothing; below it, more as the volume goes down, all of it about 20 dB lower. 65 % by default. Play at the loudest you usually listen and tap **Use the volume now** in its sheet. For the output in use. |
 | Loudness strength | Shown while Loudness is on. The bass it adds at its fullest, 1 to 10 dB in 0.5 dB steps (7 by default); the treble rises with it, a little over half as much. A change is heard after a moment's dip. For the output in use. |
 | Crossfeed | For headphones: a little of each side reaches the other ear, filtered, as it would from speakers. *Off*, *Light* (650 Hz at 9.5 dB), *Medium* (700 Hz at 6 dB) or *Strong* (700 Hz at 4.5 dB), for the output in use. Switching it on or off, or another strength, is heard after a moment's dip in the sound. |
