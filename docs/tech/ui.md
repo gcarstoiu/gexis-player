@@ -234,11 +234,14 @@ is the editor on all three surfaces (`surface`: `panel`, `bar`, `phone`);
 the phone's picture and sideways sliders, `EqQuick` the quick change in the
 volume drawer, the bar's tray (its second band, under an EQ button); the phone's is the
 remote's EQ sheet (`screens/remote/EqSheet.svelte`). `LoudnessQuick` is
-loudness's switch (ADR-0197 G9): under room correction's in the volume
-drawer, after the Edit of the bar's equaliser band (the tray's own row has
-no room left for the volume), after room correction's in the phone's volume
-row; it sends `loudness` to `PUT /equaliser` and is hidden while the
-state's `fixed` is set. All draw from `/state`'s `equaliser`
+loudness's slider (ADR-0197 G9, G10): position 0 is Off, then 1 to 10 dB in
+0.5 dB steps. Under room correction's in the volume drawer, after the Edit
+of the bar's equaliser band (the tray's own row has no room left for the
+volume); on the phone a chip after room correction's in the volume row,
+which opens `screens/remote/LoudnessSheet.svelte` (the EQ sheet's frame;
+a drag on the slider is never the sheet's). Written when let go, with
+`loudness` and `loudness_strength` in one `PUT /equaliser`; hidden while
+the state's `fixed` is set. All draw from `/state`'s `equaliser`
 (`lib/equaliser.svelte.js`): the line through the knobs is a monotone cubic
 (`ridge`), a dragged band sends the whole bands with one request in flight
 and the latest after it (`BandSender`), and choosing a setting glides the

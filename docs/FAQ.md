@@ -85,8 +85,9 @@ down, as ears hear less of both when it is quiet, and nothing at high volume.
 It follows the player's volume, so it is not offered with *Volume* on
 *Fixed*. Where it starts and how strong it is are set under it (*Loudness
 starts below*, *Loudness strength*): play at the loudest you usually listen
-and use that volume as the start. It has a switch of its own in the volume
-drawer, the bar's equaliser band and the phone's volume row. The *Late
+and use that volume as the start. It also has one slider, from *Off* to
+10 dB, in the volume drawer, the bar's equaliser band and the phone's
+Loudness sheet. The *Late
 night* preset is a fixed version of the same idea.
 
 **Does the equaliser make the music quieter?**
