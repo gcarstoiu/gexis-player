@@ -192,11 +192,9 @@ screen change may miss full-screen (the HMTECH 10.1"; to-do
 - **Full check of the player, 2026-12-15** (George asked for it; read-only,
   14 areas, each finding checked by one or two skeptics): the frozen copy
   `~/projects/gexis-player-audit` (ph-eq-balance at 47d6a970); report in
-  `~/projects/scratch/audit-1215/findings.md`. 8 high (mostly volume
-  safety: H1-H4; Bluetooth pairing H5; Lyrion account to root H6; a
-  plugin crashing the core at start H7; a one-server group going silent
-  H8), 18 medium, 43 low; 2 refuted. No fix started: George sees the
-  overview first.
+  `~/projects/scratch/audit-1215/findings.md` (kept off the repository
+  until fixed). 8 high, 18 medium, 43 low; 2 refuted. No fix started:
+  George sees the overview first.
 - **A stutter at Spotify song changes, 2026-12-15** (George, on sofapi,
   Soloist, room correction on): not #118 - the plugin's output stayed open
   17:42-18:04, the core caught no stop of CamillaDSP and CamillaDSP logged
