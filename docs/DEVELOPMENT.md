@@ -4769,7 +4769,9 @@ confirmation. **G9, 2026-12-15** (George): a Loudness switch in the
 panel's volume drawer and the phone's volume row, kept there with the phone's
 volume bar narrower; the bars' in the equaliser band (C23); built and
 checked with made-up data. **G10, the same day**: one slider, Off to
-10 dB, in the switch's place; the phone's chip opens a sheet with it. Left: the defaults by George's ear and the
+10 dB, in the switch's place; the phone's chip opens a sheet with it.
+**G11, the same day**: Balance's note names room correction's level
+match, which balance adds to. Left: the defaults by George's ear and the
 visualiser beside it.
 
 **Acceptance (draft):**

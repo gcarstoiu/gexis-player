@@ -116,7 +116,12 @@ phone, each move read back from the mocked core; the drawer 813 px at
 `1.22.1+git21.91273bd`, the core unchanged; on sofapi since 14:41 at
 George's word (gated, dry run first, 2 upgraded, nothing removed; core
 restarted, NRestarts 0; the served bundle the new build; kit removed).
-**Open:** the defaults by his ear, the visualiser beside the stage. Kit: `~/projects/scratch/ph42/meas/`;
+**G11, the same day** (George, asking whether Balance shows the room
+check's level change): Balance's note names room correction's level match,
+which it adds to (C27; `room_correction.level_note`). Built (47d6a970),
+checked with made-up data on the phone, the panel at 711 px and 130 % text
+and a 1200 px bar; manual, FAQ and technical guide updated. Preview: release
+run 49625556793. **Open:** the defaults by his ear, the visualiser beside the stage. Kit: `~/projects/scratch/ph42/meas/`;
 research notes `~/projects/scratch/ph42/research.md`.
 
 **ADR-0182 in `main`**: `.github/workflows/upstream.yml` runs
@@ -181,6 +186,16 @@ screen change may miss full-screen (the HMTECH 10.1"; to-do
 - **#117 and #118** (Phase 38): the equaliser's stage's two stops left as
   they are - Squeezelite's change of rate at once, and go-librespot's
   seeks. P4 (a refused account playing) a watch item on the to-do list.
+- **A stutter at Spotify song changes, 2026-12-15** (George, on sofapi,
+  Soloist, room correction on): not #118 - the plugin's output stayed open
+  17:42-18:04, the core caught no stop of CamillaDSP and CamillaDSP logged
+  no underrun. Lead, not proven: Soloist's PipeWire and audio threads run
+  at ordinary priority (TS, nice 0) beside the panel's browser. A recorder
+  on sofapi (`stutter-trace/`, PID in `rec.pid`; read-only, times and kinds
+  only) notes the loopback's fill, the audio threads' waits for a CPU and
+  the busiest processes while a source plays; kit in
+  `~/projects/scratch/stutter1215/`. Waiting for George to skip some songs
+  and say roughly when it stuttered. Stop it by its PID when done.
 - **Not checked:** iOS's handling of `interactive-widget` (the mini player
   on the phone's keyboard); Android's is.
 
