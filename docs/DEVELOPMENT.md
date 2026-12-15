@@ -4765,8 +4765,11 @@ read apart (C21). Its settings appended to ADR-0022 on George's
 confirmation (2026-12-13). **G8, 2026-12-14** (George): where loudness
 starts and its strength are settings, kept per output; built the same day,
 on sofapi as a preview at his word, the two rows in ADR-0022 on his
-confirmation. Left: the defaults by George's ear and the visualiser beside
-it.
+confirmation. **G9, 2026-12-15** (George): a Loudness switch in the
+panel's volume drawer and the phone's volume row, kept there with the phone's
+volume bar narrower; the bars' in the equaliser band (C23); built and
+checked with made-up data. Left: the defaults by George's ear and the
+visualiser beside it.
 
 **Acceptance (draft):**
 

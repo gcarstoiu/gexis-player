@@ -93,6 +93,19 @@ as a preview since 17:17 (George's word; gated, dry run first, 3 upgraded,
 nothing removed; core 1.22.1+git19.5bdee52, NRestarts 0; the strength
 written through the core and put back; kit removed). The two rows are in
 ADR-0022 on his confirmation (5862ffb2), replacing the fixed strength row.
+**2026-12-15, G9** (George): a Loudness switch beside the equaliser's and
+room correction's quick controls - a row under room correction's in the
+panel's volume drawer (which now scrolls when taller than the screen), a
+chip in the phone's volume row (kept there by George with the volume bar
+133 px of a 390 px phone); the bars' in the equaliser band, as the tray had
+no room (C23). Built (67207024 on `ph-eq-balance`), checked with made-up
+data on panel, bars and phone and a tap through the mocked core; manual,
+FAQ and technical guide updated, the drawer's picture retaken (demo
+library). The manual's phone remote picture predates room correction's and
+loudness's chips. Preview built (release run 49548171471, green; Tests
+green): ui and player `1.22.1+git20.6720702`, the core unchanged at git19;
+in `~/projects/scratch/ph42/preview4`. Not installed: waiting for George's
+go-ahead.
 **Open:** the defaults by his ear, the visualiser beside the stage. Kit: `~/projects/scratch/ph42/meas/`;
 research notes `~/projects/scratch/ph42/research.md`.
 
