@@ -106,7 +106,16 @@ loudness's chips. Preview built (release run 49548171471, green; Tests
 green): ui and player `1.22.1+git20.6720702`, the core unchanged at git19;
 in `~/projects/scratch/ph42/preview4`. On sofapi since 14:21 (George's
 word; gated, dry run first, 2 upgraded, nothing removed; core restarted,
-NRestarts 0; the served bundle the new build; kit removed).
+NRestarts 0; the served bundle the new build; kit removed). **G10, the
+same day** (George, seeing the switch): one slider, Off to 10 dB, in its
+place; the phone's chip opens a sheet with it (C25), the bars' band holds
+it (C26). Built (91273bd9), checked with made-up data on panel, bars and
+phone, each move read back from the mocked core; the drawer 813 px at
+130 % text with other players on a 711 px screen, scrolling. Preview
+(release run 49552243414, Tests green): ui and player
+`1.22.1+git21.91273bd`, the core unchanged; on sofapi since 14:41 at
+George's word (gated, dry run first, 2 upgraded, nothing removed; core
+restarted, NRestarts 0; the served bundle the new build; kit removed).
 **Open:** the defaults by his ear, the visualiser beside the stage. Kit: `~/projects/scratch/ph42/meas/`;
 research notes `~/projects/scratch/ph42/research.md`.
 
