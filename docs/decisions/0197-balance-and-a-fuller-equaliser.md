@@ -8,7 +8,8 @@ the same day from Phase 42's investigation. **Built** 2026-12-13 on
 **Amended** 2026-12-14 (George, G8): loudness's start and strength are
 settings. **Amended** 2026-12-15 (George, G9): a Loudness switch beside
 the equaliser's and room correction's quick controls; the same day (G10)
-a slider from Off to 10 dB in its place.
+a slider from Off to 10 dB in its place, and (G11) Balance names room
+correction's level match.
 **Amends:** [ADR-0162](0162-a-simple-equaliser.md) (a second kind of setting;
 the stage in the path for balance, loudness and crossfeed). Phase 42
 (`ph-eq-balance`).
@@ -332,6 +333,26 @@ he chose the first (2026-12-15).
   also opens *Loudness starts below* in Settings while loudness is on.
 - **C26 - The bars' band holds the same slider** in place of C23's
   switch, its name and value beside it.
+
+## Amended 2026-12-15 — Balance names room correction's level match (G11)
+
+George asked whether Balance shows what room correction's speaker check
+changes. It does not: the check turns the louder speaker down inside room
+correction (ADR-0187 D2), Balance starts at *Centre* and acts after it
+(C3), and the two add up. Offered a note under Balance, nothing changed,
+or Balance starting from the match (as receivers' channel levels do after
+their calibration), he chose the note (2026-12-15).
+
+- **G11 - Balance's note names room correction's level match** while one
+  plays on the output in use: which speaker is turned down, and by how
+  much, and that Balance adds to it. Balance itself is unchanged: *Centre*
+  by default, its own setting, after room correction.
+- **C27 - From what the stage plays**, room correction's kept state for
+  the output in use (`Room.stage`): the speaker check on and its level
+  matched by 0.05 dB or more, not while *Hear it without* is set. The note
+  is the Balance row's note in Settings (the row's slider sheet on the
+  panel, the bars and the phone); a check or a measurement changes the
+  settings' revision, so the sheet reads it afresh.
 
 ## Measured before it is called done
 
