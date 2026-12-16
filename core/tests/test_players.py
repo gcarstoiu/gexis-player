@@ -186,6 +186,23 @@ async def test_a_player_found_that_does_not_answer_is_listed_through_one_that_do
     assert seen == [["a", "s"]]
 
 
+async def test_a_player_listed_through_another_keeps_only_a_web_address():
+    """ADR-0199 E5: the address comes from the other player's own list and
+    is drawn as a link on the phone, so only an http(s) one is taken."""
+    others = [{**GUEST, "id": f"x{n}", "name": f"Odd{n}", "url": url}
+              for n, url in enumerate(["javascript:alert(1)", " JavaScript:alert(1)", "data:text/html,x",
+                                       "//guestpi.local/", "ftp://guestpi.local/", 7])]
+    others.append({**GUEST, "url": "HTTPS://guestpi.local:8090/"})
+    async with TestServer(_peer("SofaPi", {"host": "sofapi.local", "id": "a"}, others, [])) as a:
+        async def browse():
+            return (f"=;wlan0;IPv4;sofapi;_gexis._tcp;local;sofapi.local;127.0.0.1;{a.port};\n"
+                    "=;wlan0;IPv4;guestpi;_gexis._tcp;local;guestpi.local;127.0.0.1;9;\n")
+        finder = pl.Players(lambda: "bedroompi", own_instance="me", browse=browse)
+        async with aiohttp.ClientSession() as session:
+            listed = await finder.refresh(session)
+    assert sorted(p["name"] for p in listed) == ["GuestPi", "SofaPi"]
+
+
 async def test_when_every_player_found_answers_no_list_is_asked():
     asked = []
     async with TestServer(_peer("SofaPi", {"host": "sofapi.local", "id": "a"}, [GUEST], asked)) as a:
