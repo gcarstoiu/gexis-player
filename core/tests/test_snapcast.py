@@ -267,6 +267,34 @@ async def test_the_server_going_down_ends_a_hold(pipes, monkeypatch):
     os.close(reader)
 
 
+@pytest.mark.parametrize("what", ["link", "file", "link to a pipe"])
+async def test_only_the_rates_own_pipe_is_fed(pipes, monkeypatch, tmp_path_factory, what):
+    """ADR-0198 F19: the folder is the Snapcast account's, so a link or a
+    file under a rate's name is refused rather than written into as root."""
+    import os
+    elsewhere = tmp_path_factory.mktemp("elsewhere")
+    victim = elsewhere / "cmdline.txt"
+    victim.write_text("root=PARTUUID=abcd-02\n")
+    os.mkfifo(elsewhere / "fifo")
+    pipe = pipes / "44100"
+    pipe.unlink()
+    if what == "link":
+        pipe.symlink_to(victim)
+    elif what == "file":
+        pipe.write_text("")
+    else:
+        pipe.symlink_to(elsewhere / "fifo")
+    started = []
+
+    async def spawn(*args, **kwargs):
+        started.append(args)
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", spawn)
+    snap = snapcast.Snapcast(run=None, control=FakeControl([]))
+    await snap._feed(44100)
+    assert started == [] and snap.rate is None
+    assert victim.read_text() == "root=PARTUUID=abcd-02\n"
+
+
 async def test_a_stream_the_group_cannot_carry_is_not_fed(pipes):
     async def run(*args, timeout=20):
         return 0, PLAYING_44.replace(": values=44100", ": values=22050")

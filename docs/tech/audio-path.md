@@ -100,7 +100,12 @@ ADR-0180), `roonbridge`; each
 package makes its account with `systemd-sysusers`, and a unit that opens a
 sound device adds `audio`. go-librespot's unit gives its folder to its
 account at every start, since a restore puts the Spotify sign-in back as
-`pi`'s, as archives name it.
+`pi`'s, as archives name it. A step run as root never follows a link in a
+folder one of these accounts owns (ADR-0198 F18): `lyrion-prepare` refuses
+one in Lyrion's folders and its first prefs, so Lyrion does not start; the
+Lyrion and go-librespot postinsts leave one as it is; the core rewrites
+go-librespot's `config.yml` only as a plain file
+(`device_name.rewrite_plain()`), and a rename then names Spotify as failed.
 
 | Renderer | Unit | Control channel (adapter) | Acquisition event | Release |
 |---|---|---|---|---|
@@ -1210,7 +1215,8 @@ leader's snapserver → network (FLAC, 32 bits) → each member's snapclient →
   the equaliser does (`alsactl monitor hw:Multiroom`, *PCM Slave* on
   device 1). When a stream starts it runs `arecord` from the capture at that
   rate into the rate's pipe (opened read-write: the server closes it between
-  reads) and moves the server's clients to that stream (`Group.SetStream`
+  reads; only a pipe, never through a link, since the folder is the Snapcast
+  account's, ADR-0198 F19) and moves the server's clients to that stream (`Group.SetStream`
   over one kept control connection); when the stream ends `arecord` stops
   and the capture is let go, so the next stream opens at its own rate.
   **A stop that keeps its setup is held through** (ADR-0166, fixed

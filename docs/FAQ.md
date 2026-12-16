@@ -818,7 +818,9 @@ minutes; then, with a screen, it uses a password of its own, shown on that
 screen, and without one `gexis-setup`. There the page only asks for the Wi-Fi
 network to join, and once its own network is back the player returns to it
 within ten minutes. The phone's warning about no internet is expected: stay
-connected, as the setup page is served by the player itself.
+connected, as the setup page is served by the player itself. The setup
+network reaches the setup page and nothing else: the shares, Lyrion, Spotify,
+AirPlay, groups and plugins answer only on the home network.
 
 **My phone sees gexis-setup but cannot join it, or keeps dropping off it.**
 The setup network uses 2.4 GHz Wi-Fi, which is where the trouble usually
@@ -1057,7 +1059,9 @@ Soloist is not known yet.
 While the player is discoverable, pair from the phone's Bluetooth settings.
 By default a six-digit code appears on the screen to confirm (*Settings →
 Sources → Bluetooth → Pairing*), and the player is always discoverable
-(*Discoverable* also offers *3 min after boot* and *Off*).
+(*Discoverable* also offers *3 min after boot* and *Off*). A device with no
+screen or keypad shows no code: the panel asks for it by name the first time
+it plays.
 
 **A Bluetooth device will not pair again after being forgotten.**
 Forget it on both sides: in *Settings → Sources → Bluetooth → Trusted
@@ -1307,7 +1311,8 @@ The player shares its Pictures and Backups folders (and Music, with the
 Lyrion Server on). They appear under the player's name: in Finder's
 sidebar and Windows' network view, and in file managers that browse the
 local network, which show it in capitals. Or open
-`smb://<player>.local` directly.
+`smb://<player>.local` directly. The shares are on the home network only,
+never on the player's setup network.
 
 **How do I back up the player before re-flashing the card?**
 *Settings → System → Back up now* writes the settings, the library's

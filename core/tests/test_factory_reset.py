@@ -258,3 +258,15 @@ def test_the_reset_s_own_boot_lays_the_panel_out_without_a_restart(tmp_path, mon
     panel = screen_detect.Seen(True, "DSI-1", preferred=(800, 1280), panel=("goodix",))
     assert screen_watch.during_setup(panel, path=tmp_path / "seen.json", files=files) == "switched"
     assert screen_apply.read_state(files["state"])["current"]["connector"] == "DSI-1"
+
+
+def test_spotifys_name_is_never_written_through_a_link(tmp_path):
+    """ADR-0198 F18: go-librespot's folder is its account's."""
+    _used_player(tmp_path)
+    victim = tmp_path / "victim.toml"
+    victim.write_text("device_name: kept\n")
+    config = tmp_path / "var/lib/go-librespot/config.yml"
+    config.unlink()
+    config.symlink_to(victim)
+    factory_reset.wipe(tmp_path)
+    assert victim.read_text() == "device_name: kept\n"

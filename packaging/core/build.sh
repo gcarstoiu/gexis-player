@@ -57,6 +57,8 @@ for unit in gexis-core.service gexis-meter.service gexis-park.service gexis-scre
 	gexis-uploaded-renderer@.service gexis-uploaded-service@.service gexis-fetch@.service; do
 	install -D -m 644 "$F/$unit" "$U/$unit"
 done
+install -D -m 644 "$F/gexis-setup-network.conf" \
+	"$STAGE/usr/lib/systemd/system/NetworkManager.service.d/gexis-setup-network.conf"
 install -D -m 755 "$F/gexis-run-uploaded" "$STAGE/usr/lib/gexis/gexis-run-uploaded"
 install -D -m 644 "$F/60-gexis-plugins.rules" "$STAGE/usr/lib/udev/rules.d/60-gexis-plugins.rules"
 install -D -m 755 "$F/gexis-fetch-component" "$STAGE/usr/lib/gexis/gexis-fetch-component"
