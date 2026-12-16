@@ -1098,6 +1098,41 @@ async def test_a_plugin_that_goes_away_stops_being_active():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("how", ["forgotten", "switched off"])
+async def test_a_queued_acquisition_whose_renderer_went_while_it_waited_is_refused(how):
+    """ADR-0199 B3: Spotify's takeover holds the lock while LMS is released;
+    Plexamp's acquisition waits behind it and its plugin goes, or is switched
+    off, meanwhile. It is not given the device, nor releases Spotify."""
+    on = {"plexamp": True}
+    supervisor, adapters, holder = build(active="lms")
+    supervisor._enabled = lambda renderer_id: on.get(renderer_id, True)
+    plexamp = FakeAdapter("plexamp", ReleaseAction.DISCONNECT, holder)
+    supervisor.register(plexamp)
+    gate = asyncio.Event()
+    lms_release = adapters["lms"].release
+
+    async def slow_release():
+        await gate.wait()
+        return await lms_release()
+
+    adapters["lms"].release = slow_release
+    takeover = asyncio.ensure_future(supervisor.acquire("spotify"))
+    await asyncio.sleep(0.01)
+    queued = asyncio.ensure_future(supervisor.acquire("plexamp"))
+    await asyncio.sleep(0.01)
+    if how == "forgotten":
+        supervisor.forget("plexamp")
+    else:
+        on["plexamp"] = False
+    gate.set()
+    await takeover
+    await queued
+    assert supervisor.active == "spotify"
+    assert adapters["spotify"].release_calls == 0
+    assert plexamp.device_freed_calls == 0
+
+
+@pytest.mark.asyncio
 async def test_forgetting_a_renderer_that_is_not_active_leaves_the_active_one_alone():
     supervisor, _, holder = build(active="lms")
     supervisor.register(FakeAdapter("plexamp", ReleaseAction.DISCONNECT, holder))
