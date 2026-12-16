@@ -1123,7 +1123,8 @@ leader's snapserver → network (FLAC, 32 bits) → each member's snapclient →
   the equaliser does (`alsactl monitor hw:Multiroom`, *PCM Slave* on
   device 1). When a stream starts it runs `arecord` from the capture at that
   rate into the rate's pipe (opened read-write: the server closes it between
-  reads) and moves the server's clients to that stream (`Group.SetStream`
+  reads; only a pipe, never through a link, since the folder is the Snapcast
+  account's, ADR-0198 F19) and moves the server's clients to that stream (`Group.SetStream`
   over one kept control connection); when the stream ends `arecord` stops
   and the capture is let go, so the next stream opens at its own rate.
   **A stop that keeps its setup is held through** (ADR-0166, fixed
