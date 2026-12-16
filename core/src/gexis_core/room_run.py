@@ -637,6 +637,11 @@ class Run:
                 logger.info("room: %.0f dB at the seat at %.0f dBFS: too quiet", spl, level)
                 return "quiet"
             level += step
+        if self.state.level_db < take:
+            # ADR-0199 B1: the aim not well over the room's noise (D12).
+            logger.info("room: %.0f dB at the seat at %.0f dBFS, the room's noise %.0f: too quiet",
+                        self.state.level_db, level, room_noise)
+            return "quiet"
         self._level_dbfs = level
         logger.info("room: %.0f dB at the seat at %.0f dBFS", self.state.level_db, level)
         return "aim"

@@ -986,7 +986,8 @@ hw:Loopback,1,0 → CamillaDSP (headroom fader, ten bands, then on each speaker 
   there than one to 1 kHz had). Short of the aim at that by more than
   1.5 dB, the run stops and asks (`short`, ADR-0187 D12): *Try again*, or
   *Carry on anyway*, which takes a level from 45 dB and 15 dB above the
-  noise; below that, *too quiet*, *Try again* only. Once
+  noise; below that, *too quiet*, *Try again* only - also when the aim is
+  reached but not 15 dB above the noise (ADR-0199 B1). Once
   the noise is clearly heard, four steps that do not move the reading end
   it.
 - **The speaker check** (ADR-0187 D1-D2, C1-C2), after the level and

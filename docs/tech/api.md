@@ -144,8 +144,8 @@ speaker's `cuts` and
 stops at 2 kHz, from before Phase 30), `can_measure` with `why_not`, and a
 measurement in progress (`run`, and its `pending` correction before *Keep
 it*). The `level` step, short of `aim_db`, sets `short` and waits for
-`again` or `next` (*Carry on anyway*, ADR-0187 D12); under 45 dB it sets
-`too_quiet` and waits for `again`. **The speaker check** (ADR-0187 D1-D2) comes first, each of its
+`again` or `next` (*Carry on anyway*, ADR-0187 D12); under 45 dB, or not
+15 dB over the room's noise, it sets `too_quiet` and waits for `again`. **The speaker check** (ADR-0187 D1-D2) comes first, each of its
 states with `setup` true: `timing` (at position 1 the distance, the wiring
 and the level; at 2 left and right), `move` to position 2 (`next`, *Check
 here*), `far` (more than `far_cm` apart: `again` or `next`, *Measure
