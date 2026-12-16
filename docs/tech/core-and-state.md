@@ -736,8 +736,10 @@ pieces in code:
   an uploaded plugin's id from any unit but its own
   `gexis-uploaded-<kind>@<id>.service`, and any other id from a unit that
   runs a plugin (an uploaded one's, or one a manifest names). A shipped
-  plugin may connect from a unit of its own beside its manifest's (AirPlay's
-  adapter, `gexis-airplay.service`, beside `gexis-shairport-sync.service`).
+  plugin may connect from any unit that runs no plugin (AirPlay's adapter,
+  `gexis-airplay.service`, beside `gexis-shairport-sync.service`, which its
+  manifest names). The daemon passes `peer_unit=unit_of_peer`; without it
+  (tests of the rest) nothing is checked.
 - **Renderer adapter** (`adapters/plugin.py`, ADR-0089): turns a renderer's
   `hello` into `Capabilities` (refusing unknown controls or ladder keys, and
   a ladder wait that is not a finite number of seconds from 0 to 20,

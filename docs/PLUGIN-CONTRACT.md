@@ -62,9 +62,10 @@ Both use the same handshake; a renderer simply declares more.
   and a connection is the plugin its unit runs, whatever its `hello` says:
   an uploaded plugin connects only from its own
   `gexis-uploaded-<kind>@<id>.service`, and a unit a manifest names
-  connects only as that plugin. A plugin the player ships may also connect
-  from a unit of its own beside the one its manifest names (AirPlay's adapter
-  does). Anything else is refused, with the reason.
+  connects only as that plugin. A plugin the player ships may connect from
+  any unit that runs no other plugin (AirPlay's adapter runs in a unit of its
+  own beside the receiver's, which its manifest names). Anything else is
+  refused, with the reason.
 - **Direction:** the core listens, the plugin connects. A plugin may reconnect
   freely; the core treats a closed connection as the plugin being gone.
 - **Ordering:** messages are processed in the order they arrive on a

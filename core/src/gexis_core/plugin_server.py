@@ -190,7 +190,7 @@ class PluginServer:
         #: `unit_of_peer`); None checks nothing, for tests of the rest.
         self._peer_unit = peer_unit
         named: dict[str, list[str]] = {}
-        for p in plugins:
+        for p in self._installed.values():
             named.setdefault(p.unit, []).append(p.id)
         #: Each unit a single manifest names, and the plugin it runs.
         self._runs = {unit: ids[0] for unit, ids in named.items() if len(ids) == 1}
