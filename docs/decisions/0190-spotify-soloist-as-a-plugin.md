@@ -14,7 +14,7 @@ same day, for a stutter left with room correction on; D6-D7 the same day
 0.1.4, a raise at the start undone), the same evening; D7 built the same
 evening and confirmed by George on 2026-12-03 (1.19.1). Phase 38
 (`ph-soloist`).
-**Amended by:** [ADR-0193](0193-a-source-starts-at-its-apps-level-no-louder-than-the-starting-volume.md) (2026-12-04): C3's level at a takeover is the app's, capped; the plugin's own holds (B8, B16) give way to the core's. [ADR-0194](0194-at-a-takeover-the-level-playing-leads-and-the-app-is-told.md) (2026-12-05): the level playing leads, held by the core; the plugin holds nothing. *Amended 2026-12-06* below: D8 (George) a release lets go of the app, reversing C4's pause; B17 a takeover from a playing source no longer silent; B18 the sink's period pinned (the stutter; closed for now by George the same day); B19 after D8 a takeover from a playing source waited for the output, the plugin asking on the sink's error (0.1.8; confirmed by George the same day).
+**Amended by:** [ADR-0193](0193-a-source-starts-at-its-apps-level-no-louder-than-the-starting-volume.md) (2026-12-04): C3's level at a takeover is the app's, capped; the plugin's own holds (B8, B16) give way to the core's. [ADR-0194](0194-at-a-takeover-the-level-playing-leads-and-the-app-is-told.md) (2026-12-05): the level playing leads, held by the core; the plugin holds nothing. *Amended 2026-12-06* below: D8 (George) a release lets go of the app, reversing C4's pause; B17 a takeover from a playing source no longer silent; B18 the sink's period pinned (the stutter; closed for now by George the same day); B19 after D8 a takeover from a playing source waited for the output, the plugin asking on the sink's error (0.1.8; confirmed by George the same day). *Amended 2026-12-16* below: D9 (George) Soloist takes the player when chosen in the app, as the player's own Spotify does.
 **Builds on:** [Finding 161](../findings/161-spotify-soloist-on-sofapi.md)
 (Soloist on sofapi). **Relates to:**
 [ADR-0093](0093-we-do-not-build-or-patch-the-renderers.md) (the
@@ -427,3 +427,23 @@ and P4 stay unshown, neither at hand; P4 is a watch item, and nothing public
 claims that a refused account plays until it is shown. The equaliser's
 stage's two stops left as they are (ADR-0162, Finding 164) are GitHub
 issues #117 and #118.
+
+## Amended 2026-12-16: taken when chosen (D9)
+
+On the fixes' preview George connected sofapi from the Spotify app with
+nothing playing and saw no hand-over and the panel unchanged until he
+pressed play: C4 acquires on *playing*, while the player's own Spotify
+(`adapters/spotify.py`) acquires on go-librespot's `active`, the moment it
+is chosen. Asked whether Soloist should do the same, he chose it
+(2026-12-16).
+
+- **D9 (George): Soloist takes the player when sofapi is chosen in the
+  app**, as the player's own Spotify does: when Soloist says this device
+  has become the account's active one, the plugin acquires, whatever the
+  app's play state - the hand-over shows and the panel turns to Spotify,
+  paused if the app was. Whatever plays is stopped, Lyrion included.
+  **Only the moment of choosing counts:** the first word after Soloist
+  starts (the account may still name sofapi, B19's two hours) takes
+  nothing, nor does a device still active after a release; a later change
+  to active does. Replaces C4's rule (acquire on *playing*, which stays
+  for a device already active); B19's ask on the sink's failure stays.
