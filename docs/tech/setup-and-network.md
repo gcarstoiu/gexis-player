@@ -511,7 +511,9 @@ replaces it and asks Keep.
 else HDMI-A-1). At each start `screen_watch.moved()` re-applies the same
 screen on a new port; for a bar that moves its `video=` and goes through
 Keep, a screen without a forced mode moves silently, and a provisional
-setup screen stays provisional.
+setup screen stays provisional. A move that went back is not made again:
+`screen_apply.revert` keeps what it undid as `reverted`, `moved()` leaves a
+move equal to it alone, and the next `choose` forgets it (ADR-0198 F21).
 
 **With both ports connected** (ADR-0141 D2/D4, 2026-10-12):
 In Settings, *Attached screen* is a tile showing the display in use (a TV by
