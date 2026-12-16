@@ -470,3 +470,116 @@ async def test_a_plugin_is_told_whether_the_output_is_fixed_and_when_it_changes(
         await asyncio.sleep(0.05)
         assert "plexamp" in h.server.sessions
         writer.close()
+
+
+# ---------------------------------------------------------------------------
+# ADR-0199 C5: a connection is the plugin its unit runs
+# ---------------------------------------------------------------------------
+
+UPLOADED = Plugin(id="soloist", name="Soloist", kind="renderer",
+                  unit="gexis-uploaded-renderer@soloist.service", uploaded=True)
+UPLOADED_SERVICE = Plugin(id="beszel", name="Beszel agent", kind="service",
+                          unit="gexis-uploaded-service@beszel.service", uploaded=True)
+#: Shipped with the player: AirPlay's manifest names the receiver's unit,
+#: and its adapter connects from a unit of its own beside it.
+AIRPLAY = Plugin(id="airplay", name="AirPlay", kind="renderer", unit="gexis-shairport-sync.service")
+ROON = Plugin(id="roon", name="Roon", kind="renderer", unit="gexis-roon.service")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("unit, says, welcomed", [
+    ("gexis-uploaded-renderer@soloist.service", "soloist", True),
+    ("gexis-uploaded-service@beszel.service", "beszel", True),
+    ("gexis-roon.service", "roon", True),
+    ("gexis-airplay.service", "airplay", True),
+    # Another uploaded plugin's unit, whatever it names.
+    ("gexis-uploaded-service@beszel.service", "soloist", False),
+    ("gexis-uploaded-service@other.service", "roon", False),
+    ("gexis-uploaded-renderer@other.service", "airplay", False),
+    # A unit that runs another plugin.
+    ("gexis-roon.service", "airplay", False),
+    ("gexis-shairport-sync.service", "roon", False),
+    # An uploaded plugin only from its own unit.
+    ("session-4.scope", "soloist", False),
+    ("gexis-airplay.service", "beszel", False),
+    # Its unit unknown: nothing.
+    (None, "roon", False),
+])
+async def test_a_connection_is_the_plugin_its_unit_runs(tmp_path, unit, says, welcomed):
+    async with Harness(tmp_path, plugins=[UPLOADED, UPLOADED_SERVICE, AIRPLAY, ROON],
+                       peer_unit=lambda writer: unit) as h:
+        reader, writer = await h.connect()
+        await _say(writer, {"t": "hello", "contract": CONTRACT, "id": says})
+        answer = await _hear(reader)
+        assert (answer["t"] == "welcome") is welcomed, answer
+        assert (says in h.server.sessions) is welcomed
+        if not welcomed:
+            assert answer["t"] == "refused" and answer["reason"] and h.connected == []
+        writer.close()
+
+
+@pytest.mark.parametrize("text, unit", [
+    ("0::/system.slice/system-gexis\\x2duploaded\\x2drenderer.slice/gexis-uploaded-renderer@soloist.service\n",
+     "gexis-uploaded-renderer@soloist.service"),
+    ("0::/system.slice/gexis-roon.service\n", "gexis-roon.service"),
+    # A unit's own sub-groups cannot rename it.
+    ("0::/system.slice/gexis-roon.service/x/gexis-uploaded-renderer@soloist.service\n", "gexis-roon.service"),
+    ("0::/user.slice/user-1000.slice/session-4.scope\n", "session-4.scope"),
+    ("12:cpu,cpuacct:/elsewhere.service\n1:name=systemd:/system.slice/a.service\n0::/system.slice/b.service\n",
+     "b.service"),
+    ("1:name=systemd:/system.slice/a.service\n", "a.service"),
+    ("0::/\n", None),
+    ("0::/system.slice\n", None),
+    ("", None),
+])
+def test_the_unit_is_read_from_the_process_cgroup(text, unit):
+    from gexis_core.plugin_server import unit_from_cgroup
+    assert unit_from_cgroup(text) == unit
+
+
+@pytest.mark.asyncio
+async def test_the_peer_is_read_from_the_socket_itself(tmp_path):
+    """SO_PEERCRED: the process that connected, here this one."""
+    import os
+    from pathlib import Path
+    from gexis_core.plugin_server import peer_pid, unit_from_cgroup, unit_of_peer
+    seen = []
+    path = tmp_path / "s.sock"
+    server = await asyncio.start_unix_server(
+        lambda r, w: seen.append((peer_pid(w.get_extra_info("socket")), unit_of_peer(w))), path=str(path))
+    async with server:
+        reader, writer = await asyncio.open_unix_connection(str(path))
+        for _ in range(100):
+            if seen:
+                break
+            await asyncio.sleep(0.01)
+        writer.close()
+    assert seen == [(os.getpid(), unit_from_cgroup(Path("/proc/self/cgroup").read_text()))]
+
+
+def test_the_core_binds_each_connection_to_its_unit():
+    """ADR-0199 C5: the daemon's own server reads the peer's unit."""
+    import ast
+    from test_main_wiring import _main_body
+    calls = [n for n in ast.walk(ast.Module(body=_main_body(), type_ignores=[]))
+             if isinstance(n, ast.Call) and getattr(n.func, "id", None) == "PluginServer"]
+    assert len(calls) == 1
+    assert [ast.unparse(k.value) for k in calls[0].keywords if k.arg == "peer_unit"] == ["unit_of_peer"]
+
+
+@pytest.mark.asyncio
+async def test_the_daemons_reader_welcomes_its_unit_and_no_other(tmp_path):
+    """The real reader through the server: a plugin whose manifest names the
+    unit this test runs in is welcomed; an uploaded plugin is not."""
+    from pathlib import Path
+    from gexis_core.plugin_server import unit_from_cgroup, unit_of_peer
+    mine = unit_from_cgroup(Path("/proc/self/cgroup").read_text())
+    here = Plugin(id="here", name="Here", kind="service", unit=mine or "none.service")
+    async with Harness(tmp_path, plugins=[here, UPLOADED], peer_unit=unit_of_peer) as h:
+        answers = {}
+        for plugin_id in ("here", "soloist"):
+            reader, writer = await h.connect()
+            await _say(writer, {"t": "hello", "contract": CONTRACT, "id": plugin_id})
+            answers[plugin_id] = (await _hear(reader))["t"]
+            writer.close()
+    assert answers == {"here": "welcome" if mine else "refused", "soloist": "refused"}

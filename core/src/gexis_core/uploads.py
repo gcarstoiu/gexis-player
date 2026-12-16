@@ -86,6 +86,16 @@ def unit_for(plugin_id: str, kind: str) -> str:
     return f"gexis-uploaded-{kind}@{plugin_id}.service"
 
 
+_UNIT = re.compile(r"^gexis-uploaded-(?:renderer|service)@([^/@]+)\.service$")
+
+
+def plugin_of_unit(unit: str) -> str | None:
+    """The id of the uploaded plugin a unit runs, `unit_for` read back; None
+    for any other unit (ADR-0199 C5)."""
+    found = _UNIT.match(unit or "")
+    return found.group(1) if found else None
+
+
 def _members(tar: tarfile.TarFile) -> list[tarfile.TarInfo]:
     """The members, none named twice with different contents and none inside
     a link: either lets an archive unpack a file over the one `check` read

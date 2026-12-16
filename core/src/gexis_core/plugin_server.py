@@ -14,6 +14,9 @@ what the daemon wants said goes out through `send`.
 (ADR-0086), because a plugin the core cannot draw and has no settings rows for
 is one the panel would be unable to show. Connecting is how a plugin says it
 is *running*, not how it says it exists.
+
+**And it is the plugin its unit runs** (ADR-0199 C5), read from the process
+that connected, not from what its `hello` says.
 """
 from __future__ import annotations
 
@@ -21,11 +24,50 @@ import asyncio
 import json
 import logging
 import shutil
+import socket
+import struct
 from pathlib import Path
+
+from gexis_core import uploads
 
 logger = logging.getLogger("gexis_core.plugin_server")
 
 DEFAULT_PATH = Path("/run/gexis/plugins.sock")
+
+
+def unit_from_cgroup(text: str) -> str | None:
+    """The systemd unit of a process, from its `/proc/<pid>/cgroup`: the
+    first part of its path below the slices. Anything a unit makes below
+    itself (a delegated subtree) cannot rename it."""
+    path = legacy = None
+    for line in text.splitlines():
+        hierarchy, _, rest = line.partition(":")
+        controllers, _, where = rest.partition(":")
+        if hierarchy == "0" and not controllers:
+            path = where
+        elif controllers == "name=systemd":
+            legacy = where
+    for part in (path or legacy or "").strip("/").split("/"):
+        if part and not part.endswith(".slice"):
+            return part
+    return None
+
+
+def peer_pid(sock) -> int:
+    """The process at the other end of a Unix socket, as it connected."""
+    size = struct.calcsize("3i")
+    pid, _, _ = struct.unpack("3i", sock.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, size))
+    return pid
+
+
+def unit_of_peer(writer: asyncio.StreamWriter) -> str | None:
+    """ADR-0199 C5: the unit the connecting process runs in, or None when
+    that cannot be read."""
+    try:
+        pid = peer_pid(writer.get_extra_info("socket"))
+        return unit_from_cgroup(Path(f"/proc/{pid}/cgroup").read_text())
+    except (AttributeError, OSError, struct.error, ValueError):
+        return None
 
 #: The contract this core serves. A plugin states what it speaks and is
 #: refused if that is not this - never downgraded silently, because ADR-0016's
@@ -140,9 +182,18 @@ class PluginServer:
         on_disconnect=None,
         settings_for=None,
         output_fixed=None,
+        peer_unit=None,
         contract: int = CONTRACT,
     ) -> None:
         self._installed = {p.id: p for p in plugins}
+        #: ADR-0199 C5: `peer_unit(writer) -> unit or None` (the daemon's is
+        #: `unit_of_peer`); None checks nothing, for tests of the rest.
+        self._peer_unit = peer_unit
+        named: dict[str, list[str]] = {}
+        for p in plugins:
+            named.setdefault(p.unit, []).append(p.id)
+        #: Each unit a single manifest names, and the plugin it runs.
+        self._runs = {unit: ids[0] for unit, ids in named.items() if len(ids) == 1}
         self._path = path
         self._on_event = on_event
         self._on_connect = on_connect
@@ -252,8 +303,26 @@ class PluginServer:
             pass
         writer.close()
 
+    def _not_its_unit(self, plugin, unit: str | None) -> str | None:
+        """ADR-0199 C5: why this connection is not `plugin`, or None.
+
+        A unit that runs a plugin - an uploaded one's, or the one a manifest
+        names - is that plugin and no other. An uploaded plugin connects only
+        from its own unit. Any other unit may be a plugin the player ships:
+        AirPlay's adapter runs beside the receiver its manifest names."""
+        if unit is None:
+            return f"{plugin.id}: the unit this connection comes from could not be read"
+        runs = uploads.plugin_of_unit(unit) or self._runs.get(unit)
+        if runs is not None:
+            return None if runs == plugin.id else f"{unit} runs {runs}, not {plugin.id}"
+        if plugin.uploaded or uploads.plugin_of_unit(plugin.unit):
+            return f"{plugin.id} connects from {plugin.unit}, not {unit}"
+        return None
+
     async def _greet(self, reader, writer) -> Session | None:
         """The handshake. Every refusal says why, on the wire and in the log."""
+        # Read as it connects, while the process that did is surely there.
+        unit = self._peer_unit(writer) if self._peer_unit is not None else None
         try:
             line = await asyncio.wait_for(reader.readline(), REPLY_TIMEOUT_S)
         except asyncio.TimeoutError:
@@ -281,6 +350,11 @@ class PluginServer:
                 writer, f"{hello.get('id')!r} is not installed - a plugin needs a "
                         f"manifest before it can connect")
             return None
+        if self._peer_unit is not None:
+            mismatch = self._not_its_unit(plugin, unit)
+            if mismatch:
+                await self._refuse(writer, mismatch)
+                return None
         if plugin.id in self.sessions:
             await self._refuse(writer, f"{plugin.id} is already connected")
             return None

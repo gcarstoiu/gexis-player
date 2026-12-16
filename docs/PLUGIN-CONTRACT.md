@@ -57,6 +57,14 @@ Both use the same handshake; a renderer simply declares more.
   on.
 - **Permissions:** `root:gexis-plugins`, mode `0660`. Your user joins that
   group; running as root is not the answer.
+- **Who is connecting:** *added 2026-12-16* (ADR-0199 C5). The core reads
+  which systemd unit the connecting process runs in, from the socket itself,
+  and a connection is the plugin its unit runs, whatever its `hello` says:
+  an uploaded plugin connects only from its own
+  `gexis-uploaded-<kind>@<id>.service`, and a unit a manifest names
+  connects only as that plugin. A plugin the player ships may also connect
+  from a unit of its own beside the one its manifest names (AirPlay's adapter
+  does). Anything else is refused, with the reason.
 - **Direction:** the core listens, the plugin connects. A plugin may reconnect
   freely; the core treats a closed connection as the plugin being gone.
 - **Ordering:** messages are processed in the order they arrive on a
@@ -507,6 +515,7 @@ plugins: an uploaded plugin's user is made for each run.
   refuses you before you can say `hello`. Do not run as root to get around
   this — a plugin with its own unprivileged account joining that group is the
   shape this expects, and the first plugin written outside the core is what
-  established it.
+  established it. Since 2026-12-16 the core also checks that a connection
+  comes from the plugin's own unit (*Who is connecting*, under Transport).
 - **Anything about themes.** ADR-0016 lists them as plugins and a theme has no
   process; Phase 25 (`ph-themes`) settles that before anything is built.
