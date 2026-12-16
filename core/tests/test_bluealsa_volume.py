@@ -11,6 +11,8 @@ behaviour with nothing connected, which is most of the time.
 """
 from __future__ import annotations
 
+import asyncio
+
 import pytest
 
 from gexis_core.bluealsa_volume import STEPS, BluealsaVolume, decode, encode
@@ -264,3 +266,60 @@ async def test_when_the_followed_phone_leaves_the_other_is_followed():
     assert reported == [30, 90] and volume.level == 90
     await volume.set(20)
     assert volume._bus.objects[PHONE_2].sets == [20]
+
+
+class _SystemBus:
+    """As much of the system bus as `_watch` uses; `fail` as when bluealsa
+    is not there."""
+
+    def __init__(self, fail=False):
+        self.fail = fail
+        self.connected = True
+
+    async def connect(self):
+        return self
+
+    async def introspect(self, _service, _path):
+        if self.fail:
+            raise RuntimeError("org.freedesktop.DBus.Error.ServiceUnknown")
+
+    def get_proxy_object(self, _service, _path, _introspection):
+        return self
+
+    def get_interface(self, _name):
+        return self
+
+    def on_interfaces_added(self, _callback):
+        pass
+
+    def on_interfaces_removed(self, _callback):
+        pass
+
+    async def call_get_managed_objects(self):
+        return {}
+
+    async def wait_for_disconnect(self):
+        await asyncio.Event().wait()
+
+    def disconnect(self):
+        self.connected = False
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fail", [True, False])
+async def test_the_watchs_connection_closes_when_the_watch_ends(monkeypatch, fail):
+    """ADR-0199 B5: failed, or cancelled with its source switched off."""
+    from gexis_core import bluealsa_volume
+
+    bus = _SystemBus(fail)
+    monkeypatch.setattr(bluealsa_volume, "MessageBus", lambda bus_type=None: bus)
+    volume = BluealsaVolume(on_value=lambda v, s: None)
+    task = asyncio.ensure_future(volume._watch())
+    for _ in range(5):
+        await asyncio.sleep(0)
+    if not fail:
+        assert bus.connected
+        task.cancel()
+    with pytest.raises(RuntimeError if fail else asyncio.CancelledError):
+        await task
+    assert not bus.connected

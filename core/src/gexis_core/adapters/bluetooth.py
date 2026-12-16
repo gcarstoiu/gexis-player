@@ -240,7 +240,17 @@ class BluetoothAdapter(Adapter):
                 await asyncio.sleep(5)
 
     async def _watch(self, on_acquire, on_release) -> None:
-        self._bus = await MessageBus(bus_type=BusType.SYSTEM).connect()
+        bus = self._bus = await MessageBus(bus_type=BusType.SYSTEM).connect()
+        try:
+            await self._watch_on(on_acquire, on_release)
+        finally:
+            # ADR-0199 B5: the connection closes when its watch ends.
+            if bus.connected:
+                bus.disconnect()
+            if self._bus is bus:
+                self._bus = None
+
+    async def _watch_on(self, on_acquire, on_release) -> None:
         introspection = await self._bus.introspect(BLUEZ_SERVICE, "/")
         root = self._bus.get_proxy_object(BLUEZ_SERVICE, "/", introspection)
         obj_manager = root.get_interface(OBJECT_MANAGER_IFACE)

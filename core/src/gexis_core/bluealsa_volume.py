@@ -119,7 +119,15 @@ class BluealsaVolume:
             await asyncio.sleep(5)
 
     async def _watch(self) -> None:
-        self._bus = await MessageBus(bus_type=BusType.SYSTEM).connect()
+        bus = self._bus = await MessageBus(bus_type=BusType.SYSTEM).connect()
+        try:
+            await self._watch_on()
+        finally:
+            # ADR-0199 B5: the connection closes when its watch ends.
+            if bus.connected:
+                bus.disconnect()
+
+    async def _watch_on(self) -> None:
         introspection = await self._bus.introspect(SERVICE, ROOT)
         root = self._bus.get_proxy_object(SERVICE, ROOT, introspection)
         manager = root.get_interface("org.freedesktop.DBus.ObjectManager")

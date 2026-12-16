@@ -594,3 +594,62 @@ async def test_a_phone_that_connects_says_whether_it_plays():
                                      {MEDIA_PLAYER_IFACE: _player_props("playing")}, lambda: None)
     await asyncio.sleep(0)
     assert told == [("/org/bluez/hci0/dev_YY", True)]
+
+
+class _SystemBus:
+    """As much of the system bus as `_watch` uses; `fail` as when bluetoothd
+    is not there."""
+
+    def __init__(self, fail=False):
+        self.fail = fail
+        self.connected = True
+
+    async def connect(self):
+        return self
+
+    async def introspect(self, _service, _path):
+        if self.fail:
+            raise RuntimeError("org.freedesktop.DBus.Error.ServiceUnknown")
+
+    def get_proxy_object(self, _service, _path, _introspection):
+        return self
+
+    def get_interface(self, _name):
+        return self
+
+    def on_interfaces_added(self, _callback):
+        pass
+
+    def on_interfaces_removed(self, _callback):
+        pass
+
+    async def call_get_managed_objects(self):
+        return {}
+
+    async def wait_for_disconnect(self):
+        await asyncio.Event().wait()
+
+    def disconnect(self):
+        self.connected = False
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fail", [True, False])
+async def test_the_watchs_connection_closes_when_the_watch_ends(monkeypatch, fail):
+    """ADR-0199 B5: failed (a retry every 5 s while bluetoothd is away), or
+    cancelled with the source switched off - its handlers then gone too."""
+    from gexis_core.adapters import bluetooth
+
+    bus = _SystemBus(fail)
+    monkeypatch.setattr(bluetooth, "MessageBus", lambda bus_type=None: bus)
+    adapter = BluetoothAdapter()
+    task = asyncio.ensure_future(adapter._watch(lambda: None, lambda: None))
+    for _ in range(5):
+        await asyncio.sleep(0)
+    if not fail:
+        assert bus.connected
+        task.cancel()
+    with pytest.raises(RuntimeError if fail else asyncio.CancelledError):
+        await task
+    assert not bus.connected
+    assert adapter._bus is None
