@@ -216,7 +216,7 @@ screen change may miss full-screen (the HMTECH 10.1"; to-do
     the setup network closed to the shares (F20), groups leaving Lyrion
     (F13, F14), a core start with a refused plugin (F22), the Lyrion and
     go-librespot postinsts on upgrade (F18).
-  - **For George:** `LYRION_FIND_S` (60 s, F16) as [H] for ADR-0022.
+  - `LYRION_FIND_S` (60 s, F16) in ADR-0022 as [H], confirmed by George 2026-12-16.
   - **Later:** a line in the release notes to run *Update album covers*
     again (covers the sweep kept before F23); `test_package_revisions`
     does not hash postinsts inside `build.sh`; Lyrion's postinst seeds
