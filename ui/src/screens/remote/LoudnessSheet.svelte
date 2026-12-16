@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!--
   Loudness's sheet on the phone (ADR-0197 G10), from the volume row's
-  Loudness chip: its slider, Off to 10 dB, where it starts, and the way to
+  Loudness chip: its slider, Off to 20 dB, where it starts, and the way to
   that in Settings while it is on. The EQ sheet's frame: the handle, the
   scrim and a swipe down close it.
 -->

@@ -118,9 +118,12 @@ def test_where_loudness_starts_and_its_strength_are_kept_for_each_output():
     for bad in (9, 101, "65", True, float("nan")):
         with pytest.raises(EqualiserError):
             e.set_loudness_start("dac", bad)
-    for bad in (0.5, 10.5, "7", False):
+    for bad in (0.5, 20.5, "7", False):
         with pytest.raises(EqualiserError):
             e.set_loudness_strength("dac", bad)
+    # ADR-0197 G12: up to 20 dB, CamillaDSP's own most for the filter.
+    assert e.set_loudness_strength("dac", 20).output("dac").loudness_strength == 20.0
+    assert e.set_loudness_strength("dac", 10.5).output("dac").loudness_strength == 10.5
     back = Equaliser.from_settings(json.loads(json.dumps(e.to_settings())))
     assert back == e
     odd = Equaliser.from_settings({"outputs": {"dac": {"loudness_start": 500, "loudness_strength": "x"}}})
@@ -141,6 +144,11 @@ def test_where_loudness_starts_and_its_strength_shape_the_boost():
                                            level_db=-50.0)
     loud = eq.camilla_config(44100, "S32_LE", 2, play, "x")["filters"]["loudness"]["parameters"]
     assert loud["reference_level"] == -22.0 and loud["low_boost"] == 10.0 and loud["high_boost"] == 5.71
+    strongest = eq.stage_for(eq.OutputEq(loudness=True, loudness_strength=20.0), loudness_ref_db=-22.0)
+    most = eq.camilla_config(44100, "S32_LE", 2, strongest, "x")["filters"]["loudness"]["parameters"]
+    assert (most["low_boost"], most["high_boost"]) == (20.0, 11.43), "within CamillaDSP's 20 dB"
+    assert eq.stage_headroom_db(strongest, level_db=-50.0) >= 20.0 + eq.MARGIN_DB, \
+        "the headroom holds the whole boost at its fullest"
 
 
 def test_anything_set_keeps_the_stage_in_the_path():

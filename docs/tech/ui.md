@@ -234,8 +234,8 @@ is the editor on all three surfaces (`surface`: `panel`, `bar`, `phone`);
 the phone's picture and sideways sliders, `EqQuick` the quick change in the
 volume drawer, the bar's tray (its second band, under an EQ button); the phone's is the
 remote's EQ sheet (`screens/remote/EqSheet.svelte`). `LoudnessQuick` is
-loudness's slider (ADR-0197 G9, G10): position 0 is Off, then 1 to 10 dB in
-0.5 dB steps. Under room correction's in the volume drawer, after the Edit
+loudness's slider (ADR-0197 G9, G10, G12): position 0 is Off, then 1 to 20 dB
+in 0.5 dB steps. Under room correction's in the volume drawer, after the Edit
 of the bar's equaliser band (the tray's own row has no room left for the
 volume); on the phone a chip after room correction's in the volume row,
 which opens `screens/remote/LoudnessSheet.svelte` (the EQ sheet's frame;
