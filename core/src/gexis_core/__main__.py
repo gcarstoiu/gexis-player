@@ -2073,8 +2073,11 @@ async def main() -> None:
         # device, so a takeover changes what it means - from one renderer's
         # scale to another's, or to the hardware's own with nobody active.
         publish_volume()
-        # Nobody holds it, and somebody asked for LMS to step in.
-        if renderer_id is None and settings.value("reclaim_lms"):
+
+    def on_session_end(renderer_id: str) -> None:
+        # ADR-0198 F9: only another source's session ending, never Lyrion's own
+        # power-off; the core's own stops (output, volume type) never get here.
+        if renderer_id != "lms" and settings.value("reclaim_lms"):
             asyncio.ensure_future(_reclaim_lms())
 
     # ADR-0054 §1. Constructed before the supervisor because
@@ -2103,6 +2106,7 @@ async def main() -> None:
         ),
         restore_volume=restore_volume,
         on_active_change=lambda renderer_id: on_active_change(renderer_id),
+        on_session_end=on_session_end,
         on_handoff_change=state_store.set_handoff,
         # ADR-0077: a source that is switched off does not take the device,
         # whatever fired - an event from an instance that had not died yet,

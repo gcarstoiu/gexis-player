@@ -101,6 +101,7 @@ class Supervisor:
         on_handoff_change=None,
         enabled=None,
         frozen=None,
+        on_session_end=None,
     ) -> None:
         """`device_busy` is a one-arg callable (sync or async), taking a
         renderer_id and returning whether *that specific renderer* still
@@ -166,6 +167,9 @@ class Supervisor:
         #: disappear on. Same sync, non-blocking contract as
         #: `on_active_change`.
         self._on_handoff_change = on_handoff_change
+        #: ADR-0198 F9: called with the holder that let go by itself (or whose
+        #: plugin went), never for a stop or takeover the core made.
+        self._on_session_end = on_session_end
         #: **ADR-0077.** A one-arg predicate taking a renderer_id and saying
         #: whether that source is switched on. `None` means every renderer is,
         #: which is what the tests and every caller before ADR-0077 assume.
@@ -241,6 +245,7 @@ class Supervisor:
         if self._active == renderer_id:
             self._active = None
             self._notify_active_change()
+            self._notify_session_end(renderer_id)
 
     @property
     def active(self) -> str | None:
@@ -426,6 +431,7 @@ class Supervisor:
             self._active = None
             self._notify_active_change()
             logger.info("relinquish: %s gave up the device, nobody holds it now", renderer_id)
+            self._notify_session_end(renderer_id)
 
     async def stop_active(self) -> str | None:
         """**Stop whoever holds the device, and leave nobody holding it** - the
@@ -452,6 +458,13 @@ class Supervisor:
                 self._on_active_change(self._active)
             except Exception:  # noqa: BLE001 - the device's owner must still change
                 logger.exception("arbitration: a listener failed on the change to %s", self._active)
+
+    def _notify_session_end(self, renderer_id: str) -> None:
+        if self._on_session_end is not None:
+            try:
+                self._on_session_end(renderer_id)
+            except Exception:  # noqa: BLE001 - as above
+                logger.exception("arbitration: a listener failed on %s's session end", renderer_id)
 
     def _notify_handoff(self, from_renderer: str | None, to_renderer: str | None) -> None:
         if self._on_handoff_change is not None:

@@ -1017,7 +1017,7 @@ Plexamp first* until Plexamp is claimed.
 | Setting | What it does |
 | --- | --- |
 | Restore transport on return | What Lyrion does when it gets the player back: *Play only if playing* (it resumes only if it was playing when it was taken), *Always pause* or *Always play*. |
-| Reclaim Lyrion when a session ends | Off by default. On, when Spotify, Bluetooth or Plexamp stops, Lyrion takes the player back; a phone that locks can end a Spotify session and switch the player to Lyrion without warning. |
+| Reclaim Lyrion when a session ends | Off by default. On, when Spotify, Bluetooth or Plexamp stops, Lyrion takes the player back; a phone that locks can end a Spotify session and switch the player to Lyrion without warning. Lyrion switched off in its app, or a change of output or volume type, does not bring it back. |
 | Show transition screen | The short animation when one source takes over from another. |
 | Transition screen length | How long it stays up. |
 

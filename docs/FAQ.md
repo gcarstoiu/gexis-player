@@ -219,7 +219,8 @@ progress when the time runs out keeps it up until it finishes.
 *Settings → Handoff → Reclaim Lyrion when a session ends* is on. When Spotify,
 Bluetooth or Plexamp stops, Lyrion then takes the player back. A phone that
 locks can end a Spotify session, so with this on, the player can switch to
-Lyrion without warning. It is off by default.
+Lyrion without warning. It is off by default. Lyrion switched off in its app,
+or a change of output or volume type, does not bring it back.
 
 **When Lyrion gets the player back, does it start playing again?**
 That is *Settings → Handoff → Restore transport on return*: *Play only if

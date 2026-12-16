@@ -424,8 +424,11 @@ Details worth knowing:
 - **Echoes of our own release are harmless.** Releasing LMS makes LMS report
   "powered off"; that arrives as `relinquish("lms")`, which the supervisor
   ignores because LMS is no longer the active renderer.
-- With `reclaim_lms` on, a session ending with nobody holding the device
-  powers LMS back on (`_reclaim_lms()` in `__main__.py`).
+- With `reclaim_lms` on, another source's session ending powers LMS back
+  on (`_reclaim_lms()` in `__main__.py`): only a holder letting go by itself
+  or its plugin going (the supervisor's `on_session_end`), never LMS's own
+  power-off nor the core's `stop_active` (a change of output or volume type,
+  an update, a room run) (ADR-0198 F9).
 
 ## Volume
 

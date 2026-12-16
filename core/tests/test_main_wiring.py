@@ -644,3 +644,34 @@ def test_the_equaliser_s_margin_is_read_before_any_headroom():
     at = src.index('eq_set_margin(settings_store.get("eq_margin"')
     assert src.index("settings_migrations.migrate(settings_store)") < at
     assert at < src.index("give_back_for(") and at < src.index("EqEngine(")
+
+
+def test_lyrion_is_reclaimed_only_when_another_source_s_session_ended():
+    """ADR-0198 F9: with *Reclaim Lyrion* on, every change to nobody took
+    Lyrion back - Lyrion powered off in its app came straight back on, and
+    so did a change of output or volume type (`stop_active`). Run here: the
+    active change no longer reclaims, the session's end does, not Lyrion's."""
+    import types
+
+    reclaimed = []
+    fakes = {
+        "state_store": types.SimpleNamespace(set_active=lambda rid: None),
+        "app_levels": types.SimpleNamespace(took=lambda *a: None),
+        "_app_level": lambda adapter: False, "adapters": {},
+        "volume_fixed_output": lambda: False, "time": types.SimpleNamespace(monotonic=lambda: 0.0),
+        "multiroom": None, "publish_volume": lambda: None,
+        "settings": types.SimpleNamespace(value=lambda key: key == "reclaim_lms"),
+        "asyncio": types.SimpleNamespace(ensure_future=lambda coro: reclaimed.append(coro)),
+        "_reclaim_lms": lambda: "reclaim",
+    }
+    exec(_closure("on_active_change"), fakes)
+    fakes["on_active_change"](None)
+    assert reclaimed == [], "nobody holding the device is not a session ending"
+    exec(_closure("on_session_end"), fakes)
+    fakes["on_session_end"]("lms")
+    assert reclaimed == [], "Lyrion switched off stays off"
+    fakes["on_session_end"]("spotify")
+    assert reclaimed == ["reclaim"]
+    supervisor = next(n for n in ast.walk(ast.Module(body=_main_body(), type_ignores=[]))
+                      if isinstance(n, ast.Call) and ast.unparse(n.func) == "Supervisor")
+    assert "on_session_end" in {k.arg for k in supervisor.keywords}

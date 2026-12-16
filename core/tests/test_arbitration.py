@@ -1262,3 +1262,38 @@ def test_a_listener_that_raises_does_not_stop_the_change():
     sup._notify_active_change()
     sup._notify_handoff("lms", "spotify")
     assert seen == ["spotify"]
+
+
+@pytest.mark.asyncio
+async def test_only_a_holder_letting_go_by_itself_ends_its_session():
+    """ADR-0198 F9: Lyrion's reclaim followed every change to nobody, so the
+    core's own stops (a change of output or volume type, an update, a room
+    run) brought Lyrion back. A session ends when the holder lets go by
+    itself or its plugin goes - never on `stop_active`, a takeover or a
+    release from a renderer that no longer holds the device."""
+    holder = {"who": None}
+    adapters = _three(holder)
+    ended = []
+    supervisor = Supervisor(adapters, device_busy=lambda rid: holder["who"] == rid,
+                            ladder=FAST_LADDER, on_session_end=ended.append)
+
+    await supervisor.acquire("spotify")
+    await supervisor.relinquish("spotify")
+    assert ended == ["spotify"]
+
+    await supervisor.acquire("lms")
+    await supervisor.relinquish("lms")
+    assert ended == ["spotify", "lms"], "who let go is passed on; the reclaim decides"
+
+    ended.clear()
+    await supervisor.acquire("spotify")
+    await supervisor.acquire("bluetooth")          # a takeover
+    await supervisor.relinquish("spotify")          # its echo, no longer the holder
+    assert await supervisor.stop_active() == "bluetooth"
+    assert supervisor.active is None
+    assert ended == []
+
+    supervisor.register(FakeAdapter("plexamp", ReleaseAction.DISCONNECT, holder))
+    await supervisor.acquire("plexamp")
+    supervisor.forget("plexamp")
+    assert ended == ["plexamp"]
