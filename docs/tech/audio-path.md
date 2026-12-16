@@ -106,6 +106,10 @@ one in Lyrion's folders and its first prefs, so Lyrion does not start; the
 Lyrion and go-librespot postinsts leave one as it is; the core rewrites
 go-librespot's `config.yml` only as a plain file
 (`device_name.rewrite_plain()`), and a rename then names Spotify as failed.
+`lyrion-prepare` also gives Lyrion's first prefs - `server.prefs` still
+identical to the seed, whether the package's install or this start placed
+it - `dbhighmem: 0` on a Pi under 3,500 MB (ADR-0115 decision 19, ADR-0199
+D9); prefs Lyrion or its owner has written are never changed.
 
 | Renderer | Unit | Control channel (adapter) | Acquisition event | Release |
 |---|---|---|---|---|
