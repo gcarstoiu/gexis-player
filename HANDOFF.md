@@ -204,6 +204,13 @@ screen change may miss full-screen (the HMTECH 10.1"; to-do
     `main` and `next` (it reads Fixed as they leave it).
   - **Preview branch** `fix-preview` (`~/projects/gexis-fix-preview`):
     `ph-eq-balance` with the five merged, no conflicts; sofapi keeps Phase 42.
+    Full suite 3877 passed; Tests green on all six branches; release run
+    49742793302. **On sofapi since 08:59 on 2026-12-16** at George's word
+    (gated, dry run first: 6 upgraded - core, ui, player
+    `1.22.1+git54.81ef64b`/ui git52, system git5, lyrion-server git3,
+    go-librespot 0.10.8-5 - nothing removed; core restarted, NRestarts 0,
+    no errors; no failed unit; the Lyrion server is off there, as before;
+    the served bundle the tested build; kit removed).
   - **Owed on a device:** a finger on the phone's volume bars (F7), two
     Bluetooth phones (F6), pairing a phone and a device with no code (F17),
     the setup network closed to the shares (F20), groups leaving Lyrion
