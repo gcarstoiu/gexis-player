@@ -579,7 +579,11 @@ wins):
    (the contract's `library` event: the server, its local address and its
    token, held in memory only) and `plexamp.plex_info` is on. One index of the
    library's albums and artists, read a page at a time and kept six hours;
-   albums match on `match_title` and the artist or lead artist, artists on the
+   albums match on the artist or lead artist and the whole folded title
+   first, then on `match_title`, preferring the album of the year a title
+   gives in brackets (`Live (1975)`), so volumes and editions keep their own
+   covers (ADR-0198 F23; the covers found before are asked again once,
+   `albums-whole-title`); artists on the
    folded name or the lead artist's; after a miss, on the artist's
    MusicBrainz id (`ArtistIdentity`'s, its score as the answer's confidence)
    among Plex's `mbid://` guids - an artist by that id, an album by that
@@ -719,7 +723,11 @@ pieces in code:
   prefixed `<id>.`; every plugin gets an `Enabled` row wired to its unit. A row
   may name an environment variable, and `plugin_env.py` writes those values to
   `/run/gexis/plugins/<id>.env` for the unit's `EnvironmentFile=`, so programs
-  that cannot speak the protocol can still be configured (ADR-0088).
+  that cannot speak the protocol can still be configured (ADR-0088). A plugin
+  whose rows the registry refuses at start (`with_plugins`, `_settled`) is not
+  wired: the core starts, its file holds none of those rows (`_env_values`),
+  its unit is left as it is, and the Plugins page has a read-only
+  `<id>.missing` row, *Needs attention* (ADR-0198 F22).
 - **Socket** (`plugin_server.py`): `/run/gexis/plugins.sock`, mode `0660`,
   group `gexis-plugins`, one JSON object per line, contract version `1`.
 - **Renderer adapter** (`adapters/plugin.py`, ADR-0089): turns a renderer's

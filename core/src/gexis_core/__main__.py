@@ -325,6 +325,21 @@ def _settled(installed: list, registry: list[dict]) -> list:
             and all(key in registered for key in _row_keys(p))]
 
 
+def _env_values(plugin, settings) -> dict:
+    """The values `_plugin_env` exports: each `env` row's, less those the
+    registry refused at this start (ADR-0198 F22) - the plugin runs without
+    them, and the core still starts."""
+    values = {}
+    for row in plugin.settings:
+        if row.get("key") and row.get("env"):
+            key = f"{plugin.id}.{row['key']}"
+            try:
+                values[key] = settings.value(key)
+            except UnknownSetting:
+                continue
+    return values
+
+
 def _chosen_server(config: Config, store: SettingsStore) -> Config:
     """`config`, with `lms_server` applied if one was chosen and is usable.
 
@@ -2415,11 +2430,7 @@ async def main() -> None:
         """
         if not plugin_env.has_env(plugin):
             return False
-        values = {
-            f"{plugin.id}.{row['key']}": settings.value(f"{plugin.id}.{row['key']}")
-            for row in plugin.settings
-            if row.get("key") and row.get("env")
-        }
+        values = _env_values(plugin, settings)
         try:
             return plugin_env.write(plugin, values)
         except OSError as exc:
@@ -2679,7 +2690,7 @@ async def main() -> None:
     async def _apply_plugin_unit(plugin, on: bool) -> None:
         lock = plugin_unit_locks.setdefault(plugin.unit, asyncio.Lock())
         async with lock:
-            if plugin.enabled_row is None:
+            if plugin.enabled_row is None and plugin.id in settled_ids:
                 on = settings.value(f"{plugin.id}.enabled") is not False
             if on and plugin.id in catalogue.blocked():
                 # ADR-0168 decision 5: blocked stays off.
@@ -2751,6 +2762,14 @@ async def main() -> None:
     registry = Settings.with_plugins(load_registry(), installed_plugins, downloads,
                                      missing=restored_missing)
     settled = _settled(installed_plugins, registry)
+    settled_ids = {p.id for p in settled}
+
+    def _switched_on(plugin) -> bool:
+        """A plugin's switch. ADR-0198 F22: one whose rows the registry
+        refused has none in it, and is on as its unit is left."""
+        if plugin.id in settled_ids:
+            return settings.value(plugin.enabled_row or f"{plugin.id}.enabled") is True
+        return _unit_is_enabled(plugin.unit)
 
     #: The switch every plugin gets unless its manifest names a row that
     #: already exists - which the three built-ins do, because theirs predate
@@ -3572,8 +3591,7 @@ async def main() -> None:
     # on, keeps that source off from the start - before any renderer runs.
     for stand_in in installed_plugins:
         if (stand_in.replaces and not stand_in.built_in
-                and settings.value(f"{stand_in.id}.enabled") is True
-                and stand_in.id not in blocked_at_start):
+                and stand_in.id not in blocked_at_start and _switched_on(stand_in)):
             _stand_in(stand_in, True)
             logger.info("plugins: %s stands in for %s", stand_in.id, stand_in.replaces)
 
@@ -3896,7 +3914,9 @@ async def main() -> None:
                     renderer_enabled(renderer_id),
                     lambda r=renderer_id: _apply_renderer(r),
                 )
-        for plugin in installed_plugins:
+        # ADR-0198 F22: a plugin the registry refused has no switch; its unit
+        # is left as it is.
+        for plugin in settled:
             if plugin.enabled_row is None:
                 on = settings.value(f"{plugin.id}.enabled") is not False
                 wanted[plugin.unit] = (on, lambda p=plugin, on=on: _apply_plugin_unit(p, on))

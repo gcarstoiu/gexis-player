@@ -651,6 +651,8 @@ async def test_the_providers_ask_the_artists_id_after_a_miss_and_carry_its_score
 
 def test_the_misses_from_before_the_ids_are_forgotten_once(tmp_path):
     cache = Cache(tmp_path / "enrichment.db")
+    # Past ADR-0198 F23's own once, which asks the album covers again.
+    cache.remember("plex", plex_mod.ALBUMS_ASKED_AGAIN, True)
     missed = TrackKey(artist="kin", album="kin album").scoped("album")
     found = TrackKey(artist="the artist", album="album one").scoped("album")
     cache.put(missed, "plex-release", Answer(Outcome.MISSING))
@@ -662,6 +664,85 @@ def test_the_misses_from_before_the_ids_are_forgotten_once(tmp_path):
     cache.put(missed, "plex-release", Answer(Outcome.MISSING))
     _lend(PlexLibrary(store=cache), "http://10.0.0.5:32400", server="one")
     assert cache.get(missed, "plex-release") is not None, "once, not at every lend"
+    cache.close()
+
+
+# --- ADR-0198 F23: the whole title first, then the year the title gives ----
+
+#: Siblings by one artist, made up: two volumes, and two concerts Plex calls
+#: by one name with their years apart - the later one listed first.
+SIBLINGS = [
+    {"ratingKey": "401", "title": "Greatest Hits Vol. 1", "parentTitle": "The Artist", "parentRatingKey": "201",
+     "year": 1990, "thumb": "/library/metadata/401/thumb/41"},
+    {"ratingKey": "402", "title": "Greatest Hits Vol. 2", "parentTitle": "The Artist", "parentRatingKey": "201",
+     "year": 1995, "thumb": "/library/metadata/402/thumb/42"},
+    {"ratingKey": "412", "title": "Live", "parentTitle": "The Artist", "parentRatingKey": "201",
+     "year": 1980, "thumb": "/library/metadata/412/thumb/52"},
+    {"ratingKey": "411", "title": "Live", "parentTitle": "The Artist", "parentRatingKey": "201",
+     "year": 1975, "thumb": "/library/metadata/411/thumb/51"},
+]
+
+
+@pytest.fixture
+async def siblings():
+    fake = FakePlex(albums=SIBLINGS)
+    server = TestServer(fake.app())
+    await server.start_server()
+    library = PlexLibrary()
+    _lend(library, f"http://127.0.0.1:{server.port}")
+    yield library
+    await library.close()
+    await server.close()
+
+
+async def test_a_volume_or_an_edition_keeps_its_own_cover(siblings):
+    """The full check of 2026-12-15 (M17): matched on the reduced title, the
+    first of the artist's albums that reduce alike answered for all of them,
+    and its cover overrode Lyrion's own on the sibling."""
+    album = siblings.album
+    assert await album("The Artist", "Greatest Hits Vol. 1") == (Outcome.FOUND, ("401", "41"))
+    assert await album("The Artist", "Greatest Hits Vol. 2") == (Outcome.FOUND, ("402", "42"))
+    assert await album("The Artist", "Greatest Hits, Vol. 2") == (Outcome.FOUND, ("402", "42")), "the title folded"
+    assert await album("The Artist", "Live (1975)") == (Outcome.FOUND, ("411", "51")), "the year it gives"
+    assert await album("The Artist", "Live [1980]") == (Outcome.FOUND, ("412", "52"))
+    assert await album("The Artist", "Live (Remastered)") == (Outcome.FOUND, ("412", "52")), \
+        "no year given: the reduced title, as before"
+    assert await album("Someone Else", "Greatest Hits Vol. 2", MBID_ARTIST) == (Outcome.FOUND, ("402", "42")), \
+        "by the artist's id the same way"
+
+
+async def test_lyrics_are_looked_up_in_the_albums_own_tracks(siblings):
+    assert await siblings.album_key("The Artist", "Greatest Hits Vol. 2") == (Outcome.FOUND, "402")
+    assert await siblings.album_key("The Artist", "Live (1975)") == (Outcome.FOUND, "411")
+    assert await siblings.album_key("Someone Else", "Live (1975)", MBID_ARTIST) == (Outcome.FOUND, "411")
+
+
+async def test_now_playing_shows_the_volumes_own_cover(siblings):
+    from gexis_core.enrichment import fold
+    key = TrackKey(artist=fold("The Artist"), album=fold("Greatest Hits Vol. 2"),
+                   raw_artist="The Artist", raw_album="Greatest Hits Vol. 2")
+    answer = await PlexRelease(siblings).fetch(key)
+    assert answer.outcome is Outcome.FOUND and answer.enrichment.album_art == "/plex/cover/402/42"
+
+
+def test_the_album_covers_found_before_are_asked_again_once(tmp_path):
+    """Found on the reduced title, a sibling's cover stays in the cache for
+    good: the Plex albums' answers are forgotten once, at the first lend
+    after this; the artists' and the sweep's stay."""
+    cache = Cache(tmp_path / "enrichment.db")
+    cache.remember("plex", plex_mod.MISSES_FORGOTTEN, True)
+    volume = TrackKey(artist="the artist", album="greatest hits vol 2").scoped("album")
+    artist = TrackKey(artist="the artist").scoped("artist")
+    cache.put(volume, "plex-release", Answer(Outcome.FOUND, Enrichment(album_art="/plex/cover/401/41")))
+    cache.put(artist, "plex-artist", Answer(Outcome.FOUND, Enrichment(biography="b", sources=("plex",))))
+    cache.remember(SWEPT_ALBUMS, "the artist\x1fgreatest hits vol 2", "401/41")
+    _lend(PlexLibrary(store=cache), "http://10.0.0.5:32400", server="one")
+    assert cache.get(volume, "plex-release") is None
+    assert cache.get(artist, "plex-artist") is not None
+    assert swept(cache, SWEPT_ALBUMS, "the artist\x1fgreatest hits vol 2", 300) is not None
+    cache.put(volume, "plex-release", Answer(Outcome.FOUND, Enrichment(album_art="/plex/cover/402/42")))
+    _lend(PlexLibrary(store=cache), "http://10.0.0.5:32400", server="one")
+    assert cache.get(volume, "plex-release") is not None, "once, not at every lend"
     cache.close()
 
 

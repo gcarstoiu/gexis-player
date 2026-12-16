@@ -356,7 +356,9 @@ of screens opens on its size. The layout follows the screen: *Standard* for
 ordinary screens, *Bar* for wide strip screens (such as the tested 1280 × 400 and 1480 × 320),
 which are turned to landscape. On the very first start, setup's own screens
 are already laid out for the attached screen; setup's Screen step then
-confirms it.
+confirms it. The same screen moved to the other HDMI port is moved there at
+the next start, once: if it is not kept, the player stays on the setting it
+went back to until a screen or port is chosen in *Settings → Display*.
 
 **My sound goes to a receiver over HDMI. What if the receiver is off?**
 When the HDMI port the sound goes to has nothing connected any more, the
