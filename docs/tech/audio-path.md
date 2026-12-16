@@ -846,8 +846,11 @@ CamillaDSP: headroom (Aux1) → each side's 12 band slots → each speaker's roo
   filters as measured, loudness's shelves at the player's level (each boost
   rounded up to 0.5 dB) - and crossfeed's bound (each ear's own side through
   the direct path plus the other side's through the cross path, in phase),
-  at the worst rate (`equaliser.stage_headroom_db`); ten bands with none of
-  them are worked out as before. **Loudness's share moves with the volume**:
+  at the worst rate (`equaliser.stage_headroom_db`), read on the curve's
+  points and at each filter's own turning points - a peak's centre, a
+  resonant shelf's two - which the points' 1/24 octave can miss (ADR-0199
+  A3); ten bands with none of them are worked out as before. **Loudness's
+  share moves with the volume**:
   the lower the level, the more boost and the more headroom, all of it
   given back where the volume has room to; at high volume there is none,
   so the top of the slider loses nothing. A rising boost waits for its
@@ -876,8 +879,11 @@ CamillaDSP: headroom (Aux1) → each side's 12 band slots → each speaker's roo
   what was written kept so an echo is the level written; every raw the core
   keeps and every renderer's number stay as they were. The engine gives it
   back on the quiet side of each change (after the lowering when it rises,
-  before it when it falls) in 0.5 dB steps, and at once while nothing plays;
-  the start, the boot step (`softvol_boot`) and a change of output put it in
+  before it when it falls) in 0.5 dB steps, and at once while nothing plays
+  (a change made while a stream starts waits for the stage to have it,
+  ADR-0199 A2); a step re-writes the level last queued to the control, so a
+  volume ramp beside it still ends at its target (A1); the start, the boot
+  step (`softvol_boot`) and a change of output put it in
   force before the level is read or written; a change of output or volume
   type restarts the stage, which tells the volume again even at the same
   headroom, and the volume moves it to the control now in use. Not under
@@ -892,8 +898,10 @@ CamillaDSP: headroom (Aux1) → each side's 12 band slots → each speaker's roo
   native DSD) keeps the loopback itself.
 - **Native DSD** (D7): a DSD format on the loopback starts `alsaloop` to the
   card instead of CamillaDSP, untouched; the equaliser's state says `dsd`.
-- **Switching it on or off** writes `output.conf` again and restarts the
-  renderers, under the same lock as a change of output; every rewrite of the
+- **The stage coming in or going out** - the first of the equaliser,
+  balance, loudness, crossfeed or room correction coming into use, or the
+  last leaving it (`eq_control._path_change`) - writes `output.conf` again
+  and restarts the renderers, under the same lock as a change of output; every rewrite of the
   chain restarts CamillaDSP, which reads ALSA's configuration only when it
   starts.
 
@@ -901,8 +909,10 @@ The state is kept in the settings database (`_equaliser`): for each output,
 by its card id, `on`, the setting (`sel`, `from`), the ten bands or the free
 ones (`pbands`, left and right), `balance`, `loudness`, `loudness_start`,
 `loudness_strength` and `crossfeed`; and the owner's list, each ten-band or
-parametric, a headphone profile marked with its origin and credit. Settings
-→ Audio's *Balance*, *Loudness*, *Loudness starts below*, *Loudness
+parametric, a headphone profile marked with its origin and credit. It is
+read leniently: a malformed part is dropped and logged once, and the rest
+kept, so a hand-edited or restored row cannot stop the core (ADR-0199 A4).
+Settings → Audio's *Balance*, *Loudness*, *Loudness starts below*, *Loudness
 strength* and *Crossfeed* rows read and write the output in use's (the plain key written
 by Settings is moved into this state). The stage is in the path for an
 output when any of these is in use (`OutputEq.stage_wanted`); a measurement
