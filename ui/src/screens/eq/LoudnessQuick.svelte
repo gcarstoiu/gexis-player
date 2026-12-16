@@ -11,6 +11,7 @@
 -->
 <script>
   import { equaliser, setEqualiser } from '../../lib/equaliser.svelte.js';
+  import { STEPS, dbOf, loudnessSends, stepOf } from './loudness.js';
 
   //: `armsAt`: the drawer's or the tray's - one that came by itself takes
   //: no touch here before it (App.svelte, VOLUME_ARM_MS). `onopen`: the
@@ -21,21 +22,21 @@
 
   const eq = $derived($equaliser);
 
-  //: G10: position 0 is Off, then 1 to 20 dB in 0.5 dB steps (G12).
-  const STEPS = 39;
-  const dbOf = (k) => 1 + (k - 1) / 2;
-  const stepOf = (on, db) => (on ? Math.min(STEPS, Math.max(1, Math.round((Number(db) - 1) * 2) + 1)) : 0);
   const amount = (v) => String(Number(Number(v).toFixed(1)));
   const valueText = (k) => (k === 0 ? 'Off' : `${amount(dbOf(k))} dB`);
 
-  const core = $derived(stepOf(!!eq?.loudness, eq?.loudness_strength ?? 7));
+  const said = $derived({ on: !!eq?.loudness, db: Number(eq?.loudness_strength ?? 7) });
+  const core = $derived(stepOf(said.on, said.db));
   //: C25: the number follows the finger (`draft`); the setting is written
   //: when it lets go, and shown as sent (`wanted`) until the core says so.
+  //: Each change is built on what is being applied (ADR-0199 A5).
+  const sends = loudnessSends();
   let draft = $state(null);
   let wanted = $state(null);
   let wantedTimer;
   $effect(() => {
-    if (wanted !== null && core === wanted) wanted = null;
+    sends.heard(said);
+    wanted = sends.wanted;
   });
   const step = $derived(draft ?? wanted ?? core);
   const on = $derived(step > 0);
@@ -57,23 +58,22 @@
       event.currentTarget.value = String(step);
       return;
     }
-    if (!eq || k === core) return;
-    const changes = {};
-    if (k === 0) changes.loudness = false;
-    else {
-      if (!eq.loudness) changes.loudness = true;
-      if (dbOf(k) !== Number(eq.loudness_strength)) changes.loudness_strength = dbOf(k);
-    }
-    if (!Object.keys(changes).length) return;
+    if (!eq) return;
+    const changes = sends.change(k, said);
+    if (!changes) return;
     error = null;
-    wanted = k;
+    wanted = sends.wanted;
     clearTimeout(wantedTimer);
     // Never held for good: what the core says wins in the end.
-    wantedTimer = setTimeout(() => (wanted = null), 15000);
+    wantedTimer = setTimeout(() => {
+      sends.forget();
+      wanted = null;
+    }, 15000);
     try {
       await setEqualiser(changes);
     } catch (e) {
       error = e.message;
+      sends.forget();
       wanted = null;
     }
   }
