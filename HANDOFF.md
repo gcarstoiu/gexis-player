@@ -193,8 +193,29 @@ screen change may miss full-screen (the HMTECH 10.1"; to-do
   14 areas, each finding checked by one or two skeptics): the frozen copy
   `~/projects/gexis-player-audit` (ph-eq-balance at 47d6a970); report in
   `~/projects/scratch/audit-1215/findings.md` (kept off the repository
-  until fixed). 8 high, 18 medium, 43 low; 2 refuted. No fix started:
-  George sees the overview first.
+  until fixed). 8 high, 18 medium, 43 low; 2 refuted. George chose to fix
+  every high and medium together (2026-12-15): **ADR-0198** F1-F26.
+  - **Built 2026-12-16**, each with a test that failed before, on local
+    branches from `main`: `fix-volume-safety` (F1-F8), `fix-reclaim-and-room`
+    (F9-F12, with the report's L5 under F10), `fix-group` (F13-F16),
+    `fix-hardening` (F17-F20), `fix-start-screens-plex` (F21-F23);
+    worktrees `~/projects/gexis-fix-*`. F24 and F26 on `ph-eq-balance`
+    (571f2fbe). **F25 waits** for F1/F2 to reach `ph-eq-balance` through
+    `main` and `next` (it reads Fixed as they leave it).
+  - **Preview branch** `fix-preview` (`~/projects/gexis-fix-preview`):
+    `ph-eq-balance` with the five merged, no conflicts; sofapi keeps Phase 42.
+  - **Owed on a device:** a finger on the phone's volume bars (F7), two
+    Bluetooth phones (F6), pairing a phone and a device with no code (F17),
+    the setup network closed to the shares (F20), groups leaving Lyrion
+    (F13, F14), a core start with a refused plugin (F22), the Lyrion and
+    go-librespot postinsts on upgrade (F18).
+  - **For George:** `LYRION_FIND_S` (60 s, F16) as [H] for ADR-0022.
+  - **Later:** a line in the release notes to run *Update album covers*
+    again (covers the sweep kept before F23); `test_package_revisions`
+    does not hash postinsts inside `build.sh`; Lyrion's postinst seeds
+    `server.prefs` without `dbhighmem` (decision 19, unchecked); a member
+    that cannot hear another does not follow the chain back from `all`
+    (next to F14).
 - **A stutter at Spotify song changes, 2026-12-15** (George, on sofapi,
   Soloist, room correction on): not #118 - the plugin's output stayed open
   17:42-18:04, the core caught no stop of CamillaDSP and CamillaDSP logged
