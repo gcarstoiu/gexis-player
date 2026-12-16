@@ -127,3 +127,57 @@ def test_a_placement_from_the_detectors_numbers_is_json():
     assert 0 < found.y < 1
     assert found.how.startswith("faces")
     json.dumps(found.to_json())
+
+
+def _png_header(w, h):
+    import struct
+    import zlib
+    ihdr = struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)
+    chunk = struct.pack(">I", len(ihdr)) + b"IHDR" + ihdr + struct.pack(">I", zlib.crc32(b"IHDR" + ihdr))
+    return b"\x89PNG\r\n\x1a\n" + chunk
+
+
+class _RecordingCV2:
+    IMREAD_COLOR = 1
+
+    def __init__(self):
+        self.decoded = 0
+
+    def imdecode(self, *a):
+        self.decoded += 1
+        return None
+
+
+def test_a_picture_too_large_to_decode_is_skipped_never_decoded():
+    """ADR-0199 D5: a small file declaring 30000 x 30000 pixels would take
+    about 2.7 GB to decode; it is passed over from its header alone."""
+    placer = pl.Placer()
+    placer._loaded, placer._cv2 = True, _RecordingCV2()
+    p = placer.place(_png_header(30000, 30000), BAR)
+    assert p.skip and placer._cv2.decoded == 0
+    assert pl.Placer(models=Path("/nonexistent")).place(_png_header(30000, 30000), BAR).skip, \
+        "skipped without the models too"
+
+
+def test_a_camera_s_largest_picture_is_still_decoded():
+    placer = pl.Placer()
+    placer._loaded, placer._cv2 = True, _RecordingCV2()
+    p = placer.place(_png_header(16320, 12240), BAR)  # a 200 MP phone sensor
+    assert not p.skip and placer._cv2.decoded == 1
+
+
+def test_the_size_is_read_from_each_kind_of_header():
+    cv2 = pytest.importorskip("cv2")
+    import numpy as np
+
+    image = np.zeros((23, 37, 3), np.uint8)
+    for ext, params in ((".png", []), (".jpg", []), (".jpg", [cv2.IMWRITE_JPEG_PROGRESSIVE, 1]),
+                        (".webp", [cv2.IMWRITE_WEBP_QUALITY, 80]), (".webp", [cv2.IMWRITE_WEBP_QUALITY, 101])):
+        data = cv2.imencode(ext, image, params)[1].tobytes()
+        assert pl.picture_size(data) == (37, 23), (ext, params)
+    jpeg = cv2.imencode(".jpg", image)[1].tobytes()
+    exif = b"\xff\xe1\x00\x10Exif\x00\x00" + b"\x00" * 8  # an APP1 segment before the frame
+    assert pl.picture_size(jpeg[:2] + exif + jpeg[2:]) == (37, 23)
+    vp8x = b"RIFF\x00\x00\x00\x00WEBPVP8X\x0a\x00\x00\x00\x10\x00\x00\x00" + (29999).to_bytes(3, "little") * 2
+    assert pl.picture_size(vp8x) == (30000, 30000)
+    assert pl.picture_size(jpeg[:20]) is None and pl.picture_size(b"BM....") is None

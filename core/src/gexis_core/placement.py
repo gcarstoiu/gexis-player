@@ -56,6 +56,55 @@ LIVING = {0} | set(range(14, 24))
 #: A subject this much of the picture's area is a close-up: its top half is
 #: what has to fit, or it is too big for the band.
 CLOSE_UP = 0.5
+#: **The most pixels a picture may have to be decoded here** (ADR-0199 D5).
+#: Above any camera's own: the largest single shot is a phone's 200 MP
+#: (16,320 x 12,240), medium format's 150 MP. Decoded as OpenCV's 3 bytes a
+#: pixel, with a grey copy for saliency, that is at most about 1.2 GB; a
+#: small file declaring 30,000 x 30,000 would ask for 3.6 GB.
+MAX_PIXELS = 300_000_000
+
+
+def picture_size(data: bytes) -> tuple[int, int] | None:
+    """(width, height) from a PNG, JPEG or WebP header, without decoding;
+    None for anything else, or a header cut short."""
+    import struct  # noqa: PLC0415
+
+    try:
+        if data[:8] == b"\x89PNG\r\n\x1a\n" and data[12:16] == b"IHDR":
+            return struct.unpack(">II", data[16:24])
+        if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+            chunk = data[12:16]
+            if chunk == b"VP8 " and data[23:26] == b"\x9d\x01\x2a":
+                w, h = struct.unpack("<HH", data[26:30])
+                return w & 0x3FFF, h & 0x3FFF
+            if chunk == b"VP8L" and data[20] == 0x2F:
+                bits = int.from_bytes(data[21:25], "little")
+                return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+            if chunk == b"VP8X":
+                return int.from_bytes(data[24:27], "little") + 1, int.from_bytes(data[27:30], "little") + 1
+            return None
+        if data[:2] == b"\xff\xd8":
+            at = 2
+            while at + 4 <= len(data):
+                if data[at] != 0xFF:
+                    return None
+                marker = data[at + 1]
+                if marker == 0xFF:          # fill byte
+                    at += 1
+                    continue
+                if marker in (0x01, 0xD8) or 0xD0 <= marker <= 0xD7:
+                    at += 2
+                    continue
+                if marker in (0xD9, 0xDA):  # the image ends or its data starts
+                    return None
+                length = struct.unpack(">H", data[at + 2:at + 4])[0]
+                if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+                    h, w = struct.unpack(">HH", data[at + 5:at + 9])
+                    return (w, h) if w and h else None
+                at += 2 + length
+    except (IndexError, struct.error):
+        return None
+    return None
 
 
 @dataclass(frozen=True)
@@ -106,8 +155,15 @@ class Placer:
 
     def place(self, data: bytes, screen: tuple[int, int]) -> Placement:
         """Where a picture (its encoded bytes) sits on a screen of this size."""
+        # ADR-0199 D5: the size from the header first; never decoded blind.
+        size = picture_size(data)
+        if size is not None and size[0] * size[1] > MAX_PIXELS:
+            logger.info("placement: a picture of %d x %d is too large to decode; skipped", *size)
+            return Placement(skip=True, how="too large to decode")
         if not self._load():
             return Placement()
+        if size is None:
+            return Placement(how="unreadable")
         import numpy as np  # noqa: PLC0415
 
         cv2 = self._cv2

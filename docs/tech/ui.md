@@ -621,6 +621,9 @@ and `waiting_background_interval` and asks `/idle/wallpaper?for=home`;
 otherwise the idle screen's `idle_background`, `background_brightness`,
 `background_interval`. It preloads the picture, places it by the core's
 `place` (ADR-0120) or the crop rule, dims it and changes it every interval.
+The core reads a picture's size from its header before decoding it
+(`placement.picture_size`) and passes over one above `MAX_PIXELS`, 300
+million (ADR-0199 D5); one whose header it cannot read it never decodes.
 The core reads each screen's rows through `StateServer.IDLE_KEYS` and
 `HOME_KEYS` and keeps each screen's last picture apart. The screen binds
 `picture` and `shown` for its credit line.

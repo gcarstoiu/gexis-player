@@ -571,8 +571,9 @@ player); *Artist pictures* from the
 library (while the Lyrion client is off they show the player's own instead);
 *Wallpapers online* from Pixabay (it needs a free key, entered under
 *Photo service and location*); *Wallpapers on device*, read from the player's Pictures share on the
-network; or *Black*. Pictures are
-placed by what they show, so faces, people and animals stay in view. The
+network (a picture over 300 megapixels, larger than any camera's, is passed
+over); or *Black*. Pictures are placed by what they show, so faces, people
+and animals stay in view. The
 waiting screen (with the Lyrion client off) has its own *Background* under
 *Home screen*, chosen apart from the idle screen's.
 
