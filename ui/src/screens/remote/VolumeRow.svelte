@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!--
   ADR-0164: the remote's volume row (design/source/21, *Volume*): a bar that
-  a tap or a drag anywhere sets, mute inside it at the left, the level at the
+  a tap or a drag along it sets, mute inside it at the left, the level at the
   right, the equaliser's setting named in the middle - a second copy, clipped
   to the fill, reads dark over it - then the EQ button, which opens the EQ
   sheet. Its touch sizes are the design's (ADR-0164 D6). With Fixed volume
@@ -21,6 +21,7 @@
   import { FILLED } from './icons.js';
   import GroupGlyph from '../../lib/GroupGlyph.svelte';
   import { LevelSender, dragStart, group, groupLevel, setGroupMute } from '../../lib/group.svelte.js';
+  import { track } from '../group/panelSlider.js';
 
   let { oneq = () => {}, ongroup = () => {}, onsay = () => {}, onroom = () => {} } = $props();
 
@@ -67,28 +68,26 @@
     }
   }
 
-  function at(target, x) {
-    const r = target.getBoundingClientRect();
-    local = Math.round(Math.min(1, Math.max(0, (x - r.left) / r.width)) * 100);
+  //: The design's: a tap or a drag along the bar sets the level from where
+  //: the finger is, and unmutes - not a scroll or a swipe that began on it,
+  //: which the panel's sliders already tell apart (panelSlider.js; ADR-0198
+  //: F7: the Remote page scrolls on a short phone).
+  const drag = track((percent, first) => {
+    if (first) {
+      dragging = true;
+      settling = true;
+      // Grouped, the members' levels as the drag begins, so it keeps their
+      // balance; the core unmutes them as it moves them.
+      if (g) groupFrom = dragStart(g);
+      else if (muted) setMute(false).catch(() => {});
+    }
+    local = percent;
     if (g) groupSender.send(local, groupFrom);
     else send(local);
-  }
-
-  //: The design's: a tap or a drag anywhere sets the level from where the
-  //: finger is, and unmutes.
+  }, () => up());
   function down(event) {
     if (g && groupFixed) return;
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-    dragging = true;
-    settling = true;
-    // Grouped, the members' levels as the drag begins, so it keeps their
-    // balance; the core unmutes them as it moves them.
-    if (g) groupFrom = dragStart(g);
-    else if (muted) setMute(false).catch(() => {});
-    at(event.currentTarget, event.clientX);
-  }
-  function move(event) {
-    if (dragging) at(event.currentTarget, event.clientX);
+    drag.down(event);
   }
   //: Grouped, the core's answer arrives through every member's /state: the
   //: bar keeps the finger's level for SETTLE_MS, as the panel's does, or it
@@ -181,9 +180,9 @@
       data-step="2"
       ondpadstep={(event) => stepBy(event.detail.step * 2)}
       onpointerdown={down}
-      onpointermove={move}
-      onpointerup={up}
-      onpointercancel={up}
+      onpointermove={drag.move}
+      onpointerup={drag.up}
+      onpointercancel={drag.up}
       onkeydown={keyed}
     >
       <span class="fill" class:is-muted={muted} style:width={`${shown}%`}></span>
@@ -231,7 +230,8 @@
     background: var(--remote-vol-ground);
     overflow: hidden;
     cursor: pointer;
-    touch-action: none;
+    /* Up and down is the page's (ADR-0198 F7). */
+    touch-action: pan-y;
     outline: none;
   }
   .fill {

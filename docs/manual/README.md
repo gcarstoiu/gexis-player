@@ -827,8 +827,10 @@ For a player with a screen, the remote has, from the top:
   or back to the strip when it is up) and **Room** (the Home Assistant
   dashboard, once its address is set). While in standby the views are dimmed,
   and any of them, a corner or the touch area wakes the screen.
-- **the volume**: tap or drag anywhere on the bar. The speaker at its left
-  mutes and unmutes; the equaliser's setting is named in the middle. With
+- **the volume**: tap the bar, or drag along it; a swipe up or down that
+  starts on it scrolls the page instead, and in the group's volume sheet
+  scrolls the list or closes the sheet. The speaker at its left mutes and
+  unmutes; the equaliser's setting is named in the middle. With
   *Fixed output* the bar is the panel's locked row: the level is set on the
   amplifier, and the speaker still mutes (where the output has a volume
   control of its own, as the HiFiBerry has).
