@@ -525,3 +525,30 @@ def test_a_player_with_no_status_does_not_acquire():
     adapter._acquire_if_already_playing({}, lambda: acquired.append(True))
 
     assert acquired == []
+
+
+# --- ADR-0198 F6: which phone plays, for the volume to follow it -------------
+
+@pytest.mark.asyncio
+async def test_which_phone_plays_is_told_as_its_status_changes():
+    adapter = BluetoothAdapter()
+    adapter._bus = _FakeBus()
+    told = []
+    adapter.on_playing(lambda device, playing: told.append((device, playing)))
+    await adapter._attach_media_player("/org/bluez/hci0/dev_XX/player0")
+    callback = adapter._bus.proxy.interfaces[PROPERTIES_IFACE].callback
+    callback(MEDIA_PLAYER_IFACE, {"Status": Variant("s", "playing")}, [])
+    callback(MEDIA_PLAYER_IFACE, {"Position": Variant("u", 1000)}, [])
+    callback(MEDIA_PLAYER_IFACE, {"Status": Variant("s", "paused")}, [])
+    assert told == [("/org/bluez/hci0/dev_XX", True), ("/org/bluez/hci0/dev_XX", False)]
+
+
+@pytest.mark.asyncio
+async def test_a_phone_that_connects_says_whether_it_plays():
+    adapter = BluetoothAdapter()
+    told = []
+    adapter.on_playing(lambda device, playing: told.append((device, playing)))
+    adapter._handle_interfaces_added("/org/bluez/hci0/dev_YY/player0",
+                                     {MEDIA_PLAYER_IFACE: _player_props("playing")}, lambda: None)
+    await asyncio.sleep(0)
+    assert told == [("/org/bluez/hci0/dev_YY", True)]

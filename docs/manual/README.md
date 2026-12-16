@@ -384,6 +384,10 @@ the phone's slider moves to it; what the phone sends in the first three
 seconds does not change the sound. AirPlay starts at the iPhone's own level,
 if that is lower.
 
+With two phones connected over Bluetooth, the volume follows the one
+playing: a second phone connecting does not change it, and the panel's
+volume drives the phone that plays.
+
 ### Spotify
 
 The player is a speaker in the Spotify app on every phone, tablet and

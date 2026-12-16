@@ -174,8 +174,12 @@ Notes per renderer:
   `bluealsa-aplay --pcm=output --volume=none` keeps bluealsa in pass-through
   mode: no software volume, and no mixer for it to write. The core reads and
   writes the phone's level directly over bluealsa's D-Bus API
-  (`bluealsa_volume.py`, ADR-0054 §1). Pairing is confirmed on the panel by
-  the core's own BlueZ agent (ADR-0045).
+  (`bluealsa_volume.py`, ADR-0054 §1). With two phones it follows one, the
+  one playing (ADR-0198 F6): the adapter tells it each phone's player status
+  (`on_playing`); a phone connecting while the followed one plays is not
+  followed, one that starts playing while the followed one does not is, and
+  when the followed phone leaves the other is. Pairing is confirmed on the
+  panel by the core's own BlueZ agent (ADR-0045).
 - **Plexamp** is not in the image: since ADR-0174 it is a plugin from the
   catalogue (`gcarstoiu/gexis-plexamp`), run by the sandbox's renderer unit,
   `gexis-uploaded-renderer@plexamp.service`. The plugin downloads Plexamp

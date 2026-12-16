@@ -286,3 +286,11 @@ async def test_an_app_s_level_report_during_its_start_is_held_to_the_cap(monkeyp
     assert await ns["acquire_volume"]("airplay") is True
     await asyncio.sleep(0.3)
     assert ns["dac"]["raw"] == _pct(60)
+
+
+# --- F6: two Bluetooth phones --------------------------------------------------
+
+def test_the_bluetooth_level_is_told_which_phone_plays():
+    """BluealsaVolume follows the phone that plays (test_bluealsa_volume.py);
+    which one that is comes from the BlueZ player's status."""
+    assert "bluetooth.on_playing(bluetooth_volume.playing)" in MAIN.read_text()

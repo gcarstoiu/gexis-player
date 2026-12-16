@@ -162,3 +162,105 @@ async def test_a_phone_that_reconnects_is_followed_again():
     props["Volume"] = Variant("q", encode(40))
     await volume._adopt("/org/bluealsa/hci0/dev_Y/a2dpsnk/source", props)
     assert volume.level == 40 and reported == [100, 40]
+
+
+# --- ADR-0198 F6: two phones - the level follows the one playing -------------
+
+class _TwoPhoneBus:
+    """Each PCM its own properties interface: its change handler, and the
+    levels set on it."""
+
+    def __init__(self):
+        self.objects = {}
+
+    async def introspect(self, _service, path):
+        return path
+
+    def get_proxy_object(self, _service, path, _introspection):
+        bus = self
+
+        class _Props:
+            def __init__(self):
+                self.changed, self.sets = None, []
+
+            def on_properties_changed(self, callback):
+                self.changed = callback
+
+            async def call_set(self, _interface, _name, variant):
+                self.sets.append(decode(variant.value))
+
+        class _Obj:
+            def get_interface(self, _name):
+                return bus.objects.setdefault(path, _Props())
+
+        return _Obj()
+
+
+PHONE_1 = "/org/bluealsa/hci0/dev_64_9D_38_E3_E5_2A/a2dpsnk/source"
+PHONE_2 = "/org/bluealsa/hci0/dev_AA_BB_CC_DD_EE_FF/a2dpsnk/source"
+
+
+async def _phones(levels=(30, 127)):
+    from dbus_next import Variant
+
+    reported = []
+    volume = BluealsaVolume(on_value=lambda v, s: reported.append(v))
+    volume._bus = _TwoPhoneBus()
+
+    async def connect(path, level):
+        await volume._adopt(path, {"Transport": Variant("s", "A2DP-sink"), "Volume": Variant("q", encode(level))})
+
+    await connect(PHONE_1, levels[0])
+    return volume, reported, connect
+
+
+def _change(volume, path, level):
+    from dbus_next import Variant
+    volume._bus.objects[path].changed("org.bluealsa.PCM1", {"Volume": Variant("q", encode(level))}, [])
+
+
+@pytest.mark.asyncio
+async def test_a_second_phone_connecting_does_not_set_the_level():
+    """M4 of the full check: every new stream was adopted and its level
+    reported at once, the old handlers kept, so a second phone connecting
+    while the first played set the DAC to its own level (full scale with
+    its slider at the top), and the panel drove the second phone."""
+    volume, reported, connect = await _phones()
+    volume.playing("/org/bluez/hci0/dev_64_9D_38_E3_E5_2A", True)
+    await connect(PHONE_2, 127)
+    _change(volume, PHONE_2, 120)
+    assert reported == [30] and volume.level == 30
+    await volume.set(50)
+    assert volume._bus.objects[PHONE_1].sets == [50] and volume._bus.objects[PHONE_2].sets == []
+    _change(volume, PHONE_1, 35)
+    assert reported == [30, 35], "the phone that plays is still followed"
+
+
+@pytest.mark.asyncio
+async def test_the_phone_that_starts_playing_is_followed():
+    volume, reported, connect = await _phones()
+    await connect(PHONE_2, 90)
+    volume.playing("/org/bluez/hci0/dev_64_9D_38_E3_E5_2A", False)
+    volume.playing("/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF", True)
+    assert reported == [30, 90] and volume.level == 90
+    await volume.set(40)
+    assert volume._bus.objects[PHONE_2].sets == [40]
+
+
+@pytest.mark.asyncio
+async def test_a_phone_playing_keeps_the_level_while_another_starts():
+    volume, reported, connect = await _phones()
+    await connect(PHONE_2, 127)
+    volume.playing("/org/bluez/hci0/dev_64_9D_38_E3_E5_2A", True)
+    volume.playing("/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF", True)
+    assert reported == [30]
+
+
+@pytest.mark.asyncio
+async def test_when_the_followed_phone_leaves_the_other_is_followed():
+    volume, reported, connect = await _phones()
+    await connect(PHONE_2, 90)
+    volume._gone(PHONE_1)
+    assert reported == [30, 90] and volume.level == 90
+    await volume.set(20)
+    assert volume._bus.objects[PHONE_2].sets == [20]

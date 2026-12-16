@@ -2098,6 +2098,8 @@ async def main() -> None:
     bluetooth_volume = BluealsaVolume(
         on_value=lambda level, steps: report_renderer_volume("bluetooth", level, steps)
     )
+    # ADR-0198 F6: with two phones, the level follows the one playing.
+    bluetooth.on_playing(bluetooth_volume.playing)
 
     #: The updater's states from *Stop playback* on (core/updater/gexis-update).
     UPDATE_FROZEN = frozenset({"stopping", "installing", "restarting", "checking-device", "going-back"})
