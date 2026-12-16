@@ -424,8 +424,11 @@ Details worth knowing:
 - **Echoes of our own release are harmless.** Releasing LMS makes LMS report
   "powered off"; that arrives as `relinquish("lms")`, which the supervisor
   ignores because LMS is no longer the active renderer.
-- With `reclaim_lms` on, a session ending with nobody holding the device
-  powers LMS back on (`_reclaim_lms()` in `__main__.py`).
+- With `reclaim_lms` on, another source's session ending powers LMS back
+  on (`_reclaim_lms()` in `__main__.py`): only a holder letting go by itself
+  or its plugin going (the supervisor's `on_session_end`), never LMS's own
+  power-off nor the core's `stop_active` (a change of output or volume type,
+  an update, a room run) (ADR-0198 F9).
 
 ## Volume
 
@@ -1159,7 +1162,11 @@ kept on its own, a JSON file each under `/var/lib/gexis/room-history/<card>/`,
 named by time and kind; the settings keep which one plays (`entry`,
 `speakers_entry`). A measurement kept before the history began is entered
 once at start. Going back writes the settings only; a factory reset removes
-the folder.
+the folder. A backup carries the history as a table, `room_history`, in its
+copy of `settings.db`, not as a path of its own, which an older release's
+restore would refuse; a restore writes it back as the files and leaves the
+table out of the settings (ADR-0198 F11). A full measurement from the
+tests' simulated room is about 57 KB of JSON, some 16 KB compressed.
 
 ## Multiroom: a group of players
 

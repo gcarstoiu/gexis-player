@@ -371,6 +371,12 @@ class Run:
         answer): the run shows *place* from here, and the player is prepared
         behind it - the device taken, the stage in the path, the level - while
         the microphone is put in place. *Start* waits for that."""
+        if self.ended is not None:
+            # ADR-0198 F10: cancelled while the microphone was prepared -
+            # nothing starts and the player was never taken.
+            self.released = True
+            self._host.publish(None, dict(self.ended))
+            return
         self._set(RunState("place"))
         self._prep = asyncio.ensure_future(self._prepare())
         self._task = asyncio.create_task(self._running())
@@ -397,7 +403,8 @@ class Run:
         if self.ended is None:
             self.ended = {"how": "cancelled", "why": "cancel", "mode": self._mode}
             self._host.publish(None, dict(self.ended))
-        if self._task is not None and not self._task.done():
+        # ADR-0198 F10: never once putting the player back has begun.
+        if self._task is not None and not self._task.done() and not self._finishing:
             self._task.cancel()
 
     async def wait(self) -> None:

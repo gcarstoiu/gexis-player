@@ -1024,7 +1024,7 @@ Plexamp first* until Plexamp is claimed.
 | Setting | What it does |
 | --- | --- |
 | Restore transport on return | What Lyrion does when it gets the player back: *Play only if playing* (it resumes only if it was playing when it was taken), *Always pause* or *Always play*. |
-| Reclaim Lyrion when a session ends | Off by default. On, when Spotify, Bluetooth or Plexamp stops, Lyrion takes the player back; a phone that locks can end a Spotify session and switch the player to Lyrion without warning. |
+| Reclaim Lyrion when a session ends | Off by default. On, when Spotify, Bluetooth or Plexamp stops, Lyrion takes the player back; a phone that locks can end a Spotify session and switch the player to Lyrion without warning. Lyrion switched off in its app, or a change of output or volume type, does not bring it back. |
 | Show transition screen | The short animation when one source takes over from another. |
 | Transition screen length | How long it stays up. |
 
@@ -1278,7 +1278,8 @@ replaces moving into *Earlier*, nothing lost. The speakers' alignment it was
 measured with comes back with it; if that differs from today's, you choose -
 its own, if the speakers are back where they stood, or today's, and room
 correction then says it no longer fits exactly until the room is measured
-again. A factory reset clears *Earlier* with the rest.
+again. A backup carries *Earlier*, so a restore brings it back; a factory
+reset clears it with the rest.
 
 On its page:
 
