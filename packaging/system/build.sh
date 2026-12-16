@@ -177,14 +177,25 @@ CMDLINE=/boot/firmware/cmdline.txt
 CONFIG=/boot/firmware/config.txt
 changed=
 if [ -f "$CMDLINE" ]; then
+	# ADR-0199 D8: worked out first and written only when it changes - then
+	# beside it, synced, renamed over it and the rename synced, as
+	# screen_apply.replace_durably does: a FAT file rewritten and cut off at
+	# the wall can be left empty, and the Pi does not boot.
 	before=$(cat "$CMDLINE")
-	grep -qw 'cgroup_enable=memory' "$CMDLINE" || sed -i 's/\brootwait\b/rootwait cgroup_enable=memory/' "$CMDLINE"
-	sed -i 's/\bconsole=tty1\b/console=tty3/' "$CMDLINE"
+	line=$before
+	printf '%s\n' "$line" | grep -qw 'cgroup_enable=memory' || line=$(printf '%s\n' "$line" | sed 's/\brootwait\b/rootwait cgroup_enable=memory/')
+	line=$(printf '%s\n' "$line" | sed 's/\bconsole=tty1\b/console=tty3/')
 	for option in quiet loglevel=0 logo.nologo vt.global_cursor_default=0 \
 		plymouth.ignore-serial-consoles splash; do
-		grep -qw -- "$option" "$CMDLINE" || sed -i "$ s#\$# ${option}#" "$CMDLINE"
+		printf '%s\n' "$line" | grep -qw -- "$option" || line="$line $option"
 	done
-	[ "$before" = "$(cat "$CMDLINE")" ] || changed=1
+	if [ "$line" != "$before" ]; then
+		printf '%s\n' "$line" > "$CMDLINE.gexis-new"
+		sync "$CMDLINE.gexis-new"
+		mv -f "$CMDLINE.gexis-new" "$CMDLINE"
+		sync "${CMDLINE%/*}"
+		changed=1
+	fi
 	grep -qw 'cgroup_enable=memory' "$CMDLINE" || { echo "gexis-system: cgroup_enable=memory not in $CMDLINE" >&2; exit 1; }
 fi
 if [ -f "$CONFIG" ] && ! grep -q '^disable_splash=1' "$CONFIG"; then
