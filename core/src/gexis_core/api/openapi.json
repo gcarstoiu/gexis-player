@@ -11764,7 +11764,7 @@
               "object",
               "null"
             ],
-            "description": "Its Lyrion: `server` (the server's id) and `player` (its player's id there); null with Lyrion off or not connected."
+            "description": "Its Lyrion: `server` (the server's id) and `player` (its player's id there), both null while its player is not found yet; null with Lyrion off, or its player not found within a minute."
           },
           "volume": {
             "type": [

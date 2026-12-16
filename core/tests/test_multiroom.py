@@ -1078,3 +1078,35 @@ async def test_a_pause_and_a_resume_at_48_khz_do_not_restart_the_client(tmp_path
     assert player.snap.latency == 43, "the stream's rate, kept while nothing plays"
     await stream(48000)
     assert runs.count(("systemctl", "restart", snapcast.CLIENT_UNIT)) == restarts
+
+
+async def test_a_member_whose_lyrion_player_is_not_found_yet_does_not_move_the_chain(tmp_path, monkeypatch):
+    """ADR-0198 F16: a member's core just started answers before its Lyrion
+    player is found. Read as no Lyrion, it moved the group to the
+    all-Snapcast chain and back a round later, restarting Squeezelite under
+    the music each time. Unknown is not absent; Lyrion switched off is."""
+    server, net, p = await _playing_lyrion(tmp_path, ["living", "kitchen"])
+    living, kitchen = p["living"], p["kitchen"]
+    rechains = living.rechains, kitchen.rechains
+    # As at a start: the server's id is read once the player is found.
+    kitchen.room._lms.player_id = kitchen.room._lms.server_id = None
+    for _ in range(2):
+        statuses = {pid: q.status_for_others() for pid, q in net.players.items()}
+        await living.room._seen(statuses)
+        await kitchen.room._seen(statuses)
+    assert living.room.chain == kitchen.room.chain == outputs.BUT_LYRION
+    assert (living.rechains, kitchen.rechains) == rechains
+    assert kitchen.room.status()["lyrion"] == {"server": None, "player": None}
+    # Not found in a minute, it counts as none: its Squeezelite is not coming.
+    monkeypatch.setattr(mr, "LYRION_FIND_S", 0.0)
+    assert kitchen.room.status()["lyrion"] is None
+    await living.room._seen({pid: q.status_for_others() for pid, q in net.players.items()})
+    assert living.room.chain == outputs.ALL, "C3"
+    monkeypatch.setattr(mr, "LYRION_FIND_S", 60.0)
+    kitchen.room._lms.player_id, kitchen.room._lms.server_id = "player-kitchen", "server-uuid"
+    await living.room._seen({pid: q.status_for_others() for pid, q in net.players.items()})
+    assert living.room.chain == outputs.BUT_LYRION
+    kitchen.room._lms_on = lambda: False
+    assert kitchen.room.status()["lyrion"] is None
+    await living.room._seen({pid: q.status_for_others() for pid, q in net.players.items()})
+    assert living.room.chain == outputs.ALL, "Lyrion off there: C3"

@@ -54,6 +54,9 @@ OWN_SYNC_S = 6.0
 #: active as its player switched on and playing only once the device was
 #: free, was stopped within half a second, every time).
 LEAD_WAIT_S = 10.0
+#: How long this player's Lyrion player may go unfound - Squeezelite not yet
+#: connected after a start - before it counts as none (ADR-0198 F16).
+LYRION_FIND_S = 60.0
 HTTP_TIMEOUT_S = 3.0
 
 
@@ -183,6 +186,7 @@ class Multiroom:
         #: restart it.
         self._format: str | None = None
         self._rate: int | None = None
+        self._lyrion_unfound: float | None = None
         snap.on_change = self._changed
 
     # -- what others ask about this player -------------------------------------
@@ -192,8 +196,18 @@ class Multiroom:
         API, its group, its Lyrion, its level."""
         state = self._store.state
         lyrion = None
-        if self._lms is not None and self._lms_on() and self._lms.player_id:
-            lyrion = {"server": self._lms.server_id, "player": self._lms.player_id}
+        lms = self._lms
+        if lms is None or not self._lms_on():
+            self._lyrion_unfound = None
+        elif lms.player_id and lms.server_id:
+            self._lyrion_unfound = None
+            lyrion = {"server": lms.server_id, "player": lms.player_id}
+        else:
+            # ADR-0198 F16: on, its player not found yet - unknown, not absent.
+            now = time.monotonic()
+            self._lyrion_unfound = self._lyrion_unfound or now
+            if now - self._lyrion_unfound < LYRION_FIND_S:
+                lyrion = {"server": None, "player": None}
         volume = state.volume
         mine = self._me()
         return {"multiroom": groups.PROTOCOL, "port": mine.port if mine else 8090,
@@ -550,17 +564,25 @@ class Multiroom:
         Lyrion's own sync can carry it; else `ALL` (C3). **A member not heard
         from this round keeps the chain as it is**: its Lyrion is unknown, not
         absent (the bar, 2026-10-28: sofapi, starting a 192 kHz stream, missed
-        one round, and the bar's chain went to `all` and back)."""
+        one round, and the bar's chain went to `all` and back). So does one
+        whose Lyrion player is not found yet (ADR-0198 F16)."""
         servers = set()
         for member in record.members:
-            if (member.id != self.group.me and self.chain in (outputs.ALL, outputs.BUT_LYRION)
-                    and not (self._statuses.get(member.id) or self._players.status_of(member.id))):
+            if self.chain in (outputs.ALL, outputs.BUT_LYRION) and not self._known(member.id):
                 return self.chain
             lyrion = self._lyrion_of(member.id)
             if not lyrion or not lyrion.get("server"):
                 return outputs.ALL
             servers.add(lyrion["server"])
         return outputs.BUT_LYRION if len(servers) == 1 else outputs.ALL
+
+    def _known(self, player_id: str) -> bool:
+        """Heard from this round, its Lyrion off or found."""
+        if player_id != self.group.me and not (self._statuses.get(player_id)
+                                                or self._players.status_of(player_id)):
+            return False
+        lyrion = self._lyrion_of(player_id)
+        return lyrion is None or bool(lyrion.get("server") and lyrion.get("player"))
 
     def _leaders_chain(self, record: Record) -> str | None:
         """The group's chain as its leader says it (ADR-0198 F14): it can

@@ -1154,9 +1154,15 @@ phone only.
   was the leader's, made before this player's own round moved it, and the
   player takes that chain (ADR-0198 F14; the leader publishes its view
   before it unsyncs).
+- **The chain** (`_chain_for`): `but-lyrion` where every member reports
+  one Lyrion server, else `all`. A member not heard this round, or whose
+  Lyrion player is not found yet (Squeezelite not yet connected after a
+  start, for up to a minute), keeps the chain as it is: unknown, not absent
+  (ADR-0198 F16).
 - `/state` carries the group as `group` (`group.view`); `/player/status` adds
   `multiroom` (the group API's version: a player without it cannot be
   joined), `port`, `group` (id, revision, leader, members' names), `lyrion`
-  (its server's id and its player's) and its `volume` and `fixed`. The
+  (its server's id and its player's, both null while its player is not
+  found yet; null with Lyrion off) and its `volume` and `fixed`. The
   leader's `group` view also carries the stream's `rate` and its `chain`.
 
