@@ -150,7 +150,9 @@ A change made elsewhere (a phone, a Lyrion app) can open the drawer too
 (*Settings → Display → Show volume when changed elsewhere*); a drawer opened
 that way closes by itself after *Volume drawer auto-hide*, stays open while
 the phone's pointer rests on it, and ignores touches for a moment, so a tap
-meant for what was under it does not set the level.
+meant for what was under it does not set the level. While Lyrion plays,
+muting the player in a Lyrion app or from Home Assistant mutes it here too,
+and unmuting there brings the level back.
 
 With **Volume** set to *Fixed*, the player always plays at full level
 for an amplifier that sets the volume; the button then shows a padlock and

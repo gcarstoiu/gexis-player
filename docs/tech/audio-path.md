@@ -556,7 +556,12 @@ Mechanics behind the picture:
   (ADR-0165) it writes the control's silence straight to it
   (`VolumeBridge.write_fixed`, the echo window armed, so no renderer is told)
   and full scale back; an output with no control of its own has no mute. A
-  change of volume type or of output, or a restart, ends it.
+  change of volume type or of output, or a restart, ends it. **A mute from
+  Lyrion** (a Lyrion app, Home Assistant's Squeezebox integration) arrives as
+  a negative `mixer volume`: `LmsAdapter` tells `on_mute_change`, which mutes
+  the output while Lyrion holds the device, and a player muted there takes
+  the device muted; the level waits for the unmute, which reports it again
+  (ADR-0198 F8).
 - **Single-value controls are read.** A control with one value (the jack's
   `PCM`, many USB DACs) prints as `Mono:` rather than `Front Left:`, and both
   forms are parsed.

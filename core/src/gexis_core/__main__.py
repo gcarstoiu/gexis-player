@@ -1293,6 +1293,11 @@ async def main() -> None:
         if getter is None:
             return False
         value = await getter()
+        if getattr(adapter, "app_muted", False) is True:
+            # ADR-0198 F8: muted in its own app, it takes the device muted.
+            logger.info("volume: %s is muted in its app on acquisition", renderer_id)
+            await set_mute(True)
+            return True
         if value is None:
             return False
         logger.info("volume: %s says it is at %s on acquisition", renderer_id, value)
@@ -2147,6 +2152,8 @@ async def main() -> None:
                     rid, value, steps
                 )
             )
+        if hasattr(adapter, "on_mute_change"):
+            adapter.on_mute_change(lambda muted, rid=renderer_id: _renderer_muted(rid, muted))
 
     for renderer_id, adapter in adapters.items():
         adapter.on_metadata_change(lambda metadata, rid=renderer_id: state_store.set_metadata(rid, metadata))
@@ -2223,6 +2230,15 @@ async def main() -> None:
             # the next touch sent 39 % to the phone (George, 2026-10-28).
             state_store.set_volume_raw(volume.raw, muted=mute.muted, percent=remote.percent())
         return ok
+
+    def _renderer_muted(renderer_id: str, muted: bool) -> None:
+        """**ADR-0198 F8: a mute from the source's own app** - a Lyrion app,
+        Home Assistant's Squeezebox integration - mutes the output while that
+        source holds the device, and its unmute puts the level back."""
+        if supervisor.active != renderer_id:
+            return
+        logger.info("volume: %s was %s in its app", renderer_id, "muted" if muted else "unmuted")
+        asyncio.ensure_future(set_mute(muted))
 
     async def _set_fixed_mute(muted: bool) -> bool:
         """**ADR-0165: mute with Fixed volume** silences the output's own
