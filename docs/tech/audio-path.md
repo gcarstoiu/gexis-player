@@ -184,7 +184,9 @@ Notes per renderer:
   (`on_playing`); a phone connecting while the followed one plays is not
   followed, one that starts playing while the followed one does not is, and
   when the followed phone leaves the other is. Pairing is confirmed on the
-  panel by the core's own BlueZ agent (ADR-0045).
+  panel by the core's own BlueZ agent (ADR-0045). The device is let go
+  when the phone's `MediaPlayer1` goes, or, for a transmitter that has
+  none, its `MediaTransport1` (ADR-0199 B2).
 - **Plexamp** is not in the image: since ADR-0174 it is a plugin from the
   catalogue (`gcarstoiu/gexis-plexamp`), run by the sandbox's renderer unit,
   `gexis-uploaded-renderer@plexamp.service`. The plugin downloads Plexamp

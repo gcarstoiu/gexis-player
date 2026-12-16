@@ -337,6 +337,48 @@ def test_interfaces_removed_ignores_an_unrelated_interface():
     assert adapter._connected_device_path == "/org/bluez/hci0/dev_XX"
 
 
+def test_a_source_with_no_player_is_let_go_when_its_transport_goes():
+    """ADR-0199 B2: a transmitter (a TV's, a turntable's) exposes no
+    MediaPlayer1; it takes the device on its transport and is let go when
+    that goes."""
+    adapter = BluetoothAdapter()
+    received = []
+    adapter.on_metadata_change(received.append)
+    acquired, released = [], []
+    transport = "/org/bluez/hci0/dev_XX/sep1/fd0"
+
+    adapter._handle_interfaces_added(transport, {MEDIA_TRANSPORT_IFACE: {"Codec": Variant("y", 0)}},
+                                     lambda: acquired.append(None))
+    assert acquired == [None] and received[-1].codec == "SBC"
+    adapter._handle_interfaces_removed(transport, {MEDIA_TRANSPORT_IFACE: {}}, lambda: released.append(None))
+
+    assert released == [None]
+    assert adapter._connected_device_path is None
+    assert received[-1].codec is None
+
+
+@pytest.mark.asyncio
+async def test_a_phones_transport_going_leaves_the_release_to_its_player():
+    """ADR-0199 B2: with a MediaPlayer1, the transport going (a stream
+    reopened, a codec renegotiated) is not the phone leaving."""
+    adapter = BluetoothAdapter()
+
+    async def no_dbus(path, on_acquire=None):
+        return None
+
+    adapter._attach_media_player = no_dbus
+    released = []
+    adapter._handle_interfaces_added("/org/bluez/hci0/dev_XX/player0", {MEDIA_PLAYER_IFACE: {}}, lambda: None)
+    adapter._handle_interfaces_added("/org/bluez/hci0/dev_XX/fd0", {MEDIA_TRANSPORT_IFACE: {}}, lambda: None)
+    adapter._handle_interfaces_removed("/org/bluez/hci0/dev_XX/fd0", {MEDIA_TRANSPORT_IFACE: {}},
+                                       lambda: released.append(None))
+    assert released == []
+    assert adapter._connected_device_path == "/org/bluez/hci0/dev_XX"
+    adapter._handle_interfaces_removed("/org/bluez/hci0/dev_XX/player0", {MEDIA_PLAYER_IFACE: {}},
+                                       lambda: released.append(None))
+    assert released == [None]
+
+
 @pytest.mark.asyncio
 async def test_attach_media_player_ignores_a_signal_for_another_interface():
     adapter = BluetoothAdapter()
