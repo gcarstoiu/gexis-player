@@ -156,7 +156,7 @@ Taken from `Adapter` and `Capabilities` as they are. The prose for each is in
 | `id` | string | The renderer id. Unique; the core refuses a duplicate |
 | `unit` | string | The systemd unit whose process opens the device. The release ladder attributes a still-busy device to it (`alsa.device_held_by`) |
 | `release_action` | `pause` \| `disconnect` | ADR-0010/0027 |
-| `release_ladder` | object, optional | Per-renderer override. **Plexamp needs one** — its device is not free for 14 s after a polite stop ([Finding 077](findings/077-plexamp-on-gexis.md)) |
+| `release_ladder` | object, optional | Per-renderer override. **Plexamp needs one** — its device is not free for 14 s after a polite stop ([Finding 077](findings/077-plexamp-on-gexis.md)). Keys `polite_grace`, `sigterm_grace`, `sigkill_grace`, each a number of seconds from 0 to **20**; anything else (another key, a value that is not a finite number, one above 20) refuses the `hello` (ADR-0199 C1) |
 | `capabilities.audio_connection` | string | `output` for everything today (ADR-0009); in a group of players `output` reaches the group, with nothing asked of the plugin (ADR-0166) |
 | `capabilities.acquisition_events` | array of strings | The *names* of what this renderer treats as taking the device, so an accountability UI has something to point at |
 | `capabilities.supports_artwork` | bool | Whether it can ever supply one, not whether this track has one |

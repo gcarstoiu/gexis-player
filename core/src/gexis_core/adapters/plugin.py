@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 
 from gexis_core.adapters.base import Adapter, Capabilities, ReleaseAction, VolumeMechanism
 from gexis_core.arbitration import TimeoutLadder
@@ -31,6 +32,10 @@ logger = logging.getLogger("gexis_core.adapters.plugin")
 CONTROLS = frozenset(
     {"play", "pause", "next", "previous", "repeat", "shuffle", "seek", "activate"}
 )
+
+#: The longest any one step of a declared release ladder may wait (ADR-0199
+#: C1): above Plexamp's 14 s hold (Finding 077).
+MAX_WAIT_S = 20.0
 
 
 class BadDeclaration(ValueError):
@@ -58,8 +63,11 @@ def _ladder(raw) -> TimeoutLadder | None:
         raise BadDeclaration(f"release_ladder has unknown keys: {sorted(unknown)}")
     values = {}
     for key, value in raw.items():
-        if not isinstance(value, (int, float)) or isinstance(value, bool) or value < 0:
-            raise BadDeclaration(f"release_ladder.{key} must be a number of seconds")
+        # ADR-0199 C1: finite and bounded - arbitration waits under its lock.
+        if (not isinstance(value, (int, float)) or isinstance(value, bool)
+                or not math.isfinite(value) or not 0 <= value <= MAX_WAIT_S):
+            raise BadDeclaration(
+                f"release_ladder.{key} must be a number of seconds up to {MAX_WAIT_S:g}")
         values[key] = float(value)
     return TimeoutLadder(**values)
 
