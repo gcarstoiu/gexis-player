@@ -446,13 +446,44 @@ def _fcurve(kind: str, f0: float, gain: float, q: float, fs: float) -> array:
     return array("d", (filter_db(kind, f0, gain, q, f, fs) for f in _FREQS_WIDE if f < fs / 2))
 
 
-def _chain(filters, fs: float) -> list[float]:
+_point_db = functools.lru_cache(maxsize=16384)(filter_db)
+
+
+def _turns(kind: str, f0: float, gain: float, q: float, fs: float) -> tuple[float, ...]:
+    """**Where one filter peaks between the curve's points** (ADR-0199 A3):
+    a peak at its centre; a shelf that overshoots where its |H|², a ratio of
+    quadratics in x = w², turns - c x² + 2(A² + 1) x + c = 0 with
+    c = A(1/Q² - 2), at x and 1/x - warped as the biquad warps them."""
+    if kind == "peak":
+        return (f0,)
+    if kind not in ("low_shelf", "high_shelf"):
+        return ()
+    a = 10 ** (gain / 40)
+    c = a * (1 / q ** 2 - 2)
+    disc = (a * a + 1) ** 2 - c * c
+    if c >= 0 or disc < 0:
+        return ()
+    x = (-(a * a + 1) + math.sqrt(disc)) / c
+    t = math.tan(math.pi * f0 / fs)
+    return tuple(fs / math.pi * math.atan(w * t) for w in (math.sqrt(x), 1 / math.sqrt(x)))
+
+
+def _points(channels, fs: float) -> tuple[float, ...]:
+    """Every filter's own turning points within the curve's span."""
+    return tuple(sorted({f for ch in channels for kind, f0, gain, q in ch if gain and f0 < fs / 2
+                         for f in _turns(kind, f0, gain, q, fs)
+                         if _FREQS_WIDE[0] <= f <= 20000.0 and f < fs / 2}))
+
+
+def _chain(filters, fs: float, extra: tuple = ()) -> list[float]:
     n = sum(1 for f in _FREQS_WIDE if f < fs / 2)
-    total = [0.0] * n
+    total = [0.0] * (n + len(extra))
     for kind, f0, gain, q in filters:
         if gain and f0 < fs / 2:
             for i, v in enumerate(_fcurve(kind, f0, gain, q, fs)):
                 total[i] += v
+            for j, f in enumerate(extra):
+                total[n + j] += _point_db(kind, f0, gain, q, f, fs)
     return total
 
 
@@ -460,13 +491,17 @@ def stage_peak_db(channels, fs: float = 48000, crossfeed: str | None = None) -> 
     """**The stage's highest point at `fs`**: each side's filters summed, and
     with crossfeed each ear's bound - its own side through the direct path
     plus the other's through the cross path, in phase (a bound, never
-    less than the music can reach)."""
-    sums = [_chain(ch, fs) for ch in channels]
+    less than the music can reach). Read on the curve's points and at each
+    filter's own turning points (`_points`)."""
+    extra = _points(channels, fs)
+    sums = [_chain(ch, fs, extra) for ch in channels]
     if not crossfeed or crossfeed == "off" or len(sums) != 2:
         return max(0.0, max((v for s in sums for v in s), default=0.0))
     cut, _, shelf_hz, shelf_db, cross_db = CROSSFEED[crossfeed]
-    direct = _fcurve("low_shelf", shelf_hz, shelf_db, CROSSFEED_Q, fs)
-    cross = _fcurve("lowpass_fo", cut, 0.0, 0.0, fs)
+    direct = list(_fcurve("low_shelf", shelf_hz, shelf_db, CROSSFEED_Q, fs)) + [
+        _point_db("low_shelf", shelf_hz, shelf_db, CROSSFEED_Q, f, fs) for f in extra]
+    cross = list(_fcurve("lowpass_fo", cut, 0.0, 0.0, fs)) + [
+        _point_db("lowpass_fo", cut, 0.0, 0.0, f, fs) for f in extra]
     peak = 0.0
     for i in range(len(sums[0])):
         left, right = 10 ** (sums[0][i] / 20), 10 ** (sums[1][i] / 20)
