@@ -205,11 +205,12 @@ export async function setupPassword() {
  * "LMS unreachable" has to reach the user, which is the whole reason that
  * record chose REST.
  */
-async function post(path, body) {
+async function post(path, body, signal) {
   const response = await fetch(path, {
     method: 'POST',
     headers: body ? { 'Content-Type': 'application/json' } : {},
     body: body ? JSON.stringify(body) : undefined,
+    signal,
   });
   const parsed = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(parsed.error ?? `HTTP ${response.status}`);
@@ -249,7 +250,7 @@ export const reportShown = (shown) => post('/panel/shown', shown);
 export const goTo = (to) => post(`/panel/go/${to}`);
 //: ADR-0161: a D-pad key on the panel - the phone's remote (ADR-0164) sends
 //: them as Home Assistant's D-pad does.
-export const pressKey = (key) => post('/panel/key', { key });
+export const pressKey = (key, signal) => post('/panel/key', { key }, signal);
 
 /** Accept or reject the open pairing request. A 409 means the window closed
  *  while the finger was moving - the answer did not land, and the frame has

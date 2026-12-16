@@ -758,7 +758,9 @@ Remote page scrolls.
   The scroll strips send a 24 px `scroll` on their axis for each 24 px of
   drag. Nothing is drawn on the phone.
 - **The D-pad**: `POST /panel/key` (ADR-0161), sent one at a time and in
-  order (`commands.js`, `key`).
+  order (`commands.js`, `key`). A press not answered in 3 s is given up, and
+  the presses made while it hung are dropped rather than sent in a burst
+  (ADR-0199 E4).
 - **Corners and quick actions**: `/panel/go`, `/peppy/show|hide`,
   `/panel/dashboard`, `/panel/idle`, `/panel/standby`; a view asked for in
   standby wakes the screen first. Lit from `/state`'s `panel`
