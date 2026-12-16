@@ -507,6 +507,8 @@ async def _switch(monkeypatch, *, was, now, standing, fixed_before, stored="Fixe
         renderer_value_to_hardware_raw=vol.renderer_value_to_hardware_raw,
         slider_percent_to_raw=vol.slider_percent_to_raw, volume_fixed_output=vol.fixed_output,
         state_store=store, supervisor=supervisor, events=events,
+        # Phase 42's loudness follows the published level (ADR-0197 G5).
+        loudness_follows={"set": None},
     )
 
     class _NoAdapter:
