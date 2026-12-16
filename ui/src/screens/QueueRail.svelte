@@ -260,7 +260,7 @@
     swipe = { ...swipe, dx: Math.min(0, dx) };
   }
 
-  async function release(at) {
+  async function release(at, track) {
     if (!gesture) return;
     const decided = gesture.decided;
     gesture = null;
@@ -276,7 +276,7 @@
     const key = swipe.key;
     swipe = { ...swipe, going: true, live: false };
     closingUp();
-    const ok = await queueAction(at, 'remove');
+    const ok = await queueAction(at, 'remove', track);
     clearTimeout(settle);
     if (!ok) {
       // Nothing changed, so nothing will clear it: put the row back rather
@@ -300,9 +300,12 @@
     return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
   };
 
-  async function queueAction(at, action) {
+  //: With the row's track (ADR-0199 E2): a second press sent before the
+  //: first one's update arrived names a position the next track has taken,
+  //: and the core refuses it.
+  async function queueAction(at, action, track = null) {
     try {
-      await libraryAction('queue', at, action);
+      await libraryAction('queue', at, action, null, track);
       return true;
     } catch (err) {
       console.info('queue:', err.message);
@@ -369,14 +372,14 @@
         style:--dx={swipe.key === key ? `${swipe.dx}px` : '0px'}
         onpointerdown={(event) => grab(event, key)}
         onpointermove={drag}
-        onpointerup={() => release(at)}
-        onpointercancel={() => release(at)}
+        onpointerup={() => release(at, item.track_id)}
+        onpointercancel={() => release(at, item.track_id)}
         animate:flip={{ duration: flipping ? FLIP_MS : 0 }}
       >
         <!-- What a swipe uncovers. Behind the row, so it needs no layout of
              its own and no space in it. -->
         <span class="qrow__behind" aria-hidden="true">Remove</span>
-        <button class="qrow__hit" type="button" onclick={() => tapped() && offset && queueAction(at, 'play')}>
+        <button class="qrow__hit" type="button" onclick={() => tapped() && offset && queueAction(at, 'play', item.track_id)}>
           <span class="qrow__num">{offset === 0 ? '▶' : pad(offset)}</span>
           <span class="qrow__art">
             {#if item.artwork && !failed.has(item.artwork)}
@@ -397,7 +400,7 @@
              action keeps a control: behind the row's end, where a swipe
              uncovers Remove, reached with Right from the row. -->
         <button class="qrow__away" type="button" aria-label="Remove {item.title ?? 'track'} from the queue"
-                data-dpad-aside onclick={() => queueAction(at, 'remove')}></button>
+                data-dpad-aside onclick={() => queueAction(at, 'remove', item.track_id)}></button>
       </div>
     {:else}
       <div class="empty">

@@ -1133,6 +1133,9 @@ class StateServer:
             item_id = int(body["id"])
             target = body.get("playlist_id")
             playlist_id = None if target is None else int(target)
+            # ADR-0199 E2: a queue row's own track, checked where it is.
+            track = body.get("track_id")
+            track_id = None if track is None else str(track)
         # OverflowError: an id of Infinity, which `json` reads as a float.
         except (ValueError, KeyError, TypeError, OverflowError, json.JSONDecodeError):
             return web.json_response(
@@ -1140,7 +1143,7 @@ class StateServer:
             )
         try:
             return web.json_response(
-                await self._library.act(kind, item_id, action, playlist_id)
+                await self._library.act(kind, item_id, action, playlist_id, track_id)
             )
         except Gone as exc:
             # Looked up first and no longer there (ADR-0191 C3): the panel

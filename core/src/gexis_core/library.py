@@ -593,7 +593,8 @@ class LmsLibrary:
     # --- actions -----------------------------------------------------------
 
     async def act(
-        self, kind: str, item_id: int, action: str, playlist_id: int | None = None
+        self, kind: str, item_id: int, action: str, playlist_id: int | None = None,
+        track_id: str | None = None,
     ) -> dict:
         """Play something, or add it to the queue (ADR-0038 §3, §5).
 
@@ -615,7 +616,7 @@ class LmsLibrary:
         from `/state` (ADR-0037 §1).
         """
         if kind == "queue":
-            return await self._queue_action(item_id, action)
+            return await self._queue_action(item_id, action, track_id)
         if kind not in TARGETS or action not in {**ACTIONS, PLAYLIST_ACTION: ""}:
             raise NotFound(f"{action} {kind}")
         if action == PLAYLIST_ACTION:
@@ -651,16 +652,22 @@ class LmsLibrary:
         await self._queue_changed()
         return {"tracks": count}
 
-    async def _queue_action(self, index: int, action: str) -> dict:
+    async def _queue_action(self, index: int, action: str, track_id: str | None = None) -> dict:
         """Jump to a position in the queue, or drop it. The rail addresses
         the queue by position because that is what LMS's own commands take
-        and what the rail shows."""
+        and what the rail shows. With the row's `track_id`, only while that
+        track is still there (ADR-0199 E2): a position can move under a
+        second press before the first one's update arrives."""
         command = QUEUE_ACTIONS.get(action)
         if command is None:
             raise NotFound(f"{action} on the queue")
         player = self._player_id()
         if not player:
             raise NoPlayer("the Lyrion player has not been resolved yet")
+        if track_id is not None and action != "clear":
+            there = (await self._rpc(["status", index, 1], player)).get("playlist_loop") or [{}]
+            if str(there[0].get("id")) != str(track_id):
+                raise NotFound(f"track {track_id} at position {index}")
         await self._rpc(command if action == "clear" else [*command, index], player)
         logger.info("library: queue %s %s", action, "" if action == "clear" else index)
         await self._queue_changed()

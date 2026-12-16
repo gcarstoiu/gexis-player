@@ -1856,7 +1856,7 @@
             }
           },
           "404": {
-            "description": "Unknown kind or action; the item does not exist (Lyrion acted on no tracks); action playlist without playlist_id, or playlist_id is not a library playlist. An item looked up before the command and no longer in the library (a page opened before a rescan) answers with \"gone\": true, and nothing was sent to Lyrion.",
+            "description": "Unknown kind or action; the item does not exist (Lyrion acted on no tracks); action playlist without playlist_id, or playlist_id is not a library playlist; for kind queue, track_id is no longer at that position. An item looked up before the command and no longer in the library (a page opened before a rescan) answers with \"gone\": true, and nothing was sent to Lyrion.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9851,6 +9851,13 @@
               "null"
             ],
             "description": "Required with action `playlist`: a Lyrion library playlist id to add to."
+          },
+          "track_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "For kind `queue` (`play`, `remove`): the row's own track (its `track_id` in /state's queue). Acted on only while that track is still at the position; without it, the position alone."
           }
         }
       },

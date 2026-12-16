@@ -635,7 +635,10 @@ Lyrics, Artist, Release**. A bar shows Track and Lyrics only. Which controls
 appear comes from `capabilities[active].controls`; whether each works right
 now comes from `controls.available` (ADR-0037). The `QueueRail` slides in for
 LMS only, the one renderer with a queue (ADR-0038 §1). Removing a row is a
-swipe (ADR-0062), and rows are keyed by track identity (ADR-0064). Artwork
+swipe (ADR-0062), and rows are keyed by track identity (ADR-0064). A
+removal or a jump sends the row's `track_id` with its position, and the core
+acts only while that track is still there, so a second press sent before the
+first one's update cannot take the next track (ADR-0199 E2). Artwork
 and artist text that is not on the track's own record comes from enrichment
 (`lib/enrichment.js`), held at module level so the mini strip sees the same
 answer. Enrichment only adds; it never overwrites what the renderer supplied
