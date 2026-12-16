@@ -12010,7 +12010,7 @@
               "object",
               "null"
             ],
-            "description": "Its Lyrion: `server` (the server's id) and `player` (its player's id there); null with Lyrion off or not connected."
+            "description": "Its Lyrion: `server` (the server's id) and `player` (its player's id there), both null while its player is not found yet; null with Lyrion off, or its player not found within a minute."
           },
           "volume": {
             "type": [
@@ -15604,6 +15604,13 @@
               "null"
             ],
             "description": "The leader's track title."
+          },
+          "chain": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "On the leader only: its chain in the group - `but-lyrion` (Lyrion's own sync plays Lyrion), `all` (C3) or `without-loopback`. A member taken out of Lyrion's sync while the leader says `all` takes that chain rather than leaving."
           }
         }
       },

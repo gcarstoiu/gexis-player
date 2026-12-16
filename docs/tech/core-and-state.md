@@ -1126,7 +1126,10 @@ phone only.
   the lead once that source's transport is *playing* (a source that only
   came up active, as Lyrion does at a core's start, never leads). A
   member's own source still active after another leads is stopped
-  (`_settle`), unless it is Lyrion playing in the group's own sync.
+  (`_settle`), unless it is Lyrion in the group's own sync - and that too
+  once the leader plays another source and Lyrion here plays nothing: the
+  leader's release paused the sync and switched only its own player off
+  (ADR-0198 F13).
 - **The members' states, live** (`group.Peers`): one WebSocket to each other
   member's `/state`. From them: each member's level, mute and Fixed for the
   group volume, who is reachable (C2: the leader gone, the group is
@@ -1146,9 +1149,20 @@ phone only.
 - **Lyrion's syncs are groups** (decision 10): the LMS adapter reports its
   player's `sync_master` and `sync_slaves` from the status push; a sync seen
   that was not ours (6 s after our own commands are ours) groups the Gexis
-  players synced (Lyrion's master acts), and a player unsynced there leaves.
+  players synced (Lyrion's master acts), and a player unsynced there leaves,
+  unless the leader's view says its chain is `all` (C3): then the unsync
+  was the leader's, made before this player's own round moved it, and the
+  player takes that chain (ADR-0198 F14; the leader publishes its view
+  before it unsyncs).
+- **The chain** (`_chain_for`): `but-lyrion` where every member reports
+  one Lyrion server, else `all`. A member not heard this round, or whose
+  Lyrion player is not found yet (Squeezelite not yet connected after a
+  start, for up to a minute), keeps the chain as it is: unknown, not absent
+  (ADR-0198 F16).
 - `/state` carries the group as `group` (`group.view`); `/player/status` adds
   `multiroom` (the group API's version: a player without it cannot be
   joined), `port`, `group` (id, revision, leader, members' names), `lyrion`
-  (its server's id and its player's) and its `volume` and `fixed`.
+  (its server's id and its player's, both null while its player is not
+  found yet; null with Lyrion off) and its `volume` and `fixed`. The
+  leader's `group` view also carries the stream's `rate` and its `chain`.
 

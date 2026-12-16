@@ -1232,9 +1232,10 @@ leader's snapserver → network (FLAC, 32 bits) → each member's snapclient →
   5 s without audio. **Its `--latency` is what follows it** (ADR-0166 D7 as
   amended): Snapcast keeps clients in time at the device each opens, so a
   player whose equaliser is on gets CamillaDSP's hold, two chunks at the
-  rate it plays to the card (about 46 ms at 44.1 kHz,
-  `equaliser.latency_ms`), and plays that much earlier; else 0. A card's own
-  delay is not counted.
+  rate it plays to the card (about 46 ms at 44.1 kHz, 43 ms at 48 kHz,
+  `equaliser.latency_ms`), and plays that much earlier; else 0. While
+  nothing plays it keeps the last stream's rate, so a pause and a resume do
+  not restart the client (ADR-0198 F15). A card's own delay is not counted.
 - **Lyrion in a group** of one Lyrion server: the leader keeps Lyrion's sync
   as the group is (`<leader> sync <member>`, and `<member> sync -` out), and
   switches every member's player on while Lyrion plays there. At *Undo
@@ -1245,7 +1246,10 @@ leader's snapserver → network (FLAC, 32 bits) → each member's snapclient →
   without Lyrion, or on another server, is in the group (C3), the leader
   takes the members' players out of its sync; until then a member's Lyrion
   still in it is not stopped, as Lyrion's pause there pauses the leader
-  too.
+  too. Once the leader plays another source, its release has paused the
+  sync and switched only its own player off: a member's Lyrion that plays
+  nothing is stopped then, and the member hears the leader's stream
+  (ADR-0198 F13).
 - **The units are the player's own.** Debian's `snapserver.service` and
   `snapclient.service` enable and start themselves on install, and the
   client would play to ALSA's default, which is `output`: `gexis-system`
