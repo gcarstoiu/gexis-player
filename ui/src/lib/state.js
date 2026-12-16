@@ -21,6 +21,10 @@ export const playback = writable(null);
 
 /** 'connecting' | 'open' | 'reconnecting' - for showing the connection honestly. */
 export const connection = writable('connecting');
+/** How often the socket has opened again after losing the core (ADR-0199
+ *  E1): a core that restarted has forgotten what the panel told it. */
+export const reopened = writable(0);
+let lost = false;
 
 const RECONNECT_MIN_MS = 500;
 const RECONNECT_MAX_MS = 5000;
@@ -43,6 +47,8 @@ export function connect() {
   ws.addEventListener('open', () => {
     connection.set('open');
     retryDelay = RECONNECT_MIN_MS;
+    if (lost) reopened.update((n) => n + 1);
+    lost = false;
   });
 
   ws.addEventListener('message', (event) => {
@@ -58,6 +64,7 @@ export function connect() {
     // A socket already replaced (reconnected when the page came back) says
     // nothing about the connection any more.
     if (ws !== socket) return;
+    lost = true;
     connection.set('reconnecting');
     retryTimer = setTimeout(connect, retryDelay);
     // Backing off matters because the common cause of a close is the

@@ -159,7 +159,10 @@ flowchart TD
 
 - **Panel**: renders everything. The panel reports touches (`/touch`,
   throttled to one a second), its first painted frame (`/panel/painted`, which
-  ends the boot animation, ADR-0043), and what it shows (`/panel/shown`).
+  ends the boot animation, ADR-0043), and what it shows (`/panel/shown`),
+  said again each time the `/state` socket opens after losing the core,
+  which forgets it at a restart (`reopened`); a phone's ask is known by its
+  number and time, as a restarted core numbers from 1 again (ADR-0199 E1).
   Only the panel reports touches, so that a tap on a phone does not count as
   attention and take the visualiser down (ADR-0036).
 - **Remote (phone)**: the phone's remote, with internet radio's page
