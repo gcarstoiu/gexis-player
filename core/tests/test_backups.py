@@ -1628,3 +1628,101 @@ def test_where_it_cannot_be_linked_an_upload_swapped_for_a_link_is_refused(tmp_p
         backups.add_upload(part, None, 5, share)
     assert secret.stat().st_mode & 0o7777 == 0o600
     assert [p.name for p in share.iterdir() if not p.name.startswith(".")] == []
+
+
+# --- ADR-0198 F11: room correction's history ---
+
+#: What 1.22.1's restore accepts (`MEMBERS` and `RESTORED_ONLY` then, and
+#: `FORMERLY_BACKED_UP`): any other path, and it refuses the whole archive.
+RELEASED_1_22_1 = (
+    "var/lib/gexis-core/settings.db", "var/lib/gexis-core/enrichment.db", "etc/gexis/core.toml",
+    "etc/gexis/device-name.env", "var/lib/bluetooth", "var/lib/go-librespot/state.json",
+    "var/lib/squeezeboxserver/prefs", "var/lib/gexis-music/Playlists", "var/lib/private/gexis-uploaded",
+    "var/lib/gexis/plugins-known.json", "var/lib/beszel-agent", "var/lib/beszel-hub",
+    "home/pi/.local/share/Plexamp", "var/lib/go-librespot")
+HISTORY = "var/lib/gexis/room-history/sndrpihifiberry"
+ENTRIES = {"20261125-114257-room.json": b'{"id":"20261125-114257-room","kind":"room"}',
+           "20261126-090000-speakers.json": b'{"id":"20261126-090000-speakers","kind":"speakers"}'}
+
+
+def _tables(db):
+    conn = sqlite3.connect(db)
+    try:
+        return {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    finally:
+        conn.close()
+
+
+def test_room_correction_s_history_goes_with_a_backup_and_comes_back(tmp_path):
+    """ADR-0198 F11: the history under /var/lib/gexis/room-history was in no
+    backup; a restored player kept the measurement in use (a setting) and
+    lost every earlier one. It goes in the backup's copy of the settings, so
+    1.22.1 and before - which refuse an archive with a path they do not know,
+    while ADR-0131 has them accept a newer backup - still restore it."""
+    root, out = _real_device(tmp_path / "root", VALUES), tmp_path / "out"
+    (root / HISTORY).mkdir(parents=True)
+    for leaf, body in ENTRIES.items():
+        (root / HISTORY / leaf).write_bytes(body)
+    from gexis_core import room_correction as rc, room_history
+    written = room_history.History(root / "var/lib/gexis/room-history").add_speakers(
+        "USB Audio:1", rc.Alignment(date="2026-11-25", delay=(0.13, 0.0)))
+    name = backups.create("Living Room", out, root)
+    with tarfile.open(out / name) as archive:
+        names = archive.getnames()
+    assert all(backups._under(n, RELEASED_1_22_1) for n in names), "an older release still restores it"
+    seen = backups.inspect(out / name, known_migrations=5)
+    assert "Room correction's history" in seen["brings"]
+
+    target = tmp_path / "new"
+    (target / "var/lib/gexis-core").mkdir(parents=True)
+    _store(target / "var/lib/gexis-core/settings.db", {"device_name": "gexis"})
+    backups.restore_file(out / name, target)
+    assert {p.name: p.read_bytes() for p in (target / HISTORY).iterdir()} == ENTRIES
+    back = room_history.History(target / "var/lib/gexis/room-history").entries("USB Audio:1")
+    assert [(e.id, e.alignment.delay) for e in back] == [(written, (0.13, 0.0))], "as the history reads it"
+    restored = target / "var/lib/gexis-core/settings.db"
+    assert _tables(restored) == {"settings"}, "the history is not left in the settings"
+    fresh = sqlite3.connect(restored)
+    assert fresh.execute("SELECT value FROM settings WHERE key='device_name'").fetchone()[0] == '"Living Room"'
+    fresh.close()
+
+
+def test_a_backup_without_a_history_is_as_before(tmp_path):
+    root, out = _real_device(tmp_path / "root", VALUES), tmp_path / "out"
+    name = backups.create("Living Room", out, root)
+    assert "Room correction's history" not in backups.inspect(out / name, known_migrations=5)["brings"]
+    target = tmp_path / "new"
+    backups.restore_file(out / name, target)
+    assert not (target / "var/lib/gexis/room-history").exists()
+
+
+@pytest.mark.parametrize("card, entry", [("..", "20261125-114257-room"), ("a/../../etc", "20261125-114257-room"),
+                                         ("sndrpihifiberry", "../../../etc/cron.d/x"),
+                                         ("sndrpihifiberry", "20261125-114257-room/../../x")])
+def test_a_history_row_with_a_name_the_history_never_writes_is_left_out(tmp_path, card, entry):
+    """The share is guest-writable: a crafted backup's history is written by
+    root, so only the names the history itself writes are."""
+    root, out = _real_device(tmp_path / "root", VALUES), tmp_path / "out"
+    name = backups.create("x", out, root)
+    work = tmp_path / "work"
+    with tarfile.open(out / name) as archive:
+        archive.extractall(work, filter="data")
+    conn = sqlite3.connect(work / backups.SETTINGS_DB)
+    conn.execute("CREATE TABLE room_history (card TEXT, entry TEXT, body BLOB)")
+    conn.execute("INSERT INTO room_history VALUES (?, ?, ?)", (card, entry, b"pwned"))
+    conn.execute("INSERT INTO room_history VALUES (?, ?, ?)",
+                 ("sndrpihifiberry", "20261125-114257-room", b"kept"))
+    conn.commit()
+    conn.close()
+    crafted = out / "gexis-x-20261216-120000.tgz"
+    with tarfile.open(out / name) as source, tarfile.open(crafted, "w:gz") as archive:
+        for member in source.getmembers():
+            if member.name == backups.SETTINGS_DB:
+                archive.add(work / member.name, arcname=member.name)
+            else:
+                archive.addfile(member, source.extractfile(member) if member.isfile() else None)
+    target = tmp_path / "new"
+    backups.restore_file(crafted, target)
+    written = sorted(str(p.relative_to(target)) for p in target.rglob("*") if p.is_file())
+    assert f"{HISTORY}/20261125-114257-room.json" in written
+    assert not [p for p in written if "pwned" in Path(target / p).read_bytes().decode(errors="replace")]

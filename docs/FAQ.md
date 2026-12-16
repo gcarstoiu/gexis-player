@@ -1306,8 +1306,8 @@ marks those *before an update*, and the player keeps only the newest three of
 them. Backups made with *Back up now*, copied into the Backups share, or left
 by an update of an earlier release are never deleted by the player; remove
 those that are no longer needed with *Forget* beside them under *Restore*. A backup carries the
-artist and lyrics information the player has stored, so it can be larger than
-the settings alone suggest.
+artist and lyrics information the player has stored, and room correction's
+earlier measurements, so it can be larger than the settings alone suggest.
 
 **How do I start the player over, without re-flashing the card?**
 *Settings → System → Reset to factory settings*, on the screen or a phone.

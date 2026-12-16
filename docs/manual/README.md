@@ -1222,7 +1222,8 @@ replaces moving into *Earlier*, nothing lost. The speakers' alignment it was
 measured with comes back with it; if that differs from today's, you choose -
 its own, if the speakers are back where they stood, or today's, and room
 correction then says it no longer fits exactly until the room is measured
-again. A factory reset clears *Earlier* with the rest.
+again. A backup carries *Earlier*, so a restore brings it back; a factory
+reset clears it with the rest.
 
 On its page:
 

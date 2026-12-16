@@ -1077,7 +1077,11 @@ kept on its own, a JSON file each under `/var/lib/gexis/room-history/<card>/`,
 named by time and kind; the settings keep which one plays (`entry`,
 `speakers_entry`). A measurement kept before the history began is entered
 once at start. Going back writes the settings only; a factory reset removes
-the folder.
+the folder. A backup carries the history as a table, `room_history`, in its
+copy of `settings.db`, not as a path of its own, which an older release's
+restore would refuse; a restore writes it back as the files and leaves the
+table out of the settings (ADR-0198 F11). A full measurement from the
+tests' simulated room is about 57 KB of JSON, some 16 KB compressed.
 
 ## Multiroom: a group of players
 
