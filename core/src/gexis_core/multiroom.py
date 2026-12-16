@@ -178,9 +178,11 @@ class Multiroom:
         self._refresh_task: asyncio.Task | None = None
         self._session: aiohttp.ClientSession | None = None
         self._statuses: dict[str, dict] = {}
-        #: The client's format for the stream last heard of, kept while
-        #: nothing plays so a pause does not restart it.
+        #: The client's format for the stream last heard of, and its rate
+        #: (ADR-0198 F15), kept while nothing plays so a pause does not
+        #: restart it.
         self._format: str | None = None
+        self._rate: int | None = None
         snap.on_change = self._changed
 
     # -- what others ask about this player -------------------------------------
@@ -693,6 +695,8 @@ class Multiroom:
             leader = record.member(record.leader)
             host = self._address(leader)[0] if leader else None
             rate = ((self.peers.states.get(record.leader) or {}).get("group") or {}).get("rate")
+        if rate:
+            self._rate = rate
         card, takes_32, any_rate = self._chain_card()
         if rate or self._format is None:
             self._format = sample_format_for(card, takes_32, rate, any_rate)
@@ -701,7 +705,7 @@ class Multiroom:
         # behind the bar - CamillaDSP's chunk and its card's buffer come
         # after the loopback the client writes to). That delay is the
         # client's latency, so it plays that much earlier.
-        latency = round(self._after_client(rate))
+        latency = round(self._after_client(rate or self._rate))
         await self.snap.listen(host, me, self._format, latency)
 
     def _changed(self) -> None:

@@ -1034,3 +1034,47 @@ async def test_a_member_unsynced_in_a_lyrion_app_still_leaves_the_group(tmp_path
     for _ in range(2):
         await net.settle()
     assert kitchen.room.record is None and living.room.record is None, "a group of two ends"
+
+
+@pytest.mark.parametrize("who", ["living", "kitchen"])
+async def test_a_pause_and_a_resume_at_48_khz_do_not_restart_the_client(tmp_path, monkeypatch, who):
+    """ADR-0198 F15: with the equaliser on, the client's latency was worked
+    out at 44.1 kHz while nothing played (46 ms, against 43 at 48 kHz), so
+    each pause and each resume restarted that player's client."""
+    from gexis_core import equaliser as eq
+    from gexis_core import snapcast
+    monkeypatch.setattr(snapcast, "CLIENT_ENV", tmp_path / "snapclient.env")
+    runs = []
+
+    async def run(*args, timeout=20):
+        runs.append(args)
+        return 0, ""
+    net = Net(tmp_path)
+    eq_on = {"after_client": lambda rate: eq.latency_ms(rate or 44100)}
+    living = net.add("living", "Living Room", **(eq_on if who == "living" else {}))
+    kitchen = net.add("kitchen", "Kitchen", **(eq_on if who == "kitchen" else {}))
+    player = {"living": living, "kitchen": kitchen}[who]
+    real = snapcast.Snapcast(run=run, control=object())
+    fake_listen = player.snap.listen
+
+    async def listen(host, host_id="", sampleformat=None, latency_ms=0):
+        await fake_listen(host, host_id, sampleformat, latency_ms)
+        await real.listen(host, host_id, sampleformat, latency_ms)
+    player.snap.listen = listen
+    living.play("spotify")
+    await living.room.join("kitchen")
+    await net.settle()
+
+    async def stream(rate):
+        living.snap.rate = rate
+        living.snap.on_change()
+        await net.settle()
+        _heard(kitchen, living)
+        await net.settle()
+    await stream(48000)
+    assert player.snap.latency == 43
+    restarts = runs.count(("systemctl", "restart", snapcast.CLIENT_UNIT))
+    await stream(None)
+    assert player.snap.latency == 43, "the stream's rate, kept while nothing plays"
+    await stream(48000)
+    assert runs.count(("systemctl", "restart", snapcast.CLIENT_UNIT)) == restarts
