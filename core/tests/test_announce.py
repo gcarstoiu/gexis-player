@@ -25,6 +25,17 @@ def test_a_service_is_written_under_the_pis_own_name_and_withdrawn(tmp_path):
     assert list(tmp_path.iterdir()) == []
 
 
+@pytest.mark.parametrize("plugin_id", ["my--plugin", "a-b---c", "x-"])
+def test_every_valid_plugin_id_writes_a_file_avahi_can_read(tmp_path, plugin_id):
+    """ADR-0199 C2: `--` is valid in an id and not in an XML comment."""
+    import xml.parsers.expat
+    from gexis_core import plugins
+    assert plugins.ID.match(plugin_id)
+    announce.write(plugin_id, announce.checked([{"type": "_a._tcp", "port": 1}], "P"), tmp_path)
+    parser = xml.parsers.expat.ParserCreate()
+    parser.Parse((tmp_path / f"gexis-plugin-{plugin_id}.service").read_bytes(), True)
+
+
 def test_several_services_go_in_several_files_and_an_empty_list_withdraws(tmp_path):
     two = announce.checked([{"type": "_a._tcp", "port": 1}, {"type": "_b._udp", "port": 2, "name": "B"}], "P")
     announce.write("x", two, tmp_path)
