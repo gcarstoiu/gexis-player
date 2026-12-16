@@ -199,6 +199,20 @@ status, networks, answers and Finish) and is otherwise answered 403;
 backup or a restore. The phone's part 1 is welcome, network, joining, the
 name taken from `/setup/status`'s `host`. A new player is set up there whole.
 
+**While the setup network is up it reaches only setup** (ADR-0198 F20), on
+every player. Before the hotspot is raised, `SetupNetwork` sets
+`IPAddressDeny=10.42.0.0/24` (`SETUP_RANGE`) on `system.slice` at runtime
+(`systemctl set-property --runtime`, `setup_only_command()`); systemd builds
+each service's filter from its slice's list as well, so Samba, Lyrion,
+go-librespot, AirPlay, Snapcast, Roon, avahi and the plugins drop traffic
+from the setup network. `gexis-core.service` (the page) and NetworkManager
+(`NetworkManager.service.d/gexis-setup-network.conf`, its dnsmasq's DHCP and
+DNS) carry `IPAddressAllow=` for the range. The list is emptied again when
+the network closes, when it fails to come up or to come back on a new
+channel, and at every start (`delete_leftover`), so the home network is never
+filtered. The profile has `ipv6.method disabled`: the setup network is IPv4
+only, so no service is reached over a link-local IPv6 address instead.
+
 **No captive portal** (ADR-0031 amendment 2). The panel shows two QR codes in
 sequence: one that joins the network, then one for the page,
 `http://<setup address>:8090/`. The panel's copy tells the user to turn mobile

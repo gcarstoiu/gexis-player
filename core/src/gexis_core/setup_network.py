@@ -53,6 +53,10 @@ PASSWORD_ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789"
 PASSWORD_LENGTH = 8
 #: NetworkManager's shared mode hands this address to the device.
 ADDRESS = "10.42.0.1"
+#: **ADR-0198 F20: while the setup network is up it reaches only setup.**
+#: Its addresses are denied to every service on `system.slice`; the core's
+#: unit (the setup page) and NetworkManager's (DHCP and DNS) allow them.
+SETUP_RANGE = "10.42.0.0/24"
 
 STATE_DIR = Path("/var/lib/gexis")
 DONE_MARKER = STATE_DIR / "setup-done"
@@ -219,6 +223,29 @@ async def _rfkill_unblock_wifi() -> None:
         return
     if process.returncode:
         logger.warning("setup: rfkill unblock wifi: %s", err.decode(errors="replace").strip())
+
+
+def setup_only_command(on: bool) -> list[str]:
+    """system.slice's deny list, which is only ever this one, emptied and
+    with `on` set to the setup network's range."""
+    return ["systemctl", "--no-ask-password", "set-property", "--runtime", "system.slice", "IPAddressDeny=",
+            *([f"IPAddressDeny={SETUP_RANGE}"] if on else [])]
+
+
+async def _setup_only(on: bool) -> None:
+    """ADR-0198 F20. Never fatal: a setup network that cannot be closed to
+    the services still opens, as before, and says so."""
+    try:
+        process = await asyncio.create_subprocess_exec(
+            *setup_only_command(on), stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE,
+        )
+        _, err = await asyncio.wait_for(process.communicate(), 10)
+    except (OSError, asyncio.TimeoutError) as exc:
+        logger.warning("setup: services not %s the setup network: %s", "closed to" if on else "opened to", exc)
+        return
+    if process.returncode:
+        logger.warning("setup: services not %s the setup network: %s", "closed to" if on else "opened to",
+                       err.decode(errors="replace").strip())
 
 
 def leased_macs(path: Path, now: float) -> set[str]:
@@ -389,6 +416,7 @@ class SetupNetwork:
         self._count_ready = ready or (stations if stations is not None else self._ready_phones)
         self._leases = LEASES
         self._unblock = unblock or _rfkill_unblock_wifi
+        self._setup_only = _setup_only
         self._rfkill = RFKILL
         self._clock = clock
         self._wall = wall
@@ -561,6 +589,8 @@ class SetupNetwork:
         if rc == 0 and PROFILE in [wifi._fields(l)[0] for l in out.splitlines()]:
             await self._nmcli("connection", "delete", PROFILE)
             logger.info("setup: deleted a %s profile left from before", PROFILE)
+        # And the services, closed to it by a core that stopped meanwhile.
+        await self._setup_only(False)
 
     def _channel(self) -> int:
         clocks = pixel_clocks(self._drm)
@@ -590,6 +620,7 @@ class SetupNetwork:
         if rc != 0:
             # As when the network did not start: the hold opens it again
             # within FAILED_RETRY_S, from the quiet channel.
+            await self._setup_only(False)
             self._state = "failed"
             self._channel_now = None
             self._rotate_never()
@@ -629,6 +660,8 @@ class SetupNetwork:
         # not available" (2026-09-29).
         ready = await self._wait_for_wlan()
         channel = self._channel()
+        # Before anyone can join (ADR-0198 F20).
+        await self._setup_only(True)
         rc, _, err = await self._nmcli(
             "device", "wifi", "hotspot", "ifname", IFACE, "con-name", PROFILE,
             "ssid", SSID, "band", "bg", "channel", str(channel), "password", self._password,
@@ -645,11 +678,14 @@ class SetupNetwork:
             # frame protection; with it off, NetworkManager offers WPA2 alone.
             # Tried on the player by hand first: the phone joined at once.
             await self._nmcli("connection", "modify", PROFILE, "802-11-wireless-security.pmf", "disable")
+            # IPv4 only: the range the services are closed to (ADR-0198 F20).
+            await self._nmcli("connection", "modify", PROFILE, "ipv6.method", "disabled")
             rc, _, err = await self._nmcli("connection", "up", PROFILE, timeout=wifi.JOIN_TIMEOUT_S)
         # Read back rather than trusted: this is the line that keeps the home
         # Wi-Fi from losing the radio to a leftover at boot.
         _, autoconnect, _ = await self._nmcli("-g", "connection.autoconnect", "connection", "show", PROFILE)
         if rc != 0:
+            await self._setup_only(False)
             self._state = "failed"
             said = err.splitlines()[-1] if err else f"nmcli exited {rc}"
             radio = rfkill_state(self._rfkill)
@@ -810,6 +846,7 @@ class SetupNetwork:
     async def close(self) -> None:
         await self._nmcli("connection", "down", PROFILE)
         await self._nmcli("connection", "delete", PROFILE)
+        await self._setup_only(False)
         self._opened_at = None
         self._channel_now = None
         self._rotate_never()
