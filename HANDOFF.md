@@ -124,7 +124,12 @@ and a 1200 px bar; manual, FAQ and technical guide updated. Preview (release
 run 49625556793, Tests green): core and player `1.22.1+git22.47d6a97`, the
 ui unchanged at git21; on sofapi since 20:39 at George's word (gated, dry
 run first, 2 upgraded, nothing removed; core restarted, NRestarts 0, no
-errors; the note's room sentence present; kit removed). **Open:** the defaults by his ear, the visualiser beside the stage. Kit: `~/projects/scratch/ph42/meas/`;
+errors; the note's room sentence present; kit removed). **G12, 2026-12-16**
+(George, after asking whether the slider worked - read on sofapi: the filter
+as set, +2.9 dB of bass at his level): loudness's strength up to 20 dB,
+CamillaDSP's own most (C28). Built (d626984b), checked on the mocked core
+(drawer, 1200 px bar, read back 20 and 7); docs updated; the preview to
+follow merged into `fix-preview`. **Open:** the defaults by his ear, the visualiser beside the stage. Kit: `~/projects/scratch/ph42/meas/`;
 research notes `~/projects/scratch/ph42/research.md`.
 
 **ADR-0182 in `main`**: `.github/workflows/upstream.yml` runs

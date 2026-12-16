@@ -797,3 +797,11 @@ Confirmed by George, 2026-12-16, [ADR-0198](0198-fixes-from-the-full-check.md) F
 | Setting | Mark | Notes |
 |---|---|---|
 | A Lyrion player not found yet | [H] | 60 s (`LYRION_FIND_S`): after a start, a player whose Lyrion is on but whose own player Lyrion has not found yet counts as unknown, not absent, and leaves the group's chain as it is; past that, it counts as having no Lyrion |
+
+### Appended 2026-12-16 — loudness's strength to 20 dB
+
+Confirmed by George, 2026-12-16, [ADR-0197](0197-balance-and-a-fuller-equaliser.md) G12 (it widens the row above):
+
+| Setting | Mark | Notes |
+|---|---|---|
+| Loudness strength | [N] | `loudness_strength`: 1-20 dB in 0.5 dB steps, 7 by default; 20 dB is CamillaDSP 4.1.3's own most for its Loudness filter. The drawer's, the bars' and the phone's slider go *Off* to 20 dB |
