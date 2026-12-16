@@ -21,9 +21,12 @@ import hashlib
 import io
 import json
 import logging
+import lzma
 import re
 import shutil
 import tarfile
+import zlib
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path, PurePosixPath
 
@@ -38,6 +41,12 @@ MAX_BYTES = 200 * 1024 * 1024
 #: What it may unpack to, so a small archive cannot fill the card.
 MAX_UNPACKED = 600 * 1024 * 1024
 VERSION = re.compile(r"^[0-9A-Za-z][0-9A-Za-z.+~-]{0,39}$")
+#: Names `install` keeps beside the versions (ADR-0199 C6).
+RESERVED = frozenset({"current"})
+#: What plugin.json may weigh (ADR-0199 C3); the largest known is under 2 KB.
+MAX_MANIFEST = 64 * 1024
+#: What reading a damaged or cut-short archive raises (ADR-0199 C4).
+_DAMAGED = (tarfile.TarError, OSError, EOFError, zlib.error, lzma.LZMAError)
 #: ELF's `e_machine` for AArch64 - the Pi 4 running a 64-bit system.
 EM_AARCH64 = 0xB7
 
@@ -125,38 +134,80 @@ def _executable_for_this_machine(data: bytes) -> bool:
     return data[:2] == b"#!"
 
 
-def check(archive: bytes, *, ours: set[str], installed: dict[str, str]) -> Checked:
+def _open(archive: bytes | Path) -> tarfile.TarFile:
+    """The package as bytes (from the catalogue) or a file (an upload)."""
+    try:
+        if isinstance(archive, (bytes, bytearray)):
+            return tarfile.open(fileobj=io.BytesIO(archive), mode="r:*")
+        return tarfile.open(archive, mode="r:*")
+    except (tarfile.TarError, OSError):
+        raise Refused("it is not a .tar.gz package") from None
+    except _DAMAGED:
+        raise Refused("it is damaged or cut short") from None
+
+
+@contextmanager
+def _reading():
+    """ADR-0199 C4: a damaged archive is a refusal with its reason."""
+    try:
+        yield
+    except _DAMAGED:
+        raise Refused("it is damaged or cut short") from None
+
+
+def _read_through(tar: tarfile.TarFile, members: list[tarfile.TarInfo]) -> None:
+    """ADR-0199 C4: read to its end, so a compressed archive's own check
+    (gzip's CRC) is reached, and every member's data is there."""
+    stream = tar.fileobj
+    while stream.read(1 << 20):
+        pass
+    end = max((m.offset_data + m.size for m in members if m.isfile() and not m.issparse()), default=0)
+    if stream.tell() < end:
+        raise tarfile.ReadError("the archive ends inside a member")
+
+
+def check(archive: bytes | Path, *, ours: set[str], installed: dict[str, str]) -> Checked:
     """Everything that decides whether the package goes in, before it does.
 
     `ours` are the ids that belong to the player (built in or shipped);
     `installed` maps an uploaded plugin's id to its installed version.
     """
-    if len(archive) > MAX_BYTES:
+    size = len(archive) if isinstance(archive, (bytes, bytearray)) else Path(archive).stat().st_size
+    if size > MAX_BYTES:
         raise Refused("it is larger than 200 MB")
-    try:
-        tar = tarfile.open(fileobj=io.BytesIO(archive), mode="r:*")
-    except (tarfile.TarError, OSError):
-        raise Refused("it is not a .tar.gz package") from None
-    with tar:
-        members = _members(tar)
+    with _open(archive) as tar:
+        with _reading():
+            members = _members(tar)
+            _read_through(tar, members)
         # As named, `./` dropped: stripped of every leading dot, `.plugin.json`
         # was read as the manifest (the review of 1.16.1).
         names = {PurePosixPath(m.name).as_posix(): m for m in members}
         if "plugin.json" not in names:
             raise Refused("plugin.json is not at the top of the package")
+        with _reading():
+            stream = tar.extractfile(names["plugin.json"])
+            data = stream.read(MAX_MANIFEST + 1) if stream is not None else b""
+        if len(data) > MAX_MANIFEST:
+            raise Refused(f"plugin.json is larger than {MAX_MANIFEST // 1024} KB")
         try:
-            raw = json.loads(tar.extractfile(names["plugin.json"]).read())
-        except (ValueError, AttributeError):
+            raw = json.loads(data)
+        except ValueError:
             raise Refused("plugin.json is not readable JSON") from None
         if not isinstance(raw, dict):
             raise Refused("plugin.json is not an object")
         if "unit" in raw:
             raise Refused("an uploaded plugin may not bring its own unit; the player writes it")
+        if raw.get("enabled_row") is not None:
+            # ADR-0199 C7: its switch is its own, `<id>.enabled`.
+            raise Refused("an uploaded plugin may not name its switch (enabled_row); the player gives it one")
         for field in ("version", "run"):
             if not isinstance(raw.get(field), str) or not raw[field]:
                 raise Refused(f"plugin.json has no {field!r}")
         if not VERSION.match(raw["version"]):
             raise Refused(f"{raw['version']!r} is not a usable version")
+        if raw["version"] in RESERVED:
+            raise Refused(f"{raw['version']!r} is the player's own name for the version in use, "
+                          "not a usable version")
         try:
             parsed = plugins.parse({**raw, "unit": "placeholder.service"})
         except plugins.BadManifest as exc:
@@ -183,14 +234,15 @@ def check(archive: bytes, *, ours: set[str], installed: dict[str, str]) -> Check
         member = names[run.as_posix()]
         if not member.isfile():
             raise Refused(f"the command {raw['run']!r} is not a file")
-        head = tar.extractfile(member).read(64)
+        with _reading():
+            head = tar.extractfile(member).read(64)
         if not _executable_for_this_machine(head):
             raise Refused(f"{raw['run']!r} is not built for this player (aarch64) or a script")
     return Checked(manifest=raw, id=parsed.id, version=raw["version"], kind=parsed.kind, run=run.as_posix(),
                    permissions=parsed.permissions)
 
 
-def install(archive: bytes, *, ours: set[str], root: Path = UPLOADS) -> Checked:
+def install(archive: bytes | Path, *, ours: set[str], root: Path = UPLOADS) -> Checked:
     """Check, then unpack beside what is there and switch `current` over.
     The version before it stays; anything older goes."""
     installed = {p.id: v for p, v in _installed_versions(root)}
@@ -200,7 +252,7 @@ def install(archive: bytes, *, ours: set[str], root: Path = UPLOADS) -> Checked:
     staging = home / f".{checked.version}.partial"
     shutil.rmtree(staging, ignore_errors=True)
     staging.mkdir()
-    with tarfile.open(fileobj=io.BytesIO(archive), mode="r:*") as tar:
+    with _open(archive) as tar:
         # `data` refuses what `_members` already refused, as a second guard,
         # and drops setuid bits and ownership.
         tar.extractall(staging, filter="data")
@@ -244,8 +296,9 @@ def _installed_versions(root: Path) -> list[tuple[plugins.Plugin, str]]:
             continue
         try:
             raw = json.loads(manifest.read_text())
-            plugin = plugins.parse({**raw, "unit": unit_for(raw.get("id", ""), raw.get("kind", ""))},
-                                   directory=current)
+            # ADR-0199 C7: an uploaded plugin's switch is always its own.
+            plugin = plugins.parse({**raw, "unit": unit_for(raw.get("id", ""), raw.get("kind", "")),
+                                    "enabled_row": None}, directory=current)
         except (OSError, ValueError) as exc:
             logger.warning("uploads: ignoring %s: %s", manifest, exc)
             continue
