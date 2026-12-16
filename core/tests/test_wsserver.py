@@ -754,13 +754,15 @@ async def test_park_pauses_through_the_callable():
 
 
 @pytest.mark.asyncio
-async def test_a_plugin_upload_reaches_the_installer_and_a_refusal_says_why():
+async def test_a_plugin_upload_reaches_the_installer_and_a_refusal_says_why(tmp_path, monkeypatch):
     """ADR-0106: the package is the request body; a refusal comes back as
     words a person can act on."""
     from gexis_core import uploads
+    monkeypatch.setattr(uploads, "PARTS", tmp_path / "parts")
     got = []
 
-    async def upload(data, grant=()):
+    async def upload(path, grant=()):
+        data = path.read_bytes()
         got.append(data)
         if data == b"bad":
             raise uploads.Refused("plugin.json is not at the top of the package")
@@ -785,6 +787,63 @@ async def test_a_plugin_upload_reaches_the_installer_and_a_refusal_says_why():
     assert asks.status == 409 and asks_body["new"] == ["cec"] and asks_body["asks"][0]["name"] == "cec"
     assert "HDMI-CEC" in asks_body["asks"][0]["words"]
     assert agreed.status == 200
+
+
+@pytest.mark.asyncio
+async def test_a_plugin_upload_is_streamed_to_a_file_and_one_goes_at_a_time(tmp_path, monkeypatch):
+    """ADR-0199 C3: the body goes to disk, not memory, and a second upload
+    while one is under way is refused with why; the file goes after."""
+    import asyncio
+    from pathlib import Path
+    from gexis_core import uploads
+    parts = tmp_path / "parts"
+    monkeypatch.setattr(uploads, "PARTS", parts)
+    (parts / "left-by-a-stop.part").parent.mkdir()
+    (parts / "left-by-a-stop.part").write_bytes(b"x")
+    seen, release = [], asyncio.Event()
+
+    async def upload(path, grant=()):
+        assert isinstance(path, Path) and path.parent == parts
+        seen.append((path, path.read_bytes(), sorted(p.name for p in parts.iterdir())))
+        await release.wait()
+        return {"installed": "radiofoo", "version": "1.0.0", "kind": "renderer"}
+
+    server = StateServer(StateStore({}), upload_plugin=upload)
+    async with TestClient(TestServer(server.make_app())) as client:
+        first = asyncio.ensure_future(client.post("/plugins/upload", data=b"x" * 300_000))
+        for _ in range(300):
+            if seen or first.done():
+                break
+            await asyncio.sleep(0.01)
+        assert seen, "the first upload never reached the installer"
+        second = await client.post("/plugins/upload", data=b"second")
+        second_body = await second.json()
+        release.set()
+        assert (await first).status == 200
+        third = await client.post("/plugins/upload", data=b"third")
+    path, data, present = seen[0]
+    assert data == b"x" * 300_000 and present == [path.name], "the stopped upload's file cleared"
+    assert second.status == 409 and "Another plugin is being added" in second_body["error"]
+    assert third.status == 200 and seen[1][1] == b"third"
+    assert list(parts.iterdir()) == [], "nothing left once each is done"
+
+
+@pytest.mark.asyncio
+async def test_a_plugin_upload_over_the_limit_stops_and_leaves_nothing(tmp_path, monkeypatch):
+    from gexis_core import uploads
+    monkeypatch.setattr(uploads, "PARTS", tmp_path / "parts")
+    monkeypatch.setattr(uploads, "MAX_BYTES", 100_000)
+    called = []
+
+    async def upload(path, grant=()):
+        called.append(path)
+        return {}
+
+    server = StateServer(StateStore({}), upload_plugin=upload)
+    async with TestClient(TestServer(server.make_app())) as client:
+        resp = await client.post("/plugins/upload", data=b"x" * 200_000)
+    assert resp.status == 413 and called == []
+    assert list((tmp_path / "parts").iterdir()) == []
 
 
 @pytest.mark.asyncio

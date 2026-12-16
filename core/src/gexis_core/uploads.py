@@ -25,6 +25,7 @@ import lzma
 import re
 import shutil
 import tarfile
+import tempfile
 import zlib
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
@@ -45,6 +46,9 @@ VERSION = re.compile(r"^[0-9A-Za-z][0-9A-Za-z.+~-]{0,39}$")
 RESERVED = frozenset({"current"})
 #: What plugin.json may weigh (ADR-0199 C3); the largest known is under 2 KB.
 MAX_MANIFEST = 64 * 1024
+#: Where an upload is streamed before it is checked (ADR-0199 C3). One at a
+#: time, so a file here when the next begins was left by a stop.
+PARTS = Path("/var/lib/gexis/plugin-upload")
 #: What reading a damaged or cut-short archive raises (ADR-0199 C4).
 _DAMAGED = (tarfile.TarError, OSError, EOFError, zlib.error, lzma.LZMAError)
 #: ELF's `e_machine` for AArch64 - the Pi 4 running a 64-bit system.
@@ -132,6 +136,18 @@ def _executable_for_this_machine(data: bytes) -> bool:
     if data[:4] == b"\x7fELF":
         return len(data) > 20 and int.from_bytes(data[18:20], "little") == EM_AARCH64
     return data[:2] == b"#!"
+
+
+def upload_part(directory: Path | None = None) -> tuple[int, Path]:
+    """ADR-0199 C3: an open file for the upload under way, in a folder only
+    root reads; whatever an earlier one left there goes first."""
+    directory = directory or PARTS
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    for old in directory.iterdir():
+        if old.is_symlink() or old.is_file():
+            old.unlink(missing_ok=True)
+    fd, name = tempfile.mkstemp(suffix=".part", dir=directory)
+    return fd, Path(name)
 
 
 def _open(archive: bytes | Path) -> tarfile.TarFile:

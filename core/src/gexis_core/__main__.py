@@ -5143,8 +5143,9 @@ async def main() -> None:
         await asyncio.sleep(1.5)
         await asyncio.create_subprocess_exec("systemctl", "restart", "gexis-core")
 
-    async def _upload_plugin(archive: bytes, origin: str | None = None, restart: bool = True,
+    async def _upload_plugin(archive: bytes | Path, origin: str | None = None, restart: bool = True,
                              grant: tuple[str, ...] = ()) -> dict:
+        # `archive`: an upload's file (ADR-0199 C3), or a catalogue download.
         # ADR-0170: what it asks for beyond the sandbox, agreed to now
         # (`grant`) or for an earlier version; else nothing is installed and
         # the screen asks. An update that asks for no more goes straight on.
