@@ -991,10 +991,10 @@ still mounted.
 | Spotify Connect: Enabled | The player appears as a Spotify Connect device. |
 | Spotify Connect: Starting volume | The loudest Spotify starts at when it takes over. Hidden with Volume on *Fixed*. With Spotify Soloist on, shown under Spotify Soloist instead (the same setting). |
 | Bluetooth: Enabled | The player accepts Bluetooth audio. |
-| Bluetooth: Pairing | *Confirmation required* shows a six-digit code on the panel to accept; *PIN-free* pairs anything in range. |
+| Bluetooth: Pairing | *Confirmation required* shows a six-digit code on the panel to accept; a device with no code to show (no screen or keypad) is accepted on the panel too, before it plays. *PIN-free* pairs anything in range. |
 | Bluetooth: Discoverable | Whether phones can find the player: *Always* (the default), *3 min after boot* or *Off*. With *Pairing* on *Confirmation required*, a new phone still has to be accepted on the screen. |
 | Bluetooth: Trusted devices | Remembered devices; forget one here. |
-| Bluetooth: Auto-trust on pair | Remembers a device once paired, so it reconnects by itself. |
+| Bluetooth: Auto-trust on pair | Remembers a device once paired, so it reconnects by itself. Off, the panel asks again each time it connects. |
 | Internet radio: On | Stations from a public directory, and your own favourites. Works with Lyrion off. The heading says *Ready* once the directory has answered, and *Directory unreachable* while it cannot be reached. |
 | Internet radio: Popular here | The country whose stations *Popular here* lists; at first, the time zone's. The list shows the countries the directory has stations in, each with its number of stations, and marks the time zone's *From your time zone*; while the directory cannot be reached, it shows every country. |
 

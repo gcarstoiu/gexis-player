@@ -765,7 +765,11 @@ six-digit code (`RequestConfirmation`) to show on the panel and match on the
 phone; a "PIN-free" pairing setting registers `NoInputNoOutput` instead
 (`capability_for()`). The
 agent's timeout is the only clock: the panel's countdown displays it, and the
-prompt disappears when the agent says so.
+prompt disappears when the agent says so. A device with no input or output
+pairs without the agent being asked, so `AuthorizeService`, which BlueZ calls
+only for an untrusted device, asks the panel too (no code) and trusts the
+device on Accept; the panel's answer stands for that device's services for
+60 s (`HOLD_S`), and with *PIN-free* every service is granted (ADR-0198 F17).
 
 ## The first start after setup (ADR-0128)
 

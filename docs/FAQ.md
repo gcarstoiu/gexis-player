@@ -1027,7 +1027,9 @@ Soloist is not known yet.
 While the player is discoverable, pair from the phone's Bluetooth settings.
 By default a six-digit code appears on the screen to confirm (*Settings →
 Sources → Bluetooth → Pairing*), and the player is always discoverable
-(*Discoverable* also offers *3 min after boot* and *Off*).
+(*Discoverable* also offers *3 min after boot* and *Off*). A device with no
+screen or keypad shows no code: the panel asks for it by name the first time
+it plays.
 
 **A Bluetooth device will not pair again after being forgotten.**
 Forget it on both sides: in *Settings → Sources → Bluetooth → Trusted
