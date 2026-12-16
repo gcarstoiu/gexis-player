@@ -222,6 +222,14 @@ screen change may miss full-screen (the HMTECH 10.1"; to-do
     (F13, F14), a core start with a refused plugin (F22), the Lyrion and
     go-librespot postinsts on upgrade (F18).
   - `LYRION_FIND_S` (60 s, F16) in ADR-0022 as [H], confirmed by George 2026-12-16.
+  - **The 43 low findings** (plan agreed with George 2026-12-16): L5 and
+    L36 already fixed (F10, F18); the 28 never verified get a skeptic each
+    first (read-only, on `fix-preview`); then fixes in five groups, own
+    branches, one preview: A Phase 42's (L2-L4, L29, L30, L39, with F25),
+    B sources and robustness, C plugins and their docs, D device and
+    system, E the phone and the panel. **They ship with Phase 42 (1.23.0)**
+    (George, 2026-12-16), after 1.22.2. Possible decisions for George, one
+    at a time if confirmed: L37 (USB access), L27 (picture size).
   - **Later:** a line in the release notes to run *Update album covers*
     again (covers the sweep kept before F23); `test_package_revisions`
     does not hash postinsts inside `build.sh`; Lyrion's postinst seeds
