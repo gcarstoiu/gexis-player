@@ -9,7 +9,8 @@ the same day from Phase 42's investigation. **Built** 2026-12-13 on
 settings. **Amended** 2026-12-15 (George, G9): a Loudness switch beside
 the equaliser's and room correction's quick controls; the same day (G10)
 a slider from Off to 10 dB in its place, and (G11) Balance names room
-correction's level match.
+correction's level match. **Amended** 2026-12-16 (George, G12): loudness's
+strength up to 20 dB.
 **Amends:** [ADR-0162](0162-a-simple-equaliser.md) (a second kind of setting;
 the stage in the path for balance, loudness and crossfeed). Phase 42
 (`ph-eq-balance`).
@@ -353,6 +354,25 @@ their calibration), he chose the note (2026-12-15).
   is the Balance row's note in Settings (the row's slider sheet on the
   panel, the bars and the phone); a check or a measurement changes the
   settings' revision, so the sheet reads it afresh.
+
+## Amended 2026-12-16 — loudness up to 20 dB (G12)
+
+Listening on sofapi, George asked whether the slider worked. Read on the
+player: the filter as set (10 dB, starting below 80 %) was in the stage,
+adding +2.9 dB of bass at the level he played, about 6 dB under where it
+starts - by design a share of the strength, all of it 20 dB lower. Offered
+a slider to 20 dB, full strength 10 dB sooner, or a lower start, he chose
+the slider to 20 dB (2026-12-16).
+
+- **G12 - Loudness's strength is 1 to 20 dB** in 0.5 dB steps: the
+  slider in the volume drawer, the bars' band and the phone's sheet goes
+  *Off* to 20 dB, and so does *Loudness strength* in Settings. The default
+  stays 7 dB, the treble at 4/7 of the bass (up to about 11.4 dB), where it
+  starts and over how far it builds (20 dB) as before.
+- **C28 - 20 dB is CamillaDSP 4.1.3's own most** for a Loudness filter's
+  boost (`validate_config`). The headroom follows the boost at the level
+  as before (C7), so at its fullest it is the boost and the margin, which
+  the volume gives back where it has room (G5).
 
 ## Measured before it is called done
 
