@@ -2029,6 +2029,12 @@ async def main() -> None:
         has.
         """
         level = remote.level()
+        if mute.muted:
+            # ADR-0198 F5: a mute stays; unmuting brings back the level the
+            # position now gives.
+            if level is not None:
+                mute.keep(renderer_value_to_hardware_raw(*level))
+            return
         if level is not None:
             value, steps = level
             raw = renderer_value_to_hardware_raw(value, steps)

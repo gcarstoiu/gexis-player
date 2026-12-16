@@ -95,3 +95,67 @@ async def test_a_lyrion_player_muted_in_its_app_takes_the_device_muted():
     _run(ns, "acquire_volume")
     assert await ns["acquire_volume"]("lms") is True
     assert told == [True]
+
+
+# --- F5: Maximum volume or the Volume curve changed while muted --------------
+
+class _Bridge:
+    """The level control as `VolumeBridge.write_hardware` reports a write:
+    the level is published - which is where Mute sees it - then written."""
+
+    def __init__(self, ns: dict) -> None:
+        self.ns, self.written = ns, []
+
+    async def write_hardware(self, raw: int) -> None:
+        self.ns["mute"].observe(raw)
+        self.written.append(raw)
+
+
+async def _reapply_ns(active: str | None, app_value: int | None) -> dict:
+    from gexis_core.remote_volume import RemoteVolume
+
+    ns = dict(asyncio=asyncio, renderer_value_to_hardware_raw=vol.renderer_value_to_hardware_raw,
+              slider_percent_to_raw=vol.slider_percent_to_raw)
+    ns["volume_bridge"] = _Bridge(ns)
+    remote = RemoteVolume(get_active_renderer=lambda: active, on_change=lambda: None)
+    remote.register("spotify", steps=100, send=None)
+    if app_value is not None:
+        remote.report("spotify", app_value)
+    ns["remote"] = remote
+    playing = vol.renderer_value_to_hardware_raw(40, 100)
+    ns["state_store"] = types.SimpleNamespace(state=types.SimpleNamespace(
+        volume=types.SimpleNamespace(raw=vol.hardware_silence(), percent=0, muted=True)))
+
+    async def write(raw):
+        pass
+
+    mute = vol.Mute(write, lambda: playing)
+    ns["mute"] = mute
+    await mute.set(True)
+    return _run(ns, "_reapply_level")
+
+
+async def _settled():
+    for _ in range(3):
+        await asyncio.sleep(0)
+
+
+@pytest.mark.parametrize("active", ["spotify", None])
+async def test_a_new_ceiling_or_curve_keeps_the_mute(active):
+    """Saving Maximum volume or the curve while muted re-derived the level
+    from the app's value and wrote it, and the write ended the mute: the
+    music came back with nobody touching the volume (ADR-0034: mute ends on
+    a change of level only)."""
+    ns = await _reapply_ns(active, 40 if active else None)
+    ns["_reapply_level"]()
+    await _settled()
+    assert ns["mute"].muted is True
+    assert ns["volume_bridge"].written == [], "silence stays on the output"
+
+
+async def test_unmuting_after_a_new_ceiling_gives_the_level_it_now_means(monkeypatch):
+    ns = await _reapply_ns("spotify", 80)
+    monkeypatch.setattr(vol, "_ceiling_reader", lambda: 50.0)
+    ns["_reapply_level"]()
+    await _settled()
+    assert ns["mute"].audible_raw(None) == vol.renderer_value_to_hardware_raw(80, 100)

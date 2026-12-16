@@ -789,6 +789,11 @@ class Mute:
         unmuting would restore while muted, `current` otherwise."""
         return self._restore if self.muted else current
 
+    def keep(self, raw: int) -> None:
+        """While muted, the level unmuting brings back (ADR-0198 F5)."""
+        if self.muted:
+            self._restore = raw
+
     def observe(self, raw: int) -> None:
         if self.muted and raw != hardware_silence():
             self.muted = False

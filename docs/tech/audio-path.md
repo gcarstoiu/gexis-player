@@ -552,7 +552,9 @@ Mechanics behind the picture:
 - **Ceiling.** `max_ceiling` (a percentage) shifts the top of every scale down
   rather than clipping, so 100 in any app means the ceiling (ADR-0052 §3).
 - **Mute** remembers the level and writes silence, the bottom of the
-  control's range; any other change ends mute (ADR-0034). **With Fixed**
+  control's range; any other change ends mute (ADR-0034). A new *Maximum
+  volume* or curve is no change of level: it moves the level unmuting gives
+  back, and the mute stays (`Mute.keep`, ADR-0198 F5). **With Fixed**
   (ADR-0165) it writes the control's silence straight to it
   (`VolumeBridge.write_fixed`, the echo window armed, so no renderer is told)
   and full scale back; an output with no control of its own has no mute. A
