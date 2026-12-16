@@ -771,8 +771,10 @@ connected network's details). One change waits at a time.
 While `eth0` has a link *and* is connected (an address, not only a link),
 a connected `wlan0` is disconnected with `nmcli device disconnect` -
 unless it hosts the setup network (`gexis-setup`). When the link goes,
-`nmcli device connect wlan0` brings back the best saved network. A join from
-Settings while the cable is in answers with `notice`.
+`nmcli device connect wlan0` brings back the best saved network; so does a
+link that stays without an address for `CABLE_GRACE_S` (30 s), once, until
+the cable has its address again and the Wi-Fi is set aside (ADR-0199 D6). A
+join from Settings while the cable is in answers with `notice`.
 
 ## 7. Bluetooth pairing, briefly
 

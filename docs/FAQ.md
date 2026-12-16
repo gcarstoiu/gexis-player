@@ -772,7 +772,9 @@ says at which address it comes back.
 **What happens with a cable and Wi-Fi at the same time?**
 The cable wins. While a cable is plugged in, the Wi-Fi is off and its
 networks stay saved; unplug the cable and the Wi-Fi connects again by itself
-within about 10 seconds, at its own address. `gexis.local` (the player's name)
+within about 10 seconds, at its own address. If the cable stays plugged in
+but loses its address (the router no longer gives it one), the Wi-Fi
+connects again after about 30 seconds. `gexis.local` (the player's name)
 finds it either way.
 
 **Can the player have a fixed address on the cable?**
