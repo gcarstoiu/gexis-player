@@ -1067,7 +1067,10 @@ def _put_back(archive: tarfile.TarFile, members: list[tarfile.TarInfo], root: Pa
     try:
         brought = {m.name for m in members}
         folders = []
-        for member in members:
+        # ADR-0199 B9: the core's databases last, its settings last of all,
+        # so a member that fails leaves the store it holds open as it was.
+        last = {name: n for n, name in enumerate(reversed(REPLACED), 1)}
+        for member in sorted(members, key=lambda m: last.get(m.name, 0)):
             kept = tarfile.tar_filter(member, str(root))
             parts = member.name.split("/")
             if member.isdir():

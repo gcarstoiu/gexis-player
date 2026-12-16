@@ -560,6 +560,28 @@ def test_the_databases_are_renamed_into_place_not_overwritten(tmp_path):
     assert not list((target / "var/lib/gexis-core").glob(".*restoring"))
 
 
+def test_a_restore_that_fails_part_way_leaves_the_settings_as_they_were(tmp_path):
+    """ADR-0199 B9: a member that cannot go back (here a folder on the disk
+    where the backup has a file) after the settings had been swapped in left
+    the core's open store refusing every write, and the next start on the
+    backup's settings. The core's databases now go back last."""
+    root, out = _real_device(tmp_path / "root", VALUES), tmp_path / "out"
+    name = backups.create("x", out, root)
+    target = tmp_path / "new"
+    (target / "var/lib/gexis-core").mkdir(parents=True)
+    _store(target / "var/lib/gexis-core/settings.db", {"device_name": "gexis"})
+    (target / "var/lib/gexis/plugins-known.json").mkdir(parents=True)
+    (target / "var/lib/gexis/plugins-known.json/in-the-way").write_text("")
+    held = sqlite3.connect(target / "var/lib/gexis-core/settings.db")
+    with pytest.raises(OSError):
+        backups.restore_file(out / name, target)
+    held.execute("UPDATE settings SET value = '\"Kitchen\"' WHERE key = 'device_name'")
+    held.commit()
+    fresh = sqlite3.connect(target / "var/lib/gexis-core/settings.db")
+    assert fresh.execute("SELECT value FROM settings WHERE key='device_name'").fetchone()[0] == '"Kitchen"'
+    assert not list((target / "var/lib/gexis-core").glob(".*restoring"))
+
+
 def test_made_is_the_time_in_the_name_or_the_newest_file(tmp_path):
     root, out = _real_device(tmp_path / "root", VALUES), tmp_path / "out"
     name = backups.create("x", out, root)

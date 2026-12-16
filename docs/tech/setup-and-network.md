@@ -491,7 +491,9 @@ nothing there is followed through a link:
   extraction is the module's own (`_put_back()`): each folder opened from
   the one above with `O_NOFOLLOW`, each file written beside its place under
   a random name and renamed over it; Python's `tar` filter still decides
-  owners and modes (owners kept, setuid bits dropped). The services whose
+  owners and modes (owners kept, setuid bits dropped). The core's databases
+  go back last, `settings.db` last of all, so a member that fails leaves the
+  store the core holds open as it was, still writable (ADR-0199 B9). The services whose
   files it brings are stopped first (`STOPPED_FOR_RESTORE`): every uploaded
   and catalogue plugin (the Beszel hub among them), whose own SQLite would
   otherwise checkpoint over the restored file. An older backup's
