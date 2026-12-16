@@ -255,8 +255,9 @@ class EqEngine:
         self._on_change = on_change
         self._give_back = give_back
         #: The headroom the volume was last told to give back; None: tell it
-        #: whatever it is (`_start`).
-        self._given: float | None = 0.0
+        #: whatever it is (`_start`) - at first too, as a core started again
+        #: may find the last one's still given back (ADR-0198 F24).
+        self._given: float | None = None
         self._takes_rate = takes_rate
         self._cards = cards
         self._card: str | None = None

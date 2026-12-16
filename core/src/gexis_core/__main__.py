@@ -165,6 +165,7 @@ from gexis_core.volume import (
     set_give_back,
     set_raw,
     slider_percent_to_raw,
+    start_give_back,
     raw_to_db,
 )
 from gexis_core.wsserver import StateServer
@@ -859,9 +860,12 @@ async def main() -> None:
         # ADR-0162 D3 as amended: the control holds the level with the
         # equaliser's headroom given back, as the store has it (and the boot
         # step wrote it) - in force before anything reads or writes it.
-        set_give_back(eq_control.give_back_for(
+        # ADR-0198 F24: unless a core ran since this boot - then the control
+        # holds what it gave back, loudness's share at its level included.
+        set_give_back(start_give_back(eq_control.give_back_for(
             settings_store.get(eq_control.KEY), chosen_output,
-            lift=room_correction.Room.from_settings(settings_store.get(room_correction.KEY)).lift(chosen_output.card)))
+            lift=room_correction.Room.from_settings(settings_store.get(room_correction.KEY)).lift(chosen_output.card)),
+            chosen_output.control, chosen_output.scale or current_scale()))
         if chosen_output.software:
             await _start_software_volume(card_output, settings_store)
         if chosen_output.control:

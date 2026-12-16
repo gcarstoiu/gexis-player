@@ -101,6 +101,7 @@ from __future__ import annotations
 
 import asyncio
 import concurrent.futures
+import json
 import logging
 import math
 import re
@@ -245,6 +246,42 @@ _give_back: GiveBack | None = None
 #: as long as it is the last.
 _written_as: dict[int, tuple[int, float]] = {}
 _last_as: tuple[int, int] | None = None
+
+
+#: **What the control holds given back, kept across a restart of the core**
+#: (ADR-0198 F24): loudness's share follows the level, which the store cannot
+#: say, so a core started again reads the control through what the last one
+#: really gave back. In /run: at a boot the boot step writes the control from
+#: the store, and this goes with it.
+HELD_PATH = Path("/run/gexis/give-back.json")
+
+
+def held_give_back(control: str | None) -> float | None:
+    """The dB the last core gave back at `control` since this boot; None:
+    nothing kept for it."""
+    try:
+        kept = json.loads(HELD_PATH.read_text())
+        db = float(kept["db"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return db if control is not None and kept.get("control") == control and db >= 0 else None
+
+
+def start_give_back(from_store: GiveBack | None, control: str | None,
+                    scale: mixer_scale.Scale) -> GiveBack | None:
+    """**The give-back in force when the core starts** (ADR-0198 F24): what
+    the last core since this boot gave back at `control`, else the store's."""
+    db = held_give_back(control)
+    if db is None:
+        return from_store
+    return GiveBack(control, db, scale) if db > 0 else None
+
+
+def _keep_held(control: str, db: float) -> None:
+    try:
+        HELD_PATH.write_text(json.dumps({"control": control, "db": round(db, 2)}))
+    except OSError as exc:
+        logger.warning("volume: the give-back could not be kept: %s", exc)
 
 
 def give_back() -> GiveBack | None:
@@ -1223,6 +1260,7 @@ class VolumeBridge:
                 self._note_written(now)
                 self._expected_hw_raw = (now, time.monotonic())
                 await set_raw(control, now, scale=scale)
+            _keep_held(control, end)
             logger.info("volume: %.1f dB given back at %s", end, control)
 
     def _capped(self, raw: int) -> int:
