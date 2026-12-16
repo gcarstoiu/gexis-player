@@ -1411,9 +1411,9 @@ Open *Settings → System → Problem report* on a phone or computer on the same
 network. Say what happened and how often, then *Next*: the player prepares
 one file with its logs, versions, hardware and settings, ticking off each step
 as it goes; this takes up to a minute. Before the file is written, the player
-takes out addresses, network and device names, shares, accounts, keys, the
-weather location and the names of what you play, each replaced by a token such
-as `ip-3`. Then choose how to send it: *On GitHub* opens a report already
+takes out addresses, network and device names, shares, accounts, keys, USB
+devices' serial numbers, the weather location and the names of what you
+play, each replaced by a token such as `ip-3`. Then choose how to send it: *On GitHub* opens a report already
 filled in with what happened and the log's last errors (the file itself can be
 dragged onto it too - a link cannot attach it), or *By e-mail* downloads the
 file to send to george.carstoiu@gexis.net. Read the file before sharing it.

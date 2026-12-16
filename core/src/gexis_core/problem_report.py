@@ -83,6 +83,10 @@ _CONNECTED_FROM = re.compile(r'((?:zeroconf|connection|connected|request) from )
 #: A Spotify link names its track, album, playlist or listener to anyone
 #: who looks it up.
 _SPOTIFY_URI = re.compile(r"\b(spotify:(?:track|album|artist|playlist|episode|show|user):[A-Za-z0-9]+)")
+#: A USB device's serial number (ADR-0199 D3): the kernel's line at plug-in,
+#: and a disk's by-id name, plain or as systemd escapes it.
+_USB_SERIAL = re.compile(r"(\bSerialNumber: )([^\n]*[^\s])")
+_USB_BY_ID = re.compile(r"(\bby(?:-|\\x2d)id[-/]usb(?:-|\\x2d))([^\s/]+?)(?=\.device\b|[\s/]|$)")
 #: The core's own lines; the quoted-text rule reads only these.
 _CORE_LINE = re.compile(r"\bgexis_core[.\s]")
 _ACCESS_LINE = re.compile(r"\baiohttp\.access\b")
@@ -239,6 +243,8 @@ class Scrubber:
         text = _SWEEP_KEY.sub(lambda m: m.group(1) + self._unquoted("title", m.group(2)), text)
         text = self.scrub_known(text)
         text = _FINGERPRINT.sub(lambda m: self.token("secret", m.group(1)), text)
+        text = _USB_SERIAL.sub(lambda m: m.group(1) + self.token("serial", m.group(2)), text)
+        text = _USB_BY_ID.sub(lambda m: m.group(1) + self.token("serial", m.group(2)), text)
         text = _SHARE_UNIT.sub(lambda m: self.token("share", m.group(1)), text)
         text = _LIBRARY_PATH.sub(lambda m: self.token("path", m.group(1)), text)
         text = _MAC.sub(lambda m: self.token("mac", m.group(1).lower().replace("_", ":").replace("-", ":")), text)
@@ -275,7 +281,8 @@ class Scrubber:
         say what the software did and stay."""
         text = m.group("text")
         if text.startswith(tuple(k + "-" for k in ("ip", "mac", "host", "net", "device", "share", "user",
-                                                   "title", "text", "path", "place", "secret", "name"))):
+                                                   "title", "text", "path", "place", "secret", "name",
+                                                   "serial"))):
             return m.group(0)
         if text in self.allowed:
             return m.group(0)
@@ -304,7 +311,7 @@ class Scrubber:
                  "title": ("track, album or artist name", "track, album or artist names"),
                  "text": ("name or title", "names or titles"), "path": ("library path", "library paths"),
                  "place": ("location", "locations"), "secret": ("key or token", "keys or tokens"),
-                 "name": ("name", "names")}
+                 "name": ("name", "names"), "serial": ("serial number", "serial numbers")}
         parts = []
         for kind, n in sorted(self.counts.items(), key=lambda kv: -kv[1]):
             one, several = names.get(kind, (kind, kind + "s"))
