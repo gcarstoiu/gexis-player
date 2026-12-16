@@ -397,7 +397,8 @@ class Run:
         if self.ended is None:
             self.ended = {"how": "cancelled", "why": "cancel", "mode": self._mode}
             self._host.publish(None, dict(self.ended))
-        if self._task is not None and not self._task.done():
+        # ADR-0198 F10: never once putting the player back has begun.
+        if self._task is not None and not self._task.done() and not self._finishing:
             self._task.cancel()
 
     async def wait(self) -> None:

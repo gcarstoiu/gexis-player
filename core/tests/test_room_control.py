@@ -346,6 +346,33 @@ async def test_the_end_shown_before_the_player_is_put_back_stays_shown():
     assert rig.control.frozen() is None and rig.control.summary()["ended"] is None
 
 
+@pytest.mark.parametrize("slow", ["take", "quiet", "reopen"])
+async def test_a_second_cancel_never_stops_the_player_being_put_back(slow):
+    """ADR-0198 F10: a second Cancel (a second page, a double tap) that came
+    while the run prepared or put the player back cancelled the putting
+    back: the player stayed frozen until a restart, possibly at maximum."""
+    rig = Rig()
+    hooks = {"take": "_take", "quiet": "_quiet", "reopen": "_reopen"}
+    fast = getattr(rig.control, hooks[slow])
+
+    async def slowly(*args):
+        # Taking the device is slow while preparing; the rest while putting back.
+        if slow == "take" or rig.control.run.ended is not None:
+            await asyncio.sleep(0.1)
+        await fast(*args)
+    setattr(rig.control, hooks[slow], slowly)
+    await rig.control.calibration(CAL, "x_90deg.txt")
+    await rig.control.start()
+    await asyncio.sleep(0.03)
+    await rig.control.tap("cancel")
+    await asyncio.sleep(0.03)
+    assert rig.control.frozen() is not None, "the second Cancel comes while the first is under way"
+    await rig.control.tap("cancel")
+    await asyncio.wait_for(rig.control.run.wait(), 5)
+    assert rig.control.frozen() is None
+    assert "quiet" in rig.names() and rig.names()[-1] == "release"
+
+
 async def test_with_the_equaliser_on_the_path_never_changes():
     rig = Rig()
     rig.eq = True
