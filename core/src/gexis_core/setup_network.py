@@ -39,6 +39,13 @@ SSID = "gexis-setup"
 #: The profile's name, which is also the network's. One name to look for when
 #: a crash leaves it behind.
 PROFILE = SSID
+
+
+def join_profile(ssid: str) -> str:
+    """**The profile a join from setup saves** (ADR-0199 D4): a name of its
+    own, so a later join replaces only it - never one the image, Settings or
+    the cable keeps, whatever network name is typed."""
+    return f"gexis-wifi {ssid}"
 #: **The setup network's password** (George, 2026-10-18: one for every
 #: player): the network's own name, which WPA2's 8-63 characters allow
 #: (amendment 1). Until then a player with a confirmed screen made one up and
@@ -582,6 +589,15 @@ class SetupNetwork:
         first = out.strip().split("|")[0].strip() if rc == 0 else ""
         return first.split("/")[0] or None
 
+    async def _delete_profile(self, name: str) -> None:
+        """Every profile called exactly `name`, each by its UUID: a name
+        given bare to `nmcli` can read as one of its keywords."""
+        rc, out, _ = await self._nmcli("-t", "-f", "NAME,UUID,TYPE", "connection", "show")
+        for line in out.splitlines() if rc == 0 else []:
+            parts = wifi._fields(line)
+            if len(parts) >= 2 and parts[0] == name and parts[1]:
+                await self._nmcli("connection", "delete", "uuid", parts[1])
+
     async def delete_leftover(self) -> None:
         """A profile a crash left behind. It is `autoconnect no`, but a profile
         nobody meant to keep is one nobody will think to look for."""
@@ -784,19 +800,20 @@ class SetupNetwork:
             await self._sleep(HANDOVER_S)
             if hosting:
                 await self.close()
-            # A profile named after the network is ours to replace. Any other
-            # profile for the same network is left alone: on a configured
-            # device it may hold the right password while this one is wrong.
-            await self._nmcli("connection", "delete", ssid)
+            # Only setup's own profile is replaced. Any other profile for the
+            # same network is left alone: on a configured device it may hold
+            # the right password while this one is wrong.
+            name = join_profile(ssid)
+            await self._delete_profile(name)
             args = ["connection", "add", "type", "wifi", "ifname", IFACE,
-                    "con-name", ssid, "ssid", ssid, "connection.autoconnect", "yes"]
+                    "con-name", name, "ssid", ssid, "connection.autoconnect", "yes"]
             if hidden:
                 args += ["802-11-wireless.hidden", "yes"]
             if password:
                 args += ["wifi-sec.key-mgmt", "wpa-psk", "wifi-sec.psk", password]
             rc, _, err = await self._nmcli(*args)
             if rc == 0:
-                rc, _, err = await self._nmcli("connection", "up", ssid, timeout=wifi.JOIN_TIMEOUT_S)
+                rc, _, err = await self._nmcli("connection", "up", "id", name, timeout=wifi.JOIN_TIMEOUT_S)
             if rc == 0:
                 logger.info("setup: joined %s", ssid)
                 if hold:
@@ -810,7 +827,7 @@ class SetupNetwork:
                 return True, None
             reason = join_reason(rc, err)
             logger.warning("setup: could not join %s: %s (%s)", ssid, reason, err or rc)
-            await self._nmcli("connection", "delete", ssid)
+            await self._delete_profile(name)
             self._target = None
             self._failed, self._reason = ssid, reason
             # **Back to the setup network only when it was the way in, or

@@ -331,11 +331,13 @@ sequenceDiagram
    `zone1970.tab`, which lists several countries per zone), applied with
    `raspi-config nonint do_wifi_country`, which lifts the radio block for good.
 3. **The network, last**, because it is the step that loses the page.
-   `join_new()` replaces only a profile named after the network; a failed join
-   deletes what it saved, since NetworkManager would otherwise retry a wrong
-   password forever. It brings the setup network back only when that was the
-   way in, or when nothing else is online: a failed join during setup over the
-   cable stays on the cable.
+   `join_new()` saves the network as its own profile, `gexis-wifi <network>`,
+   and replaces only that one: another profile for the network, or one
+   named like what was typed (`preconfigured`, the cable's), is left alone
+   (ADR-0199 D4). A failed join deletes what it saved, since NetworkManager
+   would otherwise retry a wrong password forever. It brings the setup
+   network back only when that was the way in, or when nothing else is
+   online: a failed join during setup over the cable stays on the cable.
 4. On success: write `setup-done`, delete the answers, then **Lyrion**. Over the
    setup network there is nothing to discover, so a *Find* mode (from an
    answers file of an earlier release; part 1 no longer asks it) runs after
