@@ -305,6 +305,19 @@ def test_anything_else_is_refused(text):
         rc.parse_calibration(text, "2026-11-05")
 
 
+@pytest.mark.parametrize("head", ["", "Sens Factor ="])
+def test_a_long_run_of_digits_is_refused_quickly(head):
+    """ADR-0198 F12: the parser backtracked quadratically over a line of
+    digits with no separator - 32,000 took 15 s, the 400,000 the upload
+    allows about 40 minutes, on the core's event loop."""
+    import time
+    for n in (20_000, 399_000):
+        start = time.monotonic()
+        with pytest.raises(RoomError, match="not a calibration file"):
+            rc.parse_calibration(head + "7" * n, "2026-11-05")
+        assert time.monotonic() - start < 0.5, n
+
+
 def test_the_0_degree_file_is_refused():
     zero = CAL.replace('"Auto-generated 90-degree calibration file"\n', "")
     with pytest.raises(RoomError, match="0° file"):

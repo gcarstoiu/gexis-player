@@ -513,10 +513,13 @@ def shown_serial(serial: str) -> str:
     return f"{serial[:3]}-{serial[3:]}" if len(serial) == 7 else serial
 
 
-_SENS = re.compile(r"Sens\s*Factor\s*=\s*([-+]?\d*\.?\d+)\s*dB", re.IGNORECASE)
+#: ADR-0198 F12: the numbers `\d*\.?\d+` read, in linear time - that
+#: pattern backtracked quadratically over a run of digits.
+_NUMBER = r"[-+]?(?:\d+(?:\.\d+)?|\.\d+)"
+_SENS = re.compile(rf"Sens\s*Factor\s*=\s*({_NUMBER})\s*dB", re.IGNORECASE)
 _SERNO = re.compile(r"SERNO:\s*(\d+)", re.IGNORECASE)
 _AGAIN = re.compile(r"AGain\s*=\s*(-?\d+(?:\.\d+)?)\s*dB", re.IGNORECASE)
-_POINT = re.compile(r"^\s*([-+]?\d*\.?\d+(?:[eE][-+]?\d+)?)[\s,;]+([-+]?\d*\.?\d+(?:[eE][-+]?\d+)?)")
+_POINT = re.compile(rf"^\s*({_NUMBER}(?:[eE][-+]?\d+)?)[\s,;]+({_NUMBER}(?:[eE][-+]?\d+)?)")
 #: **A calibration for the full range** (Phase 30) reaches this far; the
 #: files go to 20 kHz. Phase 29 kept them to 2 kHz only, so one given
 #: before is asked for again (George, 2026-11-08: *Choose its file again*).
