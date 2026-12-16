@@ -169,7 +169,10 @@ def check(archive: bytes, *, ours: set[str], installed: dict[str, str]) -> Check
         from gexis_core.settings_registry import Settings, load_registry
 
         problems: dict[str, str] = {}
-        Settings.with_plugins(load_registry(), [parsed], problems=problems)
+        # As the start builds them: with the Retry row of a plugin that
+        # downloads its software (ADR-0198 F22).
+        downloads = {parsed.id: parsed.id} if parsed.downloads else None
+        Settings.with_plugins(load_registry(), [parsed], downloads, problems=problems)
         if parsed.id in problems:
             raise Refused(f"plugin.json: {problems[parsed.id]}")
         if installed.get(parsed.id) == raw["version"]:

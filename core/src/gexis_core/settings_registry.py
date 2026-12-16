@@ -826,6 +826,16 @@ class Settings:
                 logger.warning("plugins: %s's settings are not usable: %s", plugin.id, exc)
                 if problems is not None:
                     problems[plugin.id] = str(exc)
+                if switch_group is not None:
+                    # ADR-0198 F22: shown as a plugin restored without its
+                    # package is; it runs without these rows.
+                    row = {"key": f"{plugin.id}.missing", "type": "readonly", "label": plugin.name,
+                           "default": "Needs attention",
+                           "note": "Its settings could not be used, so it runs without them."}
+                    if getattr(plugin, "uploaded", False):
+                        row.update(uploaded=True, note=row["note"] + " Remove it, or install a version"
+                                                                     " that fixes them.")
+                    by_area.setdefault(area, []).append(row)
                 continue
             mirrors = _stand_in_rows(plugin, switch, merged)
             if mirrors:

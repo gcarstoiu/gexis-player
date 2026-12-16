@@ -1360,7 +1360,10 @@ plugin, its row says why and it keeps running; if it blocks one, found to do
 harm, the plugin is switched off at once and its switch stays off. *Remove*,
 on the row of a plugin that is switched off, takes it off the player and back
 to *Add plugins*; its settings and sign-in stay, for when it is added again,
-unless *Keep its settings and sign-in* is turned off. After a restore, plugins
+unless *Keep its settings and sign-in* is turned off. A plugin whose settings
+this version of the player cannot use shows *Needs attention* in place of its
+switch: it runs without them until it is removed or replaced by a version that
+fixes them. After a restore, plugins
 from the catalogue are installed from it again, unless it has withdrawn them
 since; an uploaded one needs uploading again. The player reads the catalogue
 from GitHub once a day and when *Add plugins* opens, and more often while a

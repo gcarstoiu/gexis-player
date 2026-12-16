@@ -1300,12 +1300,14 @@ def test_one_bad_plugin_does_not_cost_the_others():
     merged = Settings.with_plugins(_groups(), [bad, good])
     assert _keys(merged) == {
         "sources": ["lms_enabled", "example.quality"],
-        "plugins": ["example.enabled"],
+        "plugins": ["plexamp.missing", "example.enabled"],
         "system": [],
     }
     # **Including its switch.** A plugin dropped for a bad row must not leave a
-    # toggle in the Plugins list for something that has no settings on screen.
-    assert not [k for ks in _keys(merged).values() for k in ks if k.startswith("plexamp.")]
+    # toggle in the Plugins list for something that has no settings on screen;
+    # a read-only row says it needs attention (ADR-0198 F22).
+    rows = [r for g in merged for r in g["rows"] if r.get("key", "").startswith("plexamp.")]
+    assert [(r["key"], r["type"]) for r in rows] == [("plexamp.missing", "readonly")]
 
 
 def test_a_row_with_no_key_is_dropped_and_the_rest_kept():

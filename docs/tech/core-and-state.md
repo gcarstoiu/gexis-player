@@ -719,7 +719,11 @@ pieces in code:
   prefixed `<id>.`; every plugin gets an `Enabled` row wired to its unit. A row
   may name an environment variable, and `plugin_env.py` writes those values to
   `/run/gexis/plugins/<id>.env` for the unit's `EnvironmentFile=`, so programs
-  that cannot speak the protocol can still be configured (ADR-0088).
+  that cannot speak the protocol can still be configured (ADR-0088). A plugin
+  whose rows the registry refuses at start (`with_plugins`, `_settled`) is not
+  wired: the core starts, its file holds none of those rows (`_env_values`),
+  its unit is left as it is, and the Plugins page has a read-only
+  `<id>.missing` row, *Needs attention* (ADR-0198 F22).
 - **Socket** (`plugin_server.py`): `/run/gexis/plugins.sock`, mode `0660`,
   group `gexis-plugins`, one JSON object per line, contract version `1`.
 - **Renderer adapter** (`adapters/plugin.py`, ADR-0089): turns a renderer's
