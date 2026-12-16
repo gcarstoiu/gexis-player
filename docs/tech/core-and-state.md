@@ -730,9 +730,19 @@ pieces in code:
   `<id>.missing` row, *Needs attention* (ADR-0198 F22).
 - **Socket** (`plugin_server.py`): `/run/gexis/plugins.sock`, mode `0660`,
   group `gexis-plugins`, one JSON object per line, contract version `1`.
+  **A connection is the plugin its unit runs** (ADR-0199 C5): the core reads
+  the connecting process (`SO_PEERCRED`), its unit from `/proc/<pid>/cgroup`
+  (the first part of the path below the slices; `unit_of_peer`), and refuses
+  an uploaded plugin's id from any unit but its own
+  `gexis-uploaded-<kind>@<id>.service`, and any other id from a unit that
+  runs a plugin (an uploaded one's, or one a manifest names). A shipped
+  plugin may connect from a unit of its own beside its manifest's (AirPlay's
+  adapter, `gexis-airplay.service`, beside `gexis-shairport-sync.service`).
 - **Renderer adapter** (`adapters/plugin.py`, ADR-0089): turns a renderer's
-  `hello` into `Capabilities` (refusing unknown controls or ladder keys) and
-  implements every `Adapter` method as "send this command and await `ok`".
+  `hello` into `Capabilities` (refusing unknown controls or ladder keys, and
+  a ladder wait that is not a finite number of seconds from 0 to 20,
+  ADR-0199 C1) and implements every `Adapter` method as "send this command
+  and await `ok`".
 - **Covers as bytes** (`plugin_artwork.py`, ADR-0167 T9): a plugin's
   `artwork` event (a JPEG or PNG in base64, at most 1 MiB); the last two per
   plugin are kept in memory and served at `/plugins/<id>/artwork/<key>`, the
@@ -741,7 +751,15 @@ pieces in code:
 - **Uploaded plugins** (`uploads.py`, ADR-0106): a checked `.tar.gz`
   installed under `/var/lib/gexis/plugins/<id>/<version>/` and run by the
   sandboxed template units `gexis-uploaded-{renderer,service}@<id>.service`.
-  An uploaded id may never shadow a shipped one.
+  An uploaded id may never shadow a shipped one. An upload is streamed to
+  a file in `/var/lib/gexis/plugin-upload/` (root's only), one at a time - a
+  second while one is under way is a 409 - and the file goes once it is
+  checked and installed (ADR-0199 C3). `check` reads the archive to its end
+  first, so a damaged or cut-short one (gzip's CRC) is refused with that
+  reason (C4); it refuses a `plugin.json` over 64 KB (C3), the version
+  `current` (the link install keeps, C6) and any `enabled_row` (C7: an
+  uploaded plugin's switch is always its own `<id>.enabled`; one installed
+  before is read without it).
 - **The plugin catalogue** (`plugin_catalogue.py`, ADR-0168): other
   authors' plugins, listed in `gcarstoiu/gexis-plugins`. The core reads
   `catalogue.json` and the signature of its serial (`catalogue-<serial>.json.sig`,
@@ -749,8 +767,11 @@ pieces in code:
   repository's release `index` a minute after it starts, then daily, and
   when *Add plugins* asks
   (`?refresh=1`, at most every 15 minutes); verifies it with `gpgv` against
-  `/usr/share/gexis/keys/gexis-catalogue.gpg`, refuses a serial lower than
-  one accepted, and keeps the last good read in `/var/lib/gexis/catalogue/`.
+  `/usr/share/gexis/keys/gexis-catalogue.gpg` - nothing but its serial is
+  read before that, to find the signature (ADR-0199 C8) - refuses a serial
+  lower than one accepted, and keeps the last good read in
+  `/var/lib/gexis/catalogue/`. The background reads log any error and go on
+  at the next planned read (C8).
   Installing downloads the version offered to this player (its contract,
   its lowest release), refuses an archive that is not the listed one (size,
   sha256), and installs it as an upload (`uploads.install`), recording
@@ -868,7 +889,7 @@ sequenceDiagram
   participant ST as StateStore
   P->>S: connect /run/gexis/plugins.sock
   P->>S: {"t":"hello","contract":1,"id":…,"kind":"renderer","capabilities":…}
-  S->>S: check contract, manifest exists, not already connected,<br/>kind and unit match the manifest
+  S->>S: check contract, manifest exists, the connecting unit runs it,<br/>not already connected, kind and unit match the manifest
   alt any check fails
     S-->>P: {"t":"refused","reason":…} and close
   else renderer
@@ -876,7 +897,8 @@ sequenceDiagram
     M->>M: PluginAdapter(session) (may raise and refuse)
     M->>A: register(adapter)
     M->>ST: add_renderer, set_available(true)
-    S-->>P: {"t":"welcome","contract":1,"settings":{…}}
+    S-->>P: {"t":"welcome","contract":1,"app_level":true,"start_held":true,"settings":{…}}
+    S->>P: {"t":"output","id":1,"fixed":…}
   end
   P->>S: {"t":"metadata",…} / {"t":"acquire"}
   S->>M: on_event
@@ -888,11 +910,16 @@ sequenceDiagram
 ```
 
 A `service` plugin gets the same handshake and `welcome` with its settings but
-no adapter and no arbitration; it may still send `row` reports. Events a
-plugin may send: `acquire`, `release`, `available`, `metadata`, `queue`,
-`volume`, `row`. Commands the core sends, each answered once with `ok` or
-`error` within 10 s: `release`, `signal_stop`, `device_freed`,
-`restart_after_release`, `activate`, `transport`, `set_volume`, `setting`.
+no adapter and no arbitration; it may still send `row` reports. `welcome`
+also carries `app_level` (ADR-0193) and `start_held` (ADR-0194). Events a
+plugin may send (`EVENTS`): `acquire`, `release`, `available`, `metadata`,
+`queue`, `volume`, `row`, `announce` (ADR-0142, `announce.py`), `artwork`
+(ADR-0167), `software` (ADR-0174) and `library` (ADR-0184); any other is
+logged and ignored, with nothing sent back. Commands the core sends, each
+answered once with `ok` or `error` within 10 s: `release`, `signal_stop`,
+`device_freed`, `restart_after_release`, `activate`, `transport`,
+`set_volume`, `setting`, and `output` (whether the output is Fixed, at
+connection and at each change; ADR-0137).
 
 ## Where state lives on disk
 
@@ -909,6 +936,7 @@ plugin may send: `acquire`, `release`, `available`, `metadata`, `queue`,
 | `/dev/shm/evometer.gexis.*`, `/dev/shm/evotap.demand` | The visualiser's tap: evotap's rings, written inside the renderer, and what the skin on show asks it to measure (ADR-0195) |
 | `/usr/share/gexis/plugins/` | Shipped plugin manifests |
 | `/var/lib/gexis/plugins/` | Uploaded plugins, those from the catalogue included |
+| `/var/lib/gexis/plugin-upload/` | The upload under way, while it is checked and installed (ADR-0199 C3) |
 | `/var/lib/gexis/catalogue/` | The plugin catalogue's last good read, its signature and serial |
 
 ## Display standby (ADR-0135)

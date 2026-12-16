@@ -91,8 +91,8 @@ GROUP = "gexis-plugins"
 #: compared - a plugin that reconnected and resent its queue looped.
 MAX_LINE = 1 << 20
 
-#: What a plugin may send unprompted. Anything else is answered with an error
-#: rather than ignored: a plugin author cannot see this log.
+#: What a plugin may send unprompted. Anything else is logged and ignored;
+#: nothing is sent back (the contract says so, ADR-0199 C9).
 EVENTS = frozenset(
     {"acquire", "release", "available", "metadata", "queue", "volume", "row", "announce", "artwork",
      "software", "library"}

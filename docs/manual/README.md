@@ -1420,7 +1420,8 @@ HDMI-CEC connection, the GPIO pins, USB devices). It downloads in its tile,
 the player restarts once to finish, and it arrives switched off. A newer
 version shows *Update to …* on its row; nothing updates by itself, and a
 version that asks for more asks first. On a phone or computer, *Upload a
-plugin*, at the end, installs one from a file. If the catalogue withdraws a
+plugin*, at the end, installs one from a file, one file at a time; a file the
+player will not take (damaged on the way, say) is refused with the reason. If the catalogue withdraws a
 plugin, its row says why and it keeps running; if it blocks one, found to do
 harm, the plugin is switched off at once and its switch stays off. *Remove*,
 on the row of a plugin that is switched off, takes it off the player and back

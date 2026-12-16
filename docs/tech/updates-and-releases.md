@@ -791,7 +791,9 @@ the contract's `software` messages; a new Plexamp is a new plugin version.
 release entirely: a `.tar.gz` with `plugin.json` (plus `version` and `run`),
 checked before anything is written (manifest, unique id, no path escapes,
 no path twice with different contents, none inside a link, aarch64
-executable, size limits of 200 MB packed / 600 MB unpacked), unpacked into
+executable, size limits of 200 MB packed / 600 MB unpacked / 64 KB for the
+manifest, the archive read to its end so a damaged one is refused, no
+version `current` and no `enabled_row`; ADR-0199), unpacked into
 `/var/lib/gexis/plugins/<id>/<version>/` - refused unless the manifest
 unpacked is the one checked - with `current` pointing at it and the previous
 version kept, and run under the sandboxed template
