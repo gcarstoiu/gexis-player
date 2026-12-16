@@ -798,7 +798,9 @@ pieces in code:
   `DevicePolicy=closed`, `DeviceAllow=` the devices' groups, the devices'
   `SupplementaryGroups`), removes the rest, reloads systemd and restarts a
   unit whose grant changed (systemd started it at boot without one). Our udev
-  rule `60-gexis-plugins.rules` gives raw USB and HID to `plugdev`.
+  rule `60-gexis-plugins.rules` gives raw USB and HID to `gexis-usb`, a group
+  gexis-core's postinst makes and adds nobody to - not `plugdev`, which the
+  screen's user `pi` is in (ADR-0199 D7).
 - **The Lyrion Server's network shares** (`lyrion_shares.py`, the
   `lyrion-server.shares` list row): each SMB or NFS share is mounted
   read-only under `/mnt/gexis-shares/`, with a 30 s limit per mount. One
