@@ -129,7 +129,16 @@ errors; the note's room sentence present; kit removed). **G12, 2026-12-16**
 as set, +2.9 dB of bass at his level): loudness's strength up to 20 dB,
 CamillaDSP's own most (C28). Built (d626984b), checked on the mocked core
 (drawer, 1200 px bar, read back 20 and 7); docs updated; the preview to
-follow merged into `fix-preview`. **Open:** the defaults by his ear, the visualiser beside the stage. Kit: `~/projects/scratch/ph42/meas/`;
+follow merged into `fix-preview`. **On sofapi since 12:27 on 2026-12-16** at
+George's word (release run 49759660422, Tests green; dry run first: core,
+ui, player `1.22.1+git56.e1257e6`, nothing removed; core restarted,
+NRestarts 0, no errors; the served bundle the tested build; kit removed).
+**A live stutter test on sofapi** (George's word, 2026-12-16, runtime only,
+undone by a restart of those services): the kiosk's Chromium at nice 10,
+the Soloist PipeWire's data-loop, Soloist's audio threads and CamillaDSP's
+threads at SCHED_FIFO 20; the threads' earlier settings in
+`stutter-trace/prio-before.txt` on sofapi. The recorder compares with the
+morning's waits (up to 43 ms) and dips (26 ms) at song changes. **Open:** the defaults by his ear, the visualiser beside the stage. Kit: `~/projects/scratch/ph42/meas/`;
 research notes `~/projects/scratch/ph42/research.md`.
 
 **ADR-0182 in `main`**: `.github/workflows/upstream.yml` runs
