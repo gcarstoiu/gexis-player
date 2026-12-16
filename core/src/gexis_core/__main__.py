@@ -1361,16 +1361,21 @@ async def main() -> None:
         start_max = _number("start_max")
         if _app_level(adapter):
             return await _start_at_app_level(renderer_id, adapter, raw, start_max)
-        lowered = False
-        if start_max is not None:
-            cap_raw = renderer_value_to_hardware_raw(renderer_percent_to_value(start_max, 100), 100)
-            if raw > cap_raw:
-                logger.info("volume: %s starts no louder than %s%%; the DAC comes down first (%s -> %s of %s)",
-                            renderer_id, int(start_max), raw, cap_raw, hardware_max())
-                await volume_bridge.write_hardware(cap_raw)
-                start_guard.handed(renderer_id, start_max, time.monotonic(), told=False, quiet=True)
-                _close_hold_later(renderer_id)
-                raw, lowered = cap_raw, True
+        cap_raw = (None if start_max is None
+                   else renderer_value_to_hardware_raw(renderer_percent_to_value(start_max, 100), 100))
+        lowered = cap_raw is not None and raw > cap_raw
+        # **Held from the first moment** (ADR-0198 F3), lowered or not
+        # (ADR-0193, the gap; ADR-0194 C1): before the DAC comes down and
+        # before the renderer is asked its scale. A report in either was
+        # followed, up to full scale, and a step cut off at 2 s held nothing.
+        start_guard.handed(renderer_id, start_max if lowered else hardware_raw_to_renderer_value(raw, 100),
+                           time.monotonic(), told=False, quiet=True)
+        _close_hold_later(renderer_id)
+        if lowered:
+            logger.info("volume: %s starts no louder than %s%%; the DAC comes down first (%s -> %s of %s)",
+                        renderer_id, int(start_max), raw, cap_raw, hardware_max())
+            await volume_bridge.write_hardware(cap_raw)
+            raw = cap_raw
         steps = await adapter.get_volume_steps()
         value = hardware_raw_to_renderer_value(raw, steps)
         if lowered:
@@ -1380,12 +1385,6 @@ async def main() -> None:
                 "volume: %s cannot say where it is; handing it the level playing (%s/%s -> %s/%s)",
                 renderer_id, raw, hardware_max(), value, steps,
             )
-            # **Held too when nothing was lowered** (ADR-0193, the gap): the
-            # app's own level arriving after the hand-over does not move the
-            # sound, here as when the DAC came down (ADR-0194 C1).
-            start_guard.handed(renderer_id, hardware_raw_to_renderer_value(raw, 100),
-                               time.monotonic(), told=False, quiet=True)
-            _close_hold_later(renderer_id)
         remote.set_steps(renderer_id, steps)
         remote.report(renderer_id, value)
         await adapter.set_volume(value)
@@ -1450,6 +1449,9 @@ async def main() -> None:
         before. Either way a level above the cap is answered for `HOLD_S` (C3).
         """
         cap = 100.0 if start_max is None else float(start_max)
+        # ADR-0198 F3: held to the cap from here, should the step be cut off
+        # while the steps are asked (its reports are kept until then).
+        start_guard.handed(renderer_id, cap, time.monotonic(), told=False)
         steps = await adapter.get_volume_steps()
         # From here its reports are applied: a level that came while the
         # steps were asked is in `app_levels` already.
@@ -1463,14 +1465,17 @@ async def main() -> None:
             logger.info("volume: %s starts at its app's level, %s/%s%s (%s -> %s of %s)",
                         renderer_id, value, app_steps,
                         f", no louder than {cap:.0f}%" if above else "", raw, start_raw, hardware_max())
+            # Before the write (ADR-0198 F3): a report during it is held too.
+            start_guard.handed(renderer_id, cap, time.monotonic())
             await volume_bridge.write_hardware(start_raw)
             remote.report(renderer_id, start)
-            start_guard.handed(renderer_id, cap, time.monotonic())
             if above:
                 await adapter.set_volume(start)
                 start_guard.told(renderer_id, time.monotonic())
             return True
         cap_raw = renderer_value_to_hardware_raw(renderer_percent_to_value(cap, 100), 100)
+        # Before the write (ADR-0198 F3), as above.
+        start_guard.handed(renderer_id, cap, time.monotonic(), told=False, untold_max_s=APP_LEVEL_WAIT_S)
         if raw > cap_raw:
             logger.info("volume: %s starts no louder than %.0f%% until its app says its level; "
                         "the DAC comes down first (%s -> %s of %s)",
@@ -1481,7 +1486,6 @@ async def main() -> None:
             logger.info("volume: %s waits up to %.0f s for its app's level, at %s of %s meanwhile",
                         renderer_id, APP_LEVEL_WAIT_S, raw, hardware_max())
         remote.report(renderer_id, hardware_raw_to_renderer_value(raw, steps))
-        start_guard.handed(renderer_id, cap, time.monotonic(), told=False, untold_max_s=APP_LEVEL_WAIT_S)
         asyncio.ensure_future(_hand_if_app_silent(renderer_id, adapter, steps))
         return True
 

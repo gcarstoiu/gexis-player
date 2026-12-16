@@ -476,7 +476,10 @@ ADR-0053 and ADR-0054:
    A renderer handed its level (Spotify, Spotify Soloist, a plugin declaring
    `volume_handed`) gets the level playing, capped at `start_max`, at once;
    for 3 s after that nothing it reports moves the sound or is answered - a
-   *quiet* hold, armed whether or not the DAC came down. When they are up,
+   *quiet* hold, armed whether or not the DAC came down, and armed first:
+   before the DAC comes down and before the renderer is asked its scale, so
+   a report in between, or a step the supervisor cuts off at 2 s, is held
+   too (ADR-0198 F3). When they are up,
    `_close_hold` hands the level once more if the renderer's last report lay
    more than a phone step (7 of 100) from the level playing, so the phone
    ends showing what plays. The first report within a step of a level handed,
@@ -499,7 +502,8 @@ ADR-0053 and ADR-0054:
    `start_max` is handed back only when the sender was above it, answered
    once more if a higher one repeats within 3 s. Not yet known, the DAC is
    no louder than `start_max` while the core waits up to 3 s for the first
-   report.
+   report. The cap holds from the start of the step, before any write
+   (ADR-0198 F3).
 
 ```mermaid
 flowchart TB

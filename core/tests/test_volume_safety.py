@@ -159,3 +159,130 @@ async def test_unmuting_after_a_new_ceiling_gives_the_level_it_now_means(monkeyp
     ns["_reapply_level"]()
     await _settled()
     assert ns["mute"].audible_raw(None) == vol.renderer_value_to_hardware_raw(80, 100)
+
+
+# --- F3: the Starting-volume guard from the first moment of a takeover -------
+
+class _App:
+    """Spotify (its level handed, its steps asked over HTTP), or with
+    `app_level` a plugin that says its app's level (ADR-0193)."""
+
+    def __init__(self, renderer_id="spotify", steps_delay=0.0, app_level=False):
+        self.renderer_id = renderer_id
+        self.capabilities = types.SimpleNamespace(volume_over_bluealsa=False, volume_handed=app_level,
+                                                  app_level=app_level)
+        self.reports_real_volume = False
+        self.steps_delay = steps_delay
+        self.told = []
+        self.cb = None
+
+    def on_volume_change(self, cb):
+        self.cb = cb
+
+    async def get_volume_steps(self):
+        await asyncio.sleep(self.steps_delay)
+        return 100
+
+    async def set_volume(self, value):
+        self.told.append(value)
+
+
+def _pct(percent: float) -> int:
+    return vol.renderer_value_to_hardware_raw(vol.renderer_percent_to_value(percent, 100), 100)
+
+
+async def _takeover_ns(monkeypatch, app: _App, before_pct: float) -> dict:
+    from gexis_core.remote_volume import RemoteVolume
+    from gexis_core.start_guard import STEP_POINTS, StartGuard
+    from gexis_core.start_level import AppLevels, start_value
+
+    dac = {"raw": None}
+
+    async def set_raw(mixer_name, value, device=vol.MIXER_DEVICE, scale=None):
+        await asyncio.sleep(0.005)  # one write on the DAC2 HD's I2C (volume.py)
+        dac["raw"] = value
+
+    monkeypatch.setattr(vol, "set_raw", set_raw)
+    monkeypatch.setattr(vol, "publish_attenuation", lambda raw, path=None: None)
+    rid = app.renderer_id
+    state = types.SimpleNamespace(volume=types.SimpleNamespace(raw=_pct(before_pct)))
+    ns = dict(
+        asyncio=asyncio, time=time, logger=LOG, STEP_POINTS=STEP_POINTS,
+        start_guard=StartGuard(hold_s=0.4, untold_max_s=1.0), app_levels=AppLevels(), hold_closers={},
+        own_volume_sent={"at": 0.0}, multiroom=None,
+        supervisor=types.SimpleNamespace(active=rid, releasing_for=None), adapters={rid: app},
+        volume_fixed_output=lambda: False, _number=lambda key: 60.0 if key == "start_max" else None,
+        state_store=types.SimpleNamespace(state=state),
+        mute=vol.Mute(lambda raw: asyncio.sleep(0), lambda: state.volume.raw),
+        renderer_value_to_hardware_raw=vol.renderer_value_to_hardware_raw,
+        hardware_raw_to_renderer_value=vol.hardware_raw_to_renderer_value,
+        renderer_percent_to_value=vol.renderer_percent_to_value, hardware_max=vol.hardware_max,
+        bluetooth_volume=None, bluealsa_volume=None, APP_LEVEL_WAIT_S=0.3, app_start_value=start_value,
+        dac=dac,
+    )
+
+    def on_hw(raw):
+        state.volume = types.SimpleNamespace(raw=raw)
+
+    bridge = vol.VolumeBridge("DAC", app, get_active_renderer=lambda: rid, on_hardware_level=on_hw,
+                              on_renderer_value=lambda r, v, m: ns["report_renderer_volume"](r, v, m))
+    bridge._last_written = state.volume.raw
+    dac["raw"] = state.volume.raw
+    ns["volume_bridge"] = bridge
+    remote = RemoteVolume(get_active_renderer=lambda: rid, on_change=lambda: None,
+                          on_level=lambda value, steps: asyncio.ensure_future(
+                              bridge.write_hardware(vol.renderer_value_to_hardware_raw(value, steps))))
+    remote.register(rid, steps=100, send=app.set_volume)
+    ns["remote"] = remote
+    return _run(ns, "report_renderer_volume", "acquire_volume", "_hold_the_level_playing", "hand_level_to",
+                "_close_hold_later", "_close_hold", "_start_at_app_level", "_hand_if_app_silent", "_app_level")
+
+
+async def test_a_report_while_the_dac_comes_down_is_held_to_the_cap(monkeypatch):
+    """At 90 % Spotify takes over and the DAC ramps down to 60; the phone's
+    100 arriving from Spotify's servers 30 ms in was followed, cancelling the
+    ramp at full scale, and the hold armed after it confirmed that level."""
+    app = _App()
+    ns = await _takeover_ns(monkeypatch, app, 90)
+    asyncio.get_running_loop().call_later(0.03, app.cb, 100, 100)
+    assert await ns["acquire_volume"]("spotify") is True
+    await asyncio.sleep(0.6)
+    assert ns["dac"]["raw"] == _pct(60)
+
+
+async def test_a_report_while_spotify_is_asked_its_scale_is_held(monkeypatch):
+    """Not lowered (40 % plays), and Spotify's first `/status` is slow: its
+    report of 100 in the meantime reached the DAC."""
+    app = _App(steps_delay=0.3)
+    ns = await _takeover_ns(monkeypatch, app, 40)
+    asyncio.get_running_loop().call_later(0.1, app.cb, 100, 100)
+    assert await ns["acquire_volume"]("spotify") is True
+    await asyncio.sleep(0.6)
+    assert ns["dac"]["raw"] == _pct(40)
+    assert app.told and app.told[-1] == vol.hardware_raw_to_renderer_value(_pct(40), 100)
+
+
+async def test_a_volume_step_cut_off_by_the_supervisor_still_holds(monkeypatch):
+    """The first takeover after a boot: `/status` slower than the 2 s the
+    supervisor gives the volume step (`arbitration._bounded`), which was
+    cancelled with no hold armed, and the next report went to the DAC."""
+    app = _App(steps_delay=5.0)
+    ns = await _takeover_ns(monkeypatch, app, 40)
+    with pytest.raises(asyncio.TimeoutError):
+        await asyncio.wait_for(ns["acquire_volume"]("spotify"), 0.1)
+    app.cb(100, 100)
+    await asyncio.sleep(0.05)
+    assert ns["dac"]["raw"] == _pct(40)
+
+
+async def test_an_app_s_level_report_during_its_start_is_held_to_the_cap(monkeypatch):
+    """ADR-0193 C1: the app at 80 starts at the cap, 60; a report of 100
+    while the DAC went there was followed, the hold armed only after."""
+    app = _App("airplay", app_level=True)
+    ns = await _takeover_ns(monkeypatch, app, 30)
+    ns["app_levels"].took("airplay", time.monotonic())
+    ns["report_renderer_volume"]("airplay", 80, 100)
+    asyncio.get_running_loop().call_later(0.02, ns["report_renderer_volume"], "airplay", 100, 100)
+    assert await ns["acquire_volume"]("airplay") is True
+    await asyncio.sleep(0.3)
+    assert ns["dac"]["raw"] == _pct(60)

@@ -586,9 +586,10 @@ def test_a_handed_level_is_held_whether_or_not_the_dac_came_down():
     """ADR-0193, the gap: with the level before under the cap the core armed no
     hold, and a level arriving after the plugin's own 1 s reached the DAC."""
     hand = _closure("hand_level_to")
-    assert hand.count("start_guard.handed(") == 2
+    assert hand.count("start_guard.handed(") == 1, "one hold, armed whether or not lowered"
+    assert hand.index("start_guard.handed(") < hand.index("if lowered:")
     assert "if lowered:\n            start_guard.told(" not in hand
-    assert hand.index("_app_level(adapter)") < hand.index("lowered = False")
+    assert hand.index("_app_level(adapter)") < hand.index("start_guard.handed(")
 
 
 def test_the_app_s_level_is_taken_after_the_steps_are_asked():
@@ -624,10 +625,13 @@ def test_a_quiet_hold_comes_before_anything_that_moves_the_sound():
 
 
 def test_every_hand_over_holds_quietly_and_closes_the_hold():
-    """ADR-0194 C1, C3: both of `hand_level_to`'s holds are quiet, and each is
-    closed by one tell when it is over; Bluetooth's and a restart's are not."""
+    """ADR-0194 C1, C3: `hand_level_to`'s hold is quiet, and closed by one
+    tell when it is over; Bluetooth's and a restart's are not. ADR-0198 F3:
+    armed before the DAC is written and before the renderer is asked."""
     hand = _closure("hand_level_to")
-    assert hand.count("quiet=True") == 2 and hand.count("_close_hold_later(") == 2
+    assert hand.count("quiet=True") == 1 and hand.count("_close_hold_later(") == 1
+    held = hand.index("start_guard.handed(")
+    assert held < hand.index("volume_bridge.write_hardware(") and held < hand.index("get_volume_steps()")
     assert "quiet=True" not in _closure("_hold_the_level_playing")
     close = _closure("_close_hold")
     assert close.index("start_guard.wait_over(") < close.index("start_guard.finish(")
