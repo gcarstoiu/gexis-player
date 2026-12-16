@@ -17,9 +17,12 @@ that moving a band never changes the pipeline's shape.
 from __future__ import annotations
 
 import functools
+import logging
 import math
 from array import array
 from dataclasses import dataclass, field, replace
+
+logger = logging.getLogger("gexis_core.equaliser")
 
 #: The bands' labels, low to high, and their centres (31.25 × 2ⁿ Hz).
 BANDS = ("31", "63", "125", "250", "500", "1k", "2k", "4k", "8k", "16k")
@@ -773,25 +776,37 @@ class Equaliser:
     def from_settings(cls, value) -> Equaliser:
         """Whatever is stored, read leniently: a bad entry is dropped, not
         fatal, so a hand-edited file cannot stop the core."""
+        if value is not None and not isinstance(value, dict):
+            _dropped("all of it (not a mapping)")
         value = value if isinstance(value, dict) else {}
+        listed = value.get("own") or []
+        if not isinstance(listed, list):
+            _dropped("the own settings (not a list)")
+            listed = []
         own = []
-        for item in value.get("own") or []:
+        for i, item in enumerate(listed):
             try:
                 key, name = item["key"], item["name"]
                 if not (isinstance(key, str) and key.startswith(OWN_PREFIX) and isinstance(name, str)):
+                    _dropped(f"own setting {i} (its key or name)")
                     continue
                 if any(o.key == key for o in own):
+                    _dropped(f"own setting {i} (a key taken)")
                     continue
                 pbands = pbands_from(item["pbands"]) if item.get("pbands") is not None else None
                 origin = item.get("origin") if item.get("origin") == "headphones" else None
                 credit = item.get("credit") if isinstance(item.get("credit"), str) else None
                 own.append(Own(key, name[:NAME_MAX], gains_from(item.get("gains", FLAT)), pbands, origin, credit))
-            except (KeyError, TypeError, AttributeError, EqualiserError):
-                continue
+            except (KeyError, TypeError, AttributeError, EqualiserError) as exc:
+                _dropped(f"own setting {i} ({type(exc).__name__})")
         own = own[:OWN_MAX]
         keys = {o.key for o in own}
+        stored = value.get("outputs") or {}
+        if not isinstance(stored, dict):
+            _dropped("the outputs (not a mapping)")
+            stored = {}
         outputs = {}
-        for k, item in (value.get("outputs") or {}).items():
+        for k, item in stored.items():
             try:
                 gains = gains_from(item.get("gains", FLAT))
                 pbands = pbands_from(item["pbands"]) if item.get("pbands") is not None else None
@@ -819,9 +834,20 @@ class Equaliser:
                     strength = LOUDNESS_LOW_DB
                 outputs[str(k)] = OutputEq(bool(item.get("on", False)), sel, source, gains, pbands,
                                            balance, item.get("loudness") is True, crossfeed, start, strength)
-            except (AttributeError, TypeError, EqualiserError):
-                continue
+            except (AttributeError, TypeError, EqualiserError) as exc:
+                _dropped(f"output {str(k)[:40]!r} ({type(exc).__name__})")
         return cls(outputs, tuple(own))
+
+
+#: What a malformed stored state has had dropped, logged once each: it is
+#: read at every request (ADR-0199 A4).
+_logged: set[str] = set()
+
+
+def _dropped(what: str) -> None:
+    if what not in _logged and len(_logged) < 100:
+        _logged.add(what)
+        logger.warning("equaliser: dropped from the stored state: %s", what)
 
 
 # ---- what the stage plays (ADR-0197) -------------------------------------------
