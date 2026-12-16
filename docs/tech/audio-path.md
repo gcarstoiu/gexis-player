@@ -824,8 +824,8 @@ CamillaDSP: headroom (Aux1) → each side's 12 band slots → each speaker's roo
   the start a position of the volume in per cent (65 by default), turned
   into the reference in dB by the volume's curve and maximum
   (`volume.percent_db`; the stage follows when either changes); the
-  strength the bass at its fullest (1-10 dB, 7 by default), the treble
-  4/7 of it. With the defaults and the shipped curve: none at about −10 dB
+  strength the bass at its fullest (1-20 dB, 7 by default; 20 dB is
+  CamillaDSP's own most for the filter), the treble 4/7 of it. With the defaults and the shipped curve: none at about −10 dB
   and above, +7 and +4 dB at about −30 dB and below. Off is its boosts at 0.
   Not under Fixed volume, which has no level.
 - **Crossfeed** (G7) is bs2b's three presets as CamillaDSP filters, after

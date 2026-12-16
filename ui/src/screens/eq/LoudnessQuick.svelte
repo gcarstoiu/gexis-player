@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!--
   Loudness, close to the music (ADR-0197 G9, G10, C23-C26): one slider, all
-  the way left *Off*, then the strength, 1 to 10 dB. Under room correction's
+  the way left *Off*, then the strength, 1 to 20 dB (G12). Under room correction's
   in the panel's volume drawer (`drawer`); in the bar's equaliser band, after
   its Edit (`bartray`: the tray's own row has no room left); on the phone a
   chip after room correction's in the volume row (`phone`), which opens a
@@ -21,8 +21,8 @@
 
   const eq = $derived($equaliser);
 
-  //: G10: position 0 is Off, then 1 to 10 dB in 0.5 dB steps.
-  const STEPS = 19;
+  //: G10: position 0 is Off, then 1 to 20 dB in 0.5 dB steps (G12).
+  const STEPS = 39;
   const dbOf = (k) => 1 + (k - 1) / 2;
   const stepOf = (on, db) => (on ? Math.min(STEPS, Math.max(1, Math.round((Number(db) - 1) * 2) + 1)) : 0);
   const amount = (v) => String(Number(Number(v).toFixed(1)));
@@ -90,7 +90,7 @@
   <div class="slide">
     <span class="end">Off</span>
     {@render range('')}
-    <span class="end">10 dB</span>
+    <span class="end">20 dB</span>
   </div>
 {/snippet}
 
