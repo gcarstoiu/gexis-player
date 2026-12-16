@@ -835,3 +835,44 @@ async def test_the_installs_under_way_are_named(key, tmp_path):
     assert svc.under_way() == [svc.catalogue.entry("hub")["name"]]
     release.set()
     await _until(lambda: not svc.under_way())
+
+
+@pytest.mark.parametrize("fault", ["card", "switch", "plugins"])
+async def test_the_daily_read_goes_on_whatever_fails(key, tmp_path, monkeypatch, fault, caplog):
+    """ADR-0199 C8: an error other than Unavailable ended the loop, and with
+    it the daily reads and the blocking of a blocked plugin, until a restart."""
+    import sqlite3
+    keyring, sign = key
+    monkeypatch.setattr(pc, "EVERY_S", 300)
+    cat = index(entry(listed(archive()), blocked="Unsafe."))
+    if fault == "plugins":
+        cat = json.dumps({"format": 1, "serial": 2, "plugins": 5}).encode()
+    svc, calls = service(key, tmp_path, published(cat, sign), installed={"hello": "0.1.0"},
+                         from_catalogue={"hello"})
+    if fault == "card":
+        def full(*a, **kw):
+            raise OSError(28, "No space left on device")
+        monkeypatch.setattr(pc, "accept", full)
+    if fault == "switch":
+        async def refused(plugin_id, why):
+            raise sqlite3.OperationalError("attempt to write a readonly database")
+        svc.switch_off = refused
+    waits = await _run(svc, [], monkeypatch, until=lambda waits: len(waits) >= 3)
+    assert waits[:3] == [60, 300, 300]
+    if fault == "plugins":
+        assert svc.error == "it is in a form this player does not read"
+    else:
+        assert any("catalogue" in r.getMessage() for r in caplog.records if r.levelname in ("ERROR", "WARNING"))
+
+
+async def test_the_signature_is_checked_before_the_list_is_read(key, tmp_path):
+    """ADR-0199 C8: only the serial is read before the signature, to find it."""
+    keyring, sign = key
+    cat = json.dumps({"format": 1, "serial": 3, "plugins": 5}).encode()
+    served = {URL: cat, pc.signature_url(URL, 3): b"not a signature"}
+    data, signature = await pc.download(Session(served), URL)
+    with pytest.raises(pc.Unavailable, match="signature"):
+        pc.accept(data, signature, keyring=keyring, state=tmp_path)
+    for raw in (b"[]", b'{"format": 1}', b"not json"):
+        with pytest.raises(pc.Unavailable):
+            await pc.download(Session({URL: raw}), URL)

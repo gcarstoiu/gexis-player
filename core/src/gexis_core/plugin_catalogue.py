@@ -124,18 +124,33 @@ def version_permissions(v: dict) -> tuple[str, ...] | None:
         return None
 
 
-def parse(data: bytes) -> Catalogue:
+def _read(data: bytes) -> dict:
     try:
         raw = json.loads(data)
-    except ValueError:
+    except (ValueError, RecursionError):
         raise Unavailable("it is not readable") from None
     if not isinstance(raw, dict) or raw.get("format") != FORMAT:
         raise Unavailable("it is in a form this player does not read")
     serial = raw.get("serial")
     if not isinstance(serial, int) or isinstance(serial, bool) or serial < 1:
         raise Unavailable("it has no serial")
+    return raw
+
+
+def serial_of(data: bytes) -> int:
+    """The serial alone: all that is read before the signature is checked,
+    to find it (ADR-0199 C8)."""
+    return _read(data)["serial"]
+
+
+def parse(data: bytes) -> Catalogue:
+    raw = _read(data)
+    serial = raw["serial"]
+    found = raw.get("plugins") or []
+    if not isinstance(found, list):
+        raise Unavailable("it is in a form this player does not read")
     entries = []
-    for entry in raw.get("plugins") or []:
+    for entry in found:
         if _usable(entry):
             entries.append(entry)
         else:
@@ -210,7 +225,7 @@ async def download(session: aiohttp.ClientSession, url: str = URL) -> tuple[byte
     from it before it is verified, and verified with that signature."""
     try:
         data = await _get(session, url, MAX_INDEX)
-        return data, await _get(session, signature_url(url, parse(data).serial), 64 * 1024)
+        return data, await _get(session, signature_url(url, serial_of(data)), 64 * 1024)
     except (aiohttp.ClientError, asyncio.TimeoutError) as exc:
         raise Unavailable(f"it could not be reached ({exc.__class__.__name__})") from None
 
@@ -622,10 +637,13 @@ class Service:
         await asyncio.sleep(20 if owed else first_delay)
         retry = RETRY_S
         while True:
-            await self.refresh()
-            if owed:
-                done = set(await self.restore(owed)) | set(self.installed())
-                owed = [m for m in owed if m["id"] not in done]
+            try:
+                await self.refresh()
+                if owed:
+                    done = set(await self.restore(owed)) | set(self.installed())
+                    owed = [m for m in owed if m["id"] not in done]
+            except Exception:  # noqa: BLE001 - ADR-0199 C8: the next read still comes
+                logger.exception("catalogue: this read failed; the next is as planned")
             if owed:
                 await asyncio.sleep(retry)
                 retry = min(retry * 2, EVERY_S)
