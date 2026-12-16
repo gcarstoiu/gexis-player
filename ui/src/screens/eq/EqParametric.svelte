@@ -16,6 +16,7 @@
     SPAN, TYPES, TYPE_NAMES, freeBand, freqText, fOf, gainText, qText, response, stepFreq, stepGain, stepQ,
     valueInk, xOf,
   } from '../../lib/equaliser.svelte.js';
+  import { holdPoint } from './pointDrag.js';
 
   let {
     pbands,
@@ -71,33 +72,34 @@
     onend?.();
   };
 
-  // -- dragging a point: frequency across, gain up and down --
+  // -- dragging a point: frequency across, gain up and down, by the
+  // finger's travel once it is a drag (ADR-0199 A6) --
   let held = $state(-1);
-  function at(event) {
-    const plot = event.currentTarget.closest('.plot');
-    const r = plot.getBoundingClientRect();
-    const x = (event.clientX - r.left) / r.width;
-    const y = (event.clientY - r.top) / r.height;
-    const gain = Math.max(-SPAN, Math.min(SPAN, Math.round((SPAN - y * 2 * SPAN) * 2) / 2));
-    edit(held, { freq: stepFreq(fOf(x), 0), gain });
-  }
+  let hold = null;
+  const yOf = (g) => (SPAN - Math.max(-SPAN, Math.min(SPAN, g))) / (2 * SPAN);
   function down(i, event) {
     if (disabled) return;
     event.stopPropagation();
     event.currentTarget.setPointerCapture?.(event.pointerId);
     held = i;
     chosen = i;
+    const plot = event.currentTarget.closest('.plot');
+    hold = holdPoint(event, { x: xOf(bands[i].freq), y: yOf(bands[i].gain) }, plot.getBoundingClientRect());
   }
   function move(event) {
-    if (held !== -1) at(event);
+    const p = held !== -1 && hold ? hold.move(event) : null;
+    if (!p) return;
+    const gain = Math.max(-SPAN, Math.min(SPAN, Math.round((SPAN - p.y * 2 * SPAN) * 2) / 2));
+    edit(held, { freq: stepFreq(fOf(p.x), 0), gain });
   }
   function up() {
     if (held === -1) return;
     held = -1;
+    hold = null;
     onend?.();
   }
   const left = (f) => `${xOf(f) * 100}%`;
-  const top = (g) => `${((SPAN - Math.max(-SPAN, Math.min(SPAN, g))) / (2 * SPAN)) * 100}%`;
+  const top = (g) => `${yOf(g) * 100}%`;
   const HZ = [[31.25, '31'], [62.5, '63'], [125, '125'], [250, '250'], [500, '500'], [1000, '1k'], [2000, '2k'],
     [4000, '4k'], [8000, '8k'], [16000, '16k']];
   const HZ_PHONE = [[31.25, '31'], [125, '125'], [500, '500'], [2000, '2k'], [8000, '8k']];
