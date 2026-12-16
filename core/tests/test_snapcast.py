@@ -267,6 +267,30 @@ async def test_the_server_going_down_ends_a_hold(pipes, monkeypatch):
     os.close(reader)
 
 
+async def test_the_servers_pipe_made_anew_is_fed_again(pipes, monkeypatch):
+    """ADR-0199 B6: snapserver started again (a crash, `Restart=`) makes its
+    folder and pipes anew; the feeder wrote on into the old pipe, the group
+    silent. Seen when the server next answers: fed again at the same rate,
+    the clients pointed at it. A pipe not there yet is waited for."""
+    import os
+    feeders = _Feeders(monkeypatch)
+    contents, changes = {"text": PLAYING_44}, []
+    snap, _ = _held_snapcast(pipes, contents, changes)
+    await snap._look()
+    assert snap.rate == 44100 and len(feeders.started) == 1
+    held = os.open(pipes / "44100", os.O_RDWR)   # as arecord holds it
+    (pipes / "44100").unlink()
+    await snap._clients()
+    assert len(feeders.started) == 1 and feeders.ended == 0, "not there yet: waited for"
+    os.mkfifo(pipes / "44100")
+    await snap._clients()
+    assert len(feeders.started) == 2 and feeders.ended == 1
+    assert snap.rate == 44100 and snap._feeding()
+    await snap._clients()
+    assert len(feeders.started) == 2, "once"
+    os.close(held)
+
+
 @pytest.mark.parametrize("what", ["link", "file", "link to a pipe"])
 async def test_only_the_rates_own_pipe_is_fed(pipes, monkeypatch, tmp_path_factory, what):
     """ADR-0198 F19: the folder is the Snapcast account's, so a link or a

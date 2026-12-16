@@ -287,6 +287,8 @@ class Snapcast:
         self._looking_lock = asyncio.Lock()
         #: The rate being fed now, or None.
         self.rate: int | None = None
+        #: The pipe fed, as (device, inode), or None.
+        self._fed: tuple[int, int] | None = None
         #: What the client was last started with, or None while stopped.
         self._client: str | None = None
         #: Host ids of the clients connected to this player's server.
@@ -475,7 +477,8 @@ class Snapcast:
         except OSError as exc:
             logger.warning("multiroom: the server's %d Hz pipe is not open (%s)", rate, exc)
             return
-        if not stat.S_ISFIFO(os.fstat(fd).st_mode):
+        found = os.fstat(fd)
+        if not stat.S_ISFIFO(found.st_mode):
             os.close(fd)
             logger.warning("multiroom: the server's %d Hz pipe is not a pipe; not fed", rate)
             return
@@ -490,12 +493,35 @@ class Snapcast:
         finally:
             os.close(fd)
         self.rate = rate
+        self._fed = (found.st_dev, found.st_ino)
         await self.point_clients()
         logger.info("multiroom: the group plays %d Hz", rate)
+
+    def _pipe_made_anew(self) -> bool:
+        """ADR-0199 B6: the server started again makes its pipes anew, and
+        the feeder's is then one nobody reads. Not there yet is not anew."""
+        if self._fed is None or not self._feeding():
+            return False
+        try:
+            now = os.stat(RUN_DIR / str(self.rate), follow_symlinks=False)
+        except OSError:
+            return False
+        return (now.st_dev, now.st_ino) != self._fed
+
+    async def _feed_again(self) -> None:
+        async with self._looking_lock:
+            if not self._pipe_made_anew():
+                return
+            rate = self.rate
+            logger.warning("multiroom: the server's %d Hz pipe was made again; fed again", rate)
+            await self._stop_feeder()
+            await self._feed(rate)
+            self.on_change()
 
     async def _stop_feeder(self) -> None:
         self._end_hold()
         self.rate = None
+        self._fed = None
         if self._feeder is not None:
             if self._feeder.returncode is None:
                 self._feeder.terminate()
@@ -541,6 +567,8 @@ class Snapcast:
             status = await self._control.call("Server.GetStatus")
         except (OSError, asyncio.TimeoutError, ConnectionError, RuntimeError):
             return
+        if self._pipe_made_anew():
+            await self._feed_again()
         seen: dict[str, float] = {}
         stale = False
         for group in status.get("server", {}).get("groups", []):

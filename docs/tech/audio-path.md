@@ -1257,7 +1257,10 @@ leader's snapserver → network (FLAC, 32 bits) → each member's snapclient →
   `hw_params` still holds a setup. That is read every 20 ms, because the
   loopback signals neither a released setup nor a close. `arecord` ends
   once the setup is released or the device closed, or after 3 s stopped: a
-  held capture refuses any other rate.
+  held capture refuses any other rate. A server started again (a crash,
+  `Restart=`) makes its folder and pipes anew; seen when it next answers
+  (a client's notice, or every 15 s), `arecord` is started again into the
+  new pipe (ADR-0199 B6).
 - **The client** (`gexis-snapclient.service`, Debian's `snapclient`) plays
   from the leader's address (the leader's own from `127.0.0.1`), as
   `--hostID` the player's lasting id, into `gexis_group_in`, with `--mixer
