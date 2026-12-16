@@ -19,11 +19,14 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 import socket
+import stat
 import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Callable
 
 from gexis_core import plugin_env
 
@@ -99,12 +102,36 @@ def _replace_line(path: Path, pattern: str, line: str) -> None:
     player named 'AC\\DC' raised `bad escape \\D` before any file was
     written, and 'Den\\n' wrote a real newline."""
     text = path.read_text()
+    new = _with_line(text, pattern, line)
+    if new != text:
+        path.write_text(new)
+
+
+def _with_line(text: str, pattern: str, line: str) -> str:
     new, count = re.subn(pattern, lambda _match: line, text, count=1, flags=re.MULTILINE)
     if count == 0:
         new = text if text.endswith("\n") or not text else text + "\n"
         new += line + "\n"
-    if new != text:
-        path.write_text(new)
+    return new
+
+
+def rewrite_plain(path: Path, edit: Callable[[str], str]) -> bool:
+    """Rewrite a file in a folder another account owns, in place, only if it
+    is a plain file with one name: never through a link (ADR-0198 F18).
+    Raises OSError otherwise; returns whether the text changed."""
+    fd = os.open(path, os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    with os.fdopen(fd, "r+", encoding="utf-8") as file:
+        seen = os.fstat(file.fileno())
+        if not stat.S_ISREG(seen.st_mode) or seen.st_nlink != 1:
+            raise OSError(f"{path} is not a plain file")
+        text = file.read()
+        new = edit(text)
+        if new == text:
+            return False
+        file.seek(0)
+        file.write(new)
+        file.truncate()
+    return True
 
 
 def _write_hostname(host: str) -> None:
@@ -146,7 +173,7 @@ def _write_librespot(name: str) -> None:
     # restart, with the rename reported ok - '#2' was cut off as a comment
     # and '[Den]' became a list. A JSON string is a YAML double-quoted one.
     value = json.dumps(name, ensure_ascii=False)
-    _replace_line(LIBRESPOT_PATH, r"^device_name:.*$", f"device_name: {value}")
+    rewrite_plain(LIBRESPOT_PATH, lambda text: _with_line(text, r"^device_name:.*$", f"device_name: {value}"))
 
 
 def _write_bluetooth(name: str) -> None:
