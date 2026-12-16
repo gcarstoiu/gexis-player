@@ -164,6 +164,7 @@ def test_reconciliation_covers_every_kind_of_switch():
     source = (REPO / "core/src/gexis_core/__main__.py").read_text()
     body = source.split("async def _reconcile_sources", 1)[1].split("\n    async def ", 1)[0]
     body = body.split("\n    def ", 1)[0]
-    for needle in ("RENDERER_ROWS", "installed_plugins", "_apply_plugin_unit",
+    # Plugins: those the registry took, `settled` (ADR-0198 F22).
+    for needle in ("RENDERER_ROWS", "in settled", "_apply_plugin_unit",
                    "headless", "disagreeing_units"):
         assert needle in body, needle
