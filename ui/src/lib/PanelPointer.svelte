@@ -222,9 +222,24 @@
     return text.trim();
   }
 
+  //: **Said again** (ADR-0199 E3): `over` and `ring` go on a change, so a
+  //: phone that opens the socket again - another page, a reload, a second
+  //: phone - or a core that restarted would not know them. The core says
+  //: when a phone comes (`joined`); this socket opening says the rest.
+  let ringOn = false;
+  $effect(() => {
+    const ringed = (event) => (ringOn = !!event.detail?.field);
+    addEventListener('dpadring', ringed);
+    return () => removeEventListener('dpadring', ringed);
+  });
+  function sayAgain() {
+    pad?.send({ t: 'over', field: over });
+    pad?.send({ t: 'ring', field: ringOn });
+  }
+
   $effect(() => {
     if (!on) return;
-    pad = openTouchpad(receive);
+    pad = openTouchpad(receive, sayAgain);
     const focusChanged = () => pad?.send({ t: 'focus', field: takesText(document.activeElement) });
     // ADR-0164 C5: the D-pad's ring on a text field, for the phone's remote.
     const ringChanged = (event) => pad?.send({ t: 'ring', field: !!event.detail?.field });
@@ -381,6 +396,9 @@
         // A phone's sheet closed, or the phone went: never leave the panel
         // zoomed for whoever looks at it next.
         unzoom();
+        break;
+      case 'joined':
+        sayAgain();
         break;
     }
   }

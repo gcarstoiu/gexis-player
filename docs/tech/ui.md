@@ -783,7 +783,10 @@ core relays messages and never interprets them:
 - It drops messages over 2 KB, and drops everything while the
   `phone_touchpad` setting is off.
 - When a phone disconnects, it tells the panels `gone`, and the panels zoom
-  back out.
+  back out. When one connects, it tells them `joined`, and the panel says
+  `over` and `ring` again - as it does when its own socket opens - so a phone
+  on another page, reloaded or newly come knows a field is under the pointer
+  or the ring (ADR-0199 E3).
 
 The remote opens it while its Remote page shows a player with a screen; the
 panel, while `phone_touchpad` is on. `/state` stays publish-only (ADR-0028).
