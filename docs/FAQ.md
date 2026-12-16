@@ -333,7 +333,10 @@ When the HDMI port the sound goes to has nothing connected any more, the
 player plays through the headphone jack until the receiver is back, then
 returns to HDMI by itself. While the jack stands in it uses its own volume,
 never *Fixed*, so headphones are never at full level. *Settings → Audio →
-Output* says when this is happening.
+Output* says when this is happening. The same holds for a USB DAC or optical
+adapter that is switched off, unplugged or not found when the player starts:
+another output plays until it is back, on its own volume, starting no louder
+than the *Starting volume*.
 
 **Does the player play DSD?**
 Yes. DSD files from Lyrion play natively, unconverted, on a DAC that takes

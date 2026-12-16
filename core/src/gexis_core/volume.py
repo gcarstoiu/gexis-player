@@ -725,19 +725,22 @@ RAMP_MAX_S = 0.12
 RAMP_MIN_STEPS = 3
 
 
-def level_after_fixed(before_raw: int | None, start_max: float | None) -> int | None:
+def level_after_fixed(before_raw: int | None, start_max: float | None, capped: bool = False) -> int | None:
     """**The DAC's level on leaving Fixed** (George, 2026-10-11: Spotify
     started at 100 coming from Fixed to Hardware). In Fixed the DAC sits at
     full scale and no level is published; nothing playing afterwards meant
     nothing to put it back from, so it stayed at full scale and a source
     taking the device had no level to start under. It goes back to the level
     it had before Fixed, or - when there was none, as on a player started in
-    Fixed - to the *Starting volume*. None: neither is known."""
-    if before_raw is not None:
-        return before_raw
-    if start_max is not None:
-        return renderer_value_to_hardware_raw(renderer_percent_to_value(start_max, 100), 100)
-    return None
+    Fixed - to the *Starting volume*. None: neither is known.
+
+    `capped`: no louder than the *Starting volume* either - Fixed left
+    because the output changed (ADR-0198 F1, F2, F4)."""
+    start = (None if start_max is None
+             else renderer_value_to_hardware_raw(renderer_percent_to_value(start_max, 100), 100))
+    if before_raw is None:
+        return start
+    return min(before_raw, start) if capped and start is not None else before_raw
 
 
 def slider_percent_to_raw(percent: float) -> int:

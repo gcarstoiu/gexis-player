@@ -657,15 +657,20 @@ stereo regardless (ADR-0145, above).
 **The jack stands in for an HDMI output with nothing connected** (ADR-0141
 D5): `outputs.in_force(stored)` returns the stored output, or the jack while
 it is an HDMI port whose connector is not connected; every lookup in the core
-goes through it, so the chain, the mixer and the volume follow. `_fixed_wanted`
-is never true while the jack stands in (Fixed would be full level into
-headphones). `_watch_standin` polls every 3 s and calls `_switch_output` when
+goes through it, so the chain, the mixer and the volume follow. **A stored
+output that is not there at all** (a USB DAC or optical adapter off, unplugged
+or not found yet at boot) has `resolve`'s fallback standing in for it, and
+`in_force` says so too (ADR-0198 F1). `_fixed_wanted` is never true while
+another output stands in (Fixed would be full level into headphones or an
+amplifier); a start on a stand-in for a stored Fixed puts it at the *Starting
+volume*. `_watch_standin` polls every 3 s and calls `_switch_output` when
 the card in force changes under the same stored choice (`standin_due`);
 `_standin_note` is the Output row's note. It measures against what the last
 switch put in force (`output_seen`, set by `_switch_output` before its first
-await), and switches only under the `volume_change` lock, looking again once
-it holds it (Finding 125 #10): a user's own change of output is not taken
-for a port going or coming back and switched a second time.
+await, and by the start, so an output found before the watcher's first look
+is switched to), and switches only under the `volume_change` lock, looking
+again once it holds it (Finding 125 #10): a user's own change of output is
+not taken for a port going or coming back and switched a second time.
 
 Choosing one does not restart the core. The core first stops whoever is
 playing (`Supervisor.stop_active`, as a change of volume type does; George,
@@ -675,8 +680,14 @@ source is a new takeover under its *Starting volume*; the output row runs
 type takes, so the two never interleave. It then stops the renderers,
 rewrites `output.conf` (ALSA reads it only when a PCM is opened), frees its
 own mixer handles and libasound's cached configuration
-(`volume.forget_mixers`), makes the software control at the remembered level
-when Software is in force, and starts the renderers again. Renderer plugins
+(`volume.forget_mixers`), puts the new output's volume type in force -
+forced, whatever a group's mirrored state says, and only now, so Fixed's full
+scale reaches the new card and no other (ADR-0198 F2) - makes the software
+control at the remembered level when Software is in force, and starts the
+renderers again. An output that is not Fixed after one that was starts at the
+level before Fixed, no louder than the *Starting volume*
+(`level_after_fixed(..., capped=True)`), never at an app's recorded level
+(ADR-0198 F2, F4). Renderer plugins
 (Plexamp) are stopped and restarted with the built-ins, since they play
 through the same `output`; only sources that are switched on are restarted
 (`_restart_renderers()`), so a switched-off source stays off. Every level kept

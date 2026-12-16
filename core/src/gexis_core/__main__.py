@@ -1637,12 +1637,14 @@ async def main() -> None:
             await set_raw(volume_bridge.mixer_name, hardware_max())
         else:
             logger.info("output: variable - the device attenuates again")
-            if remote.level() is None and state_store.state.volume is None:
-                raw = level_after_fixed(before_fixed["raw"], _number("start_max"))
-                if raw is not None:
-                    logger.info("output: the DAC comes down from full scale to %s of %s", raw, hardware_max())
-                    await volume_bridge.write_hardware(raw)
-                    return
+            # The level to come back to, never an app's recorded level: in
+            # Fixed it played at full scale whatever its app said (a paused
+            # Spotify at 100 put the jack standing in at 0 dB, ADR-0198 F4).
+            raw = level_after_fixed(before_fixed["raw"], _number("start_max"))
+            if raw is not None:
+                logger.info("output: the DAC comes down from full scale to %s of %s", raw, hardware_max())
+                await volume_bridge.write_hardware(raw)
+                return
             _reapply_level()
 
     def _restrict_output_mode(output) -> None:
@@ -1704,18 +1706,19 @@ async def main() -> None:
             return
         software_on["value"] = chosen.software
 
-        # **Everything the user can see changes now, before the slow part**
-        # (George: *"Changing the output is slow at changing the volume
-        # output type. It should be nearly instant."*). None of it needs
-        # the sound card: the mode, the greyed option, the padlock and the
-        # visualiser button are all consequences of *which output was
-        # chosen*, which is already known.
+        # **What the user sees changes now, before the slow part** (George:
+        # *"Changing the output is slow at changing the volume output type.
+        # It should be nearly instant."*). None of it needs the sound card:
+        # the greyed option and the visualiser button are consequences of
+        # *which output was chosen*, which is already known. The volume type
+        # itself - Fixed's padlock - is put in force below, once the new card
+        # is the one written (ADR-0198 F2).
         alsa.set_card(chosen.card)
         old_scale = current_scale()
         use_scale(chosen.scale)
         volume_bridge.set_mixer_name(chosen.control or config.mixer_name)
-        # Before `_choose_output_mode`, whose Fixed takes the level to come
-        # back to from the published one.
+        # Before the volume type is put in force below, whose Fixed takes
+        # the level to come back to from the published one.
         _carry_levels(old_scale)
         # The monitor watches one card and was spawned for the old one; its
         # own loop restarts it, so ending it is enough to move it.
@@ -1725,7 +1728,6 @@ async def main() -> None:
         meters_chain["ok"] = (chosen.software or outputs.eq_in_path(chosen.card)
                               or outputs.needs_plug(chosen.card) is not True)
         _publish_meters()
-        _choose_output_mode()
         state_store.bump_settings_revision()
 
         # Long enough for the settings write to have been answered.
@@ -1755,11 +1757,23 @@ async def main() -> None:
             "systemctl", "stop", *RENDERER_UNITS, *_plugin_renderer_units(),
         )
         await stop.wait()
-        outputs.write(chosen, tuning=_tuning(), fixed=fixed_wanted["value"])
+        # **The new output's volume type is put in force here** (ADR-0198
+        # F2), forced: nothing of ours plays now and the next write reaches
+        # the new card. It waited for a stop that, on a group member showing
+        # the leader's "playing", never came - and before that, Fixed's full
+        # scale went through `output` to the old card.
+        wanted = _fixed_wanted()
+        outputs.write(chosen, tuning=_tuning(), fixed=wanted)
         # The mixer handles open on the old card are let go of: the next
         # write opens the new one's - before the equaliser follows, whose
         # give-back writes the new card's control (ADR-0162 D3 as amended).
         await forget_mixers()
+        if fixed_now["value"] and not wanted:
+            # ADR-0198 F1, F2, F4: an output that is not Fixed after one that
+            # was starts no louder than the Starting volume.
+            before_fixed["raw"] = level_after_fixed(before_fixed["raw"], _number("start_max"), capped=True)
+        fixed_wanted["value"] = wanted
+        await _apply_output_mode(force=True)
         await _equaliser_follows(chosen)
         # ADR-0124: **the software level in place before anything can play**
         # - on every change of output, not only when the row is switched on
@@ -1964,17 +1978,14 @@ async def main() -> None:
         state_store.bump_settings_revision()
 
     def _fixed_wanted() -> bool:
-        """Fixed, as chosen - except on the jack standing in for an HDMI
-        output (ADR-0141 D5, George, 2026-10-12): Fixed there would be full
-        level into whatever is plugged in, headphones included, so it plays
-        on its own control from the level to come back to, the Starting
-        volume's. The stored choice stays Fixed for when the port is back."""
+        """Fixed, as chosen - except on an output standing in for the chosen
+        one: the jack for an HDMI output (ADR-0141 D5, George, 2026-10-12),
+        or another for a USB DAC that is not there (ADR-0198 F1). Fixed there
+        would be full level into whatever is plugged in, headphones included,
+        so it plays on its own control from the level to come back to, the
+        Starting volume's. The stored choice stays Fixed for when it is back."""
         return (settings.value(VOLUME_KEY) == FIXED
                 and not outputs.in_force(settings.value("output_device"))[1])
-
-    def _choose_output_mode(value=None) -> None:
-        fixed_wanted["value"] = _fixed_wanted()
-        asyncio.ensure_future(_apply_output_mode())
 
     volume_change = asyncio.Lock()
 
@@ -2475,11 +2486,18 @@ async def main() -> None:
         return {FIXED: f"{fixed} DSD files play natively on {chosen.label}.".strip()}
 
     def _standin_note() -> str | None:
-        """The Output row's note while the jack stands in; None otherwise."""
-        stored = outputs.resolve(settings_store.get("output_device"))
-        if stored is None or not outputs.in_force(settings_store.get("output_device"))[1]:
+        """The Output row's note while another output stands in for the
+        chosen one; None otherwise."""
+        chosen = settings_store.get("output_device")
+        playing, standing = outputs.in_force(chosen)
+        if playing is None or not standing:
             return None
-        return (f"{stored.label} has nothing connected, so the headphone jack plays until it is back. "
+        stored = outputs.resolve(chosen)
+        if stored is not None and stored.card != playing.card:
+            return (f"{stored.label} has nothing connected, so the headphone jack plays until it is back. "
+                    "While it stands in, its volume is its own, not Fixed.")
+        # ADR-0198 F1: the chosen output is not here at all.
+        return (f"{chosen.split(outputs.SEP)[0]} is not connected, so {playing.label} plays until it is back. "
                 "While it stands in, its volume is its own, not Fixed.")
 
     async def _watch_standin(every: float = 3.0) -> None:
@@ -2516,8 +2534,8 @@ async def main() -> None:
                     continue
                 if not standin_due(output_seen["value"], now):
                     continue
-                logger.info("outputs: %s", "the HDMI output has nothing connected; the jack stands in"
-                            if now[2] else "the HDMI output is back; switching to it")
+                logger.info("outputs: %s", "the chosen output cannot play; another stands in"
+                            if now[2] else "the chosen output is back; switching to it")
                 state_store.bump_settings_revision()
                 await _switch_output()
 
@@ -4062,6 +4080,16 @@ async def main() -> None:
     # only ever applied when an output forced it (found 2026-10-07).
     if fixed_wanted["value"]:
         asyncio.ensure_future(_apply_output_mode())
+    elif standing_in and volume_mode(settings_store.get(VOLUME_KEY), card_output) == FIXED:
+        # ADR-0198 F1: standing in for an output on Fixed, its control held
+        # whatever it had - full scale, after Fixed on it before.
+        start_raw = level_after_fixed(None, _number("start_max"))
+        if start_raw is not None:
+            asyncio.ensure_future(volume_bridge.write_hardware(start_raw))
+    # ADR-0198 F1: what this start put in force, which the stand-in watcher
+    # measures against - an output found before its first look (a DAC
+    # enumerating late) was taken for one already in force.
+    output_seen["value"] = (settings.value("output_device"), card_output.card if card_output else None, standing_in)
 
     meters_chain["ok"] = meters_available
     _publish_meters()

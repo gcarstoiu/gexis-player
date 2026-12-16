@@ -56,7 +56,7 @@ def test_a_change_of_output_carries_every_kept_level_to_the_new_scale():
     to the DAC, up to full scale)."""
     switch = _closure("_switch_output")
     assert switch.index("use_scale(") < switch.index("_carry_levels(") < switch.index(
-        "_choose_output_mode("
+        "_apply_output_mode(force=True)"
     )
     carry = _closure("_carry_levels")
     for needle in ("forget_position()", "mute.carry(", "before_fixed['raw'] = carry_raw(",
