@@ -804,7 +804,7 @@ class Multiroom:
             return
         if active == self._wants_lead and time.monotonic() - self._wants_since < LEAD_WAIT_S:
             return
-        if self._in_lyrions_sync(record):
+        if self._in_lyrions_sync(record) and not self._left_on_lyrion(record):
             # Lyrion plays the leader's player too, whose state may not say so
             # yet: stopping it here would pause the sync everywhere.
             return
@@ -813,6 +813,15 @@ class Multiroom:
             if leader_state.get("active") == "lms" or not self.peers.reachable.get(record.leader):
                 return
         await self._stop_own("another player leads the group")
+
+    def _left_on_lyrion(self, record: Record) -> bool:
+        """**The leader plays another source, and Lyrion here nothing**
+        (ADR-0198 F13): its release paused the sync and switched only its
+        own player off, so this one's, paused in it, is not the group's."""
+        leader = self.peers.states.get(record.leader) or {}
+        if not self.peers.reachable.get(record.leader) or leader.get("active") in (None, "lms"):
+            return False
+        return self._store.own().metadata.transport != "playing"
 
     # -- Lyrion's own sync (D2, decision 10) ------------------------------------------------
 

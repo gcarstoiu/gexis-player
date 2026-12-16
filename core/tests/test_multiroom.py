@@ -121,7 +121,9 @@ class Player:
             was, self.active = self.active, None
             if was:
                 self.stopped.append(was)
+                # As the supervisor's `on_active_change`.
                 self.store.set_active(None)
+                self.room.on_local_active(None)
             return was
 
         async def rechain():
@@ -886,3 +888,88 @@ async def test_without_the_groups_loopback_arbitration_asks_about_the_players_ow
     assert alsa.renderers_card() == "sndrpihifiberry"
     assert kitchen.snap.host == "living.local", "it hears the group"
     assert kitchen.rechains == 1, "the fallback's chain written once"
+
+
+async def _playing_lyrion(tmp_path, ids):
+    """A group of one Lyrion server playing Lyrion in Lyrion's own sync, led
+    by the first of `ids`."""
+    server = LyrionServer()
+    net = Net(tmp_path)
+    players = {}
+    for pid in ids:
+        players[pid] = net.add(pid, pid.title(), lyrion=("server-uuid", f"player-{pid}"))
+        server.take(players[pid], f"player-{pid}")
+    await net.settle()
+    leader = players[ids[0]]
+    for pid in ids[1:]:
+        await leader.room.join(pid)
+        await net.settle()
+    leader.play("lms")
+    for pid in ids[1:]:
+        players[pid].room.peers.states[ids[0]] = {"active": "lms"}
+        players[pid].play("lms")
+    await net.settle()
+    assert server.sync_of(f"player-{ids[0]}") == {f"player-{pid}" for pid in ids}
+    assert all(p.room.chain == outputs.BUT_LYRION and p.snap.host is None for p in players.values())
+    return server, net, players
+
+
+def _heard(player, other):
+    """`other`'s `/state` as `player`'s WebSocket to it brings it."""
+    player.room.peers.states[other.member.id] = other.store.state.to_json()
+    player.room.peers.reachable[other.member.id] = True
+    player.room._changed()
+
+
+PAUSED_LMS = TrackMetadata(transport="paused", source_type="lms")
+
+
+async def test_a_member_left_on_paused_lyrion_follows_the_leader_to_another_source(tmp_path):
+    """ADR-0198 F13: Spotify cast to the leader of a group playing Lyrion in
+    Lyrion's own sync. The leader's release paused the whole sync and
+    switched only its own player off; the member's stayed on, paused, still
+    in the sync, and the member stayed on it, silent."""
+    server, net, p = await _playing_lyrion(tmp_path, ["living", "kitchen"])
+    living, kitchen = p["living"], p["kitchen"]
+    server.paused |= server.sync_of("player-living")
+    living.play("spotify")
+    kitchen.store.set_metadata("lms", PAUSED_LMS)
+    _heard(kitchen, living)
+    for _ in range(2):
+        await net.settle()
+    assert kitchen.stopped == ["lms"], "its paused Lyrion is not the group's music (C1)"
+    assert kitchen.snap.host == "living.local"
+    assert living.room.record.leader == "living" and living.stopped == []
+
+
+async def test_in_a_group_of_three_another_source_on_a_member_takes_every_member_off_lyrion(tmp_path):
+    """ADR-0198 F13: Spotify started on one member of three playing Lyrion
+    in its sync. The old leader stopped its own (C1); the third stayed on
+    the paused sync."""
+    server, net, p = await _playing_lyrion(tmp_path, ["living", "kitchen", "study"])
+    living, kitchen, study = p["living"], p["kitchen"], p["study"]
+    server.paused |= server.sync_of("player-kitchen")
+    kitchen.play("spotify")
+    living.store.set_metadata("lms", PAUSED_LMS)
+    study.store.set_metadata("lms", PAUSED_LMS)
+    await net.settle()
+    assert kitchen.room.record.leader == "kitchen"
+    _heard(living, kitchen)
+    _heard(study, kitchen)
+    for _ in range(2):
+        await net.settle()
+    assert living.stopped == ["lms"] and study.stopped == ["lms"]
+    assert living.snap.host == study.snap.host == "kitchen.local"
+
+
+async def test_lyrion_playing_in_the_sync_is_not_stopped_on_the_leaders_late_word(tmp_path):
+    """The other side of F13: Lyrion started again on the leader, whose
+    state a member has not heard yet - its own Lyrion, playing in the sync,
+    is the group's music, and its stop would pause the sync everywhere."""
+    server, net, p = await _playing_lyrion(tmp_path, ["living", "kitchen"])
+    kitchen = p["kitchen"]
+    kitchen.room.peers.states["living"] = {"active": "spotify"}
+    kitchen.room._changed()
+    for _ in range(2):
+        await net.settle()
+    assert kitchen.stopped == [] and not server.paused

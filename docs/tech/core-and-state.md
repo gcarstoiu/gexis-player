@@ -1126,7 +1126,10 @@ phone only.
   the lead once that source's transport is *playing* (a source that only
   came up active, as Lyrion does at a core's start, never leads). A
   member's own source still active after another leads is stopped
-  (`_settle`), unless it is Lyrion playing in the group's own sync.
+  (`_settle`), unless it is Lyrion in the group's own sync - and that too
+  once the leader plays another source and Lyrion here plays nothing: the
+  leader's release paused the sync and switched only its own player off
+  (ADR-0198 F13).
 - **The members' states, live** (`group.Peers`): one WebSocket to each other
   member's `/state`. From them: each member's level, mute and Fixed for the
   group volume, who is reachable (C2: the leader gone, the group is

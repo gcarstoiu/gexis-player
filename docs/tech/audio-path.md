@@ -1153,7 +1153,10 @@ leader's snapserver → network (FLAC, 32 bits) → each member's snapclient →
   without Lyrion, or on another server, is in the group (C3), the leader
   takes the members' players out of its sync; until then a member's Lyrion
   still in it is not stopped, as Lyrion's pause there pauses the leader
-  too.
+  too. Once the leader plays another source, its release has paused the
+  sync and switched only its own player off: a member's Lyrion that plays
+  nothing is stopped then, and the member hears the leader's stream
+  (ADR-0198 F13).
 - **The units are the player's own.** Debian's `snapserver.service` and
   `snapclient.service` enable and start themselves on install, and the
   client would play to ALSA's default, which is `output`: `gexis-system`
