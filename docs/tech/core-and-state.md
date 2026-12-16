@@ -648,7 +648,7 @@ what the two limits allow, so the next answer does not trip it again. Freed
 pages from `RECLAIM_MIN_BYTES` (1 MiB) on are handed back to the filesystem:
 new files use incremental auto-vacuum, and an existing file is `VACUUM`ed
 once, the first time, while the event loop's reads miss and its writes are
-skipped rather than wait. A read notes `used_at` in memory and it is written
+skipped rather than wait - the answers' and the notes' (ADR-0199 B8). A read notes `used_at` in memory and it is written
 with the next write, so a cache hit costs no commit. `Cache.keep_tidy` runs
 it at start and every `TIDY_EVERY_S` (an hour), in a worker thread on a
 connection of its own. The `notes` table is not trimmed. A backup carries

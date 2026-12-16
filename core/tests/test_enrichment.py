@@ -825,6 +825,32 @@ def test_a_read_while_the_file_is_compacted_is_a_miss_not_a_wait():
     assert cache.get(KEY, "lms") is None and cache.get(KEY, "lrclib") is not None
 
 
+def test_a_note_while_the_file_is_compacted_is_a_miss_and_not_written(tmp_path):
+    """ADR-0199 B8: the notes (artist photos, the album grid's) pass the
+    compaction by as the answers do: with the file locked by the VACUUM, a
+    read is a miss and a write waits for the next, at once - neither waits
+    out the lock's 5 s nor fails."""
+    import sqlite3
+    import time
+
+    cache = Cache(tmp_path / "enrichment.db")
+    cache.remember("artistphoto", "1", "u")
+    vacuum = sqlite3.connect(tmp_path / "enrichment.db")
+    vacuum.execute("BEGIN EXCLUSIVE")              # as the VACUUM holds it
+    cache._compacting.set()
+    start = time.monotonic()
+    with pytest.raises(KeyError):
+        cache.recall("artistphoto", "1")
+    cache.remember("artistphoto", "2", "v")
+    assert time.monotonic() - start < 1
+    vacuum.rollback()
+    vacuum.close()
+    cache._compacting.clear()
+    assert cache.recall("artistphoto", "1") == "u"
+    with pytest.raises(KeyError):
+        cache.recall("artistphoto", "2")
+
+
 # --- a provider behind another; the lyrics as one set (ADR-0184, fourth step)
 
 
