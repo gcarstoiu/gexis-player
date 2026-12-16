@@ -973,3 +973,64 @@ async def test_lyrion_playing_in_the_sync_is_not_stopped_on_the_leaders_late_wor
     for _ in range(2):
         await net.settle()
     assert kitchen.stopped == [] and not server.paused
+
+
+async def test_a_member_the_leader_takes_out_of_lyrions_sync_stays_in_the_group(tmp_path):
+    """ADR-0198 F14: the leader moved to the all-Snapcast chain (C3) before
+    a member did - here one that cannot reach the player joining, which has
+    no Lyrion - and took the member out of Lyrion's sync. The member read
+    that as an unsync made in a Lyrion app and left the group."""
+    server = LyrionServer()
+    net = Net(tmp_path)
+    living = net.add("living", "Living Room", lyrion=("server-uuid", "player-a"))
+    kitchen = net.add("kitchen", "Kitchen", lyrion=("server-uuid", "player-b"))
+    net.add("study", "Study")
+    server.take(living, "player-a")
+    server.take(kitchen, "player-b")
+    status_of = kitchen.room._players.status_of
+    kitchen.room._players.status_of = lambda pid: None if pid == "study" else status_of(pid)
+
+    async def settle():
+        await net.settle()
+        kitchen.room._statuses = {k: v for k, v in kitchen.room._statuses.items() if k != "study"}
+    lms = living.room._lms
+    unsync = lms.unsync
+
+    async def unsync_pushed(other=None):
+        # Lyrion's own push reaches the member after the leader's state does.
+        done = await unsync(other)
+        if other == "player-b":
+            kitchen.room.peers.states["living"] = living.store.state.to_json()
+            kitchen.room.on_lyrion_sync(None, ())
+        return done
+    lms.unsync = unsync_pushed
+    await settle()
+    await living.room.join("kitchen")
+    await settle()
+    assert kitchen.room.chain == outputs.BUT_LYRION
+    await living.room.join("study")
+    for _ in range(3):
+        await settle()
+    assert living.room.chain == outputs.ALL and server.unsynced == ["player-b"]
+    assert kitchen.room.record is not None
+    assert [m.id for m in living.room.record.members] == ["living", "kitchen", "study"]
+    # Its own round, still without Study: the leader's word settles the chain.
+    await kitchen.room._seen(dict(kitchen.room._statuses))
+    assert kitchen.room.chain == outputs.ALL
+
+
+async def test_a_member_unsynced_in_a_lyrion_app_still_leaves_the_group(tmp_path):
+    """Decision 10, beside F14: the group still Lyrion's sync on the leader,
+    an unsync is a person's, and the member leaves."""
+    net = Net(tmp_path)
+    living = net.add("living", "Living Room", lyrion=("server-uuid", "player-a"))
+    kitchen = net.add("kitchen", "Kitchen", lyrion=("server-uuid", "player-b"))
+    await net.settle()
+    await living.room.join("kitchen")
+    await net.settle()
+    _heard(kitchen, living)
+    await net.settle()
+    kitchen.room.on_lyrion_sync(None, ())
+    for _ in range(2):
+        await net.settle()
+    assert kitchen.room.record is None and living.room.record is None, "a group of two ends"

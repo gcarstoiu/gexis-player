@@ -560,6 +560,14 @@ class Multiroom:
             servers.add(lyrion["server"])
         return outputs.BUT_LYRION if len(servers) == 1 else outputs.ALL
 
+    def _leaders_chain(self, record: Record) -> str | None:
+        """The group's chain as its leader says it (ADR-0198 F14): it can
+        move before a member that has not heard what it has."""
+        if record.leader == self.group.me or not self.peers.reachable.get(record.leader):
+            return None
+        chain = ((self.peers.states.get(record.leader) or {}).get("group") or {}).get("chain")
+        return chain if chain in (outputs.ALL, outputs.BUT_LYRION) else None
+
     async def _apply(self, old: Record | None, new: Record | None) -> None:
         me = self.group.me
         if new is not None:
@@ -761,6 +769,7 @@ class Multiroom:
             view["title"] = own["metadata"].get("title")
             view["silent"] = False
             view["rate"] = self.snap.rate
+            view["chain"] = self.chain
         self._store.set_group(view)
 
     def _tell_others(self, record: Record | None) -> None:
@@ -840,6 +849,8 @@ class Multiroom:
             members = {(self._lyrion_of(m.id) or {}).get("player") for m in self._others(record)}
             synced = set(lms.sync_group[1]) & members
             if synced:
+                # The members hear the chain before Lyrion's word (ADR-0198 F14).
+                self._publish(record)
                 self._lms_commanded = time.monotonic()
                 for player in sorted(synced):
                     await lms.unsync(player)
@@ -879,6 +890,16 @@ class Multiroom:
         gexis = sorted(by_player[p] for p in others if p in by_player)
         record = self.group.record
         if not others:
+            if (record is not None and self.chain == outputs.BUT_LYRION
+                    and self._leaders_chain(record) == outputs.ALL):
+                # ADR-0198 F14: the leader's own unsync (C3), its chain moved
+                # ahead of this one's - not one made in a Lyrion app.
+                logger.info("multiroom: taken out of Lyrion's sync by the leader; the group's chain is now %s",
+                            outputs.ALL)
+                await self._set_chain(outputs.ALL)
+                await self._listen()
+                self._changed()
+                return
             # Unsynced in Lyrion: out of the group here too.
             if record is not None and self.chain == outputs.BUT_LYRION:
                 logger.info("multiroom: unsynced in Lyrion; leaving the group")

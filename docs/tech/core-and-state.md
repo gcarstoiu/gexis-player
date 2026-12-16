@@ -1149,9 +1149,14 @@ phone only.
 - **Lyrion's syncs are groups** (decision 10): the LMS adapter reports its
   player's `sync_master` and `sync_slaves` from the status push; a sync seen
   that was not ours (6 s after our own commands are ours) groups the Gexis
-  players synced (Lyrion's master acts), and a player unsynced there leaves.
+  players synced (Lyrion's master acts), and a player unsynced there leaves,
+  unless the leader's view says its chain is `all` (C3): then the unsync
+  was the leader's, made before this player's own round moved it, and the
+  player takes that chain (ADR-0198 F14; the leader publishes its view
+  before it unsyncs).
 - `/state` carries the group as `group` (`group.view`); `/player/status` adds
   `multiroom` (the group API's version: a player without it cannot be
   joined), `port`, `group` (id, revision, leader, members' names), `lyrion`
-  (its server's id and its player's) and its `volume` and `fixed`.
+  (its server's id and its player's) and its `volume` and `fixed`. The
+  leader's `group` view also carries the stream's `rate` and its `chain`.
 
