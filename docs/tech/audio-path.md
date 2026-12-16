@@ -179,8 +179,12 @@ Notes per renderer:
   `bluealsa-aplay --pcm=output --volume=none` keeps bluealsa in pass-through
   mode: no software volume, and no mixer for it to write. The core reads and
   writes the phone's level directly over bluealsa's D-Bus API
-  (`bluealsa_volume.py`, ADR-0054 §1). Pairing is confirmed on the panel by
-  the core's own BlueZ agent (ADR-0045).
+  (`bluealsa_volume.py`, ADR-0054 §1). With two phones it follows one, the
+  one playing (ADR-0198 F6): the adapter tells it each phone's player status
+  (`on_playing`); a phone connecting while the followed one plays is not
+  followed, one that starts playing while the followed one does not is, and
+  when the followed phone leaves the other is. Pairing is confirmed on the
+  panel by the core's own BlueZ agent (ADR-0045).
 - **Plexamp** is not in the image: since ADR-0174 it is a plugin from the
   catalogue (`gcarstoiu/gexis-plexamp`), run by the sandbox's renderer unit,
   `gexis-uploaded-renderer@plexamp.service`. The plugin downloads Plexamp
@@ -484,7 +488,10 @@ ADR-0053 and ADR-0054:
    A renderer handed its level (Spotify, Spotify Soloist, a plugin declaring
    `volume_handed`) gets the level playing, capped at `start_max`, at once;
    for 3 s after that nothing it reports moves the sound or is answered - a
-   *quiet* hold, armed whether or not the DAC came down. When they are up,
+   *quiet* hold, armed whether or not the DAC came down, and armed first:
+   before the DAC comes down and before the renderer is asked its scale, so
+   a report in between, or a step the supervisor cuts off at 2 s, is held
+   too (ADR-0198 F3). When they are up,
    `_close_hold` hands the level once more if the renderer's last report lay
    more than a phone step (7 of 100) from the level playing, so the phone
    ends showing what plays. The first report within a step of a level handed,
@@ -507,7 +514,8 @@ ADR-0053 and ADR-0054:
    `start_max` is handed back only when the sender was above it, answered
    once more if a higher one repeats within 3 s. Not yet known, the DAC is
    no louder than `start_max` while the core waits up to 3 s for the first
-   report.
+   report. The cap holds from the start of the step, before any write
+   (ADR-0198 F3).
 
 ```mermaid
 flowchart TB
@@ -560,11 +568,18 @@ Mechanics behind the picture:
 - **Ceiling.** `max_ceiling` (a percentage) shifts the top of every scale down
   rather than clipping, so 100 in any app means the ceiling (ADR-0052 §3).
 - **Mute** remembers the level and writes silence, the bottom of the
-  control's range; any other change ends mute (ADR-0034). **With Fixed**
+  control's range; any other change ends mute (ADR-0034). A new *Maximum
+  volume* or curve is no change of level: it moves the level unmuting gives
+  back, and the mute stays (`Mute.keep`, ADR-0198 F5). **With Fixed**
   (ADR-0165) it writes the control's silence straight to it
   (`VolumeBridge.write_fixed`, the echo window armed, so no renderer is told)
   and full scale back; an output with no control of its own has no mute. A
-  change of volume type or of output, or a restart, ends it.
+  change of volume type or of output, or a restart, ends it. **A mute from
+  Lyrion** (a Lyrion app, Home Assistant's Squeezebox integration) arrives as
+  a negative `mixer volume`: `LmsAdapter` tells `on_mute_change`, which mutes
+  the output while Lyrion holds the device, and a player muted there takes
+  the device muted; the level waits for the unmute, which reports it again
+  (ADR-0198 F8).
 - **Single-value controls are read.** A control with one value (the jack's
   `PCM`, many USB DACs) prints as `Mono:` rather than `Front Left:`, and both
   forms are parsed.
@@ -650,15 +665,20 @@ stereo regardless (ADR-0145, above).
 **The jack stands in for an HDMI output with nothing connected** (ADR-0141
 D5): `outputs.in_force(stored)` returns the stored output, or the jack while
 it is an HDMI port whose connector is not connected; every lookup in the core
-goes through it, so the chain, the mixer and the volume follow. `_fixed_wanted`
-is never true while the jack stands in (Fixed would be full level into
-headphones). `_watch_standin` polls every 3 s and calls `_switch_output` when
+goes through it, so the chain, the mixer and the volume follow. **A stored
+output that is not there at all** (a USB DAC or optical adapter off, unplugged
+or not found yet at boot) has `resolve`'s fallback standing in for it, and
+`in_force` says so too (ADR-0198 F1). `_fixed_wanted` is never true while
+another output stands in (Fixed would be full level into headphones or an
+amplifier); a start on a stand-in for a stored Fixed puts it at the *Starting
+volume*. `_watch_standin` polls every 3 s and calls `_switch_output` when
 the card in force changes under the same stored choice (`standin_due`);
 `_standin_note` is the Output row's note. It measures against what the last
 switch put in force (`output_seen`, set by `_switch_output` before its first
-await), and switches only under the `volume_change` lock, looking again once
-it holds it (Finding 125 #10): a user's own change of output is not taken
-for a port going or coming back and switched a second time.
+await, and by the start, so an output found before the watcher's first look
+is switched to), and switches only under the `volume_change` lock, looking
+again once it holds it (Finding 125 #10): a user's own change of output is
+not taken for a port going or coming back and switched a second time.
 
 Choosing one does not restart the core. The core first stops whoever is
 playing (`Supervisor.stop_active`, as a change of volume type does; George,
@@ -668,8 +688,14 @@ source is a new takeover under its *Starting volume*; the output row runs
 type takes, so the two never interleave. It then stops the renderers,
 rewrites `output.conf` (ALSA reads it only when a PCM is opened), frees its
 own mixer handles and libasound's cached configuration
-(`volume.forget_mixers`), makes the software control at the remembered level
-when Software is in force, and starts the renderers again. Renderer plugins
+(`volume.forget_mixers`), puts the new output's volume type in force -
+forced, whatever a group's mirrored state says, and only now, so Fixed's full
+scale reaches the new card and no other (ADR-0198 F2) - makes the software
+control at the remembered level when Software is in force, and starts the
+renderers again. An output that is not Fixed after one that was starts at the
+level before Fixed, no louder than the *Starting volume*
+(`level_after_fixed(..., capped=True)`), never at an app's recorded level
+(ADR-0198 F2, F4). Renderer plugins
 (Plexamp) are stopped and restarted with the built-ins, since they play
 through the same `output`; only sources that are switched on are restarted
 (`_restart_renderers()`), so a switched-off source stays off. Every level kept

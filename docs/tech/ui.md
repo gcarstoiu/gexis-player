@@ -224,7 +224,12 @@ The group's sliders (`group/panelSlider.js`: the panel's drawer and the
 bar's member cards) wait for 8 px of movement, as the tray's own slider does:
 mostly sideways is the slider, from where the finger landed; mostly up or
 down is not, and on the panel the list or the drawer scrolls; a tap sets the
-level as it lifts.
+level as it lifts. The phone's volume bars take the same rule (ADR-0198 F7):
+the remote's bar (`VolumeRow.svelte`) and the group volume sheet's
+(`GroupSheet.svelte`). The remote's bar and a member's are `touch-action:
+pan-y`, so a swipe that starts on one scrolls the Remote page or the members'
+list; on the sheet's *All* bar a swipe down pulls the sheet, whose pull now
+sees the pointerdown the bars used to stop.
 
 ### The equaliser (ADR-0162)
 

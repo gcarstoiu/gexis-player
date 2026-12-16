@@ -17,6 +17,7 @@
     setMemberVolume, stepped,
   } from '../../lib/group.svelte.js';
   import { SheetPull } from './sheetPull.svelte.js';
+  import { track } from '../group/panelSlider.js';
 
   let { open = false, onclose = () => {}, onsay = () => {} } = $props();
 
@@ -43,21 +44,17 @@
   const allLevel = $derived(allDrag ? Math.round(allDrag.target) : (g?.level ?? 0));
   const allMuted = $derived(!allDrag && !!g?.muted);
 
-  function ratio(event, el) {
-    const r = el.getBoundingClientRect();
-    return Math.max(0, Math.min(1, (event.clientX - r.left) / r.width));
-  }
-  function allDown(event) {
-    event.stopPropagation();
+  //: ADR-0198 F7: a tap or a drag along a bar sets its level, not a swipe
+  //: that began on it - down is the sheet's, or the list's (panelSlider.js).
+  const allTrack = track((percent, first) => {
     if (!g || allFixed) return;
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-    allDrag = { from: dragStart(g), target: 0, el: event.currentTarget };
-    allMove(event);
-  }
-  function allMove(event) {
-    if (!allDrag || allDrag.up) return;
-    allDrag.target = ratio(event, allDrag.el) * 100;
+    if (first) allDrag = { from: dragStart(g), target: percent, el: null };
+    allDrag.target = percent;
     allSender.send(allDrag.target, allDrag.from);
+  }, () => allUp());
+  function allDown(event) {
+    if (!g || allFixed) return;
+    allTrack.down(event);
   }
   //: A scroll along it (lib/scrollSlide.js), 2 a step, held as a drag is.
   function allStep(step) {
@@ -83,17 +80,21 @@
     if (allDrag && m.id in allDrag.from) return stepped(allDrag.from, allDrag.target)[m.id];
     return m.volume ?? 0;
   }
+  //: The member whose bar the finger landed on.
+  let touched = null;
+  const memberTrack = track((percent, first) => {
+    const m = touched;
+    if (!m) return;
+    if (first) {
+      memberDrag = { id: m.id, level: percent, el: null };
+      if (m.muted) setMemberMute(m.id, false).catch(told);
+    }
+    memberDrag.level = percent;
+    memberSender.send(m.id, percent);
+  }, () => memberUp());
   function memberDown(event, m) {
-    event.stopPropagation();
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-    memberDrag = { id: m.id, level: m.volume ?? 0, el: event.currentTarget };
-    if (m.muted) setMemberMute(m.id, false).catch(told);
-    memberMove(event);
-  }
-  function memberMove(event) {
-    if (!memberDrag || memberDrag.up) return;
-    memberDrag.level = Math.round(ratio(event, memberDrag.el) * 100);
-    memberSender.send(memberDrag.id, memberDrag.level);
+    touched = m;
+    memberTrack.down(event);
   }
   function memberStep(m, step) {
     if (m.muted && memberDrag?.id !== m.id) setMemberMute(m.id, false).catch(told);
@@ -131,7 +132,8 @@
       <span class="all__name">All</span>
       <div class="all__bar" role="slider" tabindex="0" aria-label="Group volume" aria-valuemin="0" aria-valuemax="100"
            aria-valuenow={allLevel} data-step="2" ondpadstep={(e) => allStep(e.detail.step)}
-           onpointerdown={allDown} onpointermove={allMove} onpointerup={allUp} onpointercancel={allUp}>
+           onpointerdown={allDown} onpointermove={allTrack.move} onpointerup={allTrack.up}
+           onpointercancel={allTrack.up}>
         <span class="fill" class:is-muted={allMuted} style:width={`${allFixed ? 0 : allLevel}%`}></span>
         <span class="value" class:is-dark={!allMuted && allLevel > 86}>{allFixed ? 'Fixed' : allMuted ? 'Off' : allLevel}</span>
       </div>
@@ -163,8 +165,8 @@
             <div class="bar" role="slider" tabindex="0" aria-label={`${m.name} volume`} aria-valuemin="0"
                  aria-valuemax="100" aria-valuenow={muted ? 0 : level} data-step="2"
                  ondpadstep={(e) => memberStep(m, e.detail.step)}
-                 onpointerdown={(e) => memberDown(e, m)} onpointermove={memberMove} onpointerup={memberUp}
-                 onpointercancel={memberUp}>
+                 onpointerdown={(e) => memberDown(e, m)} onpointermove={memberTrack.move}
+                 onpointerup={memberTrack.up} onpointercancel={memberTrack.up}>
               <span class="fill" class:is-muted={muted} style:width={`${level}%`}></span>
               <button class="mute" class:is-dark={!muted && level > 14} type="button" aria-label={muted ? 'Unmute' : 'Mute'}
                       aria-pressed={muted} onpointerdown={(e) => e.stopPropagation()}
@@ -283,6 +285,7 @@
     background: var(--remote-vol-ground);
     overflow: hidden;
     cursor: pointer;
+    /* Down is the sheet's pull, from the pointer's moves (ADR-0198 F7). */
     touch-action: none;
     outline: none;
   }
@@ -293,6 +296,8 @@
   }
   .bar {
     height: 36px;
+    /* A member's: up and down is the list's (ADR-0198 F7). */
+    touch-action: pan-y;
   }
   .fill {
     position: absolute;

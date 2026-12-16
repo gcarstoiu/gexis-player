@@ -160,6 +160,8 @@ class BluetoothAdapter(Adapter):
         self._player_path: str | None = None
         self._on_metadata: Callable[[TrackMetadata], None] | None = None
         self._on_availability: Callable[[bool], None] | None = None
+        #: ADR-0198 F6: told which phone plays, for the volume to follow it.
+        self._on_playing: Callable[[str, bool], None] | None = None
         #: Track dict and Position (ms) are separate D-Bus properties that
         #: can change independently - merged the same way Spotify's
         #: "seek" event merges onto its last "metadata" event, so a
@@ -181,6 +183,16 @@ class BluetoothAdapter(Adapter):
     def on_metadata_change(self, callback: Callable[[TrackMetadata], None]) -> None:
         """state.py hooks in here (Phase 3 criterion 1)."""
         self._on_metadata = callback
+
+    def on_playing(self, callback: Callable[[str, bool], None]) -> None:
+        """ADR-0198 F6: `callback(device_path, playing)` as each phone's
+        player says whether it plays - when it connects and as it changes."""
+        self._on_playing = callback
+
+    def _tell_playing(self, player_path: str, status) -> None:
+        if self._on_playing is not None and status is not None:
+            self._on_playing(self._device_path_for_player(player_path),
+                             TRANSPORT_STATUS.get(status) == "playing")
 
     def on_availability_change(self, callback: Callable[[bool], None]) -> None:
         """George's decision, 2026-09-12: "available" means BlueZ is
@@ -243,6 +255,7 @@ class BluetoothAdapter(Adapter):
                 self._player_path = path
                 logger.info("bluetooth: MediaPlayer1 already present at %s on startup", path)
                 self._seed_metadata(ifaces[MEDIA_PLAYER_IFACE])
+                self._tell_playing(path, _unwrap(ifaces[MEDIA_PLAYER_IFACE]).get("Status"))
                 asyncio.create_task(self._attach_media_player(path, on_acquire))
                 self._acquire_if_already_playing(ifaces[MEDIA_PLAYER_IFACE], on_acquire)
             if MEDIA_TRANSPORT_IFACE in ifaces:
@@ -272,6 +285,7 @@ class BluetoothAdapter(Adapter):
             self._player_path = path
             logger.info("bluetooth: MediaPlayer1 appeared at %s (acquisition)", path)
             self._seed_metadata(interfaces[MEDIA_PLAYER_IFACE])
+            self._tell_playing(path, _unwrap(interfaces[MEDIA_PLAYER_IFACE]).get("Status"))
             asyncio.create_task(self._attach_media_player(path, on_acquire))
             on_acquire()
         if MEDIA_TRANSPORT_IFACE in interfaces:
@@ -402,6 +416,7 @@ class BluetoothAdapter(Adapter):
             if "Status" in changed:
                 was = self._last_transport
                 self._last_transport = TRANSPORT_STATUS.get(changed["Status"])
+                self._tell_playing(player_path, changed["Status"])
                 # **Play on the phone takes the device** (2026-10-07, George on
                 # guestpi: the volume "was 0 then nothing was heard, but then
                 # as soon as I pushed the volume a bit higher then the volume

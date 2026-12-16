@@ -150,7 +150,9 @@ A change made elsewhere (a phone, a Lyrion app) can open the drawer too
 (*Settings → Display → Show volume when changed elsewhere*); a drawer opened
 that way closes by itself after *Volume drawer auto-hide*, stays open while
 the phone's pointer rests on it, and ignores touches for a moment, so a tap
-meant for what was under it does not set the level.
+meant for what was under it does not set the level. While Lyrion plays,
+muting the player in a Lyrion app or from Home Assistant mutes it here too,
+and unmuting there brings the level back.
 
 With **Volume** set to *Fixed*, the player always plays at full level
 for an amplifier that sets the volume; the button then shows a padlock and
@@ -384,6 +386,10 @@ volume. Spotify starts at the level that was playing, if that is lower, and
 the phone's slider moves to it; what the phone sends in the first three
 seconds does not change the sound. AirPlay starts at the iPhone's own level,
 if that is lower.
+
+With two phones connected over Bluetooth, the volume follows the one
+playing: a second phone connecting does not change it, and the panel's
+volume drives the phone that plays.
 
 ### Spotify
 
@@ -824,8 +830,10 @@ For a player with a screen, the remote has, from the top:
   or back to the strip when it is up) and **Room** (the Home Assistant
   dashboard, once its address is set). While in standby the views are dimmed,
   and any of them, a corner or the touch area wakes the screen.
-- **the volume**: tap or drag anywhere on the bar. The speaker at its left
-  mutes and unmutes; the equaliser's setting is named in the middle. With
+- **the volume**: tap the bar, or drag along it; a swipe up or down that
+  starts on it scrolls the page instead, and in the group's volume sheet
+  scrolls the list or closes the sheet. The speaker at its left mutes and
+  unmutes; the equaliser's setting is named in the middle. With
   *Fixed output* the bar is the panel's locked row: the level is set on the
   amplifier, and the speaker still mutes (where the output has a volume
   control of its own, as the HiFiBerry has).
@@ -1032,7 +1040,7 @@ Plexamp first* until Plexamp is claimed.
 
 | Setting | What it does |
 | --- | --- |
-| Output | Where the sound goes. If the chosen output is an HDMI port and its device disappears (a receiver switched off), the headphone jack plays until it is back, on its own volume rather than Fixed, and the row says so; the player returns to HDMI by itself. A USB DAC is shown by its maker, with a line saying what it reports it can take (for example *USB 2.0 · up to 768 kHz / 32-bit · native DSD*). An HDMI port shows what is on it - the screen by its model, a TV or receiver by its own name - and the sound it takes (for example *LG TV · up to 192 kHz / 24-bit*), or *takes no sound* for a display without any. Over HDMI the sound is not bit-perfect; HDMI has no volume control of its own, so its volume is Software or Fixed, and the visualiser moves only on Software. A USB-to-optical adapter is a USB sound card too: the one tested here (a Realtek *USB SPDIF Adapter*, into a DAC's optical input) is marked *Tested*, and since it has no volume control and feeds a device with its own, its volume starts at *Fixed* - the DAC or amplifier sets the level - unless *Software* is chosen. On a card that lacks a track's rate (that adapter takes 44.1, 48, 96 and 192 kHz, not 88.2 or 176.4), Lyrion's music is converted to the card's highest rate, 192 kHz, and Plexamp converts it itself; every rate the card takes still reaches it unchanged. A change of output while music plays stops playback; start it again when ready. |
+| Output | Where the sound goes. If the chosen output is an HDMI port and its device disappears (a receiver switched off), the headphone jack plays until it is back, on its own volume rather than Fixed, and the row says so; the player returns to HDMI by itself. Likewise, if a chosen USB DAC or optical adapter is switched off, unplugged or not found at start, another output plays until it is back, on its own volume starting no louder than the *Starting volume*, never Fixed, and the row says so. A USB DAC is shown by its maker, with a line saying what it reports it can take (for example *USB 2.0 · up to 768 kHz / 32-bit · native DSD*). An HDMI port shows what is on it - the screen by its model, a TV or receiver by its own name - and the sound it takes (for example *LG TV · up to 192 kHz / 24-bit*), or *takes no sound* for a display without any. Over HDMI the sound is not bit-perfect; HDMI has no volume control of its own, so its volume is Software or Fixed, and the visualiser moves only on Software. A USB-to-optical adapter is a USB sound card too: the one tested here (a Realtek *USB SPDIF Adapter*, into a DAC's optical input) is marked *Tested*, and since it has no volume control and feeds a device with its own, its volume starts at *Fixed* - the DAC or amplifier sets the level - unless *Software* is chosen. On a card that lacks a track's rate (that adapter takes 44.1, 48, 96 and 192 kHz, not 88.2 or 176.4), Lyrion's music is converted to the card's highest rate, 192 kHz, and Plexamp converts it itself; every rate the card takes still reaches it unchanged. A change of output while music plays stops playback; start it again when ready. |
 | Sound card board | Most boards and every USB DAC are found by themselves. A board that is not (it does not show under Output) can be chosen here. *Tested* beside a board means played and measured by the project, or reported working by owners; a problem an owner reported shows as a line under it; other boards carry no mark. The same goes for *Output* and for the screens under *Attached screen*. |
 | Volume | How the level is set. *Hardware* (default): by the sound card's own volume control, bit-perfect at every level. *Software*: by the player recalculating the sound, on any output; not bit-perfect below 100 %. *Fixed*: always full level, for an amplifier that sets the volume itself; it asks first. Any change of volume type stops playback while the sources reconnect on it. On a DAC that takes DSD natively (some USB DACs), *Fixed* also plays DSD files from Lyrion as DSD, unconverted, and the Fixed choice says so; otherwise DSD files are converted to PCM. A DSD file of more than two channels is always converted, and folded down to stereo. The visualiser stays still during DSD. On an output with no volume control of its own, such as HDMI, Hardware is greyed out and Software is used in its place. The level carries across between Hardware and Software. |
 | Maximum volume | The loudest the player will go, on any input. At 80, 100 % on every control means that level. Hidden with Volume on *Fixed*. |

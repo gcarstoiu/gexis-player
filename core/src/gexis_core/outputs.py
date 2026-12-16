@@ -842,19 +842,25 @@ JACK = "Headphones"
 
 
 def in_force(stored: str | None, available: list[Output] | None = None) -> tuple[Output | None, bool]:
-    """**The output that plays, and whether the jack is standing in**
+    """**The output that plays, and whether it stands in for the chosen one**
     (ADR-0141 D5; George, 2026-10-12: *"fallback to jack"*). The stored
     choice, as `resolve` gives it - unless that is an HDMI port with nothing
     connected (a receiver switched off), which cannot play at all (error 524,
     Finding 116): then the headphone jack, until the port comes back. The
-    stored choice is never changed by this."""
+    stored choice is never changed by this.
+
+    **A stored output that is not here at all** - a USB DAC or optical
+    adapter off, unplugged or not found yet at boot - has `resolve`'s
+    fallback standing in for it, which is never Fixed either (ADR-0198 F1)."""
     available = discover() if available is None else available
     chosen = resolve(stored, available)
     if chosen is not None and chosen.card in CONNECTORS and not chosen.connected:
         jack = next((o for o in available if o.card == JACK), None)
         if jack is not None:
             return jack, True
-    return chosen, False
+    wanted = stored.split(SEP)[0] if stored else None
+    missing = bool(wanted) and chosen is not None and wanted not in (chosen.label, chosen.card, chosen.aka)
+    return chosen, missing
 
 
 def configured(path: Path = CONF_PATH) -> str | None:
