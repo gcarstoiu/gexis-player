@@ -789,3 +789,11 @@ Confirmed by George, 2026-12-14, [ADR-0197](0197-balance-and-a-fuller-equaliser.
 |---|---|---|
 | Loudness starts below | [N] | `loudness_start`, under Audio, kept for each output and in backups: the volume, in per cent of the slider, at and above which loudness adds nothing; all of it 20 dB lower. 10-100 in steps of 1, 65 by default (about −10 dB on the shipped curve). Its sheet's *Use the volume now* takes the volume playing. Shown while Loudness is on and the volume is not Fixed |
 | Loudness strength | [N] | `loudness_strength`, under Audio, kept for each output and in backups: the bass added at its fullest, 1-10 dB in 0.5 dB steps, 7 by default; the treble rises with it at 4/7. Shown while Loudness is on and the volume is not Fixed |
+
+### Appended 2026-12-16 — a member's Lyrion player not found yet
+
+Confirmed by George, 2026-12-16, [ADR-0198](0198-fixes-from-the-full-check.md) F16:
+
+| Setting | Mark | Notes |
+|---|---|---|
+| A Lyrion player not found yet | [H] | 60 s (`LYRION_FIND_S`): after a start, a player whose Lyrion is on but whose own player Lyrion has not found yet counts as unknown, not absent, and leaves the group's chain as it is; past that, it counts as having no Lyrion |
