@@ -20,6 +20,8 @@ from typing import Awaitable, Callable
 
 import aiohttp
 
+from gexis_core.group import well_formed
+
 logger = logging.getLogger(__name__)
 
 SERVICE = "_gexis._tcp"
@@ -318,8 +320,9 @@ class Players:
                 body = await response.json()
         except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
             return None
-        if not isinstance(body, dict):
-            # Not a player's status: one odd peer must not fail the whole list.
+        if not isinstance(body, dict) or not well_formed(body):
+            # Not a player's status: one odd peer must not fail the whole list
+            # (ADR-0199 B7: nor the group's handling).
             return None
         # The page to open is the player's own name, so a bookmark made there
         # survives its address changing.

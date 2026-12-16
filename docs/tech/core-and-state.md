@@ -1045,7 +1045,9 @@ Each player announces `_gexis._tcp` on port 8090
 share's). `players.py`: `Players.watch()` (started with the core) runs
 `avahi-browse -rpt _gexis._tcp` every 30 s, keeps one resolved IPv4 entry per
 host (`parse_browse`, this player left out by hostname) and asks each `GET
-/player/status` (2 s); `/players` answers from that, in about 10 ms where a
+/player/status` (2 s); an answer that is not an object, or not in the shape
+the group reads (`group.well_formed`), is left out (ADR-0199 B7), as is a
+member's `/state` that is not an object; `/players` answers from that, in about 10 ms where a
 search on request took 1.1 s (measured on sofapi, 2026-10-11). The phone
 remembers the last list (`localStorage`), so the button shows at once.
 `/players?fresh=1`, sent when a list opens (the phone's menu, the panel's

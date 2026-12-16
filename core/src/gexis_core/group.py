@@ -508,6 +508,37 @@ def member_of(status: dict) -> Member | None:
     return _member_of(status)
 
 
+def _int(value) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _texts(within: dict, *keys: str) -> bool:
+    return all(within.get(k) is None or isinstance(within.get(k), str) for k in keys)
+
+
+def well_formed(status: dict) -> bool:
+    """ADR-0199 B7: another player's `/player/status` in the shape the group
+    reads; one that is not is skipped, not handled."""
+    host, port = status.get("host"), status.get("port")
+    if not _texts(status, "id", "name", "host") or (host and not HOST.fullmatch(host)):
+        return False
+    if port is not None and not (_int(port) and 0 < port < 65536):
+        return False
+    if status.get("multiroom") is not None and not _int(status["multiroom"]):
+        return False
+    group = status.get("group")
+    if group is not None:
+        if not isinstance(group, dict) or not _texts(group, "id", "leader"):
+            return False
+        revision, changed = group.get("revision", 0), group.get("changed", 0)
+        if not (_int(revision) and revision >= 0) or not (_int(changed) or isinstance(changed, float)):
+            return False
+        if not isinstance(group.get("members", []), list):
+            return False
+    lyrion = status.get("lyrion")
+    return lyrion is None or isinstance(lyrion, dict) and _texts(lyrion, "server", "player")
+
+
 class Peers:
     """**Every other member's `/state`, live** (D5, D6): a WebSocket to each,
     made again when it drops. `address(member)` gives where to reach it -
@@ -549,9 +580,12 @@ class Peers:
                         if msg.type != aiohttp.WSMsgType.TEXT:
                             continue
                         try:
-                            self.states[member.id] = json.loads(msg.data)
+                            state = json.loads(msg.data)
                         except ValueError:
                             continue
+                        if not isinstance(state, dict):
+                            continue    # ADR-0199 B7
+                        self.states[member.id] = state
                         if not self.reachable.get(member.id):
                             self.reachable[member.id] = True
                             logger.info("group: following %s", member.name)
