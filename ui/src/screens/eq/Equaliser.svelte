@@ -88,12 +88,20 @@
   $effect(() => {
     if (localP && eq?.pbands && JSON.stringify(eq.pbands) === JSON.stringify(localP)) localP = null;
   });
-  //: A setting chosen opens on Both when its two sides are the same, else on Left.
+  //: A setting chosen opens on Both when its two sides are the same, else on
+  //: Left - not the owner's own edits, which lead to Custom from it and back
+  //: (C12), so the side being edited stays (ADR-0198 F26).
+  //: Saving what is being edited keeps the side too.
   let channelFor = null;
+  let keepChannel = false;
   $effect(() => {
-    const key = eq?.sel;
+    const key = eq?.sel === 'custom' ? (eq?.from ?? 'custom') : eq?.sel;
     if (key === channelFor || !eq?.pbands) return;
     channelFor = key;
+    if (keepChannel) {
+      keepChannel = false;
+      return;
+    }
     channel = JSON.stringify(eq.pbands.left) === JSON.stringify(eq.pbands.right) ? 'both' : 'left';
   });
   let pSettle;
@@ -218,8 +226,15 @@
   async function confirm() {
     error = null;
     try {
-      if (sheet === 'save') await saveEqualiser(draft.trim() || nextName);
-      else if (sheet === 'rename') await renameEqualiser(eq.sel, draft.trim() || eq.name);
+      if (sheet === 'save') {
+        keepChannel = true;
+        try {
+          await saveEqualiser(draft.trim() || nextName);
+        } catch (e) {
+          keepChannel = false;
+          throw e;
+        }
+      } else if (sheet === 'rename') await renameEqualiser(eq.sel, draft.trim() || eq.name);
       else if (sheet === 'delete') {
         if (!parametric) glide.to(levels.slice(), eq.presets[0].gains);
         await deleteEqualiser(eq.sel);
