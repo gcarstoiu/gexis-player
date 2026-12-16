@@ -60,8 +60,11 @@ into it before it ships.
 - **F9 - Reclaim Lyrion only when another source's session ended**, never
   after Lyrion itself was switched off, nor after a change of output or
   volume type.
-- **F10 - A second Cancel never interrupts putting the player back** after
-  a room run: the device is always released and the level restored.
+- **F10 - A Cancel at any moment never leaves the player held**: a second
+  one never interrupts putting the player back after a room run, and one
+  that arrives while the microphone is being prepared starts nothing (the
+  report's L5, the same risk); the device is always released and the
+  level restored.
 - **F11 - Backups carry room correction's history**, so a restored player
   keeps its earlier measurements and the one in use.
 - **F12 - A calibration file is read in linear time**; a line no
