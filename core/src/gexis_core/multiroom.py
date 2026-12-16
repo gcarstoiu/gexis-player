@@ -565,11 +565,12 @@ class Multiroom:
         from this round keeps the chain as it is**: its Lyrion is unknown, not
         absent (the bar, 2026-10-28: sofapi, starting a 192 kHz stream, missed
         one round, and the bar's chain went to `all` and back). So does one
-        whose Lyrion player is not found yet (ADR-0198 F16)."""
+        whose Lyrion player is not found yet (ADR-0198 F16). A member takes
+        the leader's chain then, where it has it (ADR-0199 B10)."""
         servers = set()
         for member in record.members:
             if self.chain in (outputs.ALL, outputs.BUT_LYRION) and not self._known(member.id):
-                return self.chain
+                return self._leaders_chain(record) or self.chain
             lyrion = self._lyrion_of(member.id)
             if not lyrion or not lyrion.get("server"):
                 return outputs.ALL
@@ -899,6 +900,8 @@ class Multiroom:
                 await lms.power_on(player)
         if not missing and not extra:
             return
+        if missing:
+            self._publish(record)   # ADR-0199 B10, as F14 above
         self._lms_commanded = time.monotonic()
         for player in sorted(missing):
             await lms.sync_with(player)
@@ -936,6 +939,16 @@ class Multiroom:
                 if record is not None and record.leader != me:
                     await self.group.leave()
             return
+        leader = (self._lyrion_of(record.leader) or {}).get("player") if record is not None else None
+        if (record is not None and self.chain == outputs.ALL and leader and leader in {master, *others}
+                and self._leaders_chain(record) == outputs.BUT_LYRION):
+            # ADR-0199 B10: put back in the leader's sync, its chain moved
+            # back ahead of this one's (F14 the other way).
+            logger.info("multiroom: synced in Lyrion by the leader; the group's chain is now %s",
+                        outputs.BUT_LYRION)
+            await self._set_chain(outputs.BUT_LYRION)
+            await self._listen()
+            self._changed()
         # The one who acts: Lyrion's master, or the first of the Gexis
         # players synced when the master is not one.
         actor = by_player.get(master) if master in by_player or master == lms.player_id else None

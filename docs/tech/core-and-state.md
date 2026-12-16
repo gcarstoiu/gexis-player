@@ -1163,12 +1163,15 @@ phone only.
   unless the leader's view says its chain is `all` (C3): then the unsync
   was the leader's, made before this player's own round moved it, and the
   player takes that chain (ADR-0198 F14; the leader publishes its view
-  before it unsyncs).
+  before it unsyncs). The other way, a sync with the leader's player while
+  this player is on `all` and the leader's view says `but-lyrion` takes
+  that chain too (ADR-0199 B10; the leader publishes before it syncs).
 - **The chain** (`_chain_for`): `but-lyrion` where every member reports
   one Lyrion server, else `all`. A member not heard this round, or whose
   Lyrion player is not found yet (Squeezelite not yet connected after a
   start, for up to a minute), keeps the chain as it is: unknown, not absent
-  (ADR-0198 F16).
+  (ADR-0198 F16) - on a member, the leader's chain where its view says one
+  (ADR-0199 B10).
 - `/state` carries the group as `group` (`group.view`); `/player/status` adds
   `multiroom` (the group API's version: a player without it cannot be
   joined), `port`, `group` (id, revision, leader, members' names), `lyrion`
