@@ -286,3 +286,17 @@ and drew the same with the previous engine: two 1280x800 turntables keep
 their 1920x1080 times off the screen with no room for them, one tape
 deck hides its sample rate below the screen with its icon, and two video
 skins have their cover box commented out.
+
+## Amended 2026-12-17: every control of a theme (C4)
+
+Found by George on the device after 1.22.1 reached Stable: a skin's play,
+pause, stop, progress bar, shuffle and repeat did nothing. Glass's
+controls send `toggle`, `play`, `pause`, `stop`, `next`, `previous`,
+`volume` (a level or `toggle`), `seek` (seconds), `random` and `repeat`
+(`off`, `all`, `single`); the host passed on only the first, `next`,
+`previous` and the volume. In the packs, all 101 interactive meters have
+at least one of the others. C4 now covers each: to the core's transport as
+the panel's buttons, `stop` as a pause (the core has no stop), `single` as
+the core's `one`; a command the source does not declare the core refuses.
+A theme's meter arrows and exit button Glass handles itself. Fixed on
+`fix-glass-controls` (5a003d15), with a test that fails before it.
