@@ -283,6 +283,47 @@ def test_the_channel_greets_glass_and_passes_its_controls_to_the_core(host, monk
     assert told == [("/transport/pause", None), ("/transport/next", None), ("/volume/mute", {"muted": True})]
 
 
+def test_every_control_a_theme_has_reaches_the_core(host, monkeypatch):
+    """Glass's controls send play, pause, stop, seek, random and repeat as
+    well as toggle, next, previous and the volume (its `controls` crate);
+    each was dropped before, and a tap on it did nothing."""
+    told, logged = [], []
+    monkeypatch.setattr(host, "tell_core", lambda path, body=None: told.append((path, body)))
+    monkeypatch.setattr(host, "log", logged.append)
+    h = host.Host()
+    h.nowplaying = {"transport": "paused", "muted": True}
+    sent = [("toggle", None), ("play", None), ("pause", None), ("stop", None), ("next", None),
+            ("previous", None), ("prev", None), ("volume", "toggle"), ("volume", 37.6),
+            ("seek", 95), ("seek", 12.5), ("random", True), ("random", False),
+            ("repeat", "all"), ("repeat", "single"), ("repeat", "off"),
+            ("seek", -1), ("seek", True), ("volume", False), ("random", "yes"), ("repeat", ["all"]),
+            ("meter", "Needles"), ("meter", "Bars")]
+
+    async def run():
+        for name, value in sent:
+            message = {"kind": "command", "name": name}
+            if value is not None:
+                message["value"] = value
+            await h.command(json.dumps(message).encode())
+        await h.command(b"[1, 2]")
+        await h.command(b'{"kind": "state"}')
+
+    asyncio.run(run())
+    assert told == [
+        ("/transport/play", None), ("/transport/play", None), ("/transport/pause", None),
+        ("/transport/pause", None), ("/transport/next", None), ("/transport/previous", None),
+        ("/transport/previous", None), ("/volume/mute", {"muted": False}), ("/volume", {"percent": 38}),
+        ("/transport/seek", {"position": 95}), ("/transport/seek", {"position": 12.5}),
+        ("/transport/shuffle", {"on": True}), ("/transport/shuffle", {"on": False}),
+        ("/transport/repeat", {"mode": "all"}), ("/transport/repeat", {"mode": "one"}),
+        ("/transport/repeat", {"mode": "off"}),
+    ]
+    # Malformed values and unknown commands are dropped, each name logged once.
+    assert [line for line in logged if "not passed on" in line] == [
+        f"a theme's command {name!r} not passed on (unknown, or its value)"
+        for name in ("seek", "volume", "random", "repeat", "meter")]
+
+
 def test_fanart_is_the_core_s_photos_for_the_artist_playing(host):
     h = host.Host()
     h.nowplaying = {"artist": "Bach Ensemble", "fanart": ["/var/cache/gexis-core/fanart/1.jpg"]}

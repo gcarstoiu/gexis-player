@@ -568,8 +568,9 @@ days keep their sun.
 The **visualiser** shows a VU meter, a spectrum, a turntable or a tape deck
 from a collection of skins, drawn from the music as it plays. Open it with the
 visualiser button on Now Playing or from the phone; touch the screen to close
-it. A skin with buttons of its own - play and pause, next, mute - takes a
-touch on them instead. A spectrum's bars run from the deep bass on the left
+it. A skin with controls of its own - play and pause, stop, next and
+previous, volume and mute, a progress bar, shuffle and repeat - takes a
+touch on them instead; its stop button pauses. A spectrum's bars run from the deep bass on the left
 to the top of the treble on the right (20 Hz to 20 kHz), the same at every
 sample rate. Each bar shows the music's own level in its range, so a
 recording with little treble has short bars on the right; the needles can
