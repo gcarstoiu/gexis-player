@@ -61,6 +61,8 @@ PLAYER_PORT = 3000
 TICK_S = 0.1
 #: A Glass that ends on its own this many times a minute is left down.
 MOST_RESTARTS = 3
+#: A theme's repeat button cycles Glass's words; the core's modes for them.
+REPEAT_MODES = {"off": "off", "all": "all", "single": "one", "one": "one"}
 
 METERS, SPECTRUM, BOTH, TURNTABLE, TAPE, FANART = "meters", "spectrum", "both", "turntable", "tape", "fanart"
 ALL = "All"
@@ -428,6 +430,8 @@ class Host:
         self.held = False
         #: The rotation's deck (ADR-0195 C17): what has not been shown yet.
         self.unseen: list[str] = []
+        #: Commands from a theme with no counterpart, each logged once.
+        self.unknown: set = set()
 
     # -- inputs
 
@@ -673,24 +677,50 @@ exit.on.touch = True
 
     async def command(self, line: bytes) -> None:
         """A theme's controls ask the player through the channel; the core's
-        transport answers, as the panel's buttons do."""
+        transport answers, as the panel's buttons do. A command the source
+        cannot take is the core's to refuse."""
         try:
             message = json.loads(line)
         except ValueError:
             return
-        if message.get("kind") != "command":
+        if not isinstance(message, dict) or message.get("kind") != "command":
             return
         name, value = message.get("name"), message.get("value")
-        loop = asyncio.get_running_loop()
+        call = self.core_call(name, value)
+        if call is None:
+            if isinstance(name, str) and name not in self.unknown:
+                self.unknown.add(name)
+                log(f"a theme's command {name!r} not passed on (unknown, or its value)")
+            return
+        await asyncio.get_running_loop().run_in_executor(None, tell_core, *call)
+
+    def core_call(self, name, value) -> tuple[str, dict | None] | None:
+        """The core's call for each command Glass's controls send (its
+        `controls` crate): toggle, play, pause, stop, next, previous, the
+        volume or mute, seek in seconds, random and repeat. The core has no
+        stop: a theme's stop pauses. A theme's meter arrows and exit button
+        Glass handles itself."""
+        number = isinstance(value, (int, float)) and not isinstance(value, bool)
         if name == "toggle":
             playing = self.nowplaying.get("transport") == "playing"
-            await loop.run_in_executor(None, tell_core, f"/transport/{'pause' if playing else 'play'}", None)
-        elif name in ("next", "previous", "prev"):
-            await loop.run_in_executor(None, tell_core, f"/transport/{'next' if name == 'next' else 'previous'}", None)
-        elif name == "volume" and value == "toggle":
-            await loop.run_in_executor(None, tell_core, "/volume/mute", {"muted": not self.nowplaying.get("muted")})
-        elif name == "volume" and isinstance(value, (int, float)):
-            await loop.run_in_executor(None, tell_core, "/volume", {"percent": max(0, min(100, round(value)))})
+            return f"/transport/{'pause' if playing else 'play'}", None
+        if name in ("play", "pause", "next"):
+            return f"/transport/{name}", None
+        if name == "stop":
+            return "/transport/pause", None
+        if name in ("previous", "prev"):
+            return "/transport/previous", None
+        if name == "volume" and value == "toggle":
+            return "/volume/mute", {"muted": not self.nowplaying.get("muted")}
+        if name == "volume" and number:
+            return "/volume", {"percent": max(0, min(100, round(value)))}
+        if name == "seek" and number and value >= 0:
+            return "/transport/seek", {"position": value}
+        if name == "random" and isinstance(value, bool):
+            return "/transport/shuffle", {"on": value}
+        if name == "repeat" and isinstance(value, str) and value in REPEAT_MODES:
+            return "/transport/repeat", {"mode": REPEAT_MODES[value]}
+        return None
 
     def state(self) -> dict:
         """The player's state for Glass, the sample-rate line fitted to the

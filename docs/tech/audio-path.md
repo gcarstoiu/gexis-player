@@ -1289,9 +1289,13 @@ flowchart LR
     with no picture of its own shows as its label, as before. The sample-rate line is fitted to the box
     the skin on the screen gives it, measured with Glass's fonts: without
     the bit depth when the whole line would be cut (C20). A theme's touch
-    controls come back on it - play and
-    pause, next, previous, mute and volume - and go to the core's
-    `/transport` and `/volume` routes with the panel's token (ADR-0170).
+    controls come back on it - play and pause (toggle, play, pause; stop
+    pauses, the core having no stop), next, previous, mute, volume, the
+    progress bar's seek in seconds, shuffle (`random`) and repeat (Glass's
+    `single` the core's `one`) - and go to the core's `/transport` and
+    `/volume` routes with the panel's token (ADR-0170); one the source does
+    not declare the core refuses. A theme's meter arrows and exit button
+    Glass handles itself.
   - **Fanart.** Glass asks "the player" for an artist's photos on
     `127.0.0.1:3000` (`glass_artistfanart`, as on Volumio); the host
     answers with the photos the core caches for the artist playing
