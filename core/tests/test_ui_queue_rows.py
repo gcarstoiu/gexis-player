@@ -38,6 +38,9 @@ def test_a_queue_action_carries_the_row_s_track():
     node = shutil.which("node")
     if node is None:
         pytest.skip("node is not installed")
+    if not (Path(__file__).parents[2] / "ui" / "node_modules" / "svelte").is_dir():
+        # The module imports `svelte/store`: only where the UI's packages are.
+        pytest.skip("the UI's packages are not installed")
     script = SCRIPT % {"library": json.dumps(LIBRARY.as_uri())}
     result = subprocess.run([node, "--input-type=module", "-e", script], capture_output=True, text=True,
                             timeout=60, check=True)
