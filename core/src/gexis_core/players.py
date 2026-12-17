@@ -45,6 +45,12 @@ HEARD_S = 0.3
 SERIAL = Path("/proc/device-tree/serial-number")
 
 
+def _web_address(url) -> bool:
+    """An http(s) address: one another player gives is drawn as a link on
+    the phone (ADR-0199 E5)."""
+    return isinstance(url, str) and url.lower().startswith(("http://", "https://"))
+
+
 def parse_browse(out: str, own_host: str) -> list[dict]:
     """`avahi-browse -rpt` lines, resolved ones only (`=`), IPv4, one per
     host, this player left out. Fields: `=;iface;proto;name;type;domain;
@@ -214,7 +220,7 @@ class Players:
         added: dict[str, dict] = {}
         for (peer, answer), theirs in zip(direct, lists):
             for other in theirs:
-                if not isinstance(other, dict) or other.get("via") or not other.get("url"):
+                if not isinstance(other, dict) or other.get("via") or not _web_address(other.get("url")):
                     continue
                 if self._is_me(other):
                     continue

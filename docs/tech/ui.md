@@ -159,7 +159,10 @@ flowchart TD
 
 - **Panel**: renders everything. The panel reports touches (`/touch`,
   throttled to one a second), its first painted frame (`/panel/painted`, which
-  ends the boot animation, ADR-0043), and what it shows (`/panel/shown`).
+  ends the boot animation, ADR-0043), and what it shows (`/panel/shown`),
+  said again each time the `/state` socket opens after losing the core,
+  which forgets it at a restart (`reopened`); a phone's ask is known by its
+  number and time, as a restarted core numbers from 1 again (ADR-0199 E1).
   Only the panel reports touches, so that a tap on a phone does not count as
   attention and take the visualiser down (ADR-0036).
 - **Remote (phone)**: the phone's remote, with internet radio's page
@@ -649,7 +652,10 @@ Lyrics, Artist, Release**. A bar shows Track and Lyrics only. Which controls
 appear comes from `capabilities[active].controls`; whether each works right
 now comes from `controls.available` (ADR-0037). The `QueueRail` slides in for
 LMS only, the one renderer with a queue (ADR-0038 §1). Removing a row is a
-swipe (ADR-0062), and rows are keyed by track identity (ADR-0064). Artwork
+swipe (ADR-0062), and rows are keyed by track identity (ADR-0064). A
+removal or a jump sends the row's `track_id` with its position, and the core
+acts only while that track is still there, so a second press sent before the
+first one's update cannot take the next track (ADR-0199 E2). Artwork
 and artist text that is not on the track's own record comes from enrichment
 (`lib/enrichment.js`), held at module level so the mini strip sees the same
 answer. Enrichment only adds; it never overwrites what the renderer supplied
@@ -769,7 +775,9 @@ Remote page scrolls.
   The scroll strips send a 24 px `scroll` on their axis for each 24 px of
   drag. Nothing is drawn on the phone.
 - **The D-pad**: `POST /panel/key` (ADR-0161), sent one at a time and in
-  order (`commands.js`, `key`).
+  order (`commands.js`, `key`). A press not answered in 3 s is given up, and
+  the presses made while it hung are dropped rather than sent in a burst
+  (ADR-0199 E4).
 - **Corners and quick actions**: `/panel/go`, `/peppy/show|hide`,
   `/panel/dashboard`, `/panel/idle`, `/panel/standby`; a view asked for in
   standby wakes the screen first. Lit from `/state`'s `panel`
@@ -794,7 +802,10 @@ core relays messages and never interprets them:
 - It drops messages over 2 KB, and drops everything while the
   `phone_touchpad` setting is off.
 - When a phone disconnects, it tells the panels `gone`, and the panels zoom
-  back out.
+  back out. When one connects, it tells them `joined`, and the panel says
+  `over` and `ring` again - as it does when its own socket opens - so a phone
+  on another page, reloaded or newly come knows a field is under the pointer
+  or the ring (ADR-0199 E3).
 
 The remote opens it while its Remote page shows a player with a screen; the
 panel, while `phone_touchpad` is on. `/state` stays publish-only (ADR-0028).

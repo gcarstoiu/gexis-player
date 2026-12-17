@@ -470,7 +470,8 @@ class StateServer:
 
         A phone's moves, taps, typing, scrolling and zooming go to the panel; the panel's "the
         pointer is over a text field" and "a text field has focus" go to the
-        phones. Relayed, never turned into a command; dropped while the
+        phones; a phone come or gone is said to the panels. Relayed, never
+        turned into a command; dropped while the
         *Phone touchpad* row is off. Its own socket rather than `/state`,
         which stays publish-only (ADR-0028)."""
         ws = web.WebSocketResponse(heartbeat=20)
@@ -479,6 +480,12 @@ class StateServer:
         mine, theirs, allowed = ((self._pad_panels, self._pad_phones, self.PAD_FROM_PANEL) if panel
                                  else (self._pad_phones, self._pad_panels, self.PAD_FROM_PHONE))
         mine.add(ws)
+        # ADR-0199 E3: a phone come (another page, a reload, a second phone)
+        # is said to the panels, which say `over` and `ring` again for it.
+        if not panel and self._touchpad_on():
+            joined = json.dumps({"t": "joined", "phones": len(self._pad_phones)})
+            for other in list(self._pad_panels):
+                asyncio.create_task(self._send(other, joined))
         try:
             async for msg in ws:
                 if msg.type != aiohttp.WSMsgType.TEXT or len(msg.data) > self.PAD_MAX:
@@ -1142,6 +1149,9 @@ class StateServer:
             item_id = int(body["id"])
             target = body.get("playlist_id")
             playlist_id = None if target is None else int(target)
+            # ADR-0199 E2: a queue row's own track, checked where it is.
+            track = body.get("track_id")
+            track_id = None if track is None else str(track)
         # OverflowError: an id of Infinity, which `json` reads as a float.
         except (ValueError, KeyError, TypeError, OverflowError, json.JSONDecodeError):
             return web.json_response(
@@ -1149,7 +1159,7 @@ class StateServer:
             )
         try:
             return web.json_response(
-                await self._library.act(kind, item_id, action, playlist_id)
+                await self._library.act(kind, item_id, action, playlist_id, track_id)
             )
         except Gone as exc:
             # Looked up first and no longer there (ADR-0191 C3): the panel

@@ -1856,7 +1856,7 @@
             }
           },
           "404": {
-            "description": "Unknown kind or action; the item does not exist (Lyrion acted on no tracks); action playlist without playlist_id, or playlist_id is not a library playlist. An item looked up before the command and no longer in the library (a page opened before a rescan) answers with \"gone\": true, and nothing was sent to Lyrion.",
+            "description": "Unknown kind or action; the item does not exist (Lyrion acted on no tracks); action playlist without playlist_id, or playlist_id is not a library playlist; for kind queue, track_id is no longer at that position. An item looked up before the command and no longer in the library (a page opened before a rescan) answers with \"gone\": true, and nothing was sent to Lyrion.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6964,7 +6964,7 @@
           "Panel"
         ],
         "summary": "Open the touchpad relay WebSocket",
-        "description": "Upgrades to a WebSocket that lets a phone act as the panel's touchpad and keyboard (ADR-0121). A connection from loopback is the panel; any other is a phone (ADR-0035 \u00a76). A phone may send move, tap, text, key, scroll and zoom messages, which the core relays unchanged to every connected panel; the panel may send over, focus, ring (the D-pad's ring is on a text field, ADR-0164) and untyped (a character the Home Assistant dashboard could not be given), relayed to every connected phone. Anything else, any non-text frame and any frame over 2048 bytes is dropped, and while the Phone touchpad setting (`phone_touchpad`) is off every relayed message is dropped too. A `{\"t\":\"ping\"}` from either side is always answered to the sender alone with `{\"t\":\"pong\"}`; when a phone disconnects, every panel is sent `{\"t\":\"gone\",\"phones\":<n>}`. The socket is separate from `/state`, which stays publish-only (ADR-0028); the server sends a WebSocket heartbeat every 20 seconds.",
+        "description": "Upgrades to a WebSocket that lets a phone act as the panel's touchpad and keyboard (ADR-0121). A connection from loopback is the panel; any other is a phone (ADR-0035 \u00a76). A phone may send move, tap, text, key, scroll and zoom messages, which the core relays unchanged to every connected panel; the panel may send over, focus, ring (the D-pad's ring is on a text field, ADR-0164) and untyped (a character the Home Assistant dashboard could not be given), relayed to every connected phone. Anything else, any non-text frame and any frame over 2048 bytes is dropped, and while the Phone touchpad setting (`phone_touchpad`) is off every relayed message is dropped too. A `{\"t\":\"ping\"}` from either side is always answered to the sender alone with `{\"t\":\"pong\"}`; when a phone disconnects, every panel is sent `{\"t\":\"gone\",\"phones\":<n>}`, and when one connects (while the setting is on), `{\"t\":\"joined\",\"phones\":<n>}`, on which the panel says over and ring again (ADR-0199 E3). The socket is separate from `/state`, which stays publish-only (ADR-0028); the server sends a WebSocket heartbeat every 20 seconds.",
         "x-gexis-stability": "internal",
         "x-gexis-adr": [
           "ADR-0121",
@@ -6973,7 +6973,7 @@
         ],
         "responses": {
           "101": {
-            "description": "Switching protocols. Text frames are JSON objects with a `t` field: from a phone, one of PanelTouchpadFromPhone; from the panel, one of PanelTouchpadFromPanel; to either, PanelTouchpadPong; to a panel, also PanelTouchpadGone. Relayed messages arrive exactly as the other side sent them.",
+            "description": "Switching protocols. Text frames are JSON objects with a `t` field: from a phone, one of PanelTouchpadFromPhone; from the panel, one of PanelTouchpadFromPanel; to either, PanelTouchpadPong; to a panel, also PanelTouchpadGone and PanelTouchpadJoined. Relayed messages arrive exactly as the other side sent them.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6993,6 +6993,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/PanelTouchpadGone"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PanelTouchpadJoined"
                     }
                   ]
                 }
@@ -9851,6 +9854,13 @@
               "null"
             ],
             "description": "Required with action `playlist`: a Lyrion library playlist id to add to."
+          },
+          "track_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "For kind `queue` (`play`, `remove`): the row's own track (its `track_id` in /state's queue). Acted on only while that track is still at the position; without it, the position alone."
           }
         }
       },
@@ -11292,6 +11302,26 @@
             "type": "integer",
             "minimum": 0,
             "description": "How many phones remain connected."
+          }
+        }
+      },
+      "PanelTouchpadJoined": {
+        "description": "Sent by the core to every panel when a phone's touchpad socket opens while the touchpad setting is on, so the panel says over and ring again for it (ADR-0199 E3).",
+        "type": "object",
+        "required": [
+          "t",
+          "phones"
+        ],
+        "properties": {
+          "t": {
+            "type": "string",
+            "const": "joined",
+            "description": "Always `joined`."
+          },
+          "phones": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "How many phones are connected, this one included."
           }
         }
       },
