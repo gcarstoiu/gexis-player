@@ -281,6 +281,9 @@ class EqEngine:
         #: The ramps put back after a stream's start (`_ramps_on`): live
         #: changes wait for it, as they ride on the ramps.
         self._ramping: asyncio.Task | None = None
+        #: A stream being started: a change made meanwhile is the push's,
+        #: given back once the stage has it (ADR-0199 A2).
+        self._starting = False
         self._forward: asyncio.subprocess.Process | None = None
         self._status: dict = {}
         #: One look or restart at a time: the quick check runs beside the
@@ -321,11 +324,14 @@ class EqEngine:
         started = self._card is None
         moved = self._card is not None and self._card != card
         self._card, self._play = card, play
-        if started or moved or restart:
+        ran = started or moved or restart
+        if ran:
             await self._start(restart=not started)
-        if self._applied is None:
+        if self._applied is None and (ran or not self._starting):
             # Nothing plays through it: given back now, and the next stream
-            # starts lowered by it.
+            # starts lowered by it. A start just made ended the stream that
+            # was starting, so its give-back is made here (review of ADR-0199
+            # A2, 2026-12-17): `_start` asked for the volume to be told again.
             await self._give(self._headroom())
         else:
             self._kick()
@@ -342,7 +348,7 @@ class EqEngine:
         self._level_db = level_db
         if self._play.loudness and self._applied is not None:
             self._kick()
-        elif self._play.loudness and self._card is not None:
+        elif self._play.loudness and self._card is not None and not self._starting:
             asyncio.ensure_future(self._give(self._headroom()))
 
     def headroom(self) -> float:
@@ -600,6 +606,14 @@ class EqEngine:
                                 [eq.LOUDNESS_FADER, play.loudness_ref_db if level is None else level])
 
     async def _start_stream(self, stream: Stream) -> None:
+        self._starting = True
+        try:
+            await self._load_stream(stream)
+        finally:
+            self._starting = False
+        self._kick()
+
+    async def _load_stream(self, stream: Stream) -> None:
         play = self._play
         level = self._level_db if play.loudness else None
         headroom = self._headroom()
@@ -625,7 +639,6 @@ class EqEngine:
         except (ConnectionError, RuntimeError) as exc:
             self._applied = None
             logger.warning("equaliser: could not start on the stream (%s)", exc)
-        self._kick()
 
     def _stop_ramping(self) -> None:
         if self._ramping is not None and not self._ramping.done():

@@ -944,3 +944,76 @@ async def test_another_setting_is_ducked_and_a_drag_s_step_is_not(monkeypatch, t
     await rig.settle()
     assert all(a[1] > -60 for n, a in rig.camilla.sent if n == "SetFaderVolume"), "1 dB is not"
     assert [n for n, _ in rig.camilla.sent].count("PatchConfig") == 1
+
+
+
+LOUD = eq.StagePlay(gains=eq.FLAT, loudness=True)
+
+
+@pytest.mark.parametrize("before, change", [
+    (eq.FLAT, lambda engine: engine.configure("sndrpihifiberry", eq.PRESET["rock"].gains)),
+    (LOUD, lambda engine: engine.set_level(-40.0)),
+], ids=["another setting", "loudness at a lower level"])
+async def test_a_change_while_a_stream_starts_is_given_back_once_the_stage_has_it(monkeypatch, tmp_path, before,
+                                                                                  change):
+    """ADR-0199 A2: Rock picked while CamillaDSP was loading Flat's stream
+    was given back at once - the music 8 dB louder until the push."""
+    rig = Rig(monkeypatch, tmp_path, give=True)
+    monkeypatch.setattr(eq_engine, "RAMP_S", 0)
+    loading, release = asyncio.Event(), asyncio.Event()
+    cmd = rig.camilla.cmd
+
+    async def slow_cmd(name, arg=None):
+        result = await cmd(name, arg)
+        if name == "SetConfigJson":
+            loading.set()
+            await release.wait()
+        return result
+    rig.camilla.cmd = slow_cmd
+    rig.engine.set_level(-5.0)
+    await rig.engine.configure("sndrpihifiberry", before)
+    rig.amixer = contents()
+    look = asyncio.ensure_future(rig.look())
+    await loading.wait()
+    await (change(rig.engine) or asyncio.sleep(0))
+    release.set()
+    await look
+    await rig.settle()
+    lowered, given, playing = 0.0, 0.0, False
+    for name, arg in rig.camilla.sent:
+        if name == "SetFaderVolume" and arg[0] == eq.HEADROOM_FADER:
+            lowered = -arg[1]
+        elif name == "SetConfigJson":
+            playing = True
+        elif name == "give":
+            given = arg
+        assert not playing or given <= lowered, rig.camilla.sent
+    assert given == lowered == rig.engine.headroom() > 3.0
+
+
+async def test_a_restart_while_a_stream_starts_gives_back_at_once(monkeypatch, tmp_path):
+    """Review of ADR-0199 A2 (2026-12-17): the output restarted while a
+    stream was starting ended that stream, and the give-back `_start` asks
+    for was left to a stream that might not follow."""
+    rig = Rig(monkeypatch, tmp_path, give=True)
+    monkeypatch.setattr(eq_engine, "RAMP_S", 0)
+    loading, release = asyncio.Event(), asyncio.Event()
+    cmd = rig.camilla.cmd
+
+    async def slow_cmd(name, arg=None):
+        result = await cmd(name, arg)
+        if name == "SetConfigJson" and not release.is_set():
+            loading.set()
+            await release.wait()
+        return result
+    rig.camilla.cmd = slow_cmd
+    await rig.engine.configure("sndrpihifiberry", eq.PRESET["rock"].gains)
+    rig.amixer = contents()
+    look = asyncio.ensure_future(rig.look())
+    await loading.wait()
+    since = len(rig.camilla.sent)
+    await rig.engine.configure("sndrpihifiberry", eq.PRESET["rock"].gains, restart=True)
+    assert [a for n, a in rig.camilla.sent[since:] if n == "give"] == [rig.engine.headroom()]
+    release.set()
+    await look
+    await rig.settle()

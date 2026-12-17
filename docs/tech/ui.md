@@ -238,14 +238,19 @@ is the editor on all three surfaces (`surface`: `panel`, `bar`, `phone`);
 `EqGraph` the upright bands of the panel and bars, `EqCurve` and `EqRows`
 the phone's picture and sideways sliders, `EqQuick` the quick change in the
 volume drawer, the bar's tray (its second band, under an EQ button); the phone's is the
-remote's EQ sheet (`screens/remote/EqSheet.svelte`). `LoudnessQuick` is
+remote's EQ sheet (`screens/remote/EqSheet.svelte`). `EqParametric` is a
+parametric setting's graph and steppers; a point held moves once the finger
+has travelled 8 px, then by its travel, not to it (`screens/eq/pointDrag.js`,
+ADR-0199 A6). `LoudnessQuick` is
 loudness's slider (ADR-0197 G9, G10, G12): position 0 is Off, then 1 to 20 dB
 in 0.5 dB steps. Under room correction's in the volume drawer, after the Edit
 of the bar's equaliser band (the tray's own row has no room left for the
 volume); on the phone a chip after room correction's in the volume row,
 which opens `screens/remote/LoudnessSheet.svelte` (the EQ sheet's frame;
 a drag on the slider is never the sheet's). Written when let go, with
-`loudness` and `loudness_strength` in one `PUT /equaliser`; hidden while
+`loudness` and `loudness_strength` in one `PUT /equaliser`, built on the
+value being applied - what was sent and not yet heard back, else the
+core's (`screens/eq/loudness.js`, ADR-0199 A5); hidden while
 the state's `fixed` is set. All draw from `/state`'s `equaliser`
 (`lib/equaliser.svelte.js`): the line through the knobs is a monotone cubic
 (`ridge`), a dragged band sends the whole bands with one request in flight

@@ -1393,16 +1393,19 @@ class VolumeBridge:
                 while (step > 0 and value + step < target) or (step < 0 and value + step > target):
                     value += step
                     self._note_written(value)
-                    await set_raw(self._mixer_name, value)
+                    # Noted when queued (writes run in call order on one
+                    # thread): a give-back's step re-writes the newest level,
+                    # never one the ramp has passed (ADR-0199 A1).
                     self._last_written = value
+                    await set_raw(self._mixer_name, value)
             # **The target is always written, and written last.** A ramp
             # that stopped short of it is the defect this replaced
             # ("blocker 4": a fast drag to maximum landing below full
             # scale), so it is unconditional and outside the cancellable
             # walk above.
             self._note_written(target)
-            await set_raw(self._mixer_name, target)
             self._last_written = target
+            await set_raw(self._mixer_name, target)
         except asyncio.CancelledError:
             # Superseded: whatever step we reached is where the hardware
             # is, and the newer target ramps from there. Swallowed rather

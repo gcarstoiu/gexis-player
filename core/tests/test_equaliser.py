@@ -196,6 +196,27 @@ def test_bad_stored_values_are_dropped():
     assert Equaliser.from_settings(None) == Equaliser()
 
 
+
+@pytest.mark.parametrize("stored", [
+    {"own": 5}, {"own": True}, {"outputs": "x"}, {"outputs": [1]}, {"outputs": 5, "own": {"k": 1}},
+    {"outputs": {"dac": {"on": True, "sel": "rock"}}, "own": 7},
+    {"outputs": {"dac": {"on": True, "sel": "rock"}, "hdmi": []}},
+])
+def test_a_malformed_stored_state_is_read_leniently_and_logged(stored, caplog, monkeypatch):
+    """ADR-0199 A4: these raised where the core writes the output at its
+    start, and it restarted into the same error. Logged once each, as the
+    state is read at every request."""
+    monkeypatch.setattr(eq, "_logged", set())
+    caplog.set_level("WARNING", logger="gexis_core.equaliser")
+    Equaliser.from_settings(stored)
+    back = Equaliser.from_settings(stored)
+    kept = stored.get("outputs") if isinstance(stored.get("outputs"), dict) else {}
+    assert back.output("dac").sel == ("rock" if "dac" in kept else "flat")
+    assert back.own == () and "hdmi" not in back.outputs
+    assert "dropped" in caplog.text
+    assert len(caplog.records) == len({r.getMessage() for r in caplog.records}), "once each"
+
+
 def test_camilla_config():
     c = eq.camilla_config(96000, "S32_LE", 2, eq.PRESET["rock"].gains, "eq_out")
     d = c["devices"]

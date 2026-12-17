@@ -206,6 +206,30 @@ def test_free_bands_and_shelves_never_rise_above_their_headroom():
             assert _true_peak(play, fs=fs) <= h - eq.margin_db() + 1e-6, (bands, fs)
 
 
+
+def _finest_peak(kind, f0, gain, q, fs):
+    """One filter's highest point within the stage's span, searched finely."""
+    freqs = (f0 * 2 ** (k / 2000) for k in range(-12000, 12001))
+    return max(eq.filter_db(kind, f0, gain, q, f, fs) for f in freqs if 5.0 <= f <= 20000 and f < fs / 2)
+
+
+@pytest.mark.parametrize("kind, gain, q, at", [
+    ("peak", 20.0, 20.0, 100), ("peak", 12.0, 20.0, 200), ("peak", 20.0, 16.0, 230),
+    ("low_shelf", 20.0, 20.0, 150), ("low_shelf", -20.0, 10.0, 120),
+    ("high_shelf", 6.0, 10.0, 200), ("high_shelf", 20.0, 20.0, 60),
+])
+def test_a_narrow_band_between_the_curves_points_is_not_missed(kind, gain, q, at):
+    """ADR-0199 A3: a band midway between two of the curve's points (1/24.4
+    octave apart) was read up to 6 dB under its peak at +20 dB, Q 20 - the
+    whole margin and more."""
+    f0 = round(eq._FREQS_WIDE[at] * 2 ** (eq._STEP / 2), 1)
+    band = eq.band_from({"type": kind, "freq": f0, "gain": gain, "q": q})
+    play = eq.stage_for(eq.OutputEq(True, pbands=((band,), (band,))))
+    curve = eq.stage_headroom_db(play) - eq.margin_db()
+    for fs in (44100, 96000, 192000):
+        assert _finest_peak(kind, band.freq, band.gain, band.q, fs) <= curve + 0.02, (fs, curve)
+
+
 def test_cuts_only_still_take_the_margin_and_balance_takes_nothing():
     play = eq.stage_for(eq.OutputEq(True, pbands=eq.pbands_from({"both": [{**PEAK, "gain": -6}]})))
     assert eq.stage_headroom_db(play) == eq.margin_db()
