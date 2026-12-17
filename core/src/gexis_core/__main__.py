@@ -126,7 +126,7 @@ from gexis_core.setup_network import country_for as zone_country
 from gexis_core.setup_flow import SetupFlow
 from gexis_core.adapters.plugin import PluginAdapter
 from gexis_core.plugin_artwork import PluginArtwork, Refused as ArtworkRefused
-from gexis_core.plugin_server import PluginServer
+from gexis_core.plugin_server import PluginServer, unit_of_peer
 from gexis_core.systemd import is_enabled as _unit_is_enabled
 from gexis_core.systemd import disagreeing as disagreeing_units
 from gexis_core.systemd import set_enabled as _set_unit_enabled
@@ -5143,8 +5143,9 @@ async def main() -> None:
         await asyncio.sleep(1.5)
         await asyncio.create_subprocess_exec("systemctl", "restart", "gexis-core")
 
-    async def _upload_plugin(archive: bytes, origin: str | None = None, restart: bool = True,
+    async def _upload_plugin(archive: bytes | Path, origin: str | None = None, restart: bool = True,
                              grant: tuple[str, ...] = ()) -> dict:
+        # `archive`: an upload's file (ADR-0199 C3), or a catalogue download.
         # ADR-0170: what it asks for beyond the sandbox, agreed to now
         # (`grant`) or for an earlier version; else nothing is installed and
         # the screen asks. An update that asks for no more goes straight on.
@@ -5881,6 +5882,8 @@ async def main() -> None:
         },
         # ADR-0137: whether the output is Fixed, told at connection.
         output_fixed=lambda: fixed_now["value"],
+        # ADR-0199 C5: a connection is the plugin its unit runs.
+        peer_unit=unit_of_peer,
     )
 
     # ADR-0166: multiroom - the group, Snapcast and Lyrion's own sync.

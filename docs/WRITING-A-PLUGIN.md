@@ -56,7 +56,7 @@ brings one is refused.
 | `id` | yes | Lowercase letters, digits and `-`, starting with a letter, 2-31 characters. It is the folder, the prefix of your settings, and a URL part. It may not be one of the player's own (`lms`, `spotify`, `bluetooth`, `airplay`, `roon`, …) |
 | `name` | yes | What people see |
 | `kind` | yes | `renderer` or `service` |
-| `version` | yes | Letters, digits and `. + ~ -`, up to 40 characters, starting with a letter or digit. Uploading a different version updates the plugin; the same version again is refused. Shown on your plugin's switch in Settings → Plugins |
+| `version` | yes | Letters, digits and `. + ~ -`, up to 40 characters, starting with a letter or digit, and not `current` (the player's name for the version in use). Uploading a different version updates the plugin; the same version again is refused. Shown on your plugin's switch in Settings → Plugins |
 | `run` | yes | The command to start, **relative to the package**. An **aarch64** program (the Pi 4 on a 64-bit system) or a script with a `#!` line |
 | `area` | no | The Settings page your plugin belongs on: `audio`, `sources`, `library` (a music library, as the Lyrion server), `handoff`, `display`, `enrichment`, `device` or `system`. Absent: `sources` for a renderer, `system` for a service. It places your plugin; it does not change what it may do |
 | `label` | no | A renderer's status line for the moOde-compatible metadata file (`"Radio Foo Active"` style) |
@@ -71,7 +71,8 @@ brings one is refused.
 | `permissions` | no | What it needs beyond the sandbox (section 3): a list of `cec`, `gpio`, `usb`. The person adding it is told, and the player grants exactly those. Absent: none |
 | `replaces` | no | A **renderer** that stands in for one of the player's own sources: `spotify`, `lms`, `bluetooth` or `radio` (ADR-0190). While your plugin is switched on, that source is off and its switch reads *Off while <your name> is on*; switched off or removed, the source comes back as its own switch says. The source's settings that still apply show under your plugin's heading too, as the same setting (for `spotify`, *Starting volume*). Spotify Soloist's plugin names `spotify`. Anything else refuses the package |
 
-**Not allowed:** `unit` (the player writes it), paths that point outside the
+**Not allowed:** `unit` (the player writes it), `enabled_row` (your switch is
+your own, `<id>.enabled`, which the player makes), paths that point outside the
 package (`..`, absolute paths, links out), devices or pipes in the archive.
 
 ## 3. Where it runs: the sandbox
@@ -88,7 +89,7 @@ Every uploaded plugin runs under `gexis-uploaded-<kind>@<id>.service`:
 | **Processes** | Its own only: other users' processes are out of sight (`ProtectProc=invisible`) |
 | **The player** | The plugin socket, `$GEXIS_PLUGIN_SOCKET` (`/run/gexis/plugins.sock`) |
 | **Limits** | 1 GB of memory (past it, the kernel ends your plugin and it restarts), 1.5 CPU cores, 128 tasks |
-| **Restart** | Restarted 3 s after it exits with an error. A plugin switched on but missing its package (restored from a backup without it) is not retried; it starts when the package is uploaded. When the player starts, any plugin switched on and not running is started |
+| **Restart** | After it exits with an error: a **renderer** 1 s later, at most 20 starts in 60 s (it is killed whenever it does not let go, and must come back quickly); a **service** 3 s later. A plugin switched on but missing its package (restored from a backup without it) is not retried; it starts when the package is uploaded. When the player starts, any plugin switched on and not running is started |
 | **mDNS** | **Port 5353 is closed to your plugin**: an mDNS responder of its own cannot answer. To be found on the network, send `announce` and the player publishes your service under the device's own name (see the contract, ADR-0142). A responder that published the device's host name made avahi rename the device (`name-2.local`), and every link to the player broke |
 
 Your process starts **in its package folder** (`current/`), so relative paths
@@ -199,7 +200,7 @@ Every message from the player carries an `id` and wants **exactly one** answer,
 (`device_freed`, `restart_after_release`, `signal_stop`).
 
 **If you do not let go**, the player kills your unit - **every process in it**,
-with SIGKILL - and systemd starts it again 3 s later. The player checks whether
+with SIGKILL - and systemd starts it again 1 s later. The player checks whether
 any of your unit's processes still has the card open, not only the first one,
 so a helper process holding it counts. Let go promptly and it never needs to.
 
@@ -334,12 +335,17 @@ the new plugin, which arrives **switched off**.
 
 The checks, so you can pass them first time:
 
-- `plugin.json` at the top, readable JSON, with `id`, `name`, `kind`,
-  `version`, `run`, and no `unit`;
+- `plugin.json` at the top, readable JSON of at most 64 KB, with `id`,
+  `name`, `kind`, `version`, `run`, and no `unit` or `enabled_row`;
 - `run` is in the package and is an aarch64 program or a `#!` script;
 - no path or link escapes the package;
 - no path in it twice with different contents, and none inside a link;
-- under 200 MB, and under 600 MB unpacked.
+- under 200 MB, and under 600 MB unpacked;
+- the whole archive reads to its end: one damaged or cut short on the way
+  (its gzip check fails) is refused as such.
+
+One package is added at a time: another sent while one is being added is
+refused until that one is done.
 
 **Update** by uploading a package with a different `version`. The version
 before it is kept on the device for one step back; your data folder is kept.
@@ -407,6 +413,10 @@ sudo ls -la /var/lib/gexis/plugins/hello/         # versions and `current`
   your program - read its first lines of output.
 - **`Permission denied` on the socket**: the unit is not one of the player's
   (you started it by hand as another user). Use the switch in Settings.
+- **`refused`, *<id> connects from gexis-uploaded-…, not …***: the player
+  takes your plugin's connection only from its own unit, so a copy started
+  by hand from a shell is refused, even as `pi` (from 2026-12-16). Use the
+  switch in Settings.
 - **`Read-only file system`**: you wrote outside `$STATE_DIRECTORY`.
 - **No sound from a renderer**: you opened a card by number or `default`
   instead of `output`, or you did not send `acquire` first.

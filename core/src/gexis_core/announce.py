@@ -131,7 +131,9 @@ def write(plugin_id: str, services: list[dict], directory: Path = SERVICES) -> N
         tmp = target.with_name(target.name + ".tmp")
         tmp.write_text('<?xml version="1.0" standalone="no"?>\n'
                        '<!DOCTYPE service-group SYSTEM "avahi-service.dtd">\n'
-                       f"<!-- Announced for the plugin {escape(plugin_id)} (ADR-0142). Written by gexis-core. -->\n"
+                       # The file's name says which plugin: an id may hold
+                       # `--`, which a comment may not (ADR-0199 C2).
+                       "<!-- Announced for a plugin (ADR-0142). Written by gexis-core. -->\n"
                        + group)
         tmp.replace(target)
     for stale in directory.glob(f"{PREFIX}{plugin_id}.*.service"):
