@@ -374,6 +374,16 @@ the slider to 20 dB (2026-12-16).
   as before (C7), so at its fullest it is the boost and the margin, which
   the volume gives back where it has room (G5).
 
+## Amended 2026-12-17 — the headroom read at each filter's turning points (C17)
+
+Technical, from the full check's low findings (ADR-0199 A3): on the
+curve's spacing alone (about 1/24 of an octave) a narrow band lying between
+two points read short - at Q 20 and +20 dB by 6 dB - so a boost could clip
+unseen. The new stage's peak (`equaliser.stage_peak_db`) is now read on that
+spacing **and** at each filter's own turning points: a band's centre, and
+the two frequencies where a shelf with a Q above 1/√2 overshoots, as the
+biquad warps them. The ten bands' numbers (`headroom_db`) are unchanged.
+
 ## Measured before it is called done
 
 Measured 2026-12-13 on sofapi, silently ([Finding 169](../findings/169-balance-and-a-fuller-equaliser-measured.md)):
