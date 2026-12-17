@@ -41,6 +41,17 @@ file there matches and its signature is attached). It carries 1.21.0 and
 1.22.0, so Phases 40 and 41 are closed. README's *Download and install* on
 `main` still names 1.20.1: it changes with the next release PR.
 
+**Next Testing: 1.23.0** (George, 2026-12-17: Testing to Stable, development
+to Testing). `next` at 459a6ae8: Phase 42, ADR-0198's fixes (F1-F24, F26,
+through `fix-preview`), ADR-0199's five groups (reviewed), and
+`fix-glass-controls` (a skin's play, pause, stop, seek, shuffle and repeat
+reach the core, ADR-0195 amended). Full core suite 4025 passed (one older
+Wi-Fi test updated for D4, then green); UI build green. Preview release run
+50104124334 building; then sofapi at George's word, the notes for his
+approval, the tag and the release PR. Follow-ups: vite 8.3.3 -> 8.3.7
+(Dependabot #64/#65, the dev server only, not shipped) on its own branch
+after the release.
+
 **The feature-request review** (2026-12-03) is done: every decision in
 `~/projects/scratch/room-research/feature-review-decisions.md`, the ideas
 on the wiki Roadmap (Should and Could), FAQ answers added. Left: Music
@@ -238,20 +249,15 @@ screen change may miss full-screen (the HMTECH 10.1"; to-do
     (F13, F14), a core start with a refused plugin (F22), the Lyrion and
     go-librespot postinsts on upgrade (F18).
   - `LYRION_FIND_S` (60 s, F16) in ADR-0022 as [H], confirmed by George 2026-12-16.
-  - **The 43 low findings** (plan agreed with George 2026-12-16): L5 and
-    L36 already fixed (F10, F18); the 28 never verified get a skeptic each
-    first (read-only, on `fix-preview`); then fixes in five groups, own
-    branches, one preview: A Phase 42's (L2-L4, L29, L30, L39, with F25),
-    B sources and robustness, C plugins and their docs, D device and
-    system, E the phone and the panel. **They ship with Phase 42 (1.23.0)**
-    (George, 2026-12-16), after 1.22.2. Possible decisions for George, one
-    at a time if confirmed: L37 (USB access), L27 (picture size).
-  - **Later:** a line in the release notes to run *Update album covers*
-    again (covers the sweep kept before F23); `test_package_revisions`
-    does not hash postinsts inside `build.sh`; Lyrion's postinst seeds
-    `server.prefs` without `dbhighmem` (decision 19, unchecked); a member
-    that cannot hear another does not follow the chain back from `all`
-    (next to F14).
+  - **The 43 low findings** (ADR-0199): fixed in five groups on
+    `fix-low-stage`, `-sources`, `-plugins`, `-device`, `-ui` (worktrees
+    `~/projects/gexis-low-*`), each **reviewed 2026-12-17** by a reviewer
+    of its own (every item does what it says; each fix's test fails on the
+    code before it); what the reviews found fixed on the same branches, the
+    rest listed in ADR-0199's *Reviewed*. Merged into `next` with the rest
+    for 1.23.0 (below). B1's wording in a noisy room is a decision for
+    George, not yet asked.
+  - **F25** still waits (reads Fixed as F1/F2 leave it): after 1.23.0.
 - **A stutter at Spotify song changes, 2026-12-15** (George, on sofapi,
   Soloist, room correction on): not #118 - the plugin's output stayed open
   17:42-18:04, the core caught no stop of CamillaDSP and CamillaDSP logged
