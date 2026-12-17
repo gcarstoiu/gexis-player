@@ -464,6 +464,8 @@ def _turns(kind: str, f0: float, gain: float, q: float, fs: float) -> tuple[floa
     if c >= 0 or disc < 0:
         return ()
     x = (-(a * a + 1) + math.sqrt(disc)) / c
+    if not x > 0:  # c a hair below 0: no overshoot worth a point, and 1/x unsafe
+        return ()
     t = math.tan(math.pi * f0 / fs)
     return tuple(fs / math.pi * math.atan(w * t) for w in (math.sqrt(x), 1 / math.sqrt(x)))
 

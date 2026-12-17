@@ -324,11 +324,14 @@ class EqEngine:
         started = self._card is None
         moved = self._card is not None and self._card != card
         self._card, self._play = card, play
-        if started or moved or restart:
+        ran = started or moved or restart
+        if ran:
             await self._start(restart=not started)
-        if self._applied is None and not self._starting:
+        if self._applied is None and (ran or not self._starting):
             # Nothing plays through it: given back now, and the next stream
-            # starts lowered by it.
+            # starts lowered by it. A start just made ended the stream that
+            # was starting, so its give-back is made here (review of ADR-0199
+            # A2, 2026-12-17): `_start` asked for the volume to be told again.
             await self._give(self._headroom())
         else:
             self._kick()

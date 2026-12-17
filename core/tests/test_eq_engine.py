@@ -989,3 +989,31 @@ async def test_a_change_while_a_stream_starts_is_given_back_once_the_stage_has_i
             given = arg
         assert not playing or given <= lowered, rig.camilla.sent
     assert given == lowered == rig.engine.headroom() > 3.0
+
+
+async def test_a_restart_while_a_stream_starts_gives_back_at_once(monkeypatch, tmp_path):
+    """Review of ADR-0199 A2 (2026-12-17): the output restarted while a
+    stream was starting ended that stream, and the give-back `_start` asks
+    for was left to a stream that might not follow."""
+    rig = Rig(monkeypatch, tmp_path, give=True)
+    monkeypatch.setattr(eq_engine, "RAMP_S", 0)
+    loading, release = asyncio.Event(), asyncio.Event()
+    cmd = rig.camilla.cmd
+
+    async def slow_cmd(name, arg=None):
+        result = await cmd(name, arg)
+        if name == "SetConfigJson" and not release.is_set():
+            loading.set()
+            await release.wait()
+        return result
+    rig.camilla.cmd = slow_cmd
+    await rig.engine.configure("sndrpihifiberry", eq.PRESET["rock"].gains)
+    rig.amixer = contents()
+    look = asyncio.ensure_future(rig.look())
+    await loading.wait()
+    since = len(rig.camilla.sent)
+    await rig.engine.configure("sndrpihifiberry", eq.PRESET["rock"].gains, restart=True)
+    assert [a for n, a in rig.camilla.sent[since:] if n == "give"] == [rig.engine.headroom()]
+    release.set()
+    await look
+    await rig.settle()

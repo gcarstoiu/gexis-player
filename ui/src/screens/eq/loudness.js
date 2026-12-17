@@ -10,6 +10,7 @@ export const stepOf = (on, db) => (on ? Math.min(STEPS, Math.max(1, Math.round((
  *  `{ on, db }`). */
 export function loudnessSends() {
   let sent = null;
+  let count = 0;
   return {
     /** The step sent and not yet heard back; null: none. */
     get wanted() {
@@ -20,6 +21,15 @@ export function loudnessSends() {
     },
     forget() {
       sent = null;
+    },
+    /** The number of the last change made, for `failed`. */
+    get latest() {
+      return count;
+    },
+    /** Change `n` was refused: forgotten only if no later one was made -
+     *  a later let-go stands (review of ADR-0199 A5, 2026-12-17). */
+    failed(n) {
+      if (n === count) sent = null;
     },
     /** The changes for a let-go at step `k`; null when there are none. */
     change(k, core) {
@@ -32,6 +42,7 @@ export function loudnessSends() {
         if (dbOf(k) !== Number(base.db)) changes.loudness_strength = dbOf(k);
       }
       sent = { on: k > 0, db: k > 0 ? dbOf(k) : Number(base.db) };
+      count += 1;
       return changes;
     },
   };

@@ -61,6 +61,7 @@
     if (!eq) return;
     const changes = sends.change(k, said);
     if (!changes) return;
+    const mine = sends.latest;
     error = null;
     wanted = sends.wanted;
     clearTimeout(wantedTimer);
@@ -73,8 +74,8 @@
       await setEqualiser(changes);
     } catch (e) {
       error = e.message;
-      sends.forget();
-      wanted = null;
+      sends.failed(mine);
+      wanted = sends.wanted;
     }
   }
 

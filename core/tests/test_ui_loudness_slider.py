@@ -28,6 +28,8 @@ CASES = {
     "heard_in_turn": [("core", False, 7), ("go", 19), ("go", 0), ("core", True, 10), ("show",),
                       ("core", False, 10), ("show",), ("go", 0)],
     "the_same_place_sends_nothing": [("core", True, 20), ("go", 39)],
+    "an_earlier_failure_keeps_the_later_value": [("core", False, 7), ("go", 19), ("go", 0), ("fail", 1),
+                                                 ("show",), ("fail", 2), ("show",)],
 }
 
 SCRIPT = """
@@ -41,6 +43,7 @@ for (const [name, steps] of Object.entries(cases)) {
   for (const [what, a, b] of steps) {
     if (what === 'core') { core = { on: a, db: b }; sends.heard(core); }
     else if (what === 'go') got.push(sends.change(a, core));
+    else if (what === 'fail') sends.failed(a);
     else got.push(['shows', sends.wanted]);
   }
   out[name] = got;
@@ -87,4 +90,12 @@ def test_the_slider_builds_its_changes_with_the_rule():
     source = SLIDER.read_text(encoding="utf-8")
     script = source[source.index("<script>"):source.index("</script>")]
     assert "loudnessSends" in script and "sends.change(" in script and "sends.heard(" in script
+    assert "sends.failed(mine)" in script, "a failure forgets only its own send"
     assert "k === core" not in script, "never against the core's last word alone"
+
+
+def test_an_earlier_send_failing_leaves_the_later_one_standing(sent):
+    """Review of A5 (2026-12-17): the first let-go's request failing after a
+    second was made forgot the second, and the slider snapped back."""
+    assert sent["an_earlier_failure_keeps_the_later_value"] == [
+        {"loudness": True, "loudness_strength": 10}, {"loudness": False}, ["shows", 0], ["shows", None]]
