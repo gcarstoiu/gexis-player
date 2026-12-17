@@ -167,6 +167,8 @@ class LmsLibrary:
     def __init__(self, host: str, port: int, *, player_id=None, clock=time.monotonic,
                  store=None) -> None:
         self._base = f"http://{host}:{port}"
+        #: The queue's check and its command, one action at a time (ADR-0199 E2).
+        self._queue_lock = asyncio.Lock()
         #: ADR-0059's sweep leaves fanart covers here, keyed on the folded
         #: artist and title. Optional: without it every cover is LMS's, which
         #: is what shipped before.
@@ -664,11 +666,15 @@ class LmsLibrary:
         player = self._player_id()
         if not player:
             raise NoPlayer("the Lyrion player has not been resolved yet")
-        if track_id is not None and action != "clear":
-            there = (await self._rpc(["status", index, 1], player)).get("playlist_loop") or [{}]
-            if str(there[0].get("id")) != str(track_id):
-                raise NotFound(f"track {track_id} at position {index}")
-        await self._rpc(command if action == "clear" else [*command, index], player)
+        # One at a time (review of E2, 2026-12-17): two presses within one
+        # round trip to Lyrion both passed the check, and the second took
+        # the track that had moved into the place.
+        async with self._queue_lock:
+            if track_id is not None and action != "clear":
+                there = (await self._rpc(["status", index, 1], player)).get("playlist_loop") or [{}]
+                if str(there[0].get("id")) != str(track_id):
+                    raise NotFound(f"track {track_id} at position {index}")
+            await self._rpc(command if action == "clear" else [*command, index], player)
         logger.info("library: queue %s %s", action, "" if action == "clear" else index)
         await self._queue_changed()
         return {"index": index}

@@ -994,6 +994,27 @@ async def test_a_row_named_by_its_track_is_acted_on_only_where_it_still_is(lms, 
 
 
 @pytest.mark.asyncio
+async def test_two_removes_at_once_take_only_the_row_s_track(lms, monkeypatch):
+    """Review of ADR-0199 E2 (2026-12-17): a double press landing within one
+    round trip to Lyrion - both checks passed before either delete - took
+    the next track too."""
+    class Slow:
+        async def __call__(self, command, player=""):
+            await asyncio.sleep(0.01)
+            if command[:2] == ["playlist", "delete"]:
+                del lms.queue[int(command[2])]
+            return await lms(command, player)
+
+    monkeypatch.setattr(LmsLibrary, "_rpc", Slow())
+    lms.queue = [5001, 5002, 5003]
+    lib = _lib()
+    results = await asyncio.gather(lib.act("queue", 1, "remove", track_id="5002"),
+                                   lib.act("queue", 1, "remove", track_id="5002"), return_exceptions=True)
+    assert lms.queue == [5001, 5003]
+    assert sorted(type(r).__name__ for r in results) == ["NotFound", "dict"]
+
+
+@pytest.mark.asyncio
 async def test_the_route_passes_the_row_s_track_and_a_moved_one_is_not_found(lms):
     lms.queue = [5001, 5001]
     status, body = await _post("/library/action", _lib(),
