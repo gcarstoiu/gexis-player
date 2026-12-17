@@ -210,6 +210,44 @@ async def test_a_peer_that_answers_something_other_than_an_object_is_left_out():
             assert await finder.others(session) == []
 
 
+@pytest.mark.parametrize("odd", [
+    {"group": "x"},
+    {"group": {"id": ["unhashable"], "revision": 1}},
+    {"group": {"id": "g", "revision": "abc"}},
+    {"port": "x"},
+    {"port": 70000},
+    {"lyrion": "player"},
+    {"host": "kitchen.local\nLD_PRELOAD=/tmp/x"},
+    {"id": {"not": "an id"}},
+])
+async def test_a_malformed_status_is_left_out_and_the_others_passed_on(odd):
+    """ADR-0199 B7: one device's odd status raised in the group's reconcile
+    every round, and the chain step after it never ran. It is skipped; the
+    players that answer well are listed and passed on."""
+    good = web.Application()
+    good.router.add_get("/player/status", lambda r: web.json_response(
+        {"name": "SofaPi", "host": "sofapi.local", "id": "a", "multiroom": 1, "port": 8090,
+         "group": {"id": "g", "revision": 2, "changed": 1.5, "leader": "a", "members": []},
+         "lyrion": {"server": "s", "player": "p"}}))
+    bad = web.Application()
+    bad.router.add_get("/player/status", lambda r: web.json_response(
+        {"name": "Odd", "host": "odd.local", "id": "o", "multiroom": 1, **odd}))
+    async with TestServer(good) as a, TestServer(bad) as b:
+        async def browse():
+            return (f"=;wlan0;IPv4;sofapi;_gexis._tcp;local;sofapi.local;127.0.0.1;{a.port};\n"
+                    f"=;wlan0;IPv4;odd;_gexis._tcp;local;odd.local;127.0.0.1;{b.port};\n")
+        finder = pl.Players(lambda: "bedroompi", own_instance="me", browse=browse)
+        seen = []
+
+        async def on_refresh(statuses):
+            seen.append(sorted(statuses))
+        finder.on_refresh = on_refresh
+        async with aiohttp.ClientSession() as session:
+            listed = await finder.refresh(session)
+    assert [p["name"] for p in listed] == ["SofaPi"]
+    assert seen == [["a"]] and finder.status_of("o") is None
+
+
 async def test_this_player_under_a_name_avahi_gave_it_is_still_left_out():
     """George, 2026-10-12: GuestPi twice in the switcher. avahi had renamed it
     `guestpi-2.local` after a name conflict, so its hostname did not match;

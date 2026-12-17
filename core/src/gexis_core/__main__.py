@@ -3796,8 +3796,8 @@ async def main() -> None:
         Cancellation is the mechanism and it is safe to use: all three `run()`
         methods catch `Exception`, not `BaseException`, so a cancel propagates
         out of their retry loops instead of being swallowed and retried, and
-        each holds its connection in an `async with` that closes on the way
-        out. It also settles what would otherwise be permanent noise - with
+        each closes its connection on the way out (an `async with`, or
+        Bluetooth's `finally`). It also settles what would otherwise be permanent noise - with
         `go-librespot` stopped, the Spotify adapter's watch retries every five
         seconds forever, logging a warning each time.
         """

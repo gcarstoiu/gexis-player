@@ -1191,7 +1191,8 @@ phone* (or *Measure again*) shows a code that opens this page on a phone.
    above the output's *Maximum volume*. If it stops short, the phone says
    how loud it got: turn the amplifier up a little and tap **Try again**.
    From 45 dB, **Carry on anyway** measures at that level, with the room's
-   noise weighing more in the result; under 45 dB, **Try again** only.
+   noise weighing more in the result; under 45 dB, or less than 15 dB over
+   the room's own noise, **Try again** only.
 4. **The speaker check**, before any measuring (skipped when nothing has
    changed since the last one). At your head, a few short
    whistles from the left, the right and the left again tell how much

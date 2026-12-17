@@ -184,7 +184,9 @@ Notes per renderer:
   (`on_playing`); a phone connecting while the followed one plays is not
   followed, one that starts playing while the followed one does not is, and
   when the followed phone leaves the other is. Pairing is confirmed on the
-  panel by the core's own BlueZ agent (ADR-0045).
+  panel by the core's own BlueZ agent (ADR-0045). The device is let go
+  when the phone's `MediaPlayer1` goes, or, for a transmitter that has
+  none, its `MediaTransport1` (ADR-0199 B2).
 - **Plexamp** is not in the image: since ADR-0174 it is a plugin from the
   catalogue (`gcarstoiu/gexis-plexamp`), run by the sandbox's renderer unit,
   `gexis-uploaded-renderer@plexamp.service`. The plugin downloads Plexamp
@@ -996,7 +998,8 @@ hw:Loopback,1,0 → CamillaDSP (headroom fader, ten bands, then on each speaker 
   there than one to 1 kHz had). Short of the aim at that by more than
   1.5 dB, the run stops and asks (`short`, ADR-0187 D12): *Try again*, or
   *Carry on anyway*, which takes a level from 45 dB and 15 dB above the
-  noise; below that, *too quiet*, *Try again* only. Once
+  noise; below that, *too quiet*, *Try again* only - also when the aim is
+  reached but not 15 dB above the noise (ADR-0199 B1). Once
   the noise is clearly heard, four steps that do not move the reading end
   it.
 - **The speaker check** (ADR-0187 D1-D2, C1-C2), after the level and
@@ -1264,7 +1267,10 @@ leader's snapserver → network (FLAC, 32 bits) → each member's snapclient →
   `hw_params` still holds a setup. That is read every 20 ms, because the
   loopback signals neither a released setup nor a close. `arecord` ends
   once the setup is released or the device closed, or after 3 s stopped: a
-  held capture refuses any other rate.
+  held capture refuses any other rate. A server started again (a crash,
+  `Restart=`) makes its folder and pipes anew; seen when it next answers
+  (a client's notice, or every 15 s), `arecord` is started again into the
+  new pipe (ADR-0199 B6).
 - **The client** (`gexis-snapclient.service`, Debian's `snapclient`) plays
   from the leader's address (the leader's own from `127.0.0.1`), as
   `--hostID` the player's lasting id, into `gexis_group_in`, with `--mixer

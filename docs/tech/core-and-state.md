@@ -648,7 +648,7 @@ what the two limits allow, so the next answer does not trip it again. Freed
 pages from `RECLAIM_MIN_BYTES` (1 MiB) on are handed back to the filesystem:
 new files use incremental auto-vacuum, and an existing file is `VACUUM`ed
 once, the first time, while the event loop's reads miss and its writes are
-skipped rather than wait. A read notes `used_at` in memory and it is written
+skipped rather than wait - the answers' and the notes' (ADR-0199 B8). A read notes `used_at` in memory and it is written
 with the next write, so a cache hit costs no commit. `Cache.keep_tidy` runs
 it at start and every `TIDY_EVERY_S` (an hour), in a worker thread on a
 connection of its own. The `notes` table is not trimmed. A backup carries
@@ -1045,7 +1045,9 @@ Each player announces `_gexis._tcp` on port 8090
 share's). `players.py`: `Players.watch()` (started with the core) runs
 `avahi-browse -rpt _gexis._tcp` every 30 s, keeps one resolved IPv4 entry per
 host (`parse_browse`, this player left out by hostname) and asks each `GET
-/player/status` (2 s); `/players` answers from that, in about 10 ms where a
+/player/status` (2 s); an answer that is not an object, or not in the shape
+the group reads (`group.well_formed`), is left out (ADR-0199 B7), as is a
+member's `/state` that is not an object; `/players` answers from that, in about 10 ms where a
 search on request took 1.1 s (measured on sofapi, 2026-10-11). The phone
 remembers the last list (`localStorage`), so the button shows at once.
 `/players?fresh=1`, sent when a list opens (the phone's menu, the panel's
@@ -1161,12 +1163,15 @@ phone only.
   unless the leader's view says its chain is `all` (C3): then the unsync
   was the leader's, made before this player's own round moved it, and the
   player takes that chain (ADR-0198 F14; the leader publishes its view
-  before it unsyncs).
+  before it unsyncs). The other way, a sync with the leader's player while
+  this player is on `all` and the leader's view says `but-lyrion` takes
+  that chain too (ADR-0199 B10; the leader publishes before it syncs).
 - **The chain** (`_chain_for`): `but-lyrion` where every member reports
   one Lyrion server, else `all`. A member not heard this round, or whose
   Lyrion player is not found yet (Squeezelite not yet connected after a
   start, for up to a minute), keeps the chain as it is: unknown, not absent
-  (ADR-0198 F16).
+  (ADR-0198 F16) - on a member, the leader's chain where its view says one
+  (ADR-0199 B10).
 - `/state` carries the group as `group` (`group.view`); `/player/status` adds
   `multiroom` (the group API's version: a player without it cannot be
   joined), `port`, `group` (id, revision, leader, members' names), `lyrion`

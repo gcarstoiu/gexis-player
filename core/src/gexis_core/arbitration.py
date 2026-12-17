@@ -302,6 +302,11 @@ class Supervisor:
             if renderer_id == self._active:
                 logger.debug("acquire: %s already current, ignoring", renderer_id)
                 return
+            # ADR-0199 B3: gone or switched off while it waited for the lock.
+            if renderer_id not in self._adapters or (
+                    self._enabled is not None and not self._enabled(renderer_id)):
+                logger.info("acquire: %s went while it waited, refusing", renderer_id)
+                return
             outgoing = self._active
             # **The takeover is announced before the new renderer is**
             # (George, 2026-09-26: the transition screen should *"start showing
