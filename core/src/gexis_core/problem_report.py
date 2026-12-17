@@ -84,9 +84,12 @@ _CONNECTED_FROM = re.compile(r'((?:zeroconf|connection|connected|request) from )
 #: who looks it up.
 _SPOTIFY_URI = re.compile(r"\b(spotify:(?:track|album|artist|playlist|episode|show|user):[A-Za-z0-9]+)")
 #: A USB device's serial number (ADR-0199 D3): the kernel's line at plug-in,
-#: and a disk's by-id name, plain or as systemd escapes it.
+#: and a disk's by-id name, plain or as systemd escapes it - a USB disk's,
+#: and the world-wide name (`wwn-`) and ATA, NVMe, MMC or SCSI names that
+#: carry a disk's serial too.
 _USB_SERIAL = re.compile(r"(\bSerialNumber: )([^\n]*[^\s])")
-_USB_BY_ID = re.compile(r"(\bby(?:-|\\x2d)id[-/]usb(?:-|\\x2d))([^\s/]+?)(?=\.device\b|[\s/]|$)")
+_USB_BY_ID = re.compile(
+    r"(\bby(?:-|\\x2d)id[-/](?:usb|wwn|ata|nvme|mmc|scsi)(?:-|\\x2d))([^\s/]+?)(?=\.device\b|[\s/]|$)")
 #: The core's own lines; the quoted-text rule reads only these.
 _CORE_LINE = re.compile(r"\bgexis_core[.\s]")
 _ACCESS_LINE = re.compile(r"\baiohttp\.access\b")

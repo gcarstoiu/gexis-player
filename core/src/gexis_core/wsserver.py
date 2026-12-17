@@ -70,6 +70,7 @@ from gexis_core.library import Gone, LibraryUnavailable, NoPlayer, NotFound
 from gexis_core.menus import MenusUnavailable
 from gexis_core.radio import RadioUnavailable, UnknownHandle
 from gexis_core.model import PlaybackState
+from gexis_core.placement import TOO_LARGE
 from gexis_core.settings_registry import (
     InvalidValue,
     Locked,
@@ -697,7 +698,7 @@ class StateServer:
         answer = await self._next_background(keys)
         if self._placer is None or screen is None:
             return web.json_response(answer)
-        for _ in range(self.PLACE_TRIES):
+        for attempt in range(self.PLACE_TRIES + 1):
             if not answer.get("url"):
                 return web.json_response(answer)
             place = await self._place(answer["url"], screen)
@@ -706,7 +707,13 @@ class StateServer:
             if not place.get("skip"):
                 return web.json_response({**answer, "place": place})
             logger.info("idle: %s passed over (%s)", answer["url"], place.get("how"))
+            if attempt == self.PLACE_TRIES:
+                break
             answer = await self._next_background(keys)
+        # The last one goes as it is, but never one too large to decode
+        # (ADR-0199 D5, review 2026-12-17): the panel's browser would.
+        if place.get("how") == TOO_LARGE:
+            return web.json_response({"error": "That picture is too large to show."})
         return web.json_response(answer)
 
     async def _place(self, url: str, screen: tuple[int, int]) -> dict | None:

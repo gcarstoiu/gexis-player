@@ -731,7 +731,10 @@ Settings' Wi-Fi row is a `list` row (ADR-0044) backed by `wifi.py`, through
   saved. `saved_ssids()` maps SSID to connection by reading each profile's
   SSID, because profiles are not named after networks (the provisioned one is
   called `preconfigured`).
-- `POST /settings/wifi/items` with `join` (optional password) or `forget`.
+- `POST /settings/wifi/items` with `join` (optional password) or `forget`,
+  which deletes every saved profile carrying that SSID, by UUID - setup's
+  `gexis-wifi <network>` and an older one named after the network alike
+  (ADR-0199 D4), so none is left to join it again.
   A refused password is a 200 with the reason, so the sheet can offer a retry.
 - The connected SSID is refreshed in the background every 20 s; it was once
   read on the request path and blocked the daemon for seconds. It is read

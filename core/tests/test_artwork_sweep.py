@@ -13,6 +13,7 @@ from gexis_core.artwork_sweep import (
     ALBUM_NAMESPACE,
     ARTIST_NAMESPACE,
     RUN_NAMESPACE,
+    SPECIAL_ARTISTS,
     ArtworkSweep,
     Progress,
     match_title,
@@ -651,6 +652,22 @@ class TestTheWholeCatalogue:
         # at MusicBrainz's pace: `Http`'s limiter for the host spaces them
         from gexis_core.providers import RATES
         assert RATES["musicbrainz.org"] >= 1.0
+
+    async def test_a_special_purpose_artist_is_passed_over(self):
+        """Various Artists' catalogue would fill every page on each sweep
+        (review of D2, 2026-12-17): no source is asked, nothing stored."""
+        various = "89ad4ac3-39f7-470e-963a-56509c546377"
+        assert various in SPECIAL_ARTISTS
+        http = PagedMusicBrainz(self.BODIES, self.GROUPS)
+        store = FakeStore()
+        store.rows[(ALBUM_NAMESPACE, "various artists\x1fnow 42")] = "https://earlier/now.jpg"
+        sweep, store, _, _ = build(http=http, store=store,
+                                   identity=FakeIdentity({"various artists": (various, 100)}),
+                                   library=FakeLibrary([(2, "Various Artists")], {2: ["Now 42"]}))
+        await run(sweep, "all")
+        assert http.calls == [] and http.pages == []
+        assert store.rows[(ALBUM_NAMESPACE, "various artists\x1fnow 42")] == "https://earlier/now.jpg"
+        assert (ARTIST_NAMESPACE, "various artists") not in store.rows
 
     async def test_it_stops_once_every_album_held_has_its_group(self):
         http = PagedMusicBrainz(self.BODIES, self.GROUPS)

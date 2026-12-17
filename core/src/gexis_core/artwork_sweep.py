@@ -59,12 +59,25 @@ RUN_NAMESPACE = "sweep-run"
 FANART_GAP_S = 0.3
 
 #: MusicBrainz's release-group browse: its largest page, and how many pages
-#: one artist may take (ADR-0199 D2). The ceiling is for its special-purpose
-#: artists - Various Artists runs to hundreds of thousands - and costs about
-#: two minutes at the host's pace; past it an album not matched is left as
-#: it was, never stored as having none.
+#: one artist may take (ADR-0199 D2). The ceiling is for the largest
+#: catalogues (a composer's runs to thousands) and costs about two minutes
+#: at the host's pace; past it an album not matched is left as it was,
+#: never stored as having none.
 MB_PAGE = 100
 MB_PAGES = 100
+#: MusicBrainz's special-purpose artists (Various Artists, [unknown],
+#: [anonymous], [traditional], [no artist], [data], [dialogue]), each read
+#: from MusicBrainz on 2026-12-17: no portrait and no albums of their own,
+#: and Various Artists' catalogue would fill the ceiling on every sweep.
+SPECIAL_ARTISTS = frozenset({
+    "89ad4ac3-39f7-470e-963a-56509c546377",
+    "125ec42a-7229-4250-afc5-e057484327fe",
+    "f731ccc4-e22a-43af-a747-64213329e088",
+    "9be7f096-97ec-4615-8957-8d40b5dcbc41",
+    "eec63d3c-3b81-4ad4-b1e4-7c147d4d2b61",
+    "33cf029c-63b0-41a0-9855-be2a3665fb3b",
+    "314e1c25-dde7-4e4d-b2f4-0a7b9f7c56dc",
+})
 
 #: How often the progress reaches the panel. A settings revision makes it
 #: re-read the settings *and* reload the home strip, so publishing every
@@ -401,6 +414,10 @@ class ArtworkSweep:
         mbid, score = resolved
         if score < self._confidence():
             logger.info("sweep: %r scored %s, below the threshold", name, score)
+            return Found()
+        if mbid in SPECIAL_ARTISTS:
+            # Asked nothing and stored nothing: what is remembered stays.
+            logger.info("sweep: %s is one of MusicBrainz's special-purpose artists; passed over", mbid)
             return Found()
 
         # fanart.tv first; TheAudioDB for what it has not (ADR-0120 §4).

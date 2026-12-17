@@ -137,14 +137,24 @@ def _png_header(w, h):
     return b"\x89PNG\r\n\x1a\n" + chunk
 
 
+def _jpeg_header(w, h, *, progressive=False):
+    """A JPEG's start and frame header alone, as a camera writes it."""
+    import struct
+    frame = struct.pack(">BHHB", 8, h, w, 3) + b"\x01\x22\x00\x02\x11\x01\x03\x11\x01"
+    marker = b"\xff\xc2" if progressive else b"\xff\xc0"
+    return b"\xff\xd8" + marker + struct.pack(">H", len(frame) + 2) + frame
+
+
 class _RecordingCV2:
-    IMREAD_COLOR = 1
+    IMREAD_COLOR, IMREAD_REDUCED_COLOR_2, IMREAD_REDUCED_COLOR_4, IMREAD_REDUCED_COLOR_8 = 1, 17, 33, 65
 
     def __init__(self):
         self.decoded = 0
+        self.flags = []
 
-    def imdecode(self, *a):
+    def imdecode(self, data, flag):
         self.decoded += 1
+        self.flags.append(flag)
         return None
 
 
@@ -159,11 +169,28 @@ def test_a_picture_too_large_to_decode_is_skipped_never_decoded():
         "skipped without the models too"
 
 
-def test_a_camera_s_largest_picture_is_still_decoded():
+def test_a_camera_s_largest_picture_is_decoded_smaller():
+    """Review of D5 (2026-12-17): a phone's 200 MP JPEG decoded whole is
+    about 800 MB, too much beside a 2 GB Pi's own; libjpeg decodes it at
+    half of each side instead, 289 MP at a quarter. 50 MP is decoded whole."""
     placer = pl.Placer()
     placer._loaded, placer._cv2 = True, _RecordingCV2()
-    p = placer.place(_png_header(16320, 12240), BAR)  # a 200 MP phone sensor
-    assert not p.skip and placer._cv2.decoded == 1
+    assert not placer.place(_jpeg_header(16320, 12240), BAR).skip  # a 200 MP phone sensor
+    assert not placer.place(_jpeg_header(8160, 6120), BAR).skip    # 50 MP
+    assert not placer.place(_jpeg_header(17000, 17000), BAR).skip  # 289 MP
+    assert placer._cv2.flags == [17, 1, 33]
+
+
+def test_a_large_picture_that_cannot_decode_smaller_is_passed_over():
+    """A progressive JPEG, a PNG or a WebP is decoded whole first: above
+    50 MP it is passed over, never decoded."""
+    placer = pl.Placer()
+    placer._loaded, placer._cv2 = True, _RecordingCV2()
+    for data in (_jpeg_header(16320, 12240, progressive=True), _png_header(16320, 12240)):
+        p = placer.place(data, BAR)
+        assert p.skip and p.how == pl.TOO_LARGE
+    assert placer._cv2.decoded == 0
+    assert not placer.place(_png_header(8000, 6000), BAR).skip and placer._cv2.flags == [1]
 
 
 def test_the_size_is_read_from_each_kind_of_header():
@@ -181,3 +208,39 @@ def test_the_size_is_read_from_each_kind_of_header():
     vp8x = b"RIFF\x00\x00\x00\x00WEBPVP8X\x0a\x00\x00\x00\x10\x00\x00\x00" + (29999).to_bytes(3, "little") * 2
     assert pl.picture_size(vp8x) == (30000, 30000)
     assert pl.picture_size(jpeg[:20]) is None and pl.picture_size(b"BM....") is None
+
+
+async def test_the_last_try_is_never_a_picture_too_large_to_decode():
+    """Review of ADR-0199 D5 (2026-12-17): after four passed over, the next
+    picture went to the panel unchecked; one too large to decode is never
+    handed on - the panel's browser would decode it whole."""
+    from aiohttp.test_utils import TestClient, TestServer
+
+    from gexis_core.state import StateStore
+    from gexis_core.wsserver import StateServer
+
+    class Placer:
+        def place(self, data, screen):
+            if data == b"huge":
+                return pl.Placement(skip=True, how=pl.TOO_LARGE)
+            return pl.Placement(skip=True, how="faces, too big")
+
+    async def run(last):
+        server = StateServer(StateStore({}), placer=Placer())
+        server._settings = object()
+        server._wallpapers = object()
+        pictures = iter([{"url": f"/{n}.jpg"} for n in range(server.PLACE_TRIES)] + [{"url": "/last.jpg"}])
+
+        async def next_background(keys=None):
+            return next(pictures)
+
+        async def picture_bytes(url):
+            return last if url == "/last.jpg" else b"close"
+
+        server._next_background = next_background
+        server._picture_bytes = picture_bytes
+        async with TestClient(TestServer(server.make_app())) as client:
+            return await (await client.get("/idle/wallpaper?w=1280&h=400")).json()
+
+    assert await run(b"huge") == {"error": "That picture is too large to show."}
+    assert await run(b"close") == {"url": "/last.jpg"}, "any other last one goes as before"

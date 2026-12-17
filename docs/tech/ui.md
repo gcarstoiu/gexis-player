@@ -624,6 +624,12 @@ otherwise the idle screen's `idle_background`, `background_brightness`,
 The core reads a picture's size from its header before decoding it
 (`placement.picture_size`) and passes over one above `MAX_PIXELS`, 300
 million (ADR-0199 D5); one whose header it cannot read it never decodes.
+Above `DECODE_PIXELS`, 50 million, a sequential JPEG (every camera's) is
+decoded at a half, a quarter or an eighth of each side by libjpeg's own
+scaling (`decode_scale`; placing is proportional), and a progressive JPEG,
+a PNG or a WebP, which would be decoded whole first, is passed over. After
+four passed over the next goes to the panel as it is, but never one too
+large to decode: the answer is then *That picture is too large to show.*
 The core reads each screen's rows through `StateServer.IDLE_KEYS` and
 `HOME_KEYS` and keeps each screen's last picture apart. The screen binds
 `picture` and `shown` for its credit line.

@@ -310,9 +310,11 @@ def test_usb_devices_serial_numbers_are_taken_out():
         "2026-10-07T08:13:01+02:00 livingroom kernel: usb 1-1.4: SerialNumber: 4C530001230305112285\n"
         "2026-10-07T08:13:02+02:00 livingroom systemd[1]: Found device dev-disk-by\\x2did-usb\\x2dExample_Stick_4C530001230305112285\\x2d0:0.device - Stick.\n"
         "2026-10-07T08:13:03+02:00 livingroom python[812]: fsck /dev/disk/by-id/usb-Example_Stick_4C530001230305112285-0:0-part1\n"
+        "2026-10-07T08:13:04+02:00 livingroom systemd[1]: Found device dev-disk-by\\x2did-wwn\\x2d0x5000c500a1b2c3d4.device - Disk.\n"
+        "2026-10-07T08:13:05+02:00 livingroom python[812]: mount /dev/disk/by-id/ata-Example_SSD_S4EVNX0R123456-part1\n"
     )
     s, out = scrubbed(journal)
-    for private in ("R58M41ABCDE", "4C530001230305112285"):
+    for private in ("R58M41ABCDE", "4C530001230305112285", "0x5000c500a1b2c3d4", "S4EVNX0R123456"):
         assert private not in out, private
     for kept in ("SerialNumber=3", "Product: Example USB Audio", "usb 1-1.4: SerialNumber: "):
         assert kept in out, kept
