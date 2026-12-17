@@ -358,6 +358,9 @@ SETUP_PROFILE = "gexis-setup"
 #: The sentence after a Wi-Fi join while the cable is in.
 CABLE_IN_USE = ("Saved. The player uses the cable while it is plugged in; "
                 "this network takes over when the cable is unplugged.")
+#: ADR-0199 D6: how long a cable may keep its link without an address before
+#: the Wi-Fi connects again - well past the seconds DHCP took on guestpi.
+CABLE_GRACE_S = 30.0
 
 
 async def _wifi_connected(device: str, run) -> str | None:
@@ -383,13 +386,19 @@ class CableFirst:
     The setup network is never taken down for it."""
 
     def __init__(self, cable: str = DEVICE, wifi_device: str = "wlan0", run=wifi._run,
-                 sys_net: Path = SYS_NET, every: float = 5.0, sleep=asyncio.sleep) -> None:
+                 sys_net: Path = SYS_NET, every: float = 5.0, sleep=asyncio.sleep,
+                 clock=time.monotonic) -> None:
         self._cable = cable
         self._wifi = wifi_device
         self._run = run
         self._sys_net = sys_net
         self._every = every
         self._sleep = sleep
+        self._clock = clock
+        #: Since when the cable has had a link and no address; None while it
+        #: has one or no link. And whether the Wi-Fi was given back since.
+        self._no_address_since: float | None = None
+        self._given_back = False
 
     def cable_in(self) -> bool:
         return has_port(self._cable, self._sys_net) and link(self._cable, self._sys_net)[0]
@@ -400,7 +409,18 @@ class CableFirst:
             # A link, but no address yet (seen on guestpi: "getting IP
             # configuration" for some seconds). The Wi-Fi stays until the
             # cable can carry the player, or there is a gap with neither.
+            # ADR-0199 D6: an address lost with the link kept gives the
+            # Wi-Fi back after a grace, once.
+            now = self._clock()
+            if self._no_address_since is None:
+                self._no_address_since = now
+            elif not self._given_back and now - self._no_address_since >= CABLE_GRACE_S:
+                self._given_back = True
+                if await _wifi_connected(self._wifi, self._run) is None:
+                    logger.info("network: the cable has a link but no address; Wi-Fi connects again")
+                    await self._run("device", "connect", self._wifi, timeout=UP_TIMEOUT_S)
             return carrier
+        self._no_address_since, self._given_back = None, False
         if carrier:
             name = await _wifi_connected(self._wifi, self._run)
             if name and name != SETUP_PROFILE:

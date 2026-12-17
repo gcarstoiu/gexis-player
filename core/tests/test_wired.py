@@ -333,3 +333,35 @@ async def test_a_change_under_way_on_one_port_holds_the_other():
         assert r.status == 409
         cable.changing = False
         assert (await client.post("/network/wifi/address", json={"method": "auto"})).status == 200
+
+
+def test_a_cable_that_keeps_its_link_but_loses_its_address_gives_the_wi_fi_back(sys_net):
+    """ADR-0199 D6: the lease gone while the switch keeps the link left the
+    Wi-Fi off, and the player off the network until setup's fallback."""
+    class Reconnecting(Ports):
+        async def __call__(self, *args, timeout=None):
+            answer = await super().__call__(*args, timeout=timeout)
+            if args[:2] == ("device", "connect"):
+                self.wifi = "HomeNet"
+            return answer
+
+    ports = Reconnecting()
+    now = [0.0]
+    rule = wired.CableFirst(run=ports, sys_net=sys_net, clock=lambda: now[0])
+
+    async def go():
+        had = await rule.step(None)
+        assert ports.done == [("device", "disconnect", "wlan0")]
+        ports.cable_up = False
+        while now[0] < wired.CABLE_GRACE_S - 5:
+            had = await rule.step(had)
+            now[0] += 5
+        assert ports.done == [("device", "disconnect", "wlan0")], "a moment without its address is the cable's"
+        for _ in range(4):
+            had = await rule.step(had)
+            now[0] += 5
+        assert ports.done[1:] == [("device", "connect", "wlan0")], "once, after the grace"
+        ports.cable_up = True
+        await rule.step(had)
+        assert ports.done[-1] == ("device", "disconnect", "wlan0"), "the cable carries the player again"
+    asyncio.run(go())

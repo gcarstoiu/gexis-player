@@ -104,7 +104,7 @@ start of the player (an update that asks for more asks again):
 |---|---|---|
 | `cec` | The TV's HDMI-CEC connection, `/dev/cec*` | `video` |
 | `gpio` | `/dev/gpiochip*`, `/dev/gpiomem`; I²C, SPI and IR receivers (`/dev/i2c-*`, `/dev/spidev*`, `/dev/lirc*`) once their buses are on, which the player does not do | `gpio`, `i2c`, `spi`, `video` |
-| `usb` | USB devices (`/dev/bus/usb`, for libusb), HID (`/dev/hidraw*`), USB serial ports | `plugdev`, `dialout` |
+| `usb` | USB devices (`/dev/bus/usb`, for libusb), HID (`/dev/hidraw*`), USB serial ports | `gexis-usb` (the player's own, which nothing else is in), `dialout` |
 
 Nothing else of the sandbox changes. Driving the player itself needs no
 permission: its HTTP API (D-pad keys, transport, volume) is open to anything

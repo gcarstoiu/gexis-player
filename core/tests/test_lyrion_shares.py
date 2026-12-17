@@ -247,3 +247,16 @@ def test_a_share_inside_one_added_is_refused_and_a_wider_one_replaces_those_insi
         shares.add("nas:/music/jazz/miles", None, None)
     shares.add("NAS:/music", None, None)
     assert [s["address"] for s in shares.all()] == ["NAS:/music"]
+
+
+def test_an_nfs_server_s_root_export_is_kept_as_given(tmp_path):
+    """ADR-0199 D1: "nas:/" is the server's root export; stripped to "nas:"
+    it would not mount. It still replaces the shares it holds."""
+    s, calls, _ = shares(tmp_path)
+    s.add("nas:/music", None, None)
+    s.add("nas:/", None, None)
+    assert s.all() == [{"address": "nas:/", "user": None}]
+    s.mount_all(s.all())
+    assert [c[-2] for c in calls if c[0] == "mount"] == ["nas:/"]
+    with pytest.raises(ValueError):  # inside the root, already read
+        s.add("nas:/music/", None, None)

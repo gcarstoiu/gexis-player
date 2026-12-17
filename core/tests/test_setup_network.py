@@ -49,8 +49,16 @@ class FakeNM:
             if self.hotspot_rc == 0:
                 self.profiles.add(sn.PROFILE)
             return self.hotspot_rc, "", "" if self.hotspot_rc == 0 else "Error: no AP mode"
+        if args[:3] == ("connection", "delete", "uuid"):
+            name = args[3].removeprefix("uuid-")
+            self.profiles.discard(name)
+            self.saved = {s: n for s, n in self.saved.items() if n != name}
+            return 0, "", ""
         if args[:2] == ("connection", "delete"):
             self.profiles.discard(args[2])
+            return 0, "", ""
+        if args[:2] == ("connection", "add"):
+            self.profiles.add(args[args.index("con-name") + 1])
             return 0, "", ""
         if args[:3] == ("connection", "up", sn.PROFILE):
             # The setup network brought up again as WPA2 only: not a join.
@@ -1026,3 +1034,33 @@ def test_only_the_setup_page_and_networkmanager_are_let_through():
     assert allow in (files / "gexis-setup-network.conf").read_text()
     build = (root / "packaging/core/build.sh").read_text()
     assert "/usr/lib/systemd/system/NetworkManager.service.d/gexis-setup-network.conf" in build
+
+
+def test_a_join_from_setup_changes_only_the_profile_it_made(tmp_path):
+    """ADR-0199 D4: a network typed with the name of another profile - the
+    image's "preconfigured", the cable's, or one Settings saved under the
+    network's own name - leaves that profile alone, joined or not."""
+    nm = FakeNM(devices=NOTHING, saved={"Home": "preconfigured", "Office": "Office"}, up_rc=4)
+    net, _ = setup(tmp_path, nm)
+    net._state = "open"
+
+    async def go(ssid):
+        return await net.join_new(ssid, "wrongpass", hold=True)
+    for typed in ("preconfigured", "Wired connection 1", "Office"):
+        joined, _ = run(go(typed))
+        assert not joined
+    deleted = [c for c in nm.did("connection", "delete") if c[2:] != (sn.PROFILE,)]
+    assert deleted and all(c[3].startswith("uuid-" + sn.join_profile("")) for c in deleted), deleted
+    assert nm.saved == {"Home": "preconfigured", "Office": "Office"}
+    assert not any(p.startswith(sn.join_profile("")) for p in nm.profiles), "a failed join keeps nothing"
+
+
+def test_a_second_join_from_setup_replaces_its_own_profile(tmp_path):
+    nm = FakeNM(devices=NOTHING)
+    net, _ = setup(tmp_path, nm)
+    for _ in range(2):
+        joined, _ = run(net.join_new("Home", "hunter22", hold=True))
+        assert joined
+    assert [p for p in nm.profiles if p != sn.PROFILE] == [sn.join_profile("Home")]
+    add = nm.did("connection", "add")[-1]
+    assert add[add.index("con-name") + 1] == sn.join_profile("Home") and add[add.index("ssid") + 1] == "Home"

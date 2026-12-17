@@ -381,8 +381,13 @@ for u in gexis-uploaded-renderer@.service gexis-uploaded-service@.service; do
 	rm -f "$OUT/one"
 done
 dfs "stat /usr/lib/gexis/gexis-run-uploaded" | grep -q 'Mode:  0755' && ok "gexis-run-uploaded executable" || bad "gexis-run-uploaded missing or not executable"
-# ADR-0170: a plugin granted `usb` reaches USB and HID through plugdev.
+# ADR-0170: a plugin granted `usb` reaches USB and HID through gexis-usb, a
+# group nobody else is in (ADR-0199 D7).
 dfs "stat /usr/lib/udev/rules.d/60-gexis-plugins.rules" | grep -q 'Inode:' && ok "60-gexis-plugins.rules installed" || bad "60-gexis-plugins.rules missing"
+dfs "dump /etc/group $OUT/one" >/dev/null
+if grep -qx 'gexis-usb:x:[0-9]*:' "$OUT/one" 2>/dev/null; then ok "gexis-usb exists, nobody in it"
+else bad "gexis-usb missing, or a user is in it"; fi
+rm -f "$OUT/one"
 
 echo "== ADR-0085: the ALSA default is our output"
 dfs "dump /etc/alsa/conf.d/zz-gexis-default.conf $OUT/one" >/dev/null

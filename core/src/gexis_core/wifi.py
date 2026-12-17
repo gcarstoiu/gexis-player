@@ -166,13 +166,23 @@ async def saved_ssids(run=None) -> dict[str, str]:
     one called `preconfigured`, so matching by connection name would report
     every known network as unknown and offer to forget nothing.
     """
+    found: dict[str, str] = {}
+    for ssid, name, _uuid in await _saved(run):
+        found.setdefault(ssid, name)
+    return found
+
+
+async def _saved(run=None) -> list[tuple[str, str, str]]:
+    """(SSID, connection name, UUID) of every saved Wi-Fi connection: one
+    network can have several (setup's `gexis-wifi <ssid>` beside an older
+    one named after it, ADR-0199 D4)."""
     run = run or _run
     rc, out, _ = await run(
         "-t", "-f", "NAME,UUID,TYPE", "connection", "show"
     )
     if rc != 0:
-        return {}
-    found: dict[str, str] = {}
+        return []
+    found: list[tuple[str, str, str]] = []
     for line in out.splitlines():
         parts = _fields(line)
         if len(parts) < 3 or "wireless" not in parts[2]:
@@ -185,7 +195,7 @@ async def saved_ssids(run=None) -> dict[str, str]:
             continue
         ssid = _fields(ssid_out.strip())[-1] if ssid_out.strip() else ""
         if ssid:
-            found.setdefault(ssid, name)
+            found.append((ssid, name, uuid))
     return found
 
 
@@ -380,15 +390,20 @@ async def join(ssid: str, password: str | None = None) -> tuple[bool, str | None
     return False, join_reason(rc, err)
 
 
-async def forget(ssid: str) -> tuple[bool, str | None]:
-    """Delete the saved connection for a network, so it stops reconnecting."""
-    saved = await saved_ssids()
-    name = saved.get(ssid)
-    if name is None:
+async def forget(ssid: str, run=None) -> tuple[bool, str | None]:
+    """Delete every saved connection for a network, so it stops
+    reconnecting: one left behind would join it again (ADR-0199 D4)."""
+    run = run or _run
+    uuids = [uuid for found, _name, uuid in await _saved(run) if found == ssid]
+    if not uuids:
         return False, "That network is not saved."
-    rc, _, err = await _run("connection", "delete", name)
+    failed = None
+    for uuid in uuids:
+        rc, _, err = await run("connection", "delete", "uuid", uuid)
+        if rc != 0:
+            failed = (err or "").strip()[:200]
     await refresh_connected()
-    if rc == 0:
+    if failed is None:
         return True, None
-    logger.info("wifi: could not forget %s: %s", ssid, (err or "").strip()[:200])
+    logger.info("wifi: could not forget %s: %s", ssid, failed)
     return False, "Could not forget that network."

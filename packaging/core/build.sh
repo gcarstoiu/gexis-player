@@ -107,7 +107,9 @@ if getent passwd pi >/dev/null; then adduser pi gexis-plugins >/dev/null; fi
 install -d -o 1000 -g 1000 -m 2775 /var/lib/gexis-core/pictures /var/lib/gexis-core/backups
 
 # ADR-0170: the USB and HID devices already plugged in, owned as our rule
-# says (a plugin granted `usb` reaches them through plugdev).
+# says: a plugin granted `usb` reaches them through gexis-usb, a group nobody
+# is added to (ADR-0199 D7).
+getent group gexis-usb >/dev/null || addgroup --system gexis-usb
 if command -v udevadm >/dev/null; then
 	udevadm control --reload-rules 2>/dev/null || true
 	udevadm trigger --action=change --subsystem-match=usb --property-match=DEVTYPE=usb_device 2>/dev/null || true

@@ -30,8 +30,14 @@ for d in "$prefs" /var/lib/squeezeboxserver/cache /var/log/squeezeboxserver; do
 	folder "$d"
 done
 refuse_link "$prefs/server.prefs"
+seed=/usr/share/gexis/defaults/lyrion-server.prefs
 if [ ! -e "$prefs/server.prefs" ]; then
-	install -m 644 -o squeezeboxserver -g nogroup /usr/share/gexis/defaults/lyrion-server.prefs "$prefs/server.prefs"
+	install -m 644 -o squeezeboxserver -g nogroup "$seed" "$prefs/server.prefs"
+fi
+# ADR-0199 D9: the first preferences are the seed as it is, whoever placed
+# it - the package's install does too, so on a new card this start never
+# made them. Once Lyrion or its owner has written them, they differ.
+if cmp -s "$seed" "$prefs/server.prefs"; then
 	total_mb=$(( $(awk '/^MemTotal:/ {print $2}' /proc/meminfo) / 1024 ))
 	if [ "$total_mb" -lt 3500 ]; then
 		printf 'dbhighmem: 0\n' >> "$prefs/server.prefs"

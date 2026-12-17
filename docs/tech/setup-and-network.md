@@ -331,11 +331,13 @@ sequenceDiagram
    `zone1970.tab`, which lists several countries per zone), applied with
    `raspi-config nonint do_wifi_country`, which lifts the radio block for good.
 3. **The network, last**, because it is the step that loses the page.
-   `join_new()` replaces only a profile named after the network; a failed join
-   deletes what it saved, since NetworkManager would otherwise retry a wrong
-   password forever. It brings the setup network back only when that was the
-   way in, or when nothing else is online: a failed join during setup over the
-   cable stays on the cable.
+   `join_new()` saves the network as its own profile, `gexis-wifi <network>`,
+   and replaces only that one: another profile for the network, or one
+   named like what was typed (`preconfigured`, the cable's), is left alone
+   (ADR-0199 D4). A failed join deletes what it saved, since NetworkManager
+   would otherwise retry a wrong password forever. It brings the setup
+   network back only when that was the way in, or when nothing else is
+   online: a failed join during setup over the cable stays on the cable.
 4. On success: write `setup-done`, delete the answers, then **Lyrion**. Over the
    setup network there is nothing to discover, so a *Find* mode (from an
    answers file of an earlier release; part 1 no longer asks it) runs after
@@ -731,7 +733,10 @@ Settings' Wi-Fi row is a `list` row (ADR-0044) backed by `wifi.py`, through
   saved. `saved_ssids()` maps SSID to connection by reading each profile's
   SSID, because profiles are not named after networks (the provisioned one is
   called `preconfigured`).
-- `POST /settings/wifi/items` with `join` (optional password) or `forget`.
+- `POST /settings/wifi/items` with `join` (optional password) or `forget`,
+  which deletes every saved profile carrying that SSID, by UUID - setup's
+  `gexis-wifi <network>` and an older one named after the network alike
+  (ADR-0199 D4), so none is left to join it again.
   A refused password is a 200 with the reason, so the sheet can offer a retry.
 - The connected SSID is refreshed in the background every 20 s; it was once
   read on the request path and blocked the daemon for seconds. It is read
@@ -771,8 +776,10 @@ connected network's details). One change waits at a time.
 While `eth0` has a link *and* is connected (an address, not only a link),
 a connected `wlan0` is disconnected with `nmcli device disconnect` -
 unless it hosts the setup network (`gexis-setup`). When the link goes,
-`nmcli device connect wlan0` brings back the best saved network. A join from
-Settings while the cable is in answers with `notice`.
+`nmcli device connect wlan0` brings back the best saved network; so does a
+link that stays without an address for `CABLE_GRACE_S` (30 s), once, until
+the cable has its address again and the Wi-Fi is set aside (ADR-0199 D6). A
+join from Settings while the cable is in answers with `notice`.
 
 ## 7. Bluetooth pairing, briefly
 

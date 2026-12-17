@@ -571,8 +571,9 @@ player); *Artist pictures* from the
 library (while the Lyrion client is off they show the player's own instead);
 *Wallpapers online* from Pixabay (it needs a free key, entered under
 *Photo service and location*); *Wallpapers on device*, read from the player's Pictures share on the
-network; or *Black*. Pictures are
-placed by what they show, so faces, people and animals stay in view. The
+network (a camera's JPEG over 300 megapixels, larger than any camera takes, or
+another picture over 50 megapixels, is passed over); or *Black*. Pictures are placed by what they show, so faces, people
+and animals stay in view. The
 waiting screen (with the Lyrion client off) has its own *Background* under
 *Home screen*, chosen apart from the idle screen's.
 
@@ -771,7 +772,9 @@ says at which address it comes back.
 **What happens with a cable and Wi-Fi at the same time?**
 The cable wins. While a cable is plugged in, the Wi-Fi is off and its
 networks stay saved; unplug the cable and the Wi-Fi connects again by itself
-within about 10 seconds, at its own address. `gexis.local` (the player's name)
+within about 10 seconds, at its own address. If the cable stays plugged in
+but loses its address (the router no longer gives it one), the Wi-Fi
+connects again after about 30 seconds. `gexis.local` (the player's name)
 finds it either way.
 
 **Can the player have a fixed address on the cable?**
@@ -1411,9 +1414,9 @@ Open *Settings → System → Problem report* on a phone or computer on the same
 network. Say what happened and how often, then *Next*: the player prepares
 one file with its logs, versions, hardware and settings, ticking off each step
 as it goes; this takes up to a minute. Before the file is written, the player
-takes out addresses, network and device names, shares, accounts, keys, the
-weather location and the names of what you play, each replaced by a token such
-as `ip-3`. Then choose how to send it: *On GitHub* opens a report already
+takes out addresses, network and device names, shares, accounts, keys, USB
+devices' serial numbers, the weather location and the names of what you
+play, each replaced by a token such as `ip-3`. Then choose how to send it: *On GitHub* opens a report already
 filled in with what happened and the log's last errors (the file itself can be
 dragged onto it too - a link cannot attach it), or *By e-mail* downloads the
 file to send to george.carstoiu@gexis.net. Read the file before sharing it.

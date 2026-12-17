@@ -59,3 +59,32 @@ async def test_the_connected_network_is_read_without_a_scan(monkeypatch):
     assert await wifi.refresh_connected() == "Home"
     assert wifi.connected_ssid() == "Home"
     assert len(asked) == 1 and asked[0][-2:] == ("--rescan", "no")
+
+
+# --- ADR-0199 D4: forgetting takes every saved connection of the network -------
+
+@pytest.mark.asyncio
+async def test_forget_deletes_every_connection_saved_for_the_network(monkeypatch):
+    """Setup's `gexis-wifi <ssid>` beside an older connection named after the
+    network: one Forget deletes both, so neither joins it again."""
+    deleted = []
+    profiles = {"u1": ("gexis-wifi Home", "Home"), "u2": ("Home", "Home"),
+                "u3": ("preconfigured", "Other"), "u4": ("Wired connection 1", None)}
+
+    async def fake_run(*args, timeout=None):
+        if args[:5] == ("-t", "-f", "NAME,UUID,TYPE", "connection", "show"):
+            return 0, "\n".join(f"{name}:{uuid}:{'802-3-ethernet' if ssid is None else '802-11-wireless'}"
+                                for uuid, (name, ssid) in profiles.items()), ""
+        if args[:3] == ("-t", "-f", "802-11-wireless.ssid"):
+            return 0, f"802-11-wireless.ssid:{profiles[args[-1]][1]}", ""
+        if args[:3] == ("connection", "delete", "uuid"):
+            deleted.append(args[3])
+            return 0, "", ""
+        return 0, "no:Home\n", ""
+
+    monkeypatch.setattr(wifi, "_run", fake_run)
+    monkeypatch.setattr(wifi, "available", lambda: True)
+    assert await wifi.saved_ssids(fake_run) == {"Home": "gexis-wifi Home", "Other": "preconfigured"}
+    assert await wifi.forget("Home") == (True, None)
+    assert deleted == ["u1", "u2"]
+    assert await wifi.forget("Elsewhere") == (False, "That network is not saved.")
