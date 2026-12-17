@@ -276,6 +276,7 @@ async def test_the_servers_pipe_made_anew_is_fed_again(pipes, monkeypatch):
     feeders = _Feeders(monkeypatch)
     contents, changes = {"text": PLAYING_44}, []
     snap, _ = _held_snapcast(pipes, contents, changes)
+    snap._serving = True  # as serve(True) leaves it; its poll is what calls _clients
     await snap._look()
     assert snap.rate == 44100 and len(feeders.started) == 1
     held = os.open(pipes / "44100", os.O_RDWR)   # as arecord holds it
@@ -288,6 +289,25 @@ async def test_the_servers_pipe_made_anew_is_fed_again(pipes, monkeypatch):
     assert snap.rate == 44100 and snap._feeding()
     await snap._clients()
     assert len(feeders.started) == 2, "once"
+    os.close(held)
+
+
+async def test_a_pipe_made_anew_is_not_fed_once_the_server_is_going_down(pipes, monkeypatch):
+    """Review of ADR-0199 B6 (2026-12-17): a look from `_notice` can still
+    be under way when serve(False) has stopped the feeder; it must not
+    start one again."""
+    import os
+    feeders = _Feeders(monkeypatch)
+    contents, changes = {"text": PLAYING_44}, []
+    snap, _ = _held_snapcast(pipes, contents, changes)
+    snap._serving = True
+    await snap._look()
+    held = os.open(pipes / "44100", os.O_RDWR)
+    (pipes / "44100").unlink()
+    os.mkfifo(pipes / "44100")
+    snap._serving = False
+    await snap._clients()
+    assert len(feeders.started) == 1 and feeders.ended == 0
     os.close(held)
 
 

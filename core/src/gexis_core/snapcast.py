@@ -510,7 +510,9 @@ class Snapcast:
 
     async def _feed_again(self) -> None:
         async with self._looking_lock:
-            if not self._pipe_made_anew():
+            # Not once the server is going down (review of ADR-0199 B6): a
+            # look from `_notice` can still be under way.
+            if not self._serving or not self._pipe_made_anew():
                 return
             rate = self.rate
             logger.warning("multiroom: the server's %d Hz pipe was made again; fed again", rate)
