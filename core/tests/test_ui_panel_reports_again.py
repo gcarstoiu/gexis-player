@@ -55,6 +55,9 @@ def test_the_socket_says_each_time_it_opens_after_losing_the_core():
     node = shutil.which("node")
     if node is None:
         pytest.skip("node is not installed")
+    if not (Path(__file__).parents[2] / "ui" / "node_modules" / "svelte").is_dir():
+        # The module imports `svelte/store`: only where the UI's packages are.
+        pytest.skip("the UI's packages are not installed")
     script = SCRIPT % {"state": json.dumps(STATE.as_uri())}
     result = subprocess.run([node, "--input-type=module", "-e", script], capture_output=True, text=True,
                             timeout=60, check=True)
