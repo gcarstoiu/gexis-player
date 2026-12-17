@@ -105,3 +105,32 @@ it where the fix is in code.
 - Group A on `ph-eq-balance`; B-E on their own branches from the fixes'
   preview, merged into Phase 42 once ADR-0198's patch release is in it.
 - Public documents change where a user sees a change (A7, C9, D5, D7).
+
+## Reviewed 2026-12-17
+
+Each group's branch read by a reviewer of its own on the code, its tests
+run against the code before the fixes (each fix's test fails there). Every
+item does what it says. What the reviews found, fixed on the same branches
+with a test each:
+
+- **A2** a restart while a stream starts gives back at once; **A3** a
+  shelf too close to flat adds no point; **A5** a send that fails forgets
+  only itself; the manual's Balance and equaliser switch say when the output
+  reopens; ADR-0197 C17's note.
+- **B2** a transmitter goes with its transport while a phone's player is
+  known; **B6** no feeder started once the server is going down.
+- **C1** a wait past a float's range is refused as too long.
+- **D2** MusicBrainz's special-purpose artists passed over; **D3** wwn-,
+  ata-, nvme-, mmc- and scsi- disk names scrubbed; **D4** Forget deletes
+  every profile of the network; **D5** a picture too large to decode never
+  handed to the panel, and above 50 MP a sequential JPEG decoded at a
+  fraction, any other picture passed over (200 MB at most).
+- **E2** a row's check and its command held together.
+
+Left as they are (low, outside the items or older than them): a shipped
+plugin's unit can still say it is another shipped plugin (a manifest field
+naming the adapter's unit would close it); a pid reused between
+`SO_PEERCRED` and `/proc`; uploads and catalogue installs sharing no lock;
+B7's checks not reaching a peer's `/state`; B8's key listing still waiting
+on the compaction; B9's folder modes after the settings swap; A6's other
+axis still snapped; B1's wording in a noisy room, a decision for George.
