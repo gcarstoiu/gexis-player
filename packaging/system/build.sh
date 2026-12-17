@@ -226,6 +226,12 @@ if command -v systemctl >/dev/null; then
 		systemctl daemon-reload
 		systemctl start gexis-mdns-name.timer || true
 		systemctl start nmbd.service || true
+		# The visualiser's host takes its new code on an update (2026-12-17:
+		# a skin's controls stayed with the old host until a reboot); not
+		# while the visualiser is on the screen, which a restart would close.
+		if [ -n "$2" ] && [ "$(cat /run/gexis/visualiser-shown 2>/dev/null)" != 1 ]; then
+			systemctl try-restart gexis-peppy.service || true
+		fi
 	fi
 else
 	echo "gexis-system: no systemctl here; units not masked or enabled" >&2
