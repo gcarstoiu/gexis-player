@@ -121,7 +121,9 @@ class Player:
             was, self.active = self.active, None
             if was:
                 self.stopped.append(was)
+                # As the supervisor's `on_active_change`.
                 self.store.set_active(None)
+                self.room.on_local_active(None)
             return was
 
         async def rechain():
@@ -886,3 +888,225 @@ async def test_without_the_groups_loopback_arbitration_asks_about_the_players_ow
     assert alsa.renderers_card() == "sndrpihifiberry"
     assert kitchen.snap.host == "living.local", "it hears the group"
     assert kitchen.rechains == 1, "the fallback's chain written once"
+
+
+async def _playing_lyrion(tmp_path, ids):
+    """A group of one Lyrion server playing Lyrion in Lyrion's own sync, led
+    by the first of `ids`."""
+    server = LyrionServer()
+    net = Net(tmp_path)
+    players = {}
+    for pid in ids:
+        players[pid] = net.add(pid, pid.title(), lyrion=("server-uuid", f"player-{pid}"))
+        server.take(players[pid], f"player-{pid}")
+    await net.settle()
+    leader = players[ids[0]]
+    for pid in ids[1:]:
+        await leader.room.join(pid)
+        await net.settle()
+    leader.play("lms")
+    for pid in ids[1:]:
+        players[pid].room.peers.states[ids[0]] = {"active": "lms"}
+        players[pid].play("lms")
+    await net.settle()
+    assert server.sync_of(f"player-{ids[0]}") == {f"player-{pid}" for pid in ids}
+    assert all(p.room.chain == outputs.BUT_LYRION and p.snap.host is None for p in players.values())
+    return server, net, players
+
+
+def _heard(player, other):
+    """`other`'s `/state` as `player`'s WebSocket to it brings it."""
+    player.room.peers.states[other.member.id] = other.store.state.to_json()
+    player.room.peers.reachable[other.member.id] = True
+    player.room._changed()
+
+
+PAUSED_LMS = TrackMetadata(transport="paused", source_type="lms")
+
+
+async def test_a_member_left_on_paused_lyrion_follows_the_leader_to_another_source(tmp_path):
+    """ADR-0198 F13: Spotify cast to the leader of a group playing Lyrion in
+    Lyrion's own sync. The leader's release paused the whole sync and
+    switched only its own player off; the member's stayed on, paused, still
+    in the sync, and the member stayed on it, silent."""
+    server, net, p = await _playing_lyrion(tmp_path, ["living", "kitchen"])
+    living, kitchen = p["living"], p["kitchen"]
+    server.paused |= server.sync_of("player-living")
+    living.play("spotify")
+    kitchen.store.set_metadata("lms", PAUSED_LMS)
+    _heard(kitchen, living)
+    for _ in range(2):
+        await net.settle()
+    assert kitchen.stopped == ["lms"], "its paused Lyrion is not the group's music (C1)"
+    assert kitchen.snap.host == "living.local"
+    assert living.room.record.leader == "living" and living.stopped == []
+
+
+async def test_in_a_group_of_three_another_source_on_a_member_takes_every_member_off_lyrion(tmp_path):
+    """ADR-0198 F13: Spotify started on one member of three playing Lyrion
+    in its sync. The old leader stopped its own (C1); the third stayed on
+    the paused sync."""
+    server, net, p = await _playing_lyrion(tmp_path, ["living", "kitchen", "study"])
+    living, kitchen, study = p["living"], p["kitchen"], p["study"]
+    server.paused |= server.sync_of("player-kitchen")
+    kitchen.play("spotify")
+    living.store.set_metadata("lms", PAUSED_LMS)
+    study.store.set_metadata("lms", PAUSED_LMS)
+    await net.settle()
+    assert kitchen.room.record.leader == "kitchen"
+    _heard(living, kitchen)
+    _heard(study, kitchen)
+    for _ in range(2):
+        await net.settle()
+    assert living.stopped == ["lms"] and study.stopped == ["lms"]
+    assert living.snap.host == study.snap.host == "kitchen.local"
+
+
+async def test_lyrion_playing_in_the_sync_is_not_stopped_on_the_leaders_late_word(tmp_path):
+    """The other side of F13: Lyrion started again on the leader, whose
+    state a member has not heard yet - its own Lyrion, playing in the sync,
+    is the group's music, and its stop would pause the sync everywhere."""
+    server, net, p = await _playing_lyrion(tmp_path, ["living", "kitchen"])
+    kitchen = p["kitchen"]
+    kitchen.room.peers.states["living"] = {"active": "spotify"}
+    kitchen.room._changed()
+    for _ in range(2):
+        await net.settle()
+    assert kitchen.stopped == [] and not server.paused
+
+
+async def test_a_member_the_leader_takes_out_of_lyrions_sync_stays_in_the_group(tmp_path):
+    """ADR-0198 F14: the leader moved to the all-Snapcast chain (C3) before
+    a member did - here one that cannot reach the player joining, which has
+    no Lyrion - and took the member out of Lyrion's sync. The member read
+    that as an unsync made in a Lyrion app and left the group."""
+    server = LyrionServer()
+    net = Net(tmp_path)
+    living = net.add("living", "Living Room", lyrion=("server-uuid", "player-a"))
+    kitchen = net.add("kitchen", "Kitchen", lyrion=("server-uuid", "player-b"))
+    net.add("study", "Study")
+    server.take(living, "player-a")
+    server.take(kitchen, "player-b")
+    status_of = kitchen.room._players.status_of
+    kitchen.room._players.status_of = lambda pid: None if pid == "study" else status_of(pid)
+
+    async def settle():
+        await net.settle()
+        kitchen.room._statuses = {k: v for k, v in kitchen.room._statuses.items() if k != "study"}
+    lms = living.room._lms
+    unsync = lms.unsync
+
+    async def unsync_pushed(other=None):
+        # Lyrion's own push reaches the member after the leader's state does.
+        done = await unsync(other)
+        if other == "player-b":
+            kitchen.room.peers.states["living"] = living.store.state.to_json()
+            kitchen.room.on_lyrion_sync(None, ())
+        return done
+    lms.unsync = unsync_pushed
+    await settle()
+    await living.room.join("kitchen")
+    await settle()
+    assert kitchen.room.chain == outputs.BUT_LYRION
+    await living.room.join("study")
+    for _ in range(3):
+        await settle()
+    assert living.room.chain == outputs.ALL and server.unsynced == ["player-b"]
+    assert kitchen.room.record is not None
+    assert [m.id for m in living.room.record.members] == ["living", "kitchen", "study"]
+    # Its own round, still without Study: the leader's word settles the chain.
+    await kitchen.room._seen(dict(kitchen.room._statuses))
+    assert kitchen.room.chain == outputs.ALL
+
+
+async def test_a_member_unsynced_in_a_lyrion_app_still_leaves_the_group(tmp_path):
+    """Decision 10, beside F14: the group still Lyrion's sync on the leader,
+    an unsync is a person's, and the member leaves."""
+    net = Net(tmp_path)
+    living = net.add("living", "Living Room", lyrion=("server-uuid", "player-a"))
+    kitchen = net.add("kitchen", "Kitchen", lyrion=("server-uuid", "player-b"))
+    await net.settle()
+    await living.room.join("kitchen")
+    await net.settle()
+    _heard(kitchen, living)
+    await net.settle()
+    kitchen.room.on_lyrion_sync(None, ())
+    for _ in range(2):
+        await net.settle()
+    assert kitchen.room.record is None and living.room.record is None, "a group of two ends"
+
+
+@pytest.mark.parametrize("who", ["living", "kitchen"])
+async def test_a_pause_and_a_resume_at_48_khz_do_not_restart_the_client(tmp_path, monkeypatch, who):
+    """ADR-0198 F15: with the equaliser on, the client's latency was worked
+    out at 44.1 kHz while nothing played (46 ms, against 43 at 48 kHz), so
+    each pause and each resume restarted that player's client."""
+    from gexis_core import equaliser as eq
+    from gexis_core import snapcast
+    monkeypatch.setattr(snapcast, "CLIENT_ENV", tmp_path / "snapclient.env")
+    runs = []
+
+    async def run(*args, timeout=20):
+        runs.append(args)
+        return 0, ""
+    net = Net(tmp_path)
+    eq_on = {"after_client": lambda rate: eq.latency_ms(rate or 44100)}
+    living = net.add("living", "Living Room", **(eq_on if who == "living" else {}))
+    kitchen = net.add("kitchen", "Kitchen", **(eq_on if who == "kitchen" else {}))
+    player = {"living": living, "kitchen": kitchen}[who]
+    real = snapcast.Snapcast(run=run, control=object())
+    fake_listen = player.snap.listen
+
+    async def listen(host, host_id="", sampleformat=None, latency_ms=0):
+        await fake_listen(host, host_id, sampleformat, latency_ms)
+        await real.listen(host, host_id, sampleformat, latency_ms)
+    player.snap.listen = listen
+    living.play("spotify")
+    await living.room.join("kitchen")
+    await net.settle()
+
+    async def stream(rate):
+        living.snap.rate = rate
+        living.snap.on_change()
+        await net.settle()
+        _heard(kitchen, living)
+        await net.settle()
+    await stream(48000)
+    assert player.snap.latency == 43
+    restarts = runs.count(("systemctl", "restart", snapcast.CLIENT_UNIT))
+    await stream(None)
+    assert player.snap.latency == 43, "the stream's rate, kept while nothing plays"
+    await stream(48000)
+    assert runs.count(("systemctl", "restart", snapcast.CLIENT_UNIT)) == restarts
+
+
+async def test_a_member_whose_lyrion_player_is_not_found_yet_does_not_move_the_chain(tmp_path, monkeypatch):
+    """ADR-0198 F16: a member's core just started answers before its Lyrion
+    player is found. Read as no Lyrion, it moved the group to the
+    all-Snapcast chain and back a round later, restarting Squeezelite under
+    the music each time. Unknown is not absent; Lyrion switched off is."""
+    server, net, p = await _playing_lyrion(tmp_path, ["living", "kitchen"])
+    living, kitchen = p["living"], p["kitchen"]
+    rechains = living.rechains, kitchen.rechains
+    # As at a start: the server's id is read once the player is found.
+    kitchen.room._lms.player_id = kitchen.room._lms.server_id = None
+    for _ in range(2):
+        statuses = {pid: q.status_for_others() for pid, q in net.players.items()}
+        await living.room._seen(statuses)
+        await kitchen.room._seen(statuses)
+    assert living.room.chain == kitchen.room.chain == outputs.BUT_LYRION
+    assert (living.rechains, kitchen.rechains) == rechains
+    assert kitchen.room.status()["lyrion"] == {"server": None, "player": None}
+    # Not found in a minute, it counts as none: its Squeezelite is not coming.
+    monkeypatch.setattr(mr, "LYRION_FIND_S", 0.0)
+    assert kitchen.room.status()["lyrion"] is None
+    await living.room._seen({pid: q.status_for_others() for pid, q in net.players.items()})
+    assert living.room.chain == outputs.ALL, "C3"
+    monkeypatch.setattr(mr, "LYRION_FIND_S", 60.0)
+    kitchen.room._lms.player_id, kitchen.room._lms.server_id = "player-kitchen", "server-uuid"
+    await living.room._seen({pid: q.status_for_others() for pid, q in net.players.items()})
+    assert living.room.chain == outputs.BUT_LYRION
+    kitchen.room._lms_on = lambda: False
+    assert kitchen.room.status()["lyrion"] is None
+    await living.room._seen({pid: q.status_for_others() for pid, q in net.players.items()})
+    assert living.room.chain == outputs.ALL, "Lyrion off there: C3"

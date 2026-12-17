@@ -181,6 +181,7 @@ class StateServer:
         page_check=None,
         panel_input=None,
         equaliser=None,
+        headphones=None,
         room=None,
         library=None,
         artistinfo=None,
@@ -274,6 +275,8 @@ class StateServer:
         self._panel_input = panel_input
         #: ADR-0162: the equaliser (`eq_control.EqualiserControl`).
         self._equaliser = equaliser
+        #: ADR-0197 G6: OPRA's headphone profiles (`headphones.Catalogue`).
+        self._headphones = headphones
         #: ADR-0175: room correction (`room_control.RoomControl`).
         self._room = room
         #: ADR-0166: multiroom (`multiroom.Multiroom`).
@@ -2317,6 +2320,35 @@ class StateServer:
         key = request.match_info["key"]
         return await self._equaliser_call(lambda: self._equaliser.delete(key))
 
+    async def _handle_headphones(self, request: web.Request) -> web.Response:
+        """ADR-0197 G6: OPRA's headphones whose maker and name start with
+        each word of `q` - the list fetched first if the player has none."""
+        from gexis_core.headphones import HeadphonesError
+        if self._headphones is None:
+            return web.json_response({"error": "headphone profiles are not wired up"}, status=503)
+        try:
+            return web.json_response(await self._headphones.search(request.query.get("q", "")))
+        except HeadphonesError as exc:
+            return web.json_response({"error": str(exc)}, status=503)
+
+    async def _handle_headphones_add(self, request: web.Request) -> web.Response:
+        """One of OPRA's profiles added as one of the owner's settings, and
+        in use on the output (`{"id": ...}`)."""
+        from gexis_core.headphones import HeadphonesError
+        body = await self._json_body(request)
+        if body is None or not isinstance(body.get("id"), str):
+            return web.json_response({"error": 'body must be {"id": ...}'}, status=400)
+        if self._headphones is None or self._equaliser is None:
+            return web.json_response({"error": "headphone profiles are not wired up"}, status=503)
+        try:
+            found = await self._headphones.profile(body["id"])
+        except HeadphonesError as exc:
+            return web.json_response({"error": str(exc)}, status=404)
+        bands = [{"type": t, "freq": f, "gain": g, "q": q} for t, f, g, q in found["bands"]]
+        credit = " · ".join(x for x in (found.get("author"), found.get("details")) if x)
+        return await self._equaliser_call(
+            lambda: self._equaliser.add_profile(found["name"], {"both": bands}, credit or None))
+
     # ---- ADR-0175: room correction ------------------------------------------------
 
     async def _room_call(self, call) -> web.Response:
@@ -4215,6 +4247,8 @@ class StateServer:
         app.router.add_post("/equaliser/settings", self._handle_equaliser_save)
         app.router.add_put("/equaliser/settings/{key}", self._handle_equaliser_rename)
         app.router.add_delete("/equaliser/settings/{key}", self._handle_equaliser_delete)
+        app.router.add_get("/equaliser/headphones", self._handle_headphones)
+        app.router.add_post("/equaliser/headphones", self._handle_headphones_add)
         app.router.add_get("/room-correction", self._handle_room)
         app.router.add_put("/room-correction", self._handle_room_set)
         app.router.add_post("/room-correction/calibration", self._handle_room_calibration)

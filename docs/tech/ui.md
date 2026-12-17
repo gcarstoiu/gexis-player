@@ -216,15 +216,20 @@ strip; Artists and Lyrion's lettered lists share it.
 A volume drawer or bar tray that opened by itself, for a change made
 elsewhere, takes no touch on its level or mute for 400 ms
 (`VOLUME_ARM_MS` in `App.svelte`), nor, grouped, on the group's sliders and
-buttons, nor on the equaliser's and room correction's quick changes
-(`armsAt`), so a tap meant for what was under it changes nothing; one opened
+buttons, nor on the equaliser's, room correction's and loudness's quick
+changes (`armsAt`), so a tap meant for what was under it changes nothing; one opened
 from the panel is unaffected.
 
 The group's sliders (`group/panelSlider.js`: the panel's drawer and the
 bar's member cards) wait for 8 px of movement, as the tray's own slider does:
 mostly sideways is the slider, from where the finger landed; mostly up or
 down is not, and on the panel the list or the drawer scrolls; a tap sets the
-level as it lifts.
+level as it lifts. The phone's volume bars take the same rule (ADR-0198 F7):
+the remote's bar (`VolumeRow.svelte`) and the group volume sheet's
+(`GroupSheet.svelte`). The remote's bar and a member's are `touch-action:
+pan-y`, so a swipe that starts on one scrolls the Remote page or the members'
+list; on the sheet's *All* bar a swipe down pulls the sheet, whose pull now
+sees the pointerdown the bars used to stop.
 
 ### The equaliser (ADR-0162)
 
@@ -233,7 +238,15 @@ is the editor on all three surfaces (`surface`: `panel`, `bar`, `phone`);
 `EqGraph` the upright bands of the panel and bars, `EqCurve` and `EqRows`
 the phone's picture and sideways sliders, `EqQuick` the quick change in the
 volume drawer, the bar's tray (its second band, under an EQ button); the phone's is the
-remote's EQ sheet (`screens/remote/EqSheet.svelte`). All draw from `/state`'s `equaliser`
+remote's EQ sheet (`screens/remote/EqSheet.svelte`). `LoudnessQuick` is
+loudness's slider (ADR-0197 G9, G10, G12): position 0 is Off, then 1 to 20 dB
+in 0.5 dB steps. Under room correction's in the volume drawer, after the Edit
+of the bar's equaliser band (the tray's own row has no room left for the
+volume); on the phone a chip after room correction's in the volume row,
+which opens `screens/remote/LoudnessSheet.svelte` (the EQ sheet's frame;
+a drag on the slider is never the sheet's). Written when let go, with
+`loudness` and `loudness_strength` in one `PUT /equaliser`; hidden while
+the state's `fixed` is set. All draw from `/state`'s `equaliser`
 (`lib/equaliser.svelte.js`): the line through the knobs is a monotone cubic
 (`ridge`), a dragged band sends the whole bands with one request in flight
 and the latest after it (`BandSender`), and choosing a setting glides the

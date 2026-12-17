@@ -35,6 +35,7 @@ while read -r src dst; do
 done <<'EOF'
 image/stage-gexis/03-core/files/core.toml /etc/gexis/core.toml
 image/stage-gexis/03-core/files/gexis-core.service /usr/lib/systemd/system/gexis-core.service
+image/stage-gexis/03-core/files/gexis-setup-network.conf /usr/lib/systemd/system/NetworkManager.service.d/gexis-setup-network.conf
 image/stage-gexis/03-core/files/gexis-meter.service /usr/lib/systemd/system/gexis-meter.service
 image/stage-gexis/03-core/files/gexis-softvol-restore.service /usr/lib/systemd/system/gexis-softvol-restore.service
 image/stage-gexis/04-ui/files/gexis-kiosk.service /usr/lib/systemd/system/gexis-kiosk.service

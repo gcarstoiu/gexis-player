@@ -23,6 +23,7 @@ from dbus_next.aio import MessageBus
 from gexis_core import alsa, bluetooth_adapter_state, bluetooth_agent, device_name, journal, meters, screen_detect, skins, wifi
 from gexis_core import board_apply, panel_token, placement, plugin_permissions, plugin_store, screen_apply, screen_watch, screens, skin_packs, skin_previews
 from gexis_core import mdns_block
+from gexis_core import headphones as headphones_module
 from gexis_core.adapters.base import VolumeMechanism
 from gexis_core.adapters.bluetooth import BluetoothAdapter
 from gexis_core.adapters.lms import LmsAdapter
@@ -118,7 +119,7 @@ from gexis_core import snapcast
 from gexis_core import eq_engine
 from gexis_core.eq_engine import EqEngine
 from gexis_core.players import own_id
-from gexis_core.equaliser import (Equaliser, MARGIN_DB as EQ_MARGIN_DB, latency_ms as eq_latency_ms,
+from gexis_core.equaliser import (Equaliser, EqualiserError, MARGIN_DB as EQ_MARGIN_DB, latency_ms as eq_latency_ms,
                                   set_margin as eq_set_margin)
 from gexis_core.setup_network import SetupNetwork
 from gexis_core.setup_network import country_for as zone_country
@@ -164,6 +165,7 @@ from gexis_core.volume import (
     set_give_back,
     set_raw,
     slider_percent_to_raw,
+    start_give_back,
     raw_to_db,
 )
 from gexis_core.wsserver import StateServer
@@ -321,6 +323,21 @@ def _settled(installed: list, registry: list[dict]) -> list:
     return [p for p in installed
             if (p.enabled_row or f"{p.id}.enabled") in registered
             and all(key in registered for key in _row_keys(p))]
+
+
+def _env_values(plugin, settings) -> dict:
+    """The values `_plugin_env` exports: each `env` row's, less those the
+    registry refused at this start (ADR-0198 F22) - the plugin runs without
+    them, and the core still starts."""
+    values = {}
+    for row in plugin.settings:
+        if row.get("key") and row.get("env"):
+            key = f"{plugin.id}.{row['key']}"
+            try:
+                values[key] = settings.value(key)
+            except UnknownSetting:
+                continue
+    return values
 
 
 def _chosen_server(config: Config, store: SettingsStore) -> Config:
@@ -747,8 +764,11 @@ async def main() -> None:
     # had it on comes up with it.
     # ADR-0175: room correction shares the stage - on for an output, or
     # measuring there, it is in the chain as well.
+    # ADR-0197: so do balance, loudness and crossfeed, whether the equaliser
+    # is on or not (loudness only where the volume is not Fixed).
     outputs.eq_in_path = lambda card: (
-        Equaliser.from_settings(settings_store.get(eq_control.KEY)).output(card).on
+        Equaliser.from_settings(settings_store.get(eq_control.KEY)).output(card).stage_wanted(
+            settings_store.get(VOLUME_KEY) == FIXED)
         or (room.in_path(card) if room is not None
             else room_correction.Room.from_settings(settings_store.get(room_correction.KEY)).in_path(card)))
     #: The equaliser's controller, made once the rest it needs exists.
@@ -855,9 +875,12 @@ async def main() -> None:
         # ADR-0162 D3 as amended: the control holds the level with the
         # equaliser's headroom given back, as the store has it (and the boot
         # step wrote it) - in force before anything reads or writes it.
-        set_give_back(eq_control.give_back_for(
+        # ADR-0198 F24: unless a core ran since this boot - then the control
+        # holds what it gave back, loudness's share at its level included.
+        set_give_back(start_give_back(eq_control.give_back_for(
             settings_store.get(eq_control.KEY), chosen_output,
-            lift=room_correction.Room.from_settings(settings_store.get(room_correction.KEY)).lift(chosen_output.card)))
+            lift=room_correction.Room.from_settings(settings_store.get(room_correction.KEY)).lift(chosen_output.card)),
+            chosen_output.control, chosen_output.scale or current_scale()))
         if chosen_output.software:
             await _start_software_volume(card_output, settings_store)
         if chosen_output.control:
@@ -1105,6 +1128,9 @@ async def main() -> None:
     #: sends goes to the renderer. `remote.percent()` is None when there is
     #: nothing to be a remote for, and then the hardware's own percentage is
     #: published exactly as before.
+    #: ADR-0197 G5: the stage's engine, told the level for loudness once it
+    #: exists (`EqEngine.set_level`).
+    loudness_follows: dict = {"set": None}
     remote = RemoteVolume(
         get_active_renderer=lambda: supervisor.active,
         on_change=lambda: publish_volume(),
@@ -1118,8 +1144,11 @@ async def main() -> None:
     def _publish_cut(raw: int) -> None:
         """The dB the device cuts, for the meters (ADR-0057, ADR-0146 §3).
         Fixed cuts nothing, on every output - a USB DAC without a control
-        of its own included, which writes no level to say so."""
+        of its own included, which writes no level to say so. **Loudness
+        follows the same level** (ADR-0197 G5)."""
         publish_attenuation(hardware_max() if volume_fixed_output() else raw)
+        if loudness_follows["set"] is not None:
+            loudness_follows["set"](None if volume_fixed_output() else raw_to_db(raw))
 
     def publish_volume(raw: int | None = None) -> None:
         """One place builds the published level.
@@ -1293,6 +1322,11 @@ async def main() -> None:
         if getter is None:
             return False
         value = await getter()
+        if getattr(adapter, "app_muted", False) is True:
+            # ADR-0198 F8: muted in its own app, it takes the device muted.
+            logger.info("volume: %s is muted in its app on acquisition", renderer_id)
+            await set_mute(True)
+            return True
         if value is None:
             return False
         logger.info("volume: %s says it is at %s on acquisition", renderer_id, value)
@@ -1356,16 +1390,21 @@ async def main() -> None:
         start_max = _number("start_max")
         if _app_level(adapter):
             return await _start_at_app_level(renderer_id, adapter, raw, start_max)
-        lowered = False
-        if start_max is not None:
-            cap_raw = renderer_value_to_hardware_raw(renderer_percent_to_value(start_max, 100), 100)
-            if raw > cap_raw:
-                logger.info("volume: %s starts no louder than %s%%; the DAC comes down first (%s -> %s of %s)",
-                            renderer_id, int(start_max), raw, cap_raw, hardware_max())
-                await volume_bridge.write_hardware(cap_raw)
-                start_guard.handed(renderer_id, start_max, time.monotonic(), told=False, quiet=True)
-                _close_hold_later(renderer_id)
-                raw, lowered = cap_raw, True
+        cap_raw = (None if start_max is None
+                   else renderer_value_to_hardware_raw(renderer_percent_to_value(start_max, 100), 100))
+        lowered = cap_raw is not None and raw > cap_raw
+        # **Held from the first moment** (ADR-0198 F3), lowered or not
+        # (ADR-0193, the gap; ADR-0194 C1): before the DAC comes down and
+        # before the renderer is asked its scale. A report in either was
+        # followed, up to full scale, and a step cut off at 2 s held nothing.
+        start_guard.handed(renderer_id, start_max if lowered else hardware_raw_to_renderer_value(raw, 100),
+                           time.monotonic(), told=False, quiet=True)
+        _close_hold_later(renderer_id)
+        if lowered:
+            logger.info("volume: %s starts no louder than %s%%; the DAC comes down first (%s -> %s of %s)",
+                        renderer_id, int(start_max), raw, cap_raw, hardware_max())
+            await volume_bridge.write_hardware(cap_raw)
+            raw = cap_raw
         steps = await adapter.get_volume_steps()
         value = hardware_raw_to_renderer_value(raw, steps)
         if lowered:
@@ -1375,12 +1414,6 @@ async def main() -> None:
                 "volume: %s cannot say where it is; handing it the level playing (%s/%s -> %s/%s)",
                 renderer_id, raw, hardware_max(), value, steps,
             )
-            # **Held too when nothing was lowered** (ADR-0193, the gap): the
-            # app's own level arriving after the hand-over does not move the
-            # sound, here as when the DAC came down (ADR-0194 C1).
-            start_guard.handed(renderer_id, hardware_raw_to_renderer_value(raw, 100),
-                               time.monotonic(), told=False, quiet=True)
-            _close_hold_later(renderer_id)
         remote.set_steps(renderer_id, steps)
         remote.report(renderer_id, value)
         await adapter.set_volume(value)
@@ -1445,6 +1478,9 @@ async def main() -> None:
         before. Either way a level above the cap is answered for `HOLD_S` (C3).
         """
         cap = 100.0 if start_max is None else float(start_max)
+        # ADR-0198 F3: held to the cap from here, should the step be cut off
+        # while the steps are asked (its reports are kept until then).
+        start_guard.handed(renderer_id, cap, time.monotonic(), told=False)
         steps = await adapter.get_volume_steps()
         # From here its reports are applied: a level that came while the
         # steps were asked is in `app_levels` already.
@@ -1458,14 +1494,17 @@ async def main() -> None:
             logger.info("volume: %s starts at its app's level, %s/%s%s (%s -> %s of %s)",
                         renderer_id, value, app_steps,
                         f", no louder than {cap:.0f}%" if above else "", raw, start_raw, hardware_max())
+            # Before the write (ADR-0198 F3): a report during it is held too.
+            start_guard.handed(renderer_id, cap, time.monotonic())
             await volume_bridge.write_hardware(start_raw)
             remote.report(renderer_id, start)
-            start_guard.handed(renderer_id, cap, time.monotonic())
             if above:
                 await adapter.set_volume(start)
                 start_guard.told(renderer_id, time.monotonic())
             return True
         cap_raw = renderer_value_to_hardware_raw(renderer_percent_to_value(cap, 100), 100)
+        # Before the write (ADR-0198 F3), as above.
+        start_guard.handed(renderer_id, cap, time.monotonic(), told=False, untold_max_s=APP_LEVEL_WAIT_S)
         if raw > cap_raw:
             logger.info("volume: %s starts no louder than %.0f%% until its app says its level; "
                         "the DAC comes down first (%s -> %s of %s)",
@@ -1476,7 +1515,6 @@ async def main() -> None:
             logger.info("volume: %s waits up to %.0f s for its app's level, at %s of %s meanwhile",
                         renderer_id, APP_LEVEL_WAIT_S, raw, hardware_max())
         remote.report(renderer_id, hardware_raw_to_renderer_value(raw, steps))
-        start_guard.handed(renderer_id, cap, time.monotonic(), told=False, untold_max_s=APP_LEVEL_WAIT_S)
         asyncio.ensure_future(_hand_if_app_silent(renderer_id, adapter, steps))
         return True
 
@@ -1628,12 +1666,14 @@ async def main() -> None:
             await set_raw(volume_bridge.mixer_name, hardware_max())
         else:
             logger.info("output: variable - the device attenuates again")
-            if remote.level() is None and state_store.state.volume is None:
-                raw = level_after_fixed(before_fixed["raw"], _number("start_max"))
-                if raw is not None:
-                    logger.info("output: the DAC comes down from full scale to %s of %s", raw, hardware_max())
-                    await volume_bridge.write_hardware(raw)
-                    return
+            # The level to come back to, never an app's recorded level: in
+            # Fixed it played at full scale whatever its app said (a paused
+            # Spotify at 100 put the jack standing in at 0 dB, ADR-0198 F4).
+            raw = level_after_fixed(before_fixed["raw"], _number("start_max"))
+            if raw is not None:
+                logger.info("output: the DAC comes down from full scale to %s of %s", raw, hardware_max())
+                await volume_bridge.write_hardware(raw)
+                return
             _reapply_level()
 
     def _restrict_output_mode(output) -> None:
@@ -1695,18 +1735,19 @@ async def main() -> None:
             return
         software_on["value"] = chosen.software
 
-        # **Everything the user can see changes now, before the slow part**
-        # (George: *"Changing the output is slow at changing the volume
-        # output type. It should be nearly instant."*). None of it needs
-        # the sound card: the mode, the greyed option, the padlock and the
-        # visualiser button are all consequences of *which output was
-        # chosen*, which is already known.
+        # **What the user sees changes now, before the slow part** (George:
+        # *"Changing the output is slow at changing the volume output type.
+        # It should be nearly instant."*). None of it needs the sound card:
+        # the greyed option and the visualiser button are consequences of
+        # *which output was chosen*, which is already known. The volume type
+        # itself - Fixed's padlock - is put in force below, once the new card
+        # is the one written (ADR-0198 F2).
         alsa.set_card(chosen.card)
         old_scale = current_scale()
         use_scale(chosen.scale)
         volume_bridge.set_mixer_name(chosen.control or config.mixer_name)
-        # Before `_choose_output_mode`, whose Fixed takes the level to come
-        # back to from the published one.
+        # Before the volume type is put in force below, whose Fixed takes
+        # the level to come back to from the published one.
         _carry_levels(old_scale)
         # The monitor watches one card and was spawned for the old one; its
         # own loop restarts it, so ending it is enough to move it.
@@ -1716,7 +1757,6 @@ async def main() -> None:
         meters_chain["ok"] = (chosen.software or outputs.eq_in_path(chosen.card)
                               or outputs.needs_plug(chosen.card) is not True)
         _publish_meters()
-        _choose_output_mode()
         state_store.bump_settings_revision()
 
         # Long enough for the settings write to have been answered.
@@ -1746,11 +1786,23 @@ async def main() -> None:
             "systemctl", "stop", *RENDERER_UNITS, *_plugin_renderer_units(),
         )
         await stop.wait()
-        outputs.write(chosen, tuning=_tuning(), fixed=fixed_wanted["value"])
+        # **The new output's volume type is put in force here** (ADR-0198
+        # F2), forced: nothing of ours plays now and the next write reaches
+        # the new card. It waited for a stop that, on a group member showing
+        # the leader's "playing", never came - and before that, Fixed's full
+        # scale went through `output` to the old card.
+        wanted = _fixed_wanted()
+        outputs.write(chosen, tuning=_tuning(), fixed=wanted)
         # The mixer handles open on the old card are let go of: the next
         # write opens the new one's - before the equaliser follows, whose
         # give-back writes the new card's control (ADR-0162 D3 as amended).
         await forget_mixers()
+        if fixed_now["value"] and not wanted:
+            # ADR-0198 F1, F2, F4: an output that is not Fixed after one that
+            # was starts no louder than the Starting volume.
+            before_fixed["raw"] = level_after_fixed(before_fixed["raw"], _number("start_max"), capped=True)
+        fixed_wanted["value"] = wanted
+        await _apply_output_mode(force=True)
         await _equaliser_follows(chosen)
         # ADR-0124: **the software level in place before anything can play**
         # - on every change of output, not only when the row is switched on
@@ -1955,17 +2007,14 @@ async def main() -> None:
         state_store.bump_settings_revision()
 
     def _fixed_wanted() -> bool:
-        """Fixed, as chosen - except on the jack standing in for an HDMI
-        output (ADR-0141 D5, George, 2026-10-12): Fixed there would be full
-        level into whatever is plugged in, headphones included, so it plays
-        on its own control from the level to come back to, the Starting
-        volume's. The stored choice stays Fixed for when the port is back."""
+        """Fixed, as chosen - except on an output standing in for the chosen
+        one: the jack for an HDMI output (ADR-0141 D5, George, 2026-10-12),
+        or another for a USB DAC that is not there (ADR-0198 F1). Fixed there
+        would be full level into whatever is plugged in, headphones included,
+        so it plays on its own control from the level to come back to, the
+        Starting volume's. The stored choice stays Fixed for when it is back."""
         return (settings.value(VOLUME_KEY) == FIXED
                 and not outputs.in_force(settings.value("output_device"))[1])
-
-    def _choose_output_mode(value=None) -> None:
-        fixed_wanted["value"] = _fixed_wanted()
-        asyncio.ensure_future(_apply_output_mode())
 
     volume_change = asyncio.Lock()
 
@@ -2003,12 +2052,40 @@ async def main() -> None:
         """ADR-0127: the Volume row - Hardware, Software or Fixed."""
         asyncio.ensure_future(_change_volume_type())
 
+    def _stage_option(key: str, value) -> None:
+        """**Balance, Loudness or Crossfeed set from Settings** (ADR-0197 C5):
+        kept for the output in use in the equaliser's state, so the plain
+        key the row was written under goes again and the row reads the
+        output's own."""
+        settings_store.delete(key)
+        if equaliser is None:
+            return
+
+        async def apply() -> None:
+            try:
+                await equaliser.set_option(key, value)
+            except EqualiserError as exc:
+                logger.warning("equaliser: %s not set: %s", key, exc)
+        asyncio.ensure_future(apply())
+
+    def _balance_note() -> str:
+        output = outputs.in_force(settings.value("output_device"))[0]
+        where = f"For {output.label}. " if output is not None else ""
+        return where + _room_level_note(output) + "The side it leans away from is turned down; the centre changes nothing."
+
+    def _room_level_note(output) -> str:
+        if output is None:
+            return ""
+        return room_correction.level_note(
+            room_correction.Room.from_settings(settings_store.get(room_correction.KEY)).stage(output.card))
+
     def _equaliser_republish() -> None:
         """The equaliser's note says up to where on the slider its headroom is
         made up (ADR-0162 D3 as amended), which the ceiling and the curve
-        move."""
+        move; so do the dB where loudness starts (ADR-0197 G8), so the stage
+        follows too (`sync` publishes)."""
         if equaliser is not None:
-            equaliser.publish()
+            asyncio.ensure_future(equaliser.sync())
 
     def _reapply_level() -> None:
         """Put the level back where the *position* now says it belongs.
@@ -2024,6 +2101,12 @@ async def main() -> None:
         has.
         """
         level = remote.level()
+        if mute.muted:
+            # ADR-0198 F5: a mute stays; unmuting brings back the level the
+            # position now gives.
+            if level is not None:
+                mute.keep(renderer_value_to_hardware_raw(*level))
+            return
         if level is not None:
             value, steps = level
             raw = renderer_value_to_hardware_raw(value, steps)
@@ -2073,8 +2156,11 @@ async def main() -> None:
         # device, so a takeover changes what it means - from one renderer's
         # scale to another's, or to the hardware's own with nobody active.
         publish_volume()
-        # Nobody holds it, and somebody asked for LMS to step in.
-        if renderer_id is None and settings.value("reclaim_lms"):
+
+    def on_session_end(renderer_id: str) -> None:
+        # ADR-0198 F9: only another source's session ending, never Lyrion's own
+        # power-off; the core's own stops (output, volume type) never get here.
+        if renderer_id != "lms" and settings.value("reclaim_lms"):
             asyncio.ensure_future(_reclaim_lms())
 
     # ADR-0054 §1. Constructed before the supervisor because
@@ -2083,6 +2169,8 @@ async def main() -> None:
     bluetooth_volume = BluealsaVolume(
         on_value=lambda level, steps: report_renderer_volume("bluetooth", level, steps)
     )
+    # ADR-0198 F6: with two phones, the level follows the one playing.
+    bluetooth.on_playing(bluetooth_volume.playing)
 
     #: The updater's states from *Stop playback* on (core/updater/gexis-update).
     UPDATE_FROZEN = frozenset({"stopping", "installing", "restarting", "checking-device", "going-back"})
@@ -2103,6 +2191,7 @@ async def main() -> None:
         ),
         restore_volume=restore_volume,
         on_active_change=lambda renderer_id: on_active_change(renderer_id),
+        on_session_end=on_session_end,
         on_handoff_change=state_store.set_handoff,
         # ADR-0077: a source that is switched off does not take the device,
         # whatever fired - an event from an instance that had not died yet,
@@ -2147,6 +2236,8 @@ async def main() -> None:
                     rid, value, steps
                 )
             )
+        if hasattr(adapter, "on_mute_change"):
+            adapter.on_mute_change(lambda muted, rid=renderer_id: _renderer_muted(rid, muted))
 
     for renderer_id, adapter in adapters.items():
         adapter.on_metadata_change(lambda metadata, rid=renderer_id: state_store.set_metadata(rid, metadata))
@@ -2223,6 +2314,15 @@ async def main() -> None:
             # the next touch sent 39 % to the phone (George, 2026-10-28).
             state_store.set_volume_raw(volume.raw, muted=mute.muted, percent=remote.percent())
         return ok
+
+    def _renderer_muted(renderer_id: str, muted: bool) -> None:
+        """**ADR-0198 F8: a mute from the source's own app** - a Lyrion app,
+        Home Assistant's Squeezebox integration - mutes the output while that
+        source holds the device, and its unmute puts the level back."""
+        if supervisor.active != renderer_id:
+            return
+        logger.info("volume: %s was %s in its app", renderer_id, "muted" if muted else "unmuted")
+        asyncio.ensure_future(set_mute(muted))
 
     async def _set_fixed_mute(muted: bool) -> bool:
         """**ADR-0165: mute with Fixed volume** silences the output's own
@@ -2369,11 +2469,7 @@ async def main() -> None:
         """
         if not plugin_env.has_env(plugin):
             return False
-        values = {
-            f"{plugin.id}.{row['key']}": settings.value(f"{plugin.id}.{row['key']}")
-            for row in plugin.settings
-            if row.get("key") and row.get("env")
-        }
+        values = _env_values(plugin, settings)
         try:
             return plugin_env.write(plugin, values)
         except OSError as exc:
@@ -2447,11 +2543,18 @@ async def main() -> None:
         return {FIXED: f"{fixed} DSD files play natively on {chosen.label}.".strip()}
 
     def _standin_note() -> str | None:
-        """The Output row's note while the jack stands in; None otherwise."""
-        stored = outputs.resolve(settings_store.get("output_device"))
-        if stored is None or not outputs.in_force(settings_store.get("output_device"))[1]:
+        """The Output row's note while another output stands in for the
+        chosen one; None otherwise."""
+        chosen = settings_store.get("output_device")
+        playing, standing = outputs.in_force(chosen)
+        if playing is None or not standing:
             return None
-        return (f"{stored.label} has nothing connected, so the headphone jack plays until it is back. "
+        stored = outputs.resolve(chosen)
+        if stored is not None and stored.card != playing.card:
+            return (f"{stored.label} has nothing connected, so the headphone jack plays until it is back. "
+                    "While it stands in, its volume is its own, not Fixed.")
+        # ADR-0198 F1: the chosen output is not here at all.
+        return (f"{chosen.split(outputs.SEP)[0]} is not connected, so {playing.label} plays until it is back. "
                 "While it stands in, its volume is its own, not Fixed.")
 
     async def _watch_standin(every: float = 3.0) -> None:
@@ -2488,8 +2591,8 @@ async def main() -> None:
                     continue
                 if not standin_due(output_seen["value"], now):
                     continue
-                logger.info("outputs: %s", "the HDMI output has nothing connected; the jack stands in"
-                            if now[2] else "the HDMI output is back; switching to it")
+                logger.info("outputs: %s", "the chosen output cannot play; another stands in"
+                            if now[2] else "the chosen output is back; switching to it")
                 state_store.bump_settings_revision()
                 await _switch_output()
 
@@ -2633,7 +2736,7 @@ async def main() -> None:
     async def _apply_plugin_unit(plugin, on: bool) -> None:
         lock = plugin_unit_locks.setdefault(plugin.unit, asyncio.Lock())
         async with lock:
-            if plugin.enabled_row is None:
+            if plugin.enabled_row is None and plugin.id in settled_ids:
                 on = settings.value(f"{plugin.id}.enabled") is not False
             if on and plugin.id in catalogue.blocked():
                 # ADR-0168 decision 5: blocked stays off.
@@ -2705,6 +2808,14 @@ async def main() -> None:
     registry = Settings.with_plugins(load_registry(), installed_plugins, downloads,
                                      missing=restored_missing)
     settled = _settled(installed_plugins, registry)
+    settled_ids = {p.id for p in settled}
+
+    def _switched_on(plugin) -> bool:
+        """A plugin's switch. ADR-0198 F22: one whose rows the registry
+        refused has none in it, and is on as its unit is left."""
+        if plugin.id in settled_ids:
+            return settings.value(plugin.enabled_row or f"{plugin.id}.enabled") is True
+        return _unit_is_enabled(plugin.unit)
 
     #: The switch every plugin gets unless its manifest names a row that
     #: already exists - which the three built-ins do, because theirs predate
@@ -3148,6 +3259,11 @@ async def main() -> None:
         defaults={
             # ADR-0162: the Equaliser row says what is in use.
             "equaliser": lambda: equaliser.summary() if equaliser is not None else "Off",
+            # ADR-0197 C5: Balance, Loudness and Crossfeed are the output in
+            # use's, kept in the equaliser's own state.
+            **{key: (lambda key=key: equaliser.option(key) if equaliser is not None
+                     else {"balance": 0.0, "loudness": False, "crossfeed": "Off"}[key])
+               for key in eq_control.OPTIONS},
             # ADR-0175: the Room correction row says its state.
             "room_correction": lambda: (room.summary() or {}).get("row", "Not measured yet")
             if room is not None else "Not measured yet",
@@ -3267,6 +3383,8 @@ async def main() -> None:
         # The Release row's note: what the waiting or just-installed release
         # says changed (2026-10-01, George).
         notes={"software_update": updates.whats_new,
+               # ADR-0197: which output Balance is for.
+               "balance": lambda: _balance_note(),
                # ADR-0141 D5: why the jack is playing.
                "output_device": lambda: _standin_note(),
                "cable": cable.note,
@@ -3412,6 +3530,13 @@ async def main() -> None:
                # the level under a slider that has not been touched, so it
                # is re-applied rather than waiting for the next change.
                "travel_curve": lambda _value=None: (_reapply_level(), _equaliser_republish()),
+               # ADR-0197 C5: kept for each output in the equaliser's state, not
+               # as one value; the row reads the output in use's again.
+               "balance": lambda value: _stage_option("balance", value),
+               "loudness": lambda value: _stage_option("loudness", value),
+               "loudness_start": lambda value: _stage_option("loudness_start", value),
+               "loudness_strength": lambda value: _stage_option("loudness_strength", value),
+               "crossfeed": lambda value: _stage_option("crossfeed", value),
                # ADR-0046: chosen now, in force at the next legal moment.
                "output_mode": _choose_volume,
                # ADR-0055: rewrites output.conf, then restarts everything
@@ -3512,8 +3637,7 @@ async def main() -> None:
     # on, keeps that source off from the start - before any renderer runs.
     for stand_in in installed_plugins:
         if (stand_in.replaces and not stand_in.built_in
-                and settings.value(f"{stand_in.id}.enabled") is True
-                and stand_in.id not in blocked_at_start):
+                and stand_in.id not in blocked_at_start and _switched_on(stand_in)):
             _stand_in(stand_in, True)
             logger.info("plugins: %s stands in for %s", stand_in.id, stand_in.replaces)
 
@@ -3836,7 +3960,9 @@ async def main() -> None:
                     renderer_enabled(renderer_id),
                     lambda r=renderer_id: _apply_renderer(r),
                 )
-        for plugin in installed_plugins:
+        # ADR-0198 F22: a plugin the registry refused has no switch; its unit
+        # is left as it is.
+        for plugin in settled:
             if plugin.enabled_row is None:
                 on = settings.value(f"{plugin.id}.enabled") is not False
                 wanted[plugin.unit] = (on, lambda p=plugin, on=on: _apply_plugin_unit(p, on))
@@ -4034,6 +4160,16 @@ async def main() -> None:
     # only ever applied when an output forced it (found 2026-10-07).
     if fixed_wanted["value"]:
         asyncio.ensure_future(_apply_output_mode())
+    elif standing_in and volume_mode(settings_store.get(VOLUME_KEY), card_output) == FIXED:
+        # ADR-0198 F1: standing in for an output on Fixed, its control held
+        # whatever it had - full scale, after Fixed on it before.
+        start_raw = level_after_fixed(None, _number("start_max"))
+        if start_raw is not None:
+            asyncio.ensure_future(volume_bridge.write_hardware(start_raw))
+    # ADR-0198 F1: what this start put in force, which the stand-in watcher
+    # measures against - an output found before its first look (a DAC
+    # enumerating late) was taken for one already in force.
+    output_seen["value"] = (settings.value("output_device"), card_output.card if card_output else None, standing_in)
 
     meters_chain["ok"] = meters_available
     _publish_meters()
@@ -5221,6 +5357,11 @@ async def main() -> None:
 
     equaliser_engine = EqEngine(on_change=_stage_changed,
                                 give_back=_equaliser_gives_back)
+    # ADR-0197 G5: loudness follows the level from here on, starting with
+    # the one in force.
+    loudness_follows["set"] = equaliser_engine.set_level
+    if state_store.state.volume is not None and not volume_fixed_output():
+        equaliser_engine.set_level(raw_to_db(state_store.state.volume.raw))
     equaliser = eq_control.EqualiserControl(
         settings_store, equaliser_engine,
         output=lambda: _with_software(outputs.in_force(settings.value("output_device"))[0]),
@@ -5322,7 +5463,8 @@ async def main() -> None:
         reopen=_equaliser_reopen,
         sync=lambda: equaliser.sync(),
         take=_room_take, release=_room_release, loud=_room_loud, quiet=_room_quiet,
-        eq_on=lambda card: Equaliser.from_settings(settings_store.get(eq_control.KEY)).output(card).on,
+        eq_on=lambda card: Equaliser.from_settings(settings_store.get(eq_control.KEY)).output(card).stage_wanted(
+            fixed_now["value"]),
         dsd=lambda: bool(equaliser_engine.status().get("dsd")),
         # In a group, not on the chain an undone group leaves (multiroom B3).
         grouped=lambda: multiroom.grouped() if multiroom is not None else outputs.group_in_path() is not None,
@@ -5376,6 +5518,7 @@ async def main() -> None:
         page_check=page_check,
         panel_input=panel_input,
         equaliser=equaliser,
+        headphones=headphones_module.Catalogue(user_agent=radio_agent),
         room=room,
         # Phase 7 (ADR-0038): the same server, and the same player, the
         # renderer adapter talks to.

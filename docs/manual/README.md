@@ -150,7 +150,9 @@ A change made elsewhere (a phone, a Lyrion app) can open the drawer too
 (*Settings → Display → Show volume when changed elsewhere*); a drawer opened
 that way closes by itself after *Volume drawer auto-hide*, stays open while
 the phone's pointer rests on it, and ignores touches for a moment, so a tap
-meant for what was under it does not set the level.
+meant for what was under it does not set the level. While Lyrion plays,
+muting the player in a Lyrion app or from Home Assistant mutes it here too,
+and unmuting there brings the level back.
 
 With **Volume** set to *Fixed*, the player always plays at full level
 for an amplifier that sets the volume; the button then shows a padlock and
@@ -170,7 +172,10 @@ the presets, then your own. **Edit** opens the whole equaliser (see
 **room correction**: *Without · Bass · Full range*, each a tap and heard at
 once - *Without* to compare, *Bass* or *Full range* for how far it reaches -
 and when it is off, **Open** goes to its page (see [Room
-correction](#room-correction)).
+correction](#room-correction)). Last, **Loudness**: one slider, *Off* at
+the left, then how strong it is, 1 to 20 dB, heard after a moment's dip
+once it is let go. Under its name, where it starts (*Starts below 65%*),
+set in *Settings → Audio*. It is hidden with *Volume* on *Fixed*.
 
 Between them, when other Gexis players are on the network, **Other players**
 and **Add players**, to play the same music on them; grouped, the volume is
@@ -381,6 +386,10 @@ volume. Spotify starts at the level that was playing, if that is lower, and
 the phone's slider moves to it; what the phone sends in the first three
 seconds does not change the sound. AirPlay starts at the iPhone's own level,
 if that is lower.
+
+With two phones connected over Bluetooth, the volume follows the one
+playing: a second phone connecting does not change it, and the panel's
+volume drives the phone that plays.
 
 ### Spotify
 
@@ -821,8 +830,10 @@ For a player with a screen, the remote has, from the top:
   or back to the strip when it is up) and **Room** (the Home Assistant
   dashboard, once its address is set). While in standby the views are dimmed,
   and any of them, a corner or the touch area wakes the screen.
-- **the volume**: tap or drag anywhere on the bar. The speaker at its left
-  mutes and unmutes; the equaliser's setting is named in the middle. With
+- **the volume**: tap the bar, or drag along it; a swipe up or down that
+  starts on it scrolls the page instead, and in the group's volume sheet
+  scrolls the list or closes the sheet. The speaker at its left mutes and
+  unmutes; the equaliser's setting is named in the middle. With
   *Fixed output* the bar is the panel's locked row: the level is set on the
   amplifier, and the speaker still mutes (where the output has a volume
   control of its own, as the HiFiBerry has).
@@ -854,6 +865,10 @@ names how far it reaches (*Full* or *Bass*): a tap switches room correction
 between that and *Without* (amber), to compare; when it is off it opens room
 correction's page. Room correction is measured from the phone: see [Room
 correction](#room-correction).
+
+After it, the **Loudness** button, *On* or *Off*: a tap opens its sheet,
+with the panel's slider, *Off* to 20 dB, and while it is on, **Where it
+starts, in Settings**. It is hidden with *Volume* on *Fixed*.
 
 ### Radio on the phone
 
@@ -918,8 +933,8 @@ Pulled down from the top of any screen, the tray: Home, the visualiser,
 the equaliser's button and the volume. It stays until it is closed - tap
 below it, or push it back up - or the visualiser takes over or Home opens.
 The equaliser's button names the setting in use; tapped, it opens a second
-band under the first with the switch, the settings to change to and
-**Edit**. Beside it, once the room has been measured, **Room · Full range**
+band under the first with the switch, the settings to change to,
+**Edit**, and **Loudness** with its slider, *Off* to 20 dB. Beside it, once the room has been measured, **Room · Full range**
 (or *Bass*, how far it reaches): a tap switches between it and *Without*, to
 compare; *Room · Off* opens room correction's page. Then, with other Gexis players on the network, the **Group**
 button: its band adds players to play the same music, and grouped it holds
@@ -991,10 +1006,10 @@ still mounted.
 | Spotify Connect: Enabled | The player appears as a Spotify Connect device. |
 | Spotify Connect: Starting volume | The loudest Spotify starts at when it takes over. Hidden with Volume on *Fixed*. With Spotify Soloist on, shown under Spotify Soloist instead (the same setting). |
 | Bluetooth: Enabled | The player accepts Bluetooth audio. |
-| Bluetooth: Pairing | *Confirmation required* shows a six-digit code on the panel to accept; *PIN-free* pairs anything in range. |
+| Bluetooth: Pairing | *Confirmation required* shows a six-digit code on the panel to accept; a device with no code to show (no screen or keypad) is accepted on the panel too, before it plays. *PIN-free* pairs anything in range. |
 | Bluetooth: Discoverable | Whether phones can find the player: *Always* (the default), *3 min after boot* or *Off*. With *Pairing* on *Confirmation required*, a new phone still has to be accepted on the screen. |
 | Bluetooth: Trusted devices | Remembered devices; forget one here. |
-| Bluetooth: Auto-trust on pair | Remembers a device once paired, so it reconnects by itself. |
+| Bluetooth: Auto-trust on pair | Remembers a device once paired, so it reconnects by itself. Off, the panel asks again each time it connects. |
 | Internet radio: On | Stations from a public directory, and your own favourites. Works with Lyrion off. The heading says *Ready* once the directory has answered, and *Directory unreachable* while it cannot be reached. |
 | Internet radio: Popular here | The country whose stations *Popular here* lists; at first, the time zone's. The list shows the countries the directory has stations in, each with its number of stations, and marks the time zone's *From your time zone*; while the directory cannot be reached, it shows every country. |
 
@@ -1017,7 +1032,7 @@ Plexamp first* until Plexamp is claimed.
 | Setting | What it does |
 | --- | --- |
 | Restore transport on return | What Lyrion does when it gets the player back: *Play only if playing* (it resumes only if it was playing when it was taken), *Always pause* or *Always play*. |
-| Reclaim Lyrion when a session ends | Off by default. On, when Spotify, Bluetooth or Plexamp stops, Lyrion takes the player back; a phone that locks can end a Spotify session and switch the player to Lyrion without warning. |
+| Reclaim Lyrion when a session ends | Off by default. On, when Spotify, Bluetooth or Plexamp stops, Lyrion takes the player back; a phone that locks can end a Spotify session and switch the player to Lyrion without warning. Lyrion switched off in its app, or a change of output or volume type, does not bring it back. |
 | Show transition screen | The short animation when one source takes over from another. |
 | Transition screen length | How long it stays up. |
 
@@ -1025,11 +1040,16 @@ Plexamp first* until Plexamp is claimed.
 
 | Setting | What it does |
 | --- | --- |
-| Output | Where the sound goes. If the chosen output is an HDMI port and its device disappears (a receiver switched off), the headphone jack plays until it is back, on its own volume rather than Fixed, and the row says so; the player returns to HDMI by itself. A USB DAC is shown by its maker, with a line saying what it reports it can take (for example *USB 2.0 · up to 768 kHz / 32-bit · native DSD*). An HDMI port shows what is on it - the screen by its model, a TV or receiver by its own name - and the sound it takes (for example *LG TV · up to 192 kHz / 24-bit*), or *takes no sound* for a display without any. Over HDMI the sound is not bit-perfect; HDMI has no volume control of its own, so its volume is Software or Fixed, and the visualiser moves only on Software. A USB-to-optical adapter is a USB sound card too: the one tested here (a Realtek *USB SPDIF Adapter*, into a DAC's optical input) is marked *Tested*, and since it has no volume control and feeds a device with its own, its volume starts at *Fixed* - the DAC or amplifier sets the level - unless *Software* is chosen. On a card that lacks a track's rate (that adapter takes 44.1, 48, 96 and 192 kHz, not 88.2 or 176.4), Lyrion's music is converted to the card's highest rate, 192 kHz, and Plexamp converts it itself; every rate the card takes still reaches it unchanged. A change of output while music plays stops playback; start it again when ready. |
+| Output | Where the sound goes. If the chosen output is an HDMI port and its device disappears (a receiver switched off), the headphone jack plays until it is back, on its own volume rather than Fixed, and the row says so; the player returns to HDMI by itself. Likewise, if a chosen USB DAC or optical adapter is switched off, unplugged or not found at start, another output plays until it is back, on its own volume starting no louder than the *Starting volume*, never Fixed, and the row says so. A USB DAC is shown by its maker, with a line saying what it reports it can take (for example *USB 2.0 · up to 768 kHz / 32-bit · native DSD*). An HDMI port shows what is on it - the screen by its model, a TV or receiver by its own name - and the sound it takes (for example *LG TV · up to 192 kHz / 24-bit*), or *takes no sound* for a display without any. Over HDMI the sound is not bit-perfect; HDMI has no volume control of its own, so its volume is Software or Fixed, and the visualiser moves only on Software. A USB-to-optical adapter is a USB sound card too: the one tested here (a Realtek *USB SPDIF Adapter*, into a DAC's optical input) is marked *Tested*, and since it has no volume control and feeds a device with its own, its volume starts at *Fixed* - the DAC or amplifier sets the level - unless *Software* is chosen. On a card that lacks a track's rate (that adapter takes 44.1, 48, 96 and 192 kHz, not 88.2 or 176.4), Lyrion's music is converted to the card's highest rate, 192 kHz, and Plexamp converts it itself; every rate the card takes still reaches it unchanged. A change of output while music plays stops playback; start it again when ready. |
 | Sound card board | Most boards and every USB DAC are found by themselves. A board that is not (it does not show under Output) can be chosen here. *Tested* beside a board means played and measured by the project, or reported working by owners; a problem an owner reported shows as a line under it; other boards carry no mark. The same goes for *Output* and for the screens under *Attached screen*. |
 | Volume | How the level is set. *Hardware* (default): by the sound card's own volume control, bit-perfect at every level. *Software*: by the player recalculating the sound, on any output; not bit-perfect below 100 %. *Fixed*: always full level, for an amplifier that sets the volume itself; it asks first. Any change of volume type stops playback while the sources reconnect on it. On a DAC that takes DSD natively (some USB DACs), *Fixed* also plays DSD files from Lyrion as DSD, unconverted, and the Fixed choice says so; otherwise DSD files are converted to PCM. A DSD file of more than two channels is always converted, and folded down to stereo. The visualiser stays still during DSD. On an output with no volume control of its own, such as HDMI, Hardware is greyed out and Software is used in its place. The level carries across between Hardware and Software. |
 | Maximum volume | The loudest the player will go, on any input. At 80, 100 % on every control means that level. Hidden with Volume on *Fixed*. |
 | Volume curve | How the slider's travel maps to loudness. *Cubic* (half travel is −15.5 dB) is the usual shape; *Linear* puts half travel at −30 dB. |
+| Balance | Left-right balance, for the output in use: a slider from L to R, up to 12 dB quieter on one side in 0.5 dB steps; **Centre** puts it back. The side it leans away from is turned down; the centre changes nothing. The row says *Centre*, or the side turned down (*Left −2 dB*). With room correction, which already matches the speakers' level, it is for a seat that is not in the middle; it adds to that match, which its sheet names (*Room correction already turns the right speaker down 1.5 dB*). |
+| Loudness | Fuller bass and treble when the volume is low, fading out as it rises. How loud a place on the slider sounds depends on the speakers, the amplifier and the room, so where it starts and how strong it is can be set below. Switching it is heard after a moment's dip in the sound. Also set from one slider, *Off* to 20 dB, in the volume drawer, the bar's equaliser band and the phone's Loudness sheet. For the output in use; hidden with Volume on *Fixed*, where the player does not know the level. |
+| Loudness starts below | Shown while Loudness is on. The volume, in per cent of the slider, at and above which Loudness adds nothing; below it, more as the volume goes down, all of it about 20 dB lower. 65 % by default. Play at the loudest you usually listen and tap **Use the volume now** in its sheet. For the output in use. |
+| Loudness strength | Shown while Loudness is on. The bass it adds at its fullest, 1 to 20 dB in 0.5 dB steps (7 by default); the treble rises with it, a little over half as much. A change is heard after a moment's dip. For the output in use. |
+| Crossfeed | For headphones: a little of each side reaches the other ear, filtered, as it would from speakers. *Off*, *Light* (650 Hz at 9.5 dB), *Medium* (700 Hz at 6 dB) or *Strong* (700 Hz at 4.5 dB), for the output in use. Switching it on or off, or another strength, is heard after a moment's dip in the sound. |
 | Equaliser | Opens the equaliser, for the output in use; the row says what it uses (*Rock*, *Custom*) or *Off*. See below. |
 | Room correction | Opens room correction, for the output in use; the row says *Full range · measured 3 November* (or *Bass*), *Without*, *Off*, *Speakers aligned* (the speakers' delay and level alone) or *Not measured yet*. See below. |
 
@@ -1037,7 +1057,8 @@ Plexamp first* until Plexamp is claimed.
 
 ![The equaliser](images/panel-equaliser.webp)
 
-Ten bands, an octave apart from 31 Hz to 16 kHz, each from −12 to +12 dB.
+Ten bands, an octave apart from 31 Hz to 16 kHz, each from −12 to +12 dB;
+or, for a setting of your own, **free bands** (see below).
 **Each output keeps its own**: the DAC, HDMI and optical each remember
 whether the equaliser is on and which setting it uses, and the page says
 which output it is setting.
@@ -1048,7 +1069,8 @@ which output it is setting.
 - **A setting**: one of the presets - *Flat*, *Rock*, *Pop*, *Jazz*,
   *Classical*, *Electronic*, *Hip-hop*, *Acoustic*, *Vocal* and *Late
   night* (more bass and treble for listening quietly) - or one of your own.
-  Choosing one is heard at once, and the bands move to it.
+  Choosing one is heard at once, after a moment's dip in the sound (a
+  switch, rather than a click), and the bands move to it.
 - **The bands**: drag one up or down; the change is heard as it moves.
   Moving a band of a preset or of one of your own makes it **Custom**
   (*From Rock · not saved*), until it is saved.
@@ -1067,11 +1089,53 @@ which output it is setting.
   100 %, and the quick change says so. With *Volume* on *Fixed* there is no
   volume to give it back with: the music plays that much quieter, and the
   note says to turn the amplifier up to match.
+- **Off is bit-perfect** only when nothing else uses the equaliser's stage:
+  with *Balance* off centre, *Loudness* or *Crossfeed* on (Settings →
+  Audio), or room correction, the page says *Off* and the note names what is
+  in use.
 - **DSD** plays untouched: while a DSD track plays natively, the equaliser
   stands aside, and it is back for the next PCM track.
 
 Every source plays through it - Lyrion, Spotify, AirPlay, Bluetooth, Plexamp and Roon -
 and the visualiser shows the music as it arrives, before the equaliser.
+
+**Free bands (parametric)**. **Make parametric**, beside *Save as…*, turns
+the setting in use into free bands with the same sound, as *Custom*; save it
+to keep it. In your list such a setting is marked *Parametric*. Its page
+draws the true response, from 20 Hz to 20 kHz, with one numbered point for
+each band:
+
+- **Drag a point** across for its frequency and up or down for its gain;
+  the change is heard as it moves.
+- **The chosen band** - its number lit, in the row of bands under the
+  graph - has its **type** (*Peak*, *Low shelf* or *High shelf*) and its
+  **frequency**, **gain** and **width** on steppers, for exact values and
+  the remote's D-pad: a semitone, 0.5 dB and a sixth of an octave a step.
+  On a bar screen the type is one button that steps through the three. A
+  new type, like taking a band out, is heard after a moment's dip in the
+  sound.
+- **+ Add band** places a peak at 0 dB in the widest gap; **Remove** takes
+  the chosen one out. Up to 12 bands, each from 10 Hz to 20 kHz and −20 to
+  +20 dB.
+- **Channel**: *Both* edits the two sides together; *Left* or *Right* edits
+  one, and the other side's curve shows dashed where it differs. A setting
+  whose sides differ opens on *Left*. Editing under *Both* makes the two
+  sides the same.
+
+![Free bands, the left side chosen](images/panel-equaliser-parametric.webp)
+
+On the phone the bands are rows under the curve; tap one to open its type
+and steppers.
+
+**Headphone profiles**. **+ Headphone profile**, at the foot of your list,
+searches **OPRA**, Roon Labs' open database of headphone corrections (most
+of them fitted by AutoEQ to published measurements): type the maker or the
+model, pick one, **Add**. It joins your settings as a parametric one, marked
+*Headphones*, with who made it, and the output then uses it; change it like
+any other. The first search fetches OPRA's list over the internet (about
+13 MB), kept on the player for a month. Use it on the output your headphones
+are on - the headphone jack, or a USB DAC with a headphone output -
+together with *Crossfeed* if you like.
 
 #### Room correction
 
@@ -1222,7 +1286,8 @@ replaces moving into *Earlier*, nothing lost. The speakers' alignment it was
 measured with comes back with it; if that differs from today's, you choose -
 its own, if the speakers are back where they stood, or today's, and room
 correction then says it no longer fits exactly until the room is measured
-again. A factory reset clears *Earlier* with the rest.
+again. A backup carries *Earlier*, so a restore brings it back; a factory
+reset clears it with the rest.
 
 On its page:
 
@@ -1278,7 +1343,7 @@ On its page:
 | --- | --- |
 | Personalise | Asks again, on your phone, how you listen, whether the phone's touchpad works the screen, and what the screen shows - the questions after first-time setup - starting from what the player has now. The player's screen shows a code to the page. |
 | Attached screen | The display in use, by its name (a TV by the name it gives). **Change** picks the screen's model from the list, by maker; it sets the layout, Standard or Bar, and which visualiser skins are offered. A screen not in the list is shown as *Other screen* with its size. A DSI screen the Pi finds by itself - the Raspberry Pi Touch Display and those built to answer as one - is shown as *Raspberry Pi Touch Display or compatible* until its model is picked. Another DSI model needs a line in the Pi's boot settings, which choosing it writes: the player restarts and asks *Keep this screen?*, and goes back by itself if the screen stays dark. A four-lane DSI model is listed only on a Pi 5 or a Compute Module (the JDI 7" on a Compute Module only): a Pi 4's display connector carries two lanes. |
-| Screen port | Which port the screen is on: *DSI*, the Pi's own display connector, when a DSI screen is connected or was left black by choosing an HDMI port here, and the HDMI ports. A DSI screen is the screen unless an HDMI port is chosen here, which leaves the DSI screen black. The tile and its list show what is plugged into each port - the screen, another device by its name (a sound bar or receiver), *sound* when the sound goes to that port; a port with nothing connected is greyed. A change that alters the picture restarts the player and asks *Keep this screen?*. The port chosen stays the screen, even with a touch panel on the other port, and a TV chosen stays the screen while it is off: its picture comes when it is switched on. Choosing a port again brings back the screen kept there, with its model and rotation. **A TV can be the screen**: it runs at 1920 x 1080 (or the largest 16:9 size below it that it offers), and since it has no touch, *Keep this screen?* is answered on the phone page, as for any screen not in the list. A listed touch screen is answered on itself, and on the phone page too when the player cannot tell that its touch works. A touch panel left on the other port is switched off. A port that is not the screen shows black. If the TV crops the edges of the picture, set its picture size to *Just Scan* or *Original*. When the TV's port also carries the sound, display standby only blacks the picture, so the music goes on. On a board with one HDMI port, the row only says what is on it. |
+| Screen port | Which port the screen is on: *DSI*, the Pi's own display connector, when a DSI screen is connected or was left black by choosing an HDMI port here, and the HDMI ports. A DSI screen is the screen unless an HDMI port is chosen here, which leaves the DSI screen black. The tile and its list show what is plugged into each port - the screen, another device by its name (a sound bar or receiver), *sound* when the sound goes to that port; a port with nothing connected is greyed. A change that alters the picture restarts the player and asks *Keep this screen?*. The port chosen stays the screen, even with a touch panel on the other port, and a TV chosen stays the screen while it is off: its picture comes when it is switched on. Choosing a port again brings back the screen kept there, with its model and rotation. A screen moved to the other HDMI port is moved there at the next start, once; if it is not kept, the player stays as it went back until a screen or port is chosen. **A TV can be the screen**: it runs at 1920 x 1080 (or the largest 16:9 size below it that it offers), and since it has no touch, *Keep this screen?* is answered on the phone page, as for any screen not in the list. A listed touch screen is answered on itself, and on the phone page too when the player cannot tell that its touch works. A touch panel left on the other port is switched off. A port that is not the screen shows black. If the TV crops the edges of the picture, set its picture size to *Just Scan* or *Original*. When the TV's port also carries the sound, display standby only blacks the picture, so the music goes on. On a board with one HDMI port, the row only says what is on it. |
 | Text size | How large the writing on the player's screen is: 90 % to 130 %, 100 % as it comes. The screen changes at once; Home's tiles grow with larger text. Pictures, buttons and the layout keep their size, so long titles are cut short sooner at large sizes. A phone keeps its own size. |
 | Theme | How the player looks: Deep Teal, as it comes, or one of five others - Bauhaus and Sage (light), Velvet, Ink and Gauge (dark). A theme changes the colours, the corners and the typeface of figures and labels; nothing moves or changes size. It applies at once, on the player's screen and on every phone showing this player; each player has its own. The idle screen keeps its own look, white over its picture, as do the visualiser's skins and the boot screen. |
 | Screen rotation | For a screen mounted the other way up. |
@@ -1360,7 +1425,10 @@ plugin, its row says why and it keeps running; if it blocks one, found to do
 harm, the plugin is switched off at once and its switch stays off. *Remove*,
 on the row of a plugin that is switched off, takes it off the player and back
 to *Add plugins*; its settings and sign-in stay, for when it is added again,
-unless *Keep its settings and sign-in* is turned off. After a restore, plugins
+unless *Keep its settings and sign-in* is turned off. A plugin whose settings
+this version of the player cannot use shows *Needs attention* in place of its
+switch: it runs without them until it is removed or replaced by a version that
+fixes them. After a restore, plugins
 from the catalogue are installed from it again, unless it has withdrawn them
 since; an uploaded one needs uploading again. The player reads the catalogue
 from GitHub once a day and when *Add plugins* opens, and more often while a

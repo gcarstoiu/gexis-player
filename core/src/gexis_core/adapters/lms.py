@@ -346,6 +346,10 @@ class LmsAdapter(Adapter):
         #: a push that repeats it is not republished as a change.
         self._on_volume: Callable[[int, int], None] | None = None
         self._volume: int | None = None
+        #: ADR-0198 F8: whether Lyrion says the player is muted (a negative
+        #: volume), and who is told when that changes.
+        self.app_muted = False
+        self._on_mute: Callable[[bool], None] | None = None
         #: The last reported transport, so `play()` can pick its command.
         self._last_transport: str | None = None
         #: **ADR-0166 D2: this player's sync in Lyrion** - (master, other
@@ -603,9 +607,11 @@ class LmsAdapter(Adapter):
             return
         # LMS reports a *negative* volume while the player is muted, which
         # is its way of remembering the level to come back to. The sign is
-        # not a level.
-        value = abs(value)
-        if value == self._volume:
+        # not a level: it is the mute (ADR-0198 F8), and the level waits for
+        # the unmute, which reports it again.
+        unmuted = self.app_muted and value >= 0
+        self._note_muted(value < 0)
+        if value < 0 or (value == self._volume and not unmuted):
             return
         self._volume = value
         self._on_volume(value, VOLUME_STEPS)
@@ -629,7 +635,23 @@ class LmsAdapter(Adapter):
             logger.warning("lms: volume read failed: %s", exc)
             return None
         value = _as_int((result.get("result") or {}).get("_volume"))
-        return None if value is None else abs(value)
+        if value is None:
+            return None
+        # Muted (negative): no level to play until the unmute (ADR-0198 F8).
+        self._note_muted(value < 0)
+        return None if value < 0 else value
+
+    def on_mute_change(self, callback: Callable[[bool], None]) -> None:
+        """ADR-0198 F8: told when a Lyrion app or Home Assistant mutes or
+        unmutes this player."""
+        self._on_mute = callback
+
+    def _note_muted(self, muted: bool) -> None:
+        if muted == self.app_muted:
+            return
+        self.app_muted = muted
+        if self._on_mute is not None:
+            self._on_mute(muted)
 
     async def set_volume(self, value: int) -> bool:
         """ADR-0053: the panel's position, on LMS's own scale.

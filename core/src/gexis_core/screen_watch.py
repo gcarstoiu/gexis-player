@@ -321,6 +321,12 @@ def moved(seen: screen_detect.Seen, *, headless: bool, files: dict | None = None
         # with the rotation the owner gave it.
         screen_id = target(seen).id
     applied = screen_apply.Applied(screen_id, was.rotation, seen.connector)
+    if screen_apply.read_state(state).get("reverted") == applied.to_json():
+        # ADR-0198 F21: moved there once and gone back; the setting gone back
+        # to stays until the owner chooses (`choose` forgets the revert).
+        logger.info("screen: %s on %s went back once; it stays on %s until a screen is chosen",
+                    screen_id, seen.connector, was.connector)
+        return "same"
     where = {k: files[k] for k in ("env", "cmdline", "config") if k in files}
     restart = screen_apply.picture(**where)[0] != screen_apply.picture_of(applied)[0]
     provisional = bool(screen_apply.read_state(state).get("provisional"))

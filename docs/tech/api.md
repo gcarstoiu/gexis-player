@@ -99,6 +99,20 @@ the bands as one of the owner's (up to ten); `PUT` and `DELETE
 sentence to show (*There is a setting called Rock already.*). A band or a
 setting is heard at once; `on` reopens the output.
 
+ADR-0197 (Phase 42, *internal* until it closes) adds to the same object
+`kind` (`ten` or `parametric`), `pbands` (each side's free bands: `type`
+peak, low_shelf or high_shelf, `freq`, `gain`, `q`), `limits`, `balance`
+(dB, above 0 leaning right), `loudness`, `loudness_start` (where it
+starts, a per cent of the volume, 10-100), `loudness_strength` (dB of bass at
+its fullest, 1-10), `crossfeed` (`off`, `light`, `medium`, `strong`) and
+`stage_kept_by` (what keeps the stage in the path with the equaliser off);
+and to `PUT /equaliser` `make_parametric`, `pbands` (`{"left": [...],
+"right": [...]}` or `{"both": [...]}`), `balance`, `loudness`,
+`loudness_start`, `loudness_strength` and `crossfeed`. `GET /equaliser/headphones?q=`
+searches OPRA's headphone profiles (fetched the first time) and `POST
+/equaliser/headphones {id}` adds one as one of the owner's settings, in use
+on the output.
+
 ## Room correction
 
 ADR-0175 and ADR-0177, internal until Phase 30 closes. `GET

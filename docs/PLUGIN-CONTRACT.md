@@ -360,10 +360,13 @@ had.
 A renderer's rows land in **Sources**, under a sub-heading carrying its name,
 which is the shape the three built-ins already have. A service's land in
 **System**, same shape. A package whose rows fail the registry's own
-validation is refused at upload, with the registry's reason (ADR-0178); one
-already installed that fails it is left out of Settings, its switch with
-them, and the reason logged, rather than taking the device down: one badly
-packaged plugin must not cost the others.
+validation is refused at upload, with the registry's reason (ADR-0178),
+checked with the *Retry* row a plugin that declares `software` gets
+(`<id>.download`). One already installed that fails it (installed before a
+stricter core) never stops the core: its switch and rows are left out of
+Settings, the reason is logged, it runs without them (its environment file
+holds none of them, and its `welcome` no settings), and the Plugins page
+shows it as *Needs attention* with *Remove* for an upload (ADR-0198 F22).
 
 **A row may hide behind another with `onlyWhen`** (ADR-0044's vocabulary), and
 **it names your rows, not the core's**: the key is prefixed exactly as `key` is,

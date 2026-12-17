@@ -13,8 +13,23 @@
 # one does. Only in the first preferences: what is chosen on Lyrion's own
 # Performance page afterwards is never changed here.
 set -eu
+# ADR-0198 F18: these are Lyrion's account's, so a link there is refused.
+refuse_link() {
+	if [ -L "$1" ]; then
+		echo "gexis-lyrion: $1 is a link; refused" >&2
+		exit 1
+	fi
+}
+folder() {
+	refuse_link "$1"
+	mkdir -p -m 755 "$1"
+	chown -h squeezeboxserver:nogroup "$1"
+}
 prefs=/var/lib/squeezeboxserver/prefs
-install -d -o squeezeboxserver -g nogroup "$prefs" /var/lib/squeezeboxserver/cache /var/log/squeezeboxserver
+for d in "$prefs" /var/lib/squeezeboxserver/cache /var/log/squeezeboxserver; do
+	folder "$d"
+done
+refuse_link "$prefs/server.prefs"
 if [ ! -e "$prefs/server.prefs" ]; then
 	install -m 644 -o squeezeboxserver -g nogroup /usr/share/gexis/defaults/lyrion-server.prefs "$prefs/server.prefs"
 	total_mb=$(( $(awk '/^MemTotal:/ {print $2}' /proc/meminfo) / 1024 ))

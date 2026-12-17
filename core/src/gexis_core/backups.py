@@ -33,6 +33,8 @@ import zlib
 from dataclasses import dataclass
 from pathlib import Path
 
+from gexis_core import room_history
+
 logger = logging.getLogger("gexis_core.backups")
 
 #: The share (ADR-0083). A sibling of `pictures`, not a parent of anything.
@@ -209,6 +211,14 @@ STOPPED_FOR_RESTORE = (
 
 #: SQLite's companions of a database in WAL mode.
 WAL_FILES = ("-wal", "-shm")
+
+#: **Room correction's history** (ADR-0198 F11): a table in the archive's
+#: copy of the settings, not a path of its own - a release before it refuses
+#: an archive holding a path it does not know, and ADR-0131 has an older
+#: release restore a newer backup. A restore writes it back as the history's
+#: files and leaves the table out of the settings.
+HISTORY = str(room_history.ROOT).lstrip("/")
+HISTORY_TABLE = "room_history"
 
 #: `gexis-<name>-<stamp>.tgz`. The name is the device's, so an archive says
 #: where it came from - ADR-0083 does not prevent restoring one device's
@@ -679,6 +689,12 @@ def _fill(archive: tarfile.TarFile, work: str, root: Path) -> None:
             return None
         if info.name in ARCHIVED_OWNER:
             _archived_as(info, *ARCHIVED_OWNER[info.name])
+        if info.name == SETTINGS_DB and history:
+            into = Path(work) / "settings"
+            if _snapshot_pinned(folder_fd, name, fd, into, beside, info.name):
+                _carry_history(into, history)
+                copied.append((info, into))
+                return None
         if any(info.name.endswith(s) for s in WAL_FILES) and \
                 any(c.name == info.name[:-4] for c, _ in copied):
             return None
@@ -694,6 +710,7 @@ def _fill(archive: tarfile.TarFile, work: str, root: Path) -> None:
 
     root_fd = os.open(root, _FOLDER)
     try:
+        history = _history_in(root_fd)
         for member in MEMBERS:
             *parents, name = member.split("/")
             try:
@@ -717,6 +734,57 @@ def _fill(archive: tarfile.TarFile, work: str, root: Path) -> None:
         info.size = into.stat().st_size
         with open(into, "rb") as data:
             archive.addfile(info, data)
+
+
+def _history_in(root_fd: int) -> list[tuple[str, str, bytes]]:
+    """Room correction's history: each entry's folder, id and file, read as
+    the members are - never through a link."""
+    found: list[tuple[str, str, bytes]] = []
+    try:
+        top = _open_folder(root_fd, HISTORY.split("/"), "backup", make=False)
+    except (FileNotFoundError, ValueError):
+        return found
+    try:
+        for card in sorted(os.listdir(top)):
+            if not room_history.FOLDER.fullmatch(card):
+                continue
+            try:
+                folder = os.open(card, _FOLDER, dir_fd=top)
+            except OSError:
+                continue
+            try:
+                for leaf in sorted(os.listdir(folder)):
+                    entry = leaf.removesuffix(".json")
+                    if entry == leaf or not room_history.ID.fullmatch(entry):
+                        continue
+                    try:
+                        fd = os.open(leaf, _ENTRY, dir_fd=folder)
+                    except OSError:
+                        continue
+                    with os.fdopen(fd, "rb") as data:
+                        if stat.S_ISREG(os.fstat(data.fileno()).st_mode):
+                            found.append((card, entry, data.read()))
+            finally:
+                os.close(folder)
+    finally:
+        os.close(top)
+    return found
+
+
+def _carry_history(db: Path, history: list[tuple[str, str, bytes]]) -> None:
+    """`history` into the settings' copy `db`; logged, never fatal."""
+    try:
+        conn = sqlite3.connect(db)
+        try:
+            with conn:
+                conn.execute(f"DROP TABLE IF EXISTS {HISTORY_TABLE}")
+                conn.execute(f"CREATE TABLE {HISTORY_TABLE} (card TEXT NOT NULL, entry TEXT NOT NULL, "
+                             "body BLOB NOT NULL, PRIMARY KEY (card, entry))")
+                conn.executemany(f"INSERT INTO {HISTORY_TABLE} VALUES (?, ?, ?)", history)
+        finally:
+            conn.close()
+    except sqlite3.Error as exc:
+        logger.warning("backup: room correction's history left out: %s", exc)
 
 
 def prune_automatic(keep_name: str, directory: Path = DEFAULT_DIR, keep: int = KEEP_AUTOMATIC) -> list[str]:
@@ -1011,7 +1079,8 @@ def _put_back(archive: tarfile.TarFile, members: list[tarfile.TarInfo], root: Pa
                 if member.name in CARRIED:
                     _carry(archive, member, kept, folder, parts[-1])
                     continue
-                _write_beside(archive, member, kept, folder, parts[-1])
+                data = _history_out(archive, member, kept, root_fd, label) if member.name == SETTINGS_DB else None
+                _write_beside(archive, member, kept, folder, parts[-1], data)
                 # A WAL the archive does not bring is not left beside the
                 # database it brings: the next open would apply it to the
                 # restored file. Not the core's own: it holds those open.
@@ -1034,6 +1103,49 @@ def _put_back(archive: tarfile.TarFile, members: list[tarfile.TarInfo], root: Pa
                 os.close(fd)
     finally:
         os.close(root_fd)
+
+
+def _history_out(archive: tarfile.TarFile, member: tarfile.TarInfo, kept: tarfile.TarInfo,
+                 root_fd: int, label: str) -> bytes | None:
+    """The settings `member` brings without the history's table, its entries
+    written back as the history's files; None when it has none."""
+    source = archive.extractfile(member)
+    if source is None:
+        return None
+    with tempfile.TemporaryDirectory() as work:
+        copy = Path(work) / "settings.db"
+        with source, open(copy, "wb") as out:
+            shutil.copyfileobj(source, out)
+        try:
+            conn = sqlite3.connect(copy)
+            try:
+                if conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+                                (HISTORY_TABLE,)).fetchone() is None:
+                    return None
+                rows = conn.execute(f"SELECT card, entry, body FROM {HISTORY_TABLE}").fetchall()
+                conn.execute(f"DROP TABLE {HISTORY_TABLE}")
+                conn.commit()
+                conn.execute("VACUUM")
+            finally:
+                conn.close()
+        except sqlite3.Error as exc:
+            logger.warning("backup: %s: room correction's history not read: %s", label, exc)
+            return None
+        owned = kept.replace(uid=0, gid=0, uname="root", gname="root", mode=0o644, deep=False)
+        for card, entry, body in rows:
+            if not (isinstance(card, str) and room_history.FOLDER.fullmatch(card) and isinstance(entry, str)
+                    and room_history.ID.fullmatch(entry) and isinstance(body, bytes)):
+                logger.warning("backup: %s: leaving out a history entry named %r/%r", label, card, entry)
+                continue
+            try:
+                folder = _open_folder(root_fd, [*HISTORY.split("/"), card], label)
+                try:
+                    _write_beside(archive, member, owned, folder, f"{entry}.json", body)
+                finally:
+                    os.close(folder)
+            except (OSError, ValueError) as exc:
+                logger.warning("backup: %s: history entry %s not put back: %s", label, entry, exc)
+        return copy.read_bytes()
 
 
 def _carry(archive: tarfile.TarFile, member: tarfile.TarInfo, kept: tarfile.TarInfo,
@@ -1108,7 +1220,8 @@ APPLIED = ("device_name", "timezone", "clock_format", "output_device", "lms_enab
 _PAIRED = re.compile(r"^var/lib/bluetooth/[0-9A-F:]{17}/[0-9A-F:]{17}$")
 
 
-def _settings_in(archive: tarfile.TarFile, member: tarfile.TarInfo) -> dict:
+def _settings_in(archive: tarfile.TarFile, member: tarfile.TarInfo) -> tuple[dict, int]:
+    """The settings `member` holds, and how many history entries it carries."""
     source = archive.extractfile(member)
     if source is None:
         raise Refused(NO_SETTINGS)
@@ -1120,6 +1233,10 @@ def _settings_in(archive: tarfile.TarFile, member: tarfile.TarInfo) -> dict:
             conn = sqlite3.connect(f"file:{copy}?mode=ro", uri=True)
             try:
                 rows = conn.execute("SELECT key, value FROM settings").fetchall()
+                try:
+                    history = conn.execute(f"SELECT count(*) FROM {HISTORY_TABLE}").fetchone()[0]
+                except sqlite3.Error:
+                    history = 0
             finally:
                 conn.close()
         except sqlite3.Error as exc:
@@ -1131,7 +1248,7 @@ def _settings_in(archive: tarfile.TarFile, member: tarfile.TarInfo) -> dict:
             values[key] = json.loads(raw)
         except (TypeError, ValueError):
             continue
-    return values
+    return values, history
 
 
 def inspect(path: Path, known_migrations: int, schema_key: str = "_settings_schema",
@@ -1158,7 +1275,7 @@ def inspect(path: Path, known_migrations: int, schema_key: str = "_settings_sche
         db = by_name.get(SETTINGS_DB)
         if db is None or not db.isfile():
             raise Refused(NO_SETTINGS)
-        values = _settings_in(archive, db)
+        values, history = _settings_in(archive, db)
         name = values.get("device_name")
         env = by_name.get("etc/gexis/device-name.env")
         if not name and env is not None and env.isfile():
@@ -1199,6 +1316,8 @@ def inspect(path: Path, known_migrations: int, schema_key: str = "_settings_sche
     playlists = sum(1 for n in names if n.startswith("var/lib/gexis-music/Playlists/") and n.endswith(".m3u"))
     if playlists:
         carried.append(("sources", f"{playlists} {'playlist' if playlists == 1 else 'playlists'}"))
+    if history:
+        carried.append(("audio", "Room correction's history"))
     if "var/lib/gexis-core/enrichment.db" in names:
         carried.append(("enrich", "Artist and album information"))
     if any(n.startswith("var/lib/private/gexis-uploaded/") for n in names):

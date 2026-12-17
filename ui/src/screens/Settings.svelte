@@ -11,7 +11,7 @@
   import SendStep from './SendStep.svelte';
   import { onMount, untrack } from 'svelte';
   import { pressing } from '../lib/press.svelte.js';
-  import { components, update, screenCheck, showScreenCheck, resetting, metadata, fixedOutput } from '../lib/state.js';
+  import { components, update, screenCheck, showScreenCheck, resetting, metadata, fixedOutput, volume as playerVolume } from '../lib/state.js';
   import UpdateModal from './UpdateModal.svelte';
   import ReleaseNotes from './ReleaseNotes.svelte';
   import ReleaseHistory from './ReleaseHistory.svelte';
@@ -1133,9 +1133,18 @@
     if (!unit) return text;
     return unit === '%' ? `${text}${unit}` : `${text} ${unit}`;
   }
+  //: **Balance as a side** (ADR-0197 G2): the side turned down and by how
+  //: much, or Centre. Above 0 leans right, so the left is turned down.
+  function balanceText(v) {
+    const n = Number(v) || 0;
+    if (!n) return 'Centre';
+    return `${n > 0 ? 'Left' : 'Right'} ${MINUS}${numeral(Math.abs(n), 0.5)} dB`;
+  }
+
   function shown(row) {
     const v = row.value;
     if (row.type === 'toggle') return '';
+    if (row.widget === 'balance') return balanceText(v);
     // ADR-0123: the cable at a glance, the line the core keeps for it.
     if (row.kind === 'cable') return row.note ?? '';
     // A skin by the name its pack gives it (George's "Brand · Model"); a
@@ -3631,11 +3640,16 @@
         {@const pct = ((Number(draft) - sheet.min) / (sheet.max - sheet.min)) * 100}
         <div class="editor">
           <div class="editor__read">
-            <span class="editor__n">{numeral(Number(draft), sheet.step).replace('-', MINUS)}</span>
-            {#if sheet.unit}<span class="editor__unit">{sheet.unit}</span>{/if}
+            {#if sheet.widget === 'balance'}
+              <span class="editor__n">{balanceText(draft)}</span>
+            {:else}
+              <span class="editor__n">{numeral(Number(draft), sheet.step).replace('-', MINUS)}</span>
+              {#if sheet.unit}<span class="editor__unit">{sheet.unit}</span>{/if}
+            {/if}
           </div>
           <input
             class="range"
+            class:range--centred={sheet.widget === 'balance'}
             type="range"
             min={sheet.min}
             max={sheet.max}
@@ -3646,8 +3660,24 @@
             aria-label={sheet.label}
           />
           <div class="editor__ends">
-            <span>{withUnit(String(sheet.min).replace('-', MINUS), sheet.unit)}</span>
-            <span>{withUnit(String(sheet.max).replace('-', MINUS), sheet.unit)}</span>
+            {#if sheet.widget === 'balance'}
+              <span>L</span>
+              <button type="button" class="editor__centre" disabled={Number(draft) === 0}
+                      onclick={() => { draft = 0; saveNumber(); }}>Centre</button>
+              <span>R</span>
+            {:else if sheet.widget === 'loudness_start'}
+              <!-- ADR-0197 G8: Yamaha's way - play at the loudest you listen,
+                   then take that volume as where loudness starts. -->
+              {@const now = $playerVolume?.percent == null ? null
+                : Math.min(sheet.max, Math.max(sheet.min, Math.round($playerVolume.percent)))}
+              <span>{withUnit(String(sheet.min), sheet.unit)}</span>
+              <button type="button" class="editor__centre" disabled={now === null || Number(draft) === now}
+                      onclick={() => { draft = now; saveNumber(); }}>Use the volume now</button>
+              <span>{withUnit(String(sheet.max), sheet.unit)}</span>
+            {:else}
+              <span>{withUnit(String(sheet.min).replace('-', MINUS), sheet.unit)}</span>
+              <span>{withUnit(String(sheet.max).replace('-', MINUS), sheet.unit)}</span>
+            {/if}
           </div>
         </div>
       {:else if sheet.type === 'share-login'}
@@ -4965,6 +4995,15 @@
       var(--c-ink-13) var(--pct) 100%
     );
   }
+  /* Balance fills from the centre to the knob, either way (ADR-0197). */
+  .range--centred::-webkit-slider-runnable-track {
+    background: linear-gradient(
+      to right,
+      var(--c-ink-13) 0 min(50%, var(--pct)),
+      var(--accent-lms) min(50%, var(--pct)) max(50%, var(--pct)),
+      var(--c-ink-13) max(50%, var(--pct)) 100%
+    );
+  }
   .range::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
@@ -4978,10 +5017,28 @@
   .editor__ends {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     font-family: var(--font-mono);
     font-size: 13px;
     letter-spacing: 0.1em;
     color: var(--ink-quiet);
+  }
+  /* ADR-0197: Balance's way back to the middle. */
+  .editor__centre {
+    height: 44px;
+    padding: 0 18px;
+    border-radius: var(--r-md);
+    background: var(--ink-fill);
+    border: 1px solid var(--c-ink-14);
+    color: var(--ink);
+    font: inherit;
+    font-family: var(--font-ui);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  .editor__centre:disabled {
+    opacity: 0.4;
   }
   /* On a bar the value stands beside its slider, not above it: the line it
      took was what pushed Close off a 376 px sheet under a long note. A fixed

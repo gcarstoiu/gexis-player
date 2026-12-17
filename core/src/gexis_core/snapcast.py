@@ -34,6 +34,7 @@ import json
 import logging
 import os
 import re
+import stat
 from pathlib import Path
 from typing import Callable
 
@@ -468,9 +469,15 @@ class Snapcast:
             # its reads the server has the pipe closed, and a write-only open
             # then fails (ENXIO) or waits. On Linux a pipe opened for both
             # opens at once, and the server finds a writer whenever it looks.
-            fd = os.open(pipe, os.O_RDWR)
+            # The folder is the Snapcast account's: only a pipe, never through
+            # a link (ADR-0198 F19).
+            fd = os.open(pipe, os.O_RDWR | os.O_NOFOLLOW | os.O_CLOEXEC)
         except OSError as exc:
             logger.warning("multiroom: the server's %d Hz pipe is not open (%s)", rate, exc)
+            return
+        if not stat.S_ISFIFO(os.fstat(fd).st_mode):
+            os.close(fd)
+            logger.warning("multiroom: the server's %d Hz pipe is not a pipe; not fed", rate)
             return
         try:
             self._feeder = await asyncio.create_subprocess_exec(

@@ -54,6 +54,9 @@ OWN_SYNC_S = 6.0
 #: active as its player switched on and playing only once the device was
 #: free, was stopped within half a second, every time).
 LEAD_WAIT_S = 10.0
+#: How long this player's Lyrion player may go unfound - Squeezelite not yet
+#: connected after a start - before it counts as none (ADR-0198 F16).
+LYRION_FIND_S = 60.0
 HTTP_TIMEOUT_S = 3.0
 
 
@@ -178,9 +181,12 @@ class Multiroom:
         self._refresh_task: asyncio.Task | None = None
         self._session: aiohttp.ClientSession | None = None
         self._statuses: dict[str, dict] = {}
-        #: The client's format for the stream last heard of, kept while
-        #: nothing plays so a pause does not restart it.
+        #: The client's format for the stream last heard of, and its rate
+        #: (ADR-0198 F15), kept while nothing plays so a pause does not
+        #: restart it.
         self._format: str | None = None
+        self._rate: int | None = None
+        self._lyrion_unfound: float | None = None
         snap.on_change = self._changed
 
     # -- what others ask about this player -------------------------------------
@@ -190,8 +196,18 @@ class Multiroom:
         API, its group, its Lyrion, its level."""
         state = self._store.state
         lyrion = None
-        if self._lms is not None and self._lms_on() and self._lms.player_id:
-            lyrion = {"server": self._lms.server_id, "player": self._lms.player_id}
+        lms = self._lms
+        if lms is None or not self._lms_on():
+            self._lyrion_unfound = None
+        elif lms.player_id and lms.server_id:
+            self._lyrion_unfound = None
+            lyrion = {"server": lms.server_id, "player": lms.player_id}
+        else:
+            # ADR-0198 F16: on, its player not found yet - unknown, not absent.
+            now = time.monotonic()
+            self._lyrion_unfound = self._lyrion_unfound or now
+            if now - self._lyrion_unfound < LYRION_FIND_S:
+                lyrion = {"server": None, "player": None}
         volume = state.volume
         mine = self._me()
         return {"multiroom": groups.PROTOCOL, "port": mine.port if mine else 8090,
@@ -548,17 +564,33 @@ class Multiroom:
         Lyrion's own sync can carry it; else `ALL` (C3). **A member not heard
         from this round keeps the chain as it is**: its Lyrion is unknown, not
         absent (the bar, 2026-10-28: sofapi, starting a 192 kHz stream, missed
-        one round, and the bar's chain went to `all` and back)."""
+        one round, and the bar's chain went to `all` and back). So does one
+        whose Lyrion player is not found yet (ADR-0198 F16)."""
         servers = set()
         for member in record.members:
-            if (member.id != self.group.me and self.chain in (outputs.ALL, outputs.BUT_LYRION)
-                    and not (self._statuses.get(member.id) or self._players.status_of(member.id))):
+            if self.chain in (outputs.ALL, outputs.BUT_LYRION) and not self._known(member.id):
                 return self.chain
             lyrion = self._lyrion_of(member.id)
             if not lyrion or not lyrion.get("server"):
                 return outputs.ALL
             servers.add(lyrion["server"])
         return outputs.BUT_LYRION if len(servers) == 1 else outputs.ALL
+
+    def _known(self, player_id: str) -> bool:
+        """Heard from this round, its Lyrion off or found."""
+        if player_id != self.group.me and not (self._statuses.get(player_id)
+                                                or self._players.status_of(player_id)):
+            return False
+        lyrion = self._lyrion_of(player_id)
+        return lyrion is None or bool(lyrion.get("server") and lyrion.get("player"))
+
+    def _leaders_chain(self, record: Record) -> str | None:
+        """The group's chain as its leader says it (ADR-0198 F14): it can
+        move before a member that has not heard what it has."""
+        if record.leader == self.group.me or not self.peers.reachable.get(record.leader):
+            return None
+        chain = ((self.peers.states.get(record.leader) or {}).get("group") or {}).get("chain")
+        return chain if chain in (outputs.ALL, outputs.BUT_LYRION) else None
 
     async def _apply(self, old: Record | None, new: Record | None) -> None:
         me = self.group.me
@@ -685,6 +717,8 @@ class Multiroom:
             leader = record.member(record.leader)
             host = self._address(leader)[0] if leader else None
             rate = ((self.peers.states.get(record.leader) or {}).get("group") or {}).get("rate")
+        if rate:
+            self._rate = rate
         card, takes_32, any_rate = self._chain_card()
         if rate or self._format is None:
             self._format = sample_format_for(card, takes_32, rate, any_rate)
@@ -693,7 +727,7 @@ class Multiroom:
         # behind the bar - CamillaDSP's chunk and its card's buffer come
         # after the loopback the client writes to). That delay is the
         # client's latency, so it plays that much earlier.
-        latency = round(self._after_client(rate))
+        latency = round(self._after_client(rate or self._rate))
         await self.snap.listen(host, me, self._format, latency)
 
     def _changed(self) -> None:
@@ -761,6 +795,7 @@ class Multiroom:
             view["title"] = own["metadata"].get("title")
             view["silent"] = False
             view["rate"] = self.snap.rate
+            view["chain"] = self.chain
         self._store.set_group(view)
 
     def _tell_others(self, record: Record | None) -> None:
@@ -804,7 +839,7 @@ class Multiroom:
             return
         if active == self._wants_lead and time.monotonic() - self._wants_since < LEAD_WAIT_S:
             return
-        if self._in_lyrions_sync(record):
+        if self._in_lyrions_sync(record) and not self._left_on_lyrion(record):
             # Lyrion plays the leader's player too, whose state may not say so
             # yet: stopping it here would pause the sync everywhere.
             return
@@ -813,6 +848,15 @@ class Multiroom:
             if leader_state.get("active") == "lms" or not self.peers.reachable.get(record.leader):
                 return
         await self._stop_own("another player leads the group")
+
+    def _left_on_lyrion(self, record: Record) -> bool:
+        """**The leader plays another source, and Lyrion here nothing**
+        (ADR-0198 F13): its release paused the sync and switched only its
+        own player off, so this one's, paused in it, is not the group's."""
+        leader = self.peers.states.get(record.leader) or {}
+        if not self.peers.reachable.get(record.leader) or leader.get("active") in (None, "lms"):
+            return False
+        return self._store.own().metadata.transport != "playing"
 
     # -- Lyrion's own sync (D2, decision 10) ------------------------------------------------
 
@@ -831,6 +875,8 @@ class Multiroom:
             members = {(self._lyrion_of(m.id) or {}).get("player") for m in self._others(record)}
             synced = set(lms.sync_group[1]) & members
             if synced:
+                # The members hear the chain before Lyrion's word (ADR-0198 F14).
+                self._publish(record)
                 self._lms_commanded = time.monotonic()
                 for player in sorted(synced):
                     await lms.unsync(player)
@@ -870,6 +916,16 @@ class Multiroom:
         gexis = sorted(by_player[p] for p in others if p in by_player)
         record = self.group.record
         if not others:
+            if (record is not None and self.chain == outputs.BUT_LYRION
+                    and self._leaders_chain(record) == outputs.ALL):
+                # ADR-0198 F14: the leader's own unsync (C3), its chain moved
+                # ahead of this one's - not one made in a Lyrion app.
+                logger.info("multiroom: taken out of Lyrion's sync by the leader; the group's chain is now %s",
+                            outputs.ALL)
+                await self._set_chain(outputs.ALL)
+                await self._listen()
+                self._changed()
+                return
             # Unsynced in Lyrion: out of the group here too.
             if record is not None and self.chain == outputs.BUT_LYRION:
                 logger.info("multiroom: unsynced in Lyrion; leaving the group")

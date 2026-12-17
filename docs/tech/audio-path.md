@@ -68,7 +68,7 @@ refused rather than converted, because nothing in the chain is a `plug`
 | `pcm.output` | `type evotap` over `hw:sndrpihifiberry`, `ring "gexis"`: the visualiser's tap in line (ADR-0195) | go-librespot, bluealsa-aplay, mpv (internet radio), and (through `default`) Plexamp |
 | `pcm.output_wait` | The same chain, but the slave is opened with `nonblock 0` so a busy DAC makes the open *wait* instead of failing (ADR-0095) | squeezelite only |
 | `gexis_softvol`, `gexis_softvol_wait` | **With Volume on Software (ADR-0124, ADR-0127):** `evotap → copy → softvol → card`; on HDMI `evotap → copy → softvol → plug → card` (a tap there since 2026-10-07, Finding 116; HDMI on Fixed is `plug → card` with no tap). One control for both, `Gexis Playback Volume` (`Gexis` to amixer), -90..0 dB in 0.25 dB steps; at 0 dB it passes every sample unchanged (Finding 115). Before any renderer starts, `gexis-softvol-restore.service` (ADR-0140) makes the control and writes the saved level, so a renderer resuming after a power cut never plays through it at the 0 dB ALSA makes it with; the core makes it again at start and sets the same level (`softvol_boot.start_level`), parks the card's own control at 0 dB only after that level reads back, and gives the card the level back when Hardware is chosen again. On every change of output the core closes its mixer handles and frees libasound's cached configuration (`volume.forget_mixers`): a running process otherwise keeps resolving `output` to the card it first saw | every renderer, through `output` / `output_wait` |
-| `gexis_eq_out` | **With the equaliser or room correction on (ADR-0162, ADR-0175):** what CamillaDSP plays to - the rest of the output's chain: `hw:` the card, `plug → card` on HDMI, `gexis_softvol → card` on Software. `pcm.output` and `pcm.output_wait` then end on the loopback, `hw:Loopback,0,0` (see [The equaliser](#the-equaliser)) | CamillaDSP |
+| `gexis_eq_out` | **With the equaliser, room correction, balance, loudness or crossfeed on (ADR-0162, ADR-0175, ADR-0197):** what CamillaDSP plays to - the rest of the output's chain: `hw:` the card, `plug → card` on HDMI, `gexis_softvol → card` on Software. `pcm.output` and `pcm.output_wait` then end on the loopback, `hw:Loopback,0,0` (see [The equaliser](#the-equaliser)) | CamillaDSP |
 | `ctl.output` | The DAC's control interface, so `amixer -D output` and the core reach the hardware mixer by name | gexis-core |
 | `pcm_type.evotap` | Glass's tap, `/opt/gexis-glass/lib/libevotap.so` (ADR-0195): passes the stream through byte for byte and publishes peak, RMS and a spectrum bank per channel into a shared-memory ring, `/dev/shm/evometer.gexis.<pid>.<n>` (see [Meters and the visualiser](#meters-and-the-visualiser)) | loaded inside whichever renderer has the device open |
 
@@ -100,7 +100,12 @@ ADR-0180), `roonbridge`; each
 package makes its account with `systemd-sysusers`, and a unit that opens a
 sound device adds `audio`. go-librespot's unit gives its folder to its
 account at every start, since a restore puts the Spotify sign-in back as
-`pi`'s, as archives name it.
+`pi`'s, as archives name it. A step run as root never follows a link in a
+folder one of these accounts owns (ADR-0198 F18): `lyrion-prepare` refuses
+one in Lyrion's folders and its first prefs, so Lyrion does not start; the
+Lyrion and go-librespot postinsts leave one as it is; the core rewrites
+go-librespot's `config.yml` only as a plain file
+(`device_name.rewrite_plain()`), and a rename then names Spotify as failed.
 
 | Renderer | Unit | Control channel (adapter) | Acquisition event | Release |
 |---|---|---|---|---|
@@ -174,8 +179,12 @@ Notes per renderer:
   `bluealsa-aplay --pcm=output --volume=none` keeps bluealsa in pass-through
   mode: no software volume, and no mixer for it to write. The core reads and
   writes the phone's level directly over bluealsa's D-Bus API
-  (`bluealsa_volume.py`, ADR-0054 §1). Pairing is confirmed on the panel by
-  the core's own BlueZ agent (ADR-0045).
+  (`bluealsa_volume.py`, ADR-0054 §1). With two phones it follows one, the
+  one playing (ADR-0198 F6): the adapter tells it each phone's player status
+  (`on_playing`); a phone connecting while the followed one plays is not
+  followed, one that starts playing while the followed one does not is, and
+  when the followed phone leaves the other is. Pairing is confirmed on the
+  panel by the core's own BlueZ agent (ADR-0045).
 - **Plexamp** is not in the image: since ADR-0174 it is a plugin from the
   catalogue (`gcarstoiu/gexis-plexamp`), run by the sandbox's renderer unit,
   `gexis-uploaded-renderer@plexamp.service`. The plugin downloads Plexamp
@@ -424,8 +433,11 @@ Details worth knowing:
 - **Echoes of our own release are harmless.** Releasing LMS makes LMS report
   "powered off"; that arrives as `relinquish("lms")`, which the supervisor
   ignores because LMS is no longer the active renderer.
-- With `reclaim_lms` on, a session ending with nobody holding the device
-  powers LMS back on (`_reclaim_lms()` in `__main__.py`).
+- With `reclaim_lms` on, another source's session ending powers LMS back
+  on (`_reclaim_lms()` in `__main__.py`): only a holder letting go by itself
+  or its plugin going (the supervisor's `on_session_end`), never LMS's own
+  power-off nor the core's `stop_active` (a change of output or volume type,
+  an update, a room run) (ADR-0198 F9).
 
 ## Volume
 
@@ -476,7 +488,10 @@ ADR-0053 and ADR-0054:
    A renderer handed its level (Spotify, Spotify Soloist, a plugin declaring
    `volume_handed`) gets the level playing, capped at `start_max`, at once;
    for 3 s after that nothing it reports moves the sound or is answered - a
-   *quiet* hold, armed whether or not the DAC came down. When they are up,
+   *quiet* hold, armed whether or not the DAC came down, and armed first:
+   before the DAC comes down and before the renderer is asked its scale, so
+   a report in between, or a step the supervisor cuts off at 2 s, is held
+   too (ADR-0198 F3). When they are up,
    `_close_hold` hands the level once more if the renderer's last report lay
    more than a phone step (7 of 100) from the level playing, so the phone
    ends showing what plays. The first report within a step of a level handed,
@@ -499,7 +514,8 @@ ADR-0053 and ADR-0054:
    `start_max` is handed back only when the sender was above it, answered
    once more if a higher one repeats within 3 s. Not yet known, the DAC is
    no louder than `start_max` while the core waits up to 3 s for the first
-   report.
+   report. The cap holds from the start of the step, before any write
+   (ADR-0198 F3).
 
 ```mermaid
 flowchart TB
@@ -552,11 +568,18 @@ Mechanics behind the picture:
 - **Ceiling.** `max_ceiling` (a percentage) shifts the top of every scale down
   rather than clipping, so 100 in any app means the ceiling (ADR-0052 §3).
 - **Mute** remembers the level and writes silence, the bottom of the
-  control's range; any other change ends mute (ADR-0034). **With Fixed**
+  control's range; any other change ends mute (ADR-0034). A new *Maximum
+  volume* or curve is no change of level: it moves the level unmuting gives
+  back, and the mute stays (`Mute.keep`, ADR-0198 F5). **With Fixed**
   (ADR-0165) it writes the control's silence straight to it
   (`VolumeBridge.write_fixed`, the echo window armed, so no renderer is told)
   and full scale back; an output with no control of its own has no mute. A
-  change of volume type or of output, or a restart, ends it.
+  change of volume type or of output, or a restart, ends it. **A mute from
+  Lyrion** (a Lyrion app, Home Assistant's Squeezebox integration) arrives as
+  a negative `mixer volume`: `LmsAdapter` tells `on_mute_change`, which mutes
+  the output while Lyrion holds the device, and a player muted there takes
+  the device muted; the level waits for the unmute, which reports it again
+  (ADR-0198 F8).
 - **Single-value controls are read.** A control with one value (the jack's
   `PCM`, many USB DACs) prints as `Mono:` rather than `Front Left:`, and both
   forms are parsed.
@@ -642,15 +665,20 @@ stereo regardless (ADR-0145, above).
 **The jack stands in for an HDMI output with nothing connected** (ADR-0141
 D5): `outputs.in_force(stored)` returns the stored output, or the jack while
 it is an HDMI port whose connector is not connected; every lookup in the core
-goes through it, so the chain, the mixer and the volume follow. `_fixed_wanted`
-is never true while the jack stands in (Fixed would be full level into
-headphones). `_watch_standin` polls every 3 s and calls `_switch_output` when
+goes through it, so the chain, the mixer and the volume follow. **A stored
+output that is not there at all** (a USB DAC or optical adapter off, unplugged
+or not found yet at boot) has `resolve`'s fallback standing in for it, and
+`in_force` says so too (ADR-0198 F1). `_fixed_wanted` is never true while
+another output stands in (Fixed would be full level into headphones or an
+amplifier); a start on a stand-in for a stored Fixed puts it at the *Starting
+volume*. `_watch_standin` polls every 3 s and calls `_switch_output` when
 the card in force changes under the same stored choice (`standin_due`);
 `_standin_note` is the Output row's note. It measures against what the last
 switch put in force (`output_seen`, set by `_switch_output` before its first
-await), and switches only under the `volume_change` lock, looking again once
-it holds it (Finding 125 #10): a user's own change of output is not taken
-for a port going or coming back and switched a second time.
+await, and by the start, so an output found before the watcher's first look
+is switched to), and switches only under the `volume_change` lock, looking
+again once it holds it (Finding 125 #10): a user's own change of output is
+not taken for a port going or coming back and switched a second time.
 
 Choosing one does not restart the core. The core first stops whoever is
 playing (`Supervisor.stop_active`, as a change of volume type does; George,
@@ -660,8 +688,14 @@ source is a new takeover under its *Starting volume*; the output row runs
 type takes, so the two never interleave. It then stops the renderers,
 rewrites `output.conf` (ALSA reads it only when a PCM is opened), frees its
 own mixer handles and libasound's cached configuration
-(`volume.forget_mixers`), makes the software control at the remembered level
-when Software is in force, and starts the renderers again. Renderer plugins
+(`volume.forget_mixers`), puts the new output's volume type in force -
+forced, whatever a group's mirrored state says, and only now, so Fixed's full
+scale reaches the new card and no other (ADR-0198 F2) - makes the software
+control at the remembered level when Software is in force, and starts the
+renderers again. An output that is not Fixed after one that was starts at the
+level before Fixed, no louder than the *Starting volume*
+(`level_after_fixed(..., capped=True)`), never at an app's recorded level
+(ADR-0198 F2, F4). Renderer plugins
 (Plexamp) are stopped and restarted with the built-ins, since they play
 through the same `output`; only sources that are switched on are restarted
 (`_restart_renderers()`), so a switched-off source stays off. Every level kept
@@ -699,12 +733,16 @@ is unchanged.
 
 ## The equaliser
 
-ADR-0162, Finding 138. Off, nothing below exists and `output.conf` is
-exactly what it was: bit-perfect. On, for the output in use:
+ADR-0162, Finding 138; ADR-0197 for free bands, balance, loudness and
+crossfeed. Off - and with balance centred, loudness and crossfeed off, and no
+room correction - nothing below exists and `output.conf` is exactly what it
+was: bit-perfect. Otherwise, for the output in use:
 
 ```text
 renderer → pcm.output (evotap; integers only) → hw:Loopback,0,0
-           hw:Loopback,1,0 → CamillaDSP (headroom fader, ten Peaking filters) → gexis_eq_out → card
+           hw:Loopback,1,0 → CamillaDSP → gexis_eq_out → card
+CamillaDSP: headroom (Aux1) → each side's 12 band slots → each speaker's room correction
+            → loudness (Aux4) → [crossfeed: 2→4 mixer, filters, 4→2] → each side's balance (Aux2, Aux3)
 ```
 
 - **The loopback** is `snd-aloop` with one substream, by its id `Loopback`
@@ -750,10 +788,52 @@ renderer → pcm.output (evotap; integers only) → hw:Loopback,0,0
   is converted to 48 kHz where the card takes it, else to its highest
   (`eq_engine.playing_rate()`; a card's highest can be 768 kHz, where the
   stage's cost is not measured).
-- **The bands** are ten Peaking filters (Q √2, 31.25 × 2ⁿ Hz), all in the
-  pipeline at 0 dB too. A change is a `PatchConfig` of the bands that moved,
-  heard at once; CamillaDSP's GraphicEqualizer is not used, because it
-  rebuilds its filters on each change and clicks (Finding 138).
+- **The bands** are twelve `Biquad` slots on each side (`band_l_1` …
+  `band_r_12`), all in the pipeline at 0 dB too, so a change of setting -
+  ten bands or free ones - changes values, never the pipeline's shape
+  (ADR-0197 C1). Ten bands fill the first ten slots of both sides with
+  Peaking filters (Q √2, 31.25 × 2ⁿ Hz); a parametric setting fills each
+  side's own with its bands, Peaking, Lowshelf or Highshelf (10 Hz-20 kHz,
+  ±20 dB, Q 0.1-20). A change is a `PatchConfig` of the slots that moved,
+  type, frequency, gain and Q together: CamillaDSP 4.1.3 swaps a biquad's
+  coefficients and keeps its state for any of them. Its GraphicEqualizer is
+  not used, because it rebuilds its filters on each change and clicks
+  (Finding 138). **How a change is heard** (`equaliser.stage_moves`, Finding
+  169): a jump in the response clicks even with the state kept, so a band
+  moves at once by up to a third of an octave, 2 dB and a doubling of its
+  width; further, in up to four parts 30 ms apart, the fader lowered by the
+  most any part needs; anything else - a band's type, another setting, a
+  band taken out, loudness on or off or where it starts or its strength,
+  crossfeed - is **ducked**: the
+  headroom fader 60 dB down over its ramp, the change, and back, about
+  0.3 s of near silence in place of a click.
+- **Balance** (ADR-0197 G1, G2) is a `Volume` filter on each side, on faders
+  Aux2 and Aux3, ramped over 200 ms: the side it leans away from is turned
+  down by the balance, up to 12 dB, the other not at all. A cut: no
+  headroom. In the pipeline always, at 0 dB centred. It comes after room
+  correction's level match (ADR-0187 D2) and adds to it; the Balance row's
+  note names that match as the stage plays it (G11,
+  `room_correction.level_note`).
+- **Loudness** (G5) is CamillaDSP's own `Loudness` filter on fader Aux4,
+  which carries no `Volume` filter: the core sends the player's level in dB
+  (the level control's scale, before the give-back) with
+  `SetFaderExternalVolume` at every change of volume, the only way a 4.1.3
+  Loudness filter follows such a fader. Shelves at 70 Hz and 3.5 kHz, 12 dB
+  an octave, none at its reference and above, all of it 20 dB lower, linear
+  in dB between. **Where it starts and how strong are each output's** (G8):
+  the start a position of the volume in per cent (65 by default), turned
+  into the reference in dB by the volume's curve and maximum
+  (`volume.percent_db`; the stage follows when either changes); the
+  strength the bass at its fullest (1-20 dB, 7 by default; 20 dB is
+  CamillaDSP's own most for the filter), the treble 4/7 of it. With the defaults and the shipped curve: none at about −10 dB
+  and above, +7 and +4 dB at about −30 dB and below. Off is its boosts at 0.
+  Not under Fixed volume, which has no level.
+- **Crossfeed** (G7) is bs2b's three presets as CamillaDSP filters, after
+  Wang-Yue's camilladsp-crossfeed: a mixer from two channels to four, a low
+  shelf (Q 0.5) on each direct path, a first-order lowpass at 650 or 700 Hz
+  and its gain on each cross path, and a mixer back to two. Its mixers are in
+  the pipeline only while it is on, so switching it rebuilds the stage, under
+  the duck; a change of strength patches its filters, ducked too.
 - **The headroom** (D3) is the combined curve's peak at the worst of every
   rate the stage runs at (`equaliser.RATES`, 44.1 to 768 kHz: near half the
   lower rates the top bands narrow, so a treble boost peaks higher at the
@@ -761,7 +841,17 @@ renderer → pcm.output (evotap; integers only) → hw:Loopback,0,0
   a filter does anything (D3 as amended 2026-12-05: the curve bounds steady
   tones only, and narrow cuts ring; 119 clipped samples in 50 minutes on
   sofapi with the curve alone), on the fader Aux1 of a `Volume` filter that
-  ramps over 200 ms. The margin is a hidden setting, `eq_margin` (0-6 dB in
+  ramps over 200 ms. **With free bands, loudness or crossfeed** it is the true
+  curve of each side - shelves included, from 5 Hz, room correction's
+  filters as measured, loudness's shelves at the player's level (each boost
+  rounded up to 0.5 dB) - and crossfeed's bound (each ear's own side through
+  the direct path plus the other side's through the cross path, in phase),
+  at the worst rate (`equaliser.stage_headroom_db`); ten bands with none of
+  them are worked out as before. **Loudness's share moves with the volume**:
+  the lower the level, the more boost and the more headroom, all of it
+  given back where the volume has room to; at high volume there is none,
+  so the top of the slider loses nothing. A rising boost waits for its
+  headroom, as a band does. The margin is a hidden setting, `eq_margin` (0-6 dB in
   0.5 dB steps, not shown in Settings), read when the core starts; a new
   value restarts the core. With every band at 0 and no correction it is 0. The
   room run's check sweeps play the curve's peak lower, without the margin
@@ -769,7 +859,12 @@ renderer → pcm.output (evotap; integers only) → hw:Loopback,0,0
   check every 2 s while it runs (its count starts again with each stream's
   configuration), summed, and logged every 10 minutes when there were any
   (`eq_engine.CLIPS_S`). It is set before each stream starts; when
-  it rises the fader moves first and the bands follow the ramp.
+  it rises the fader moves first and the bands follow the ramp. **A stream
+  starts with the `Volume` filters unramped** (`camilla_config(ramps=False)`):
+  each begins where its fader is set, where with a ramp the headroom began at
+  0 dB and took 200 ms to come down, and the loudest settings clipped there
+  (Finding 169); once CamillaDSP runs, a `PatchConfig` gives them their ramps
+  back (`eq_engine._ramps_on`), and live changes wait for it.
 - **The volume gives the headroom back** (D3 as amended): the level control
   after CamillaDSP - the card's own or the software stage - cuts that much
   less, so a setting plays as loud as Flat at the same level. Within twice
@@ -803,9 +898,33 @@ renderer → pcm.output (evotap; integers only) → hw:Loopback,0,0
   starts.
 
 The state is kept in the settings database (`_equaliser`): for each output,
-by its card id, `on`, the setting (`sel`, `from`) and the bands; and the
-owner's list. `/state` carries it as `equaliser`; the routes are in
+by its card id, `on`, the setting (`sel`, `from`), the ten bands or the free
+ones (`pbands`, left and right), `balance`, `loudness`, `loudness_start`,
+`loudness_strength` and `crossfeed`; and the owner's list, each ten-band or
+parametric, a headphone profile marked with its origin and credit. Settings
+→ Audio's *Balance*, *Loudness*, *Loudness starts below*, *Loudness
+strength* and *Crossfeed* rows read and write the output in use's (the plain key written
+by Settings is moved into this state). The stage is in the path for an
+output when any of these is in use (`OutputEq.stage_wanted`); a measurement
+of the room flattens the bands and hears none of balance, loudness or
+crossfeed. `/state` carries it as `equaliser`; the routes are in
 [api.md](api.md).
+
+**Headphone profiles** come from OPRA (ADR-0197 G6; data CC BY-SA 4.0):
+`headphones.Catalogue` fetches `database_v1.jsonl` over https from OPRA's mirror for
+open-source players when first searched, keeps a compact copy in
+`/var/cache/gexis-core/opra.json` for 30 days (an older one when OPRA
+cannot be reached), and searches it by the start of each word of the maker
+and model. The download (about 13 MB) is read by a process of its own,
+`python -m gexis_core.headphones`, which writes that copy: read in the core
+it left the core about 120 MB larger for good (Finding 169). The core holds
+the copy (about 40 MB) from a search until ten minutes after the last
+(`IDLE_S`). A profile with a band type the stage lacks (five have a
+low-pass) or past its limits is left out (nine of 12,594 on 2026-12-13).
+Added, it becomes one of the owner's settings, both sides the same; its
+preamp line is not used, the headroom being worked out from the bands. The
+sheet shows OPRA's logo, licence and link, and each profile's maker, as
+OPRA's README asks.
 
 ## Room correction
 
@@ -1074,7 +1193,11 @@ kept on its own, a JSON file each under `/var/lib/gexis/room-history/<card>/`,
 named by time and kind; the settings keep which one plays (`entry`,
 `speakers_entry`). A measurement kept before the history began is entered
 once at start. Going back writes the settings only; a factory reset removes
-the folder.
+the folder. A backup carries the history as a table, `room_history`, in its
+copy of `settings.db`, not as a path of its own, which an older release's
+restore would refuse; a restore writes it back as the files and leaves the
+table out of the settings (ADR-0198 F11). A full measurement from the
+tests' simulated room is about 57 KB of JSON, some 16 KB compressed.
 
 ## Multiroom: a group of players
 
@@ -1118,7 +1241,8 @@ leader's snapserver → network (FLAC, 32 bits) → each member's snapclient →
   the equaliser does (`alsactl monitor hw:Multiroom`, *PCM Slave* on
   device 1). When a stream starts it runs `arecord` from the capture at that
   rate into the rate's pipe (opened read-write: the server closes it between
-  reads) and moves the server's clients to that stream (`Group.SetStream`
+  reads; only a pipe, never through a link, since the folder is the Snapcast
+  account's, ADR-0198 F19) and moves the server's clients to that stream (`Group.SetStream`
   over one kept control connection); when the stream ends `arecord` stops
   and the capture is let go, so the next stream opens at its own rate.
   **A stop that keeps its setup is held through** (ADR-0166, fixed
@@ -1140,9 +1264,10 @@ leader's snapserver → network (FLAC, 32 bits) → each member's snapclient →
   5 s without audio. **Its `--latency` is what follows it** (ADR-0166 D7 as
   amended): Snapcast keeps clients in time at the device each opens, so a
   player whose equaliser is on gets CamillaDSP's hold, two chunks at the
-  rate it plays to the card (about 46 ms at 44.1 kHz,
-  `equaliser.latency_ms`), and plays that much earlier; else 0. A card's own
-  delay is not counted.
+  rate it plays to the card (about 46 ms at 44.1 kHz, 43 ms at 48 kHz,
+  `equaliser.latency_ms`), and plays that much earlier; else 0. While
+  nothing plays it keeps the last stream's rate, so a pause and a resume do
+  not restart the client (ADR-0198 F15). A card's own delay is not counted.
 - **Lyrion in a group** of one Lyrion server: the leader keeps Lyrion's sync
   as the group is (`<leader> sync <member>`, and `<member> sync -` out), and
   switches every member's player on while Lyrion plays there. At *Undo
@@ -1153,7 +1278,10 @@ leader's snapserver → network (FLAC, 32 bits) → each member's snapclient →
   without Lyrion, or on another server, is in the group (C3), the leader
   takes the members' players out of its sync; until then a member's Lyrion
   still in it is not stopped, as Lyrion's pause there pauses the leader
-  too.
+  too. Once the leader plays another source, its release has paused the
+  sync and switched only its own player off: a member's Lyrion that plays
+  nothing is stopped then, and the member hears the leader's stream
+  (ADR-0198 F13).
 - **The units are the player's own.** Debian's `snapserver.service` and
   `snapclient.service` enable and start themselves on install, and the
   client would play to ALSA's default, which is `output`: `gexis-system`

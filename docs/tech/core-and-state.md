@@ -221,7 +221,7 @@ something the panel is not showing).
 | Internet radio | `GET /stations` (the overview), `/stations/{popular,list,search}` (pages of stations), `/stations/{genres,countries,languages}`, `/stations/favourites`, `/stations/logo/{key}`; `POST /stations/play`, `/stations/favourites`, `/stations/favourites/address`; `PUT /stations/favourites` (the order); `DELETE /stations/favourites/{id}` | Panel, phone (ADR-0180; [Internet radio](#internet-radio)) |
 | Lyrion menus | `GET /menus`, `/menus/browse`, `/menus/letters`, `/menus/more`; `POST /menus/act`, `/menus/search` - when Extended navigation is on; `POST /menus/do` (a More sheet's favourite or entry) whenever the library is on | Panel (ADR-0118) |
 | Enrichment | `GET /enrichment` | Panel, phone |
-| Equaliser | `GET`/`PUT /equaliser`, `POST /equaliser/settings`, `PUT`/`DELETE /equaliser/settings/{key}` - for the output in use; `equaliser` on `/state` (ADR-0162; `eq_control.py`, `eq_engine.py`) | Both |
+| Equaliser | `GET`/`PUT /equaliser`, `POST /equaliser/settings`, `PUT`/`DELETE /equaliser/settings/{key}`, `GET`/`POST /equaliser/headphones` - for the output in use, balance, loudness and crossfeed included; `equaliser` on `/state` (ADR-0162, ADR-0197; `eq_control.py`, `eq_engine.py`, `headphones.py`) | Both |
 | Settings | `GET /settings`; `PUT /settings/{key}` (write a value); `POST /settings/{key}` (run an action); `GET`/`POST /settings/{key}/items` (list rows: Wi-Fi, trusted devices, backups, `lyrion-server.shares`, `lyrion-server.usb_folders`, `lms_server`); `GET /network/wifi` (the connected network's signal, speed, band, channel and address, no rescan - ADR-0123); `GET /notices/{name}` (Legal, Credits) | Both (ADR-0035) |
 | Skins and plugins | `GET /skins`, `/skins/{name}/preview`, `/plugins/{id}/mark`, `/plugins/{id}/artwork/{key}`, `/plugins/catalogue`; `POST /plugins/upload`, `/plugins/{id}/uninstall`, `/plugins/catalogue/install` | Settings (ADR-0050, ADR-0106, ADR-0168) |
 | Bluetooth | `POST /bluetooth/pairing/{answer}` | Panel (ADR-0045) |
@@ -579,7 +579,11 @@ wins):
    (the contract's `library` event: the server, its local address and its
    token, held in memory only) and `plexamp.plex_info` is on. One index of the
    library's albums and artists, read a page at a time and kept six hours;
-   albums match on `match_title` and the artist or lead artist, artists on the
+   albums match on the artist or lead artist and the whole folded title
+   first, then on `match_title`, preferring the album of the year a title
+   gives in brackets (`Live (1975)`), so volumes and editions keep their own
+   covers (ADR-0198 F23; the covers found before are asked again once,
+   `albums-whole-title`); artists on the
    folded name or the lead artist's; after a miss, on the artist's
    MusicBrainz id (`ArtistIdentity`'s, its score as the answer's confidence)
    among Plex's `mbid://` guids - an artist by that id, an album by that
@@ -719,7 +723,11 @@ pieces in code:
   prefixed `<id>.`; every plugin gets an `Enabled` row wired to its unit. A row
   may name an environment variable, and `plugin_env.py` writes those values to
   `/run/gexis/plugins/<id>.env` for the unit's `EnvironmentFile=`, so programs
-  that cannot speak the protocol can still be configured (ADR-0088).
+  that cannot speak the protocol can still be configured (ADR-0088). A plugin
+  whose rows the registry refuses at start (`with_plugins`, `_settled`) is not
+  wired: the core starts, its file holds none of those rows (`_env_values`),
+  its unit is left as it is, and the Plugins page has a read-only
+  `<id>.missing` row, *Needs attention* (ADR-0198 F22).
 - **Socket** (`plugin_server.py`): `/run/gexis/plugins.sock`, mode `0660`,
   group `gexis-plugins`, one JSON object per line, contract version `1`.
 - **Renderer adapter** (`adapters/plugin.py`, ADR-0089): turns a renderer's
@@ -1126,7 +1134,10 @@ phone only.
   the lead once that source's transport is *playing* (a source that only
   came up active, as Lyrion does at a core's start, never leads). A
   member's own source still active after another leads is stopped
-  (`_settle`), unless it is Lyrion playing in the group's own sync.
+  (`_settle`), unless it is Lyrion in the group's own sync - and that too
+  once the leader plays another source and Lyrion here plays nothing: the
+  leader's release paused the sync and switched only its own player off
+  (ADR-0198 F13).
 - **The members' states, live** (`group.Peers`): one WebSocket to each other
   member's `/state`. From them: each member's level, mute and Fixed for the
   group volume, who is reachable (C2: the leader gone, the group is
@@ -1146,9 +1157,20 @@ phone only.
 - **Lyrion's syncs are groups** (decision 10): the LMS adapter reports its
   player's `sync_master` and `sync_slaves` from the status push; a sync seen
   that was not ours (6 s after our own commands are ours) groups the Gexis
-  players synced (Lyrion's master acts), and a player unsynced there leaves.
+  players synced (Lyrion's master acts), and a player unsynced there leaves,
+  unless the leader's view says its chain is `all` (C3): then the unsync
+  was the leader's, made before this player's own round moved it, and the
+  player takes that chain (ADR-0198 F14; the leader publishes its view
+  before it unsyncs).
+- **The chain** (`_chain_for`): `but-lyrion` where every member reports
+  one Lyrion server, else `all`. A member not heard this round, or whose
+  Lyrion player is not found yet (Squeezelite not yet connected after a
+  start, for up to a minute), keeps the chain as it is: unknown, not absent
+  (ADR-0198 F16).
 - `/state` carries the group as `group` (`group.view`); `/player/status` adds
   `multiroom` (the group API's version: a player without it cannot be
   joined), `port`, `group` (id, revision, leader, members' names), `lyrion`
-  (its server's id and its player's) and its `volume` and `fixed`.
+  (its server's id and its player's, both null while its player is not
+  found yet; null with Lyrion off) and its `volume` and `fixed`. The
+  leader's `group` view also carries the stream's `rate` and its `chain`.
 
