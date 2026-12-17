@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-12 (on R2D2).
+Last updated: 2026-12-17 (on R2D2).
 
 ## Start here
 
@@ -34,8 +34,12 @@ of a real update (tests only), music through AirPlay or Spotify Connect on
 1.22.1. 1.22.0 (Phase 41 and the Undo-group fix, serial 83, PR #126)
 before it.
 
-**Stable: 1.20.1** (2026-12-07, Stable serial 22, read back). 1.21.0,
-1.22.0 and 1.22.1 wait for George's word.
+**Stable: 1.22.1** (2026-12-17, at George's word: `publish.sh --promote
+r1.22.1`, Stable serial 23, read back from `gh release download channels`
+with a good signature; `releases/latest` is r1.22.1, its image's checksum
+file there matches and its signature is attached). It carries 1.21.0 and
+1.22.0, so Phases 40 and 41 are closed. README's *Download and install* on
+`main` still names 1.20.1: it changes with the next release PR.
 
 **The feature-request review** (2026-12-03) is done: every decision in
 `~/projects/scratch/room-research/feature-review-decisions.md`, the ideas
@@ -53,12 +57,15 @@ shelvespi for an hour of radio - prepared in
 `~/projects/scratch/ph37/acc5/PLAN.md` (to-dos `eq-measure`,
 `ph22-measure`). Nothing run on a player yet; shelvespi only at George's word.
 
-**Phase 40, Lyrion's own menus: the look** (ADR-0118 K-U): on Testing
-in 1.21.0; closes when that reaches Stable. Not read on a real server:
-Popular Artists' plays, an app's own context entries.
+**Phase 40, Lyrion's own menus: the look** (ADR-0118 K-U): closed
+2026-12-17, on Stable in 1.22.1. Not read on a real server: Popular
+Artists' plays, an app's own context entries.
 
-**Phase 41, the visualiser on Glass** (ADR-0195, Finding 167): on Testing
-in 1.22.0; closes when that reaches Stable. Evidence kept in
+**Phase 41, the visualiser on Glass** (ADR-0195, Finding 167): closed
+2026-12-17, on Stable in 1.22.1. George found that day that a skin's
+play, pause, stop, progress bar, shuffle and repeat did nothing (the host
+passed on only toggle, next, previous and the volume); fixed on
+`fix-glass-controls` (5a003d15) for the next Testing release. Evidence kept in
 `~/projects/scratch/ph41/fulltest` and `c23test`. For George later: 39
 skin folders carry upstream's own brand format icons; placements left as
 upstream drew them (on bezels, weak contrast, bars a few px past a panel,

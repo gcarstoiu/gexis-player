@@ -4592,6 +4592,10 @@ radio may play for the hour (George, 2026-12-01).
 
 **ID:** `ph-lyrion-menus` · numbered 40 on 2026-12-07, after the equaliser and multiroom through the amplifiers, so that the numbers follow the order (George); numbered 33 on 2026-11-03, after Plexamp and Beszel to the catalogue (George); numbered 32 on 2026-11-02, after releases built on GitHub (George); numbered 31 on 2026-11-01, after the Roon plugin (George); numbered 30 on 2026-10-26 (29 from 2026-10-25, 25 earlier that day, 24 from 2026-10-21, 23 from 2026-10-20, 22 from 2026-10-19, 21 from 2026-10-15, 20 from 2026-10-14, 19 from 2026-10-13; was 16).
 
+**Closed 2026-12-17** (George: Testing to Stable): on Stable in 1.22.1
+(Stable serial 23). Not read on a real server, as before: Popular Artists'
+plays, an app's own context entries.
+
 **In progress from 2026-12-08** (George), beside Phase 39, whose sessions
 wait for him. First step: the menus as built set against the player's
 design as it is now (Phase 31's Radio, the themes, the library), with
@@ -4639,6 +4643,13 @@ decided here.
 ### Phase 41 — Glass in place of the visualiser's engines
 
 **ID:** `ph-glass` · numbered 41 on 2026-12-07, after Lyrion's own menus, so that the numbers follow the order (George); added 2026-11-13 as 36 (George).
+
+**Closed 2026-12-17** (George: Testing to Stable): on Stable in 1.22.1
+(Stable serial 23). Found by George on the device the same day: a skin's
+play, pause, stop, progress bar, shuffle and repeat did nothing - the host
+passed on only play/pause, next, previous and the volume (all 101
+interactive meters have at least one of the others); fixed on
+`fix-glass-controls` for the next Testing release.
 
 **In progress from 2026-12-09** (George, after the choices and their costs
 were put to him: [ADR-0195](decisions/0195-the-visualiser-on-glass.md)).
