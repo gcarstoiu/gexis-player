@@ -380,6 +380,27 @@ async def test_a_phones_transport_going_leaves_the_release_to_its_player():
 
 
 @pytest.mark.asyncio
+async def test_a_transmitter_is_let_go_while_a_phones_player_is_known():
+    """Review of ADR-0199 B2 (2026-12-17): a phone with a player and a
+    transmitter connected together; the transmitter took the device, and
+    its transport going lets it go though the phone's player is known."""
+    adapter = BluetoothAdapter()
+
+    async def no_dbus(path, on_acquire=None):
+        return None
+
+    adapter._attach_media_player = no_dbus
+    released = []
+    adapter._handle_interfaces_added("/org/bluez/hci0/dev_AA/player0", {MEDIA_PLAYER_IFACE: {}}, lambda: None)
+    adapter._handle_interfaces_added("/org/bluez/hci0/dev_TT/sep1/fd0", {MEDIA_TRANSPORT_IFACE: {}}, lambda: None)
+    assert adapter._connected_device_path == "/org/bluez/hci0/dev_TT"
+    adapter._handle_interfaces_removed("/org/bluez/hci0/dev_TT/sep1/fd0", {MEDIA_TRANSPORT_IFACE: {}},
+                                       lambda: released.append(None))
+    assert released == [None]
+    assert adapter._connected_device_path is None
+
+
+@pytest.mark.asyncio
 async def test_attach_media_player_ignores_a_signal_for_another_interface():
     adapter = BluetoothAdapter()
     adapter._bus = _FakeBus()

@@ -305,9 +305,13 @@ class BluetoothAdapter(Adapter):
             on_acquire()
 
     def _handle_interfaces_removed(self, path: str, interfaces: dict, on_release) -> None:
-        # ADR-0199 B2: a source with no MediaPlayer1 goes with its transport.
+        # ADR-0199 B2: a source with no MediaPlayer1 of its own goes with its
+        # transport - also while another device's player is known (review,
+        # 2026-12-17: a phone and a transmitter connected together).
+        own_player = self._player_path is not None and self._player_path.startswith(
+            (self._connected_device_path or "\0") + "/")
         gone = MEDIA_PLAYER_IFACE in interfaces or (
-            MEDIA_TRANSPORT_IFACE in interfaces and self._player_path is None)
+            MEDIA_TRANSPORT_IFACE in interfaces and not own_player)
         if gone and path.startswith(self._connected_device_path or "\0"):
             logger.info("bluetooth: %s removed at %s (release)",
                         "MediaPlayer1" if MEDIA_PLAYER_IFACE in interfaces else "MediaTransport1", path)
