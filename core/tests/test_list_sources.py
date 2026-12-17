@@ -181,7 +181,7 @@ async def test_forgetting_deletes_the_connection_that_carries_the_ssid(monkeypat
         ("connection", "delete"): (0, ""),
     })
     assert await wifi.forget("HomeNet") == (True, None)
-    assert ("connection", "delete", "preconfigured") in seen
+    assert ("connection", "delete", "uuid", "uuid-1") in seen  # by UUID (ADR-0199 D4)
 
 
 @pytest.mark.asyncio
