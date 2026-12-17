@@ -79,7 +79,7 @@ def test_a_declaration_this_core_cannot_act_on_is_refused(declaration, why):
 
 @pytest.mark.parametrize("raw", [
     '{"polite_grace": Infinity}', '{"sigterm_grace": NaN}', '{"sigkill_grace": 1e9}',
-    '{"polite_grace": 20.5}',
+    '{"polite_grace": 20.5}', '{"sigterm_grace": 1' + '0' * 400 + '}',
 ])
 def test_a_wait_is_a_finite_number_of_seconds_up_to_the_maximum(raw):
     """ADR-0199 C1: `json` reads `Infinity` and `NaN`; a wait that never ends

@@ -64,8 +64,11 @@ def _ladder(raw) -> TimeoutLadder | None:
     values = {}
     for key, value in raw.items():
         # ADR-0199 C1: finite and bounded - arbitration waits under its lock.
+        # An integer is only compared: one past a float's range would make
+        # isfinite raise rather than refuse (review, 2026-12-17).
         if (not isinstance(value, (int, float)) or isinstance(value, bool)
-                or not math.isfinite(value) or not 0 <= value <= MAX_WAIT_S):
+                or (isinstance(value, float) and not math.isfinite(value))
+                or not 0 <= value <= MAX_WAIT_S):
             raise BadDeclaration(
                 f"release_ladder.{key} must be a number of seconds up to {MAX_WAIT_S:g}")
         values[key] = float(value)
