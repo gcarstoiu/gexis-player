@@ -10331,3 +10331,30 @@ in scratch; dangling images (1.1 GB); free space 219 → 227 GB; nothing in
 (the 1.21.0 and 1.20.1 blocks, Phases 40 and 41, the old players block
 archived verbatim); the ADR indexes complete (188); nothing to replace in
 tracked files.
+
+## 2026-12-18 — 1.23.0 on Testing: the 1.22.1 Testing block and 1.23.0's preparation (moved verbatim)
+
+**Testing: 1.22.1** (2026-12-12, at George's word: serial 84, read back
+from `gh release download channels` with a good signature; notes approved
+by George 2026-12-12): the updater and dbus (ADR-0105 amended 2026-12-12:
+a dbus change reboots; a hold logind cannot give no longer fails the
+install), idle CPU (ADR-0196, Finding 168: animations paused under the
+standby cover, the meter loop only for a listener; visible motion kept,
+George 2026-12-12), the credits, go-librespot 0.10.8 and Shairport Sync
+5.8.2. Release run 48968408112, the tag on the credits commit (eecb9c88).
+**PR #127** merged by George; `main` merged into `docs` and `next`; #122
+shown as merged, #124 and #125 closed. Not seen on a device: the dbus path
+of a real update (tests only), music through AirPlay or Spotify Connect on
+1.22.1. 1.22.0 (Phase 41 and the Undo-group fix, serial 83, PR #126)
+before it.
+
+**Next Testing: 1.23.0** (George, 2026-12-17: Testing to Stable, development
+to Testing). `next` at 459a6ae8: Phase 42, ADR-0198's fixes (F1-F24, F26,
+through `fix-preview`), ADR-0199's five groups (reviewed), and
+`fix-glass-controls` (a skin's play, pause, stop, seek, shuffle and repeat
+reach the core, ADR-0195 amended). Full core suite 4025 passed (one older
+Wi-Fi test updated for D4, then green); UI build green. Preview release run
+50104124334 building; then sofapi at George's word, the notes for his
+approval, the tag and the release PR. Follow-ups: vite 8.3.3 -> 8.3.7
+(Dependabot #64/#65, the dev server only, not shipped) on its own branch
+after the release.

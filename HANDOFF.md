@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-17 (on R2D2).
+Last updated: 2026-12-18 (on R2D2).
 
 ## Start here
 
@@ -20,37 +20,38 @@ and the ideas as Must / Should / Could. It follows `docs/DEVELOPMENT.md`'s
 phases; change it when a phase opens, closes or moves, and show George first. History: `docs/HANDOFF-ARCHIVE.md`
 (search it; never read it whole).
 
-**Testing: 1.22.1** (2026-12-12, at George's word: serial 84, read back
+**Testing: 1.23.0** (2026-12-18, at George's word: serial 85, read back
 from `gh release download channels` with a good signature; notes approved
-by George 2026-12-12): the updater and dbus (ADR-0105 amended 2026-12-12:
-a dbus change reboots; a hold logind cannot give no longer fails the
-install), idle CPU (ADR-0196, Finding 168: animations paused under the
-standby cover, the meter loop only for a listener; visible motion kept,
-George 2026-12-12), the credits, go-librespot 0.10.8 and Shairport Sync
-5.8.2. Release run 48968408112, the tag on the credits commit (eecb9c88).
-**PR #127** merged by George; `main` merged into `docs` and `next`; #122
-shown as merged, #124 and #125 closed. Not seen on a device: the dbus path
-of a real update (tests only), music through AirPlay or Spotify Connect on
-1.22.1. 1.22.0 (Phase 41 and the Undo-group fix, serial 83, PR #126)
-before it.
+by George 2026-12-18): Phase 42 (ADR-0197: balance, free bands and shelves
+for each channel, OPRA's headphone profiles, crossfeed, loudness),
+ADR-0198's fixes (F1-F26), ADR-0199's low findings, a skin's own controls
+reaching the core (ADR-0195 C4), and the visualiser's host restarted by an
+update unless it is on the screen (seen on sofapi 2026-12-18). Release run
+50268591833, the tag on the notes commit (d59045c2); core suite 4026
+passed on the release branch. **PR #128** open for George, with one commit
+after the tag: README's *Download and install* names 1.22.1. Follow-ups:
+vite 8.3.3 -> 8.3.7 (Dependabot #64/#65, the dev server only, not shipped)
+on its own branch.
 
 **Stable: 1.22.1** (2026-12-17, at George's word: `publish.sh --promote
 r1.22.1`, Stable serial 23, read back from `gh release download channels`
 with a good signature; `releases/latest` is r1.22.1, its image's checksum
 file there matches and its signature is attached). It carries 1.21.0 and
 1.22.0, so Phases 40 and 41 are closed. README's *Download and install* on
-`main` still names 1.20.1: it changes with the next release PR.
+`main` still names 1.20.1: PR #128 changes it.
 
-**Next Testing: 1.23.0** (George, 2026-12-17: Testing to Stable, development
-to Testing). `next` at 459a6ae8: Phase 42, ADR-0198's fixes (F1-F24, F26,
-through `fix-preview`), ADR-0199's five groups (reviewed), and
-`fix-glass-controls` (a skin's play, pause, stop, seek, shuffle and repeat
-reach the core, ADR-0195 amended). Full core suite 4025 passed (one older
-Wi-Fi test updated for D4, then green); UI build green. Preview release run
-50104124334 building; then sofapi at George's word, the notes for his
-approval, the tag and the release PR. Follow-ups: vite 8.3.3 -> 8.3.7
-(Dependabot #64/#65, the dev server only, not shipped) on its own branch
-after the release.
+**Next: `fix-library-rescan`** (ADR-0191 amended 2026-12-18, C9-C11):
+found by George on sofapi with 1.23.0's preview - albums Lyrion had lately
+added did nothing when tapped on Home, after a scan of Lyrion's (09:10) had
+given them new ids; 1.22.1 has the same gap. The core reads `lastscan` once
+a minute by itself and raises `library_revision`; the panel then reads
+Home again and forgets what it held by id; an album that answers 404 from
+Home's row or an artist's page is found again by title and artist, and the
+core looks at `lastscan` at once on that 404. 755c6dfd in
+`~/projects/gexis-fix-rescan`, core suite 4037 passed; on sofapi as a
+preview at George's word since 2026-12-18 11:20 (run 50270930724, with
+1.23.0's `gexis-system`). Waiting for his look, then into `next` and 1.23.1
+for Testing.
 
 **The feature-request review** (2026-12-03) is done: every decision in
 `~/projects/scratch/room-research/feature-review-decisions.md`, the ideas
