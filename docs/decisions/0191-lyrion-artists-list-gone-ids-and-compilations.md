@@ -147,6 +147,10 @@ only when a screen reads, and nothing tells the panel.
   layouts) that answers *not found* is taken as the same sign: the panel forgets as in C10, then
   looks for the album by its title and artist, in the new row, then among
   the artist's albums, and opens it under its new id. Found nowhere, it
-  says *<title> is no longer in the library* (C3's words).
+  says *<title> is no longer in the library* (C3's words). The core, on
+  an album it does not find, reads `serverstatus` at once rather than
+  within the minute, so what the panel reads next is from after the scan;
+  the id that failed is never taken as the answer, and Lyrion unreachable
+  keeps its own words.
 
 Built on `fix-library-rescan`.
