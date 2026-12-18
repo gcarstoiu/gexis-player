@@ -15,7 +15,12 @@ import { playback } from './state.js';
 async function get(path) {
   const response = await fetch(`/library/${path}`);
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.error ?? `HTTP ${response.status}`);
+  if (!response.ok) {
+    const err = new Error(body.error ?? `HTTP ${response.status}`);
+    // 404: an id Lyrion no longer knows, from before a scan (ADR-0191 C11).
+    err.status = response.status;
+    throw err;
+  }
   return body;
 }
 
@@ -192,6 +197,49 @@ playback.subscribe(($state) => {
   seenPictures = revision;
   if (!first) artistPhotos.set({});
 });
+
+//: **Lyrion's library changed under us** (ADR-0191 C9, C10): a scan gave
+//: albums new ids, and Home's row kept the old ones until Home was opened
+//: again - a tap on one did nothing (George, on a test player, 2026-12-18).
+let seenLibrary;
+playback.subscribe(($state) => {
+  const revision = $state?.library_revision;
+  if (revision === undefined || revision === seenLibrary) return;
+  const first = seenLibrary === undefined;
+  seenLibrary = revision;
+  if (!first) forgetLibrary();
+});
+
+/** Forget everything held by Lyrion's ids and read Home again (ADR-0191
+ *  C10): the remembered artist and playlist lists, the artist photos, the
+ *  root. What is on screen stays until the new read replaces it. */
+export function forgetLibrary() {
+  artistList.set(null);
+  playlistList.set(null);
+  artistPhotos.set({});
+  return loadLibraryRoot();
+}
+
+/** An album whose id Lyrion no longer knows, looked for by its title and
+ *  artist (ADR-0191 C11): in Home's row read anew, then among the artist's
+ *  albums. Its id now, or null when the library holds no such album; never
+ *  the id that failed. */
+export async function findAlbum(title, artist, failedId = null) {
+  const wantedTitle = foldedName(title);
+  const wantedArtist = foldedName(artist);
+  if (!wantedTitle) return null;
+  const strip = await get('strip');
+  const inRow = (strip.albums ?? []).find(
+    (a) => a.id !== failedId && foldedName(a.title) === wantedTitle && foldedName(a.artist) === wantedArtist,
+  );
+  if (inRow) return inRow.id;
+  if (!wantedArtist) return null;
+  // Not the remembered list: its ids are from before the scan too.
+  const who = (await loadArtists()).items.find((a) => foldedName(a.name) === wantedArtist);
+  if (!who) return null;
+  const albums = await get(`artists/${who.id}/albums`);
+  return albums.find((a) => a.id !== failedId && foldedName(a.title) === wantedTitle)?.id ?? null;
+}
 
 /** Read the root's counts and its strip, decode any covers, then publish
  *  both together. Concurrent calls share one read.

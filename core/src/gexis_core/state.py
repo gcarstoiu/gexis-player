@@ -62,6 +62,7 @@ class StateStore:
         self._meters = True
         self._settings_revision = 0
         self._pictures_revision = 0
+        self._library_revision = 0
         self._players_revision = 0
         self._pairing: dict | None = None
         self._components: dict = {}
@@ -146,6 +147,7 @@ class StateStore:
             sources=self._sources,
             settings_revision=self._settings_revision,
             pictures_revision=self._pictures_revision,
+            library_revision=self._library_revision,
             players_revision=self._players_revision,
             pairing=self._pairing,
             components=dict(self._components),
@@ -557,6 +559,13 @@ class StateStore:
         after a run and ruinous 917 times during one.
         """
         self._pictures_revision += 1
+        self._notify()
+
+    def bump_library_revision(self) -> None:
+        """Lyrion's library changed under the panel: a scan settled on a new
+        `lastscan`, or the one-list setting changed (ADR-0191 C9). The panel
+        reads Home again and forgets what it holds by id."""
+        self._library_revision += 1
         self._notify()
 
     def _notify(self) -> None:

@@ -51,6 +51,10 @@ chevron (top left) goes back to exactly where you were in the library.
 *Home: the cards along the top, the newest albums underneath, and the mini
 strip at the bottom. The row of cards scrolls sideways.*
 
+After Lyrion scans the music, Home reads its row again within a minute. An
+album tapped on a page shown before the scan still opens, and one that is no
+longer in the library says so.
+
 **With the Lyrion client switched off** there is no library, and the
 panel's home is the **waiting screen**: the clock, the date and the player's
 name over the same picture as the idle screen, and each source waiting to be
