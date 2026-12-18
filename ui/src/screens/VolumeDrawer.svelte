@@ -11,6 +11,7 @@
   import VolumeIcon from '../lib/VolumeIcon.svelte';
   import EqQuick from './eq/EqQuick.svelte';
   import RoomQuick from './room/RoomQuick.svelte';
+  import LoudnessQuick from './eq/LoudnessQuick.svelte';
   import GroupGlyph from '../lib/GroupGlyph.svelte';
   import { group, onPlayersChanged } from '../lib/group.svelte.js';
   import PanelGroupVolume from './group/PanelGroupVolume.svelte';
@@ -160,6 +161,8 @@
     <EqQuick host="drawer" {armsAt} onedit={() => { onclose?.(); onequaliser?.(); }} />
     <!-- ADR-0175 (design/source/29, Q01-Q04): room correction's, under it. -->
     <RoomQuick host="drawer" {armsAt} onopen={() => { onclose?.(); onroom?.(); }} />
+    <!-- ADR-0197 G9: loudness's switch, under it. -->
+    <LoudnessQuick host="drawer" {armsAt} />
   </div>
 </div>
 
@@ -226,12 +229,17 @@
   .drawer.is-grouped {
     display: flex;
     flex-direction: column;
+  }
+  /* Not grouped, the same (ADR-0197 G9): the other players' row, the
+     equaliser, room correction and loudness fill the shortest panel, and a
+     larger text size takes it past the edge. */
+  .drawer {
     max-height: calc(100% - 24px);
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: none;
   }
-  .drawer.is-grouped::-webkit-scrollbar { display: none; }
+  .drawer::-webkit-scrollbar { display: none; }
   .drawer.is-grouped > .drawer__title,
   .drawer.is-grouped > .eq {
     flex-shrink: 0;

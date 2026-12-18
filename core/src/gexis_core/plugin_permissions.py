@@ -16,6 +16,11 @@ from pathlib import Path
 
 logger = logging.getLogger("gexis_core.plugin_permissions")
 
+#: Raw USB and HID are root's only on the image; our udev rule gives them to
+#: this group, which nobody else is in (ADR-0199 D7: not `plugdev`, which
+#: the screen's user is in) - 60-gexis-plugins.rules, made by the postinst.
+USB_GROUP = "gexis-usb"
+
 #: name -> (what the notice says it does, the devices it opens as `DeviceAllow`
 #: groups from /proc/devices, the groups those devices belong to).
 KNOWN: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
@@ -26,11 +31,9 @@ KNOWN: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
     "gpio": ("Use the player's GPIO pins and what is wired to them",
              ("char-gpiochip", "char-gpiomem", "char-i2c", "char-spi", "char-lirc"),
              ("gpio", "i2c", "spi", "video")),
-    # Raw USB and HID are root's only on the image: our udev rule gives them
-    # to `plugdev` (60-gexis-plugins.rules).
     "usb": ("Use USB devices plugged into the player",
             ("char-usb_device", "char-hidraw", "char-ttyUSB", "char-ttyACM"),
-            ("plugdev", "dialout")),
+            (USB_GROUP, "dialout")),
 }
 
 #: Under /run: gone at the next boot, written again at every start.

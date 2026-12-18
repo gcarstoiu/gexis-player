@@ -62,8 +62,10 @@ async def test_the_phone_s_typing_reaches_only_the_panel_that_proves_itself():
         phone = await client.ws_connect("/touchpad")
         await asyncio.sleep(0.05)
         await phone.send_str(json.dumps({"t": "text", "text": "a password"}))
-        got = await panel.receive(timeout=0.5)
-        assert json.loads(got.data) == {"t": "text", "text": "a password"}
+        got = json.loads((await panel.receive(timeout=0.5)).data)
+        while got.get("t") == "joined":                  # the two phones' arrival (ADR-0199 E3)
+            got = json.loads((await panel.receive(timeout=0.5)).data)
+        assert got == {"t": "text", "text": "a password"}
         try:
             heard = await plugin.receive(timeout=0.3)
         except asyncio.TimeoutError:

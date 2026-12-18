@@ -56,7 +56,7 @@ def test_a_change_of_output_carries_every_kept_level_to_the_new_scale():
     to the DAC, up to full scale)."""
     switch = _closure("_switch_output")
     assert switch.index("use_scale(") < switch.index("_carry_levels(") < switch.index(
-        "_choose_output_mode("
+        "_apply_output_mode(force=True)"
     )
     carry = _closure("_carry_levels")
     for needle in ("forget_position()", "mute.carry(", "before_fixed['raw'] = carry_raw(",
@@ -586,9 +586,10 @@ def test_a_handed_level_is_held_whether_or_not_the_dac_came_down():
     """ADR-0193, the gap: with the level before under the cap the core armed no
     hold, and a level arriving after the plugin's own 1 s reached the DAC."""
     hand = _closure("hand_level_to")
-    assert hand.count("start_guard.handed(") == 2
+    assert hand.count("start_guard.handed(") == 1, "one hold, armed whether or not lowered"
+    assert hand.index("start_guard.handed(") < hand.index("if lowered:")
     assert "if lowered:\n            start_guard.told(" not in hand
-    assert hand.index("_app_level(adapter)") < hand.index("lowered = False")
+    assert hand.index("_app_level(adapter)") < hand.index("start_guard.handed(")
 
 
 def test_the_app_s_level_is_taken_after_the_steps_are_asked():
@@ -624,10 +625,13 @@ def test_a_quiet_hold_comes_before_anything_that_moves_the_sound():
 
 
 def test_every_hand_over_holds_quietly_and_closes_the_hold():
-    """ADR-0194 C1, C3: both of `hand_level_to`'s holds are quiet, and each is
-    closed by one tell when it is over; Bluetooth's and a restart's are not."""
+    """ADR-0194 C1, C3: `hand_level_to`'s hold is quiet, and closed by one
+    tell when it is over; Bluetooth's and a restart's are not. ADR-0198 F3:
+    armed before the DAC is written and before the renderer is asked."""
     hand = _closure("hand_level_to")
-    assert hand.count("quiet=True") == 2 and hand.count("_close_hold_later(") == 2
+    assert hand.count("quiet=True") == 1 and hand.count("_close_hold_later(") == 1
+    held = hand.index("start_guard.handed(")
+    assert held < hand.index("volume_bridge.write_hardware(") and held < hand.index("get_volume_steps()")
     assert "quiet=True" not in _closure("_hold_the_level_playing")
     close = _closure("_close_hold")
     assert close.index("start_guard.wait_over(") < close.index("start_guard.finish(")
@@ -644,3 +648,34 @@ def test_the_equaliser_s_margin_is_read_before_any_headroom():
     at = src.index('eq_set_margin(settings_store.get("eq_margin"')
     assert src.index("settings_migrations.migrate(settings_store)") < at
     assert at < src.index("give_back_for(") and at < src.index("EqEngine(")
+
+
+def test_lyrion_is_reclaimed_only_when_another_source_s_session_ended():
+    """ADR-0198 F9: with *Reclaim Lyrion* on, every change to nobody took
+    Lyrion back - Lyrion powered off in its app came straight back on, and
+    so did a change of output or volume type (`stop_active`). Run here: the
+    active change no longer reclaims, the session's end does, not Lyrion's."""
+    import types
+
+    reclaimed = []
+    fakes = {
+        "state_store": types.SimpleNamespace(set_active=lambda rid: None),
+        "app_levels": types.SimpleNamespace(took=lambda *a: None),
+        "_app_level": lambda adapter: False, "adapters": {},
+        "volume_fixed_output": lambda: False, "time": types.SimpleNamespace(monotonic=lambda: 0.0),
+        "multiroom": None, "publish_volume": lambda: None,
+        "settings": types.SimpleNamespace(value=lambda key: key == "reclaim_lms"),
+        "asyncio": types.SimpleNamespace(ensure_future=lambda coro: reclaimed.append(coro)),
+        "_reclaim_lms": lambda: "reclaim",
+    }
+    exec(_closure("on_active_change"), fakes)
+    fakes["on_active_change"](None)
+    assert reclaimed == [], "nobody holding the device is not a session ending"
+    exec(_closure("on_session_end"), fakes)
+    fakes["on_session_end"]("lms")
+    assert reclaimed == [], "Lyrion switched off stays off"
+    fakes["on_session_end"]("spotify")
+    assert reclaimed == ["reclaim"]
+    supervisor = next(n for n in ast.walk(ast.Module(body=_main_body(), type_ignores=[]))
+                      if isinstance(n, ast.Call) and ast.unparse(n.func) == "Supervisor")
+    assert "on_session_end" in {k.arg for k in supervisor.keywords}

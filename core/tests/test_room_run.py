@@ -466,6 +466,19 @@ async def test_short_of_45_db_at_the_sweeps_cap_is_too_quiet():
     await rig.run.wait()
 
 
+@pytest.mark.parametrize("noise_db", [-50, -45, -40])
+async def test_the_aim_not_well_over_the_rooms_noise_is_too_quiet(noise_db):
+    """ADR-0199 B1, ADR-0187 D12: a room's noise at 53, 58 or 63 dB - the
+    aim reached at or under it, or not 15 dB over it - is *Try again* only,
+    never the aim reached."""
+    rig = await _level_only(Audio(noise_db=noise_db))
+    s = rig.run.state
+    assert (s.step, s.too_quiet, s.short) == ("level", True, False), s
+    assert all(c is None for c, _ in rig.audio.plays), "no sweep played"
+    rig.run.cancel()
+    await rig.run.wait()
+
+
 async def test_too_quiet_waits_for_try_again():
     rig = Rig(Audio(offset=45.0))
     await rig.run.start()
@@ -787,11 +800,12 @@ async def test_speakers_the_right_way_round_go_on_at_position_2():
 
 
 async def test_noise_alone_no_longer_repeats_sweeps_and_is_not_corrected():
-    """C3: in a noisy room (the bass's floor about 12 dB under the sweeps)
-    the sweeps compared everywhere were repeated - judged only where both
-    stand 20 dB over the room's noise, none is; the points still under 10
-    dB once averaged are left uncorrected."""
-    rig = Rig(Audio(noise_db=-55))
+    """C3: in a noisy room (the bass's floor about 16 dB under the sweeps,
+    near the most the level step takes, ADR-0199 B1) the sweeps compared
+    everywhere were repeated - judged only where both stand 20 dB over the
+    room's noise, none is; the points still under 10 dB once averaged are
+    left uncorrected."""
+    rig = Rig(Audio(noise_db=-59))
     await rig.started()
     await rig.to_move(2)
     sweeps = [c for c, _ in rig.audio.plays if c not in (None, "frames")]

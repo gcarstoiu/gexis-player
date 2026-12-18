@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from dataclasses import dataclass
 from typing import Awaitable, Callable
 
@@ -67,6 +68,9 @@ WINDOW_S = 30.0
 #: The panel holds it too; this is what stops the request lingering in the
 #: published state after nobody is looking at it.
 LINGER_S = 2.0
+#: How long the panel's answer about a device stands for its next services
+#: (ADR-0198 F17): the profiles a phone connects right after one another.
+HOLD_S = 60.0
 
 REJECTED = "org.bluez.Error.Rejected"
 CANCELED = "org.bluez.Error.Canceled"
@@ -116,6 +120,7 @@ class Agent(ServiceInterface):
         should_trust: Callable[[], bool] = lambda: True,
         window: float = WINDOW_S,
         linger: float = LINGER_S,
+        hold: float = HOLD_S,
     ) -> None:
         super().__init__(AGENT_IFACE)
         self._publish = publish
@@ -123,6 +128,9 @@ class Agent(ServiceInterface):
         self._should_trust = should_trust
         self._window = window
         self._linger = linger
+        self._hold = hold
+        #: device path -> (the panel's answer, when).
+        self._answered: dict[str, tuple[bool, float]] = {}
         self._pending: asyncio.Future | None = None
         #: Held rather than fired and forgotten: a linger from the previous
         #: request would otherwise clear the frame of the next one.
@@ -137,6 +145,8 @@ class Agent(ServiceInterface):
         arrives after the window closed must not land on the next request."""
         if self._pending is None or self._pending.done():
             return False
+        if self._device_path is not None:
+            self._answered[self._device_path] = (accept, time.monotonic())
         self._pending.set_result(accept)
         return True
 
@@ -161,9 +171,8 @@ class Agent(ServiceInterface):
 
     @method()
     async def AuthorizeService(self, device: "o", uuid: "s"):  # noqa: N802,F821
-        # A service on an *already paired* device. ADR-0045: the question is
-        # "should this device be allowed", not "is this you again" - so a
-        # trusted device is not asked about again, per service, forever.
+        # BlueZ calls this only for a device it does not trust; a trusted
+        # one is not asked about again (ADR-0045).
         return await self._authorize_service(device, uuid)
 
     @method()
@@ -218,7 +227,24 @@ class Agent(ServiceInterface):
         await self._trust(device)
 
     async def _authorize_service(self, device: str, uuid: str) -> None:
-        logger.info("bt-agent: authorising %s for %s", uuid, device)
+        """ADR-0198 F17: an untrusted device plays only once the panel has
+        said yes. One that paired without a code never reached `_confirm`,
+        so it is asked here; the panel's answer stands for the services that
+        follow it within `hold`."""
+        if not self._confirm_required():
+            logger.info("bt-agent: PIN-free, authorising %s for %s", uuid, device)
+            return
+        answered = self._answered.get(device)
+        if answered is not None and time.monotonic() - answered[1] < self._hold:
+            if not answered[0]:
+                raise DBusError(REJECTED, "rejected on the panel")
+            logger.info("bt-agent: authorising %s for %s", uuid, device)
+            return
+        name = await self._name_of(device)
+        logger.info("bt-agent: %r not confirmed yet, asking for %s", name, uuid)
+        if not await self._ask(PairingRequest(device=name, code=""), device):
+            raise DBusError(REJECTED, "rejected on the panel")
+        await self._trust(device)
 
     def _cancel(self) -> None:
         logger.info("bt-agent: cancelled by the remote end")

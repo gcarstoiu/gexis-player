@@ -49,16 +49,30 @@ if ! getent passwd squeezeboxserver > /dev/null; then
 		--gecos "Lyrion Music Server" squeezeboxserver
 fi
 usermod -a -G audio squeezeboxserver || true
+# ADR-0198 F18: these folders are Lyrion's account's, so a link there is
+# left as it is, never followed.
+folder() {
+	if [ -L "$1" ]; then
+		echo "gexis-lyrion-server: $1 is a link; left as it is" >&2
+		return 1
+	fi
+	mkdir -p -m 755 "$1"
+	chown -h squeezeboxserver:nogroup "$1"
+}
 for d in /var/lib/squeezeboxserver /var/lib/squeezeboxserver/prefs \
 	/var/lib/squeezeboxserver/cache /var/log/squeezeboxserver; do
-	install -d -o squeezeboxserver -g nogroup "$d"
+	folder "$d" || true
 done
 # ADR-0115 decision 10: the device's Music folder and its Playlists folder.
-install -d -m 755 -o squeezeboxserver -g nogroup /var/lib/gexis-music /var/lib/gexis-music/Playlists
-if [ ! -e /var/lib/squeezeboxserver/prefs/server.prefs ]; then
-	install -m 644 -o squeezeboxserver -g nogroup /usr/share/gexis/defaults/lyrion-server.prefs \
-		/var/lib/squeezeboxserver/prefs/server.prefs
+install -d -m 755 -o squeezeboxserver -g nogroup /var/lib/gexis-music
+folder /var/lib/gexis-music/Playlists || true
+# From inside the folder, once it is known to be the folder itself.
+if cd /var/lib/squeezeboxserver/prefs 2>/dev/null &&
+	[ "$(pwd -P)" = "$(cd /var/lib/squeezeboxserver && pwd -P)/prefs" ] &&
+	[ ! -L server.prefs ] && [ ! -e server.prefs ]; then
+	install -m 644 -o squeezeboxserver -g nogroup /usr/share/gexis/defaults/lyrion-server.prefs server.prefs
 fi
+cd /
 SMB=/etc/samba/smb.conf
 if [ -f "$SMB" ] && ! grep -q "smb.conf.d/gexis-music.conf" "$SMB"; then
 	printf '\n# ADR-0115: the Lyrion server'"'"'s music share.\ninclude = /etc/samba/smb.conf.d/gexis-music.conf\n' >> "$SMB"

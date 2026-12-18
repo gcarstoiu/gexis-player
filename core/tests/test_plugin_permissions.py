@@ -144,3 +144,22 @@ def test_nothing_else_on_the_player_reaches_the_audio_chain_s_control_ports():
     for unit in OTHERS:
         lines = (stage / unit).read_text().splitlines()
         assert f"IPAddressDeny={outputs.CONTROL_HOST}" in lines, unit
+
+
+def test_raw_usb_goes_only_to_plugins_granted_it():
+    """ADR-0199 D7: the udev rule gives raw USB and HID to a group of the
+    grant's own, which the package makes and adds nobody to - not `plugdev`,
+    which the screen's user `pi` is in."""
+    import re
+    root = Path(__file__).resolve().parents[2]
+    rules = (root / "image/stage-gexis/03-core/files/60-gexis-plugins.rules").read_text()
+    assert set(re.findall(r'GROUP="([^"]+)"', rules)) == {pp.USB_GROUP}
+    assert pp.USB_GROUP in pp.KNOWN["usb"][2] and "plugdev" not in pp.KNOWN["usb"][2]
+    assert f"SupplementaryGroups=dialout {pp.USB_GROUP}\n" in pp.dropin(("usb",))
+    build = (root / "packaging/core/build.sh").read_text()
+    assert f"addgroup --system {pp.USB_GROUP}" in build
+    assert build.index(f"addgroup --system {pp.USB_GROUP}") < build.index("udevadm trigger"), \
+        "the group exists before the devices plugged in are owned by it"
+    for script in [*root.glob("packaging/*/build.sh"), *root.glob("image/**/*.sh")]:
+        text = script.read_text(errors="replace")
+        assert not re.search(rf"(adduser|usermod|gpasswd)\b[^\n]*\b{pp.USB_GROUP}\b", text), script

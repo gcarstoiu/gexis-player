@@ -101,6 +101,7 @@ from __future__ import annotations
 
 import asyncio
 import concurrent.futures
+import json
 import logging
 import math
 import re
@@ -245,6 +246,42 @@ _give_back: GiveBack | None = None
 #: as long as it is the last.
 _written_as: dict[int, tuple[int, float]] = {}
 _last_as: tuple[int, int] | None = None
+
+
+#: **What the control holds given back, kept across a restart of the core**
+#: (ADR-0198 F24): loudness's share follows the level, which the store cannot
+#: say, so a core started again reads the control through what the last one
+#: really gave back. In /run: at a boot the boot step writes the control from
+#: the store, and this goes with it.
+HELD_PATH = Path("/run/gexis/give-back.json")
+
+
+def held_give_back(control: str | None) -> float | None:
+    """The dB the last core gave back at `control` since this boot; None:
+    nothing kept for it."""
+    try:
+        kept = json.loads(HELD_PATH.read_text())
+        db = float(kept["db"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return db if control is not None and kept.get("control") == control and db >= 0 else None
+
+
+def start_give_back(from_store: GiveBack | None, control: str | None,
+                    scale: mixer_scale.Scale) -> GiveBack | None:
+    """**The give-back in force when the core starts** (ADR-0198 F24): what
+    the last core since this boot gave back at `control`, else the store's."""
+    db = held_give_back(control)
+    if db is None:
+        return from_store
+    return GiveBack(control, db, scale) if db > 0 else None
+
+
+def _keep_held(control: str, db: float) -> None:
+    try:
+        HELD_PATH.write_text(json.dumps({"control": control, "db": round(db, 2)}))
+    except OSError as exc:
+        logger.warning("volume: the give-back could not be kept: %s", exc)
 
 
 def give_back() -> GiveBack | None:
@@ -621,6 +658,13 @@ def _curve_db(fraction: float) -> float:
     return 20.0 * math.log10((fraction * (1.0 - floor) + floor) ** 3)
 
 
+def percent_db(percent: float) -> float:
+    """**A position of the volume, in per cent, as dB on the output's
+    scale**: where the slider at that position sets the level, under the
+    curve and the maximum in force (loudness's start, ADR-0197 G8)."""
+    return ceiling_db() + _curve_db(max(0.0, min(100.0, percent)) / 100.0)
+
+
 def renderer_value_to_hardware_raw(value: int, steps: int) -> int:
     """A renderer's own value, on its own scale, as a DAC level.
 
@@ -725,19 +769,22 @@ RAMP_MAX_S = 0.12
 RAMP_MIN_STEPS = 3
 
 
-def level_after_fixed(before_raw: int | None, start_max: float | None) -> int | None:
+def level_after_fixed(before_raw: int | None, start_max: float | None, capped: bool = False) -> int | None:
     """**The DAC's level on leaving Fixed** (George, 2026-10-11: Spotify
     started at 100 coming from Fixed to Hardware). In Fixed the DAC sits at
     full scale and no level is published; nothing playing afterwards meant
     nothing to put it back from, so it stayed at full scale and a source
     taking the device had no level to start under. It goes back to the level
     it had before Fixed, or - when there was none, as on a player started in
-    Fixed - to the *Starting volume*. None: neither is known."""
-    if before_raw is not None:
-        return before_raw
-    if start_max is not None:
-        return renderer_value_to_hardware_raw(renderer_percent_to_value(start_max, 100), 100)
-    return None
+    Fixed - to the *Starting volume*. None: neither is known.
+
+    `capped`: no louder than the *Starting volume* either - Fixed left
+    because the output changed (ADR-0198 F1, F2, F4)."""
+    start = (None if start_max is None
+             else renderer_value_to_hardware_raw(renderer_percent_to_value(start_max, 100), 100))
+    if before_raw is None:
+        return start
+    return min(before_raw, start) if capped and start is not None else before_raw
 
 
 def slider_percent_to_raw(percent: float) -> int:
@@ -788,6 +835,11 @@ class Mute:
         """The level this device is at, as a listener means it: the one
         unmuting would restore while muted, `current` otherwise."""
         return self._restore if self.muted else current
+
+    def keep(self, raw: int) -> None:
+        """While muted, the level unmuting brings back (ADR-0198 F5)."""
+        if self.muted:
+            self._restore = raw
 
     def observe(self, raw: int) -> None:
         if self.muted and raw != hardware_silence():
@@ -1216,6 +1268,7 @@ class VolumeBridge:
                 self._note_written(now)
                 self._expected_hw_raw = (now, time.monotonic())
                 await set_raw(control, now, scale=scale)
+            _keep_held(control, end)
             logger.info("volume: %.1f dB given back at %s", end, control)
 
     def _capped(self, raw: int) -> int:
@@ -1340,16 +1393,19 @@ class VolumeBridge:
                 while (step > 0 and value + step < target) or (step < 0 and value + step > target):
                     value += step
                     self._note_written(value)
-                    await set_raw(self._mixer_name, value)
+                    # Noted when queued (writes run in call order on one
+                    # thread): a give-back's step re-writes the newest level,
+                    # never one the ramp has passed (ADR-0199 A1).
                     self._last_written = value
+                    await set_raw(self._mixer_name, value)
             # **The target is always written, and written last.** A ramp
             # that stopped short of it is the defect this replaced
             # ("blocker 4": a fast drag to maximum landing below full
             # scale), so it is unconditional and outside the cancellable
             # walk above.
             self._note_written(target)
-            await set_raw(self._mixer_name, target)
             self._last_written = target
+            await set_raw(self._mixer_name, target)
         except asyncio.CancelledError:
             # Superseded: whatever step we reached is where the hardware
             # is, and the newer target ramps from there. Swallowed rather

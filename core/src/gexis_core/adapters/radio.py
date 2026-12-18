@@ -308,6 +308,9 @@ class RadioAdapter(Adapter):
             url = station.url
         if generation != self._generation:
             logger.info("radio: %s was stopped before it started", station.id)
+            # ADR-0199 B4: the stop asked for, should its own wait have
+            # been cut off - the old station not left playing.
+            await self._stop(STOPPED)
             return False
         self._url = url
         if not await self._ensure_mpv():

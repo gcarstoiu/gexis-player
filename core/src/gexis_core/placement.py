@@ -56,6 +56,86 @@ LIVING = {0} | set(range(14, 24))
 #: A subject this much of the picture's area is a close-up: its top half is
 #: what has to fit, or it is too big for the band.
 CLOSE_UP = 0.5
+#: **The most pixels a picture may have to be decoded here** (ADR-0199 D5).
+#: Above any camera's own: the largest single shot is a phone's 200 MP
+#: (16,320 x 12,240), medium format's 150 MP; a small file declaring
+#: 30,000 x 30,000 would ask for 3.6 GB.
+MAX_PIXELS = 300_000_000
+#: **The most decoded whole** (review of D5, 2026-12-17): OpenCV's 3 bytes a
+#: pixel and a grey copy, about 200 MB, which a Pi with 2 GB can spare. A
+#: larger sequential JPEG - every camera's - is decoded at a half, a quarter
+#: or an eighth by libjpeg's own scaling (placing is proportional, so the
+#: answer is the same); a larger progressive JPEG, PNG or WebP would be
+#: decoded whole first, and is passed over.
+DECODE_PIXELS = 50_000_000
+TOO_LARGE = "too large to decode"
+
+
+def picture_size(data: bytes) -> tuple[int, int] | None:
+    """(width, height) from a PNG, JPEG or WebP header, without decoding;
+    None for anything else, or a header cut short."""
+    import struct  # noqa: PLC0415
+
+    try:
+        if data[:8] == b"\x89PNG\r\n\x1a\n" and data[12:16] == b"IHDR":
+            return struct.unpack(">II", data[16:24])
+        if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+            chunk = data[12:16]
+            if chunk == b"VP8 " and data[23:26] == b"\x9d\x01\x2a":
+                w, h = struct.unpack("<HH", data[26:30])
+                return w & 0x3FFF, h & 0x3FFF
+            if chunk == b"VP8L" and data[20] == 0x2F:
+                bits = int.from_bytes(data[21:25], "little")
+                return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+            if chunk == b"VP8X":
+                return int.from_bytes(data[24:27], "little") + 1, int.from_bytes(data[27:30], "little") + 1
+            return None
+        if data[:2] == b"\xff\xd8":
+            frame = _jpeg_frame(data)
+            return frame[1:] if frame else None
+    except (IndexError, struct.error):
+        return None
+    return None
+
+
+def _jpeg_frame(data: bytes) -> tuple[int, int, int] | None:
+    """(the frame marker, width, height) of a JPEG, from its header."""
+    import struct  # noqa: PLC0415
+
+    at = 2
+    try:
+        while at + 4 <= len(data):
+            if data[at] != 0xFF:
+                return None
+            marker = data[at + 1]
+            if marker == 0xFF:          # fill byte
+                at += 1
+                continue
+            if marker in (0x01, 0xD8) or 0xD0 <= marker <= 0xD7:
+                at += 2
+                continue
+            if marker in (0xD9, 0xDA):  # the image ends or its data starts
+                return None
+            length = struct.unpack(">H", data[at + 2:at + 4])[0]
+            if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+                h, w = struct.unpack(">HH", data[at + 5:at + 9])
+                return (marker, w, h) if w and h else None
+            at += 2 + length
+    except (IndexError, struct.error):
+        return None
+    return None
+
+
+def decode_scale(data: bytes, size: tuple[int, int]) -> int | None:
+    """1, 2, 4 or 8: the fraction of each side a picture is decoded at, so
+    that at most `DECODE_PIXELS` are; None when it cannot be (ADR-0199 D5)."""
+    pixels = size[0] * size[1]
+    if pixels <= DECODE_PIXELS:
+        return 1
+    frame = _jpeg_frame(data) if data[:2] == b"\xff\xd8" else None
+    if not frame or frame[0] not in (0xC0, 0xC1):  # only a sequential JPEG scales as it decodes
+        return None
+    return next(k for k in (2, 4, 8) if pixels / (k * k) <= DECODE_PIXELS or k == 8)
 
 
 @dataclass(frozen=True)
@@ -106,12 +186,22 @@ class Placer:
 
     def place(self, data: bytes, screen: tuple[int, int]) -> Placement:
         """Where a picture (its encoded bytes) sits on a screen of this size."""
+        # ADR-0199 D5: the size from the header first; never decoded blind.
+        size = picture_size(data)
+        scale = decode_scale(data, size) if size is not None and size[0] * size[1] <= MAX_PIXELS else None
+        if size is not None and scale is None:
+            logger.info("placement: a picture of %d x %d is too large to decode; skipped", *size)
+            return Placement(skip=True, how=TOO_LARGE)
         if not self._load():
             return Placement()
+        if size is None:
+            return Placement(how="unreadable")
         import numpy as np  # noqa: PLC0415
 
         cv2 = self._cv2
-        image = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+        flag = {1: cv2.IMREAD_COLOR, 2: cv2.IMREAD_REDUCED_COLOR_2,
+                4: cv2.IMREAD_REDUCED_COLOR_4, 8: cv2.IMREAD_REDUCED_COLOR_8}[scale]
+        image = cv2.imdecode(np.frombuffer(data, np.uint8), flag)
         if image is None:
             return Placement(how="unreadable")
         return decide(image.shape[1], image.shape[0], screen,

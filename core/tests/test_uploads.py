@@ -182,6 +182,69 @@ def test_not_a_tarball_is_refused(tmp_path):
         uploads.install(b"PK\x03\x04 a zip", ours=set(), root=tmp_path)
 
 
+def test_the_name_of_the_link_install_keeps_is_not_a_version(tmp_path):
+    """ADR-0199 C6: `current` is the link to the version in use."""
+    m = {"id": "radiofoo", "name": "Radio Foo", "kind": "renderer", "version": "current", "run": "bin/radiofoo"}
+    with pytest.raises(uploads.Refused, match="'current' is the player's own name"):
+        uploads.install(package(m), ours=set(), root=tmp_path)
+    assert not (tmp_path / "radiofoo").exists()
+
+
+@pytest.mark.parametrize("row, rows", [
+    ("max_ceiling", []), ("lms_enabled", []), ("radiofoo.enabled", []),
+    ("radiofoo.on", [{"key": "on", "type": "toggle", "label": "On"}]),
+])
+def test_an_uploaded_plugin_does_not_name_its_switch(tmp_path, row, rows):
+    """ADR-0199 C7: its switch is its own, `<id>.enabled`; a core row named
+    here was never shown, and Remove deleted that row's value."""
+    m = {"id": "radiofoo", "name": "Radio Foo", "kind": "renderer", "version": "1.0.0", "run": "bin/radiofoo",
+         "enabled_row": row, "settings": rows}
+    with pytest.raises(uploads.Refused, match="enabled_row"):
+        uploads.check(package(m), ours=set(), installed={})
+
+
+def test_an_installed_plugin_naming_a_switch_still_has_its_own(tmp_path):
+    """ADR-0199 C7: one installed before the check is read with its own."""
+    home = tmp_path / "radiofoo" / "1.0.0"
+    home.mkdir(parents=True)
+    (home / "plugin.json").write_text(json.dumps({"id": "radiofoo", "name": "Radio Foo", "kind": "service",
+                                                  "version": "1.0.0", "run": "run", "enabled_row": "max_ceiling"}))
+    (tmp_path / "radiofoo" / "current").symlink_to("1.0.0")
+    [plugin] = uploads.installed(tmp_path, known=tmp_path / "known.json")
+    assert plugin.enabled_row is None
+
+
+def _bulky() -> bytes:
+    """A package long enough for a cut or a flipped byte to land past the
+    manifest, in a file `check` never reads."""
+    text = b"".join(b"line %d of the plugin's data\n" % i for i in range(20000))
+    return package(files={"bin/radiofoo": b"#!/bin/sh\nexec sleep 1\n", "share/data.txt": text})
+
+
+def test_a_package_cut_short_is_refused_with_its_reason(tmp_path):
+    """ADR-0199 C4: never a bare error, never accepted."""
+    good = _bulky()
+    for cut in [*range(10, len(good), max(1, len(good) // 60)), len(good) - 1, len(good) - 4, len(good) - 8]:
+        with pytest.raises(uploads.Refused, match="damaged or cut short|not a .tar.gz"):
+            uploads.check(good[:cut], ours=set(), installed={})
+
+
+def test_a_damaged_package_is_refused_with_its_reason(tmp_path):
+    """ADR-0199 C4: a changed byte anywhere - after the manifest too, where
+    only the archive's own check (gzip's CRC) can see it - is refused."""
+    good = _bulky()
+    for pos in range(20, len(good) - 8, max(1, len(good) // 80)):
+        bad = bytearray(good)
+        bad[pos] ^= 0x55
+        with pytest.raises(uploads.Refused):
+            uploads.check(bytes(bad), ours=set(), installed={})
+    for pos in range(len(good) - 8, len(good)):
+        bad = bytearray(good)
+        bad[pos] ^= 0x55
+        with pytest.raises(uploads.Refused, match="damaged or cut short"):
+            uploads.check(bytes(bad), ours=set(), installed={})
+
+
 def test_remove_deletes_every_version(tmp_path):
     uploads.install(package(), ours=set(), root=tmp_path)
     assert uploads.remove("radiofoo", tmp_path)
@@ -352,3 +415,40 @@ def test_usable_settings_still_install(tmp_path):
          "settings": [{"key": "interval", "type": "number", "label": "Every (s)", "min": 1, "max": 60},
                       {"key": "enabled", "type": "toggle", "label": "On"}]}
     assert uploads.install(package(m), ours={"lms"}, root=tmp_path).id == "radiofoo"
+
+
+def test_a_manifest_larger_than_64_kb_is_refused_unread(tmp_path):
+    """ADR-0199 C3: a 41 KB archive held a 40 MB manifest and took 80 MB to
+    check."""
+    import tracemalloc
+    m = json.dumps({"id": "radiofoo", "name": "Radio Foo", "kind": "renderer",
+                    "version": "1.0.0", "run": "bin/radiofoo"})
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+        for name, data in (("plugin.json", (m[:-1] + " " * (8 << 20) + "}").encode()),
+                           ("bin/radiofoo", b"#!/bin/sh\n")):
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+    tracemalloc.start()
+    try:
+        with pytest.raises(uploads.Refused, match="plugin.json is larger than 64 KB"):
+            uploads.check(buf.getvalue(), ours=set(), installed={})
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    assert peak < 4 << 20
+
+
+def test_a_manifest_of_64_kb_still_reads(tmp_path):
+    m = json.dumps({"id": "radiofoo", "name": "Radio Foo", "kind": "renderer",
+                    "version": "1.0.0", "run": "bin/radiofoo"})
+    body = (m[:-1] + " " * (64 * 1024 - len(m)) + "}").encode()
+    assert len(body) == 64 * 1024
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+        for name, data in (("plugin.json", body), ("bin/radiofoo", b"#!/bin/sh\n")):
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+    assert uploads.check(buf.getvalue(), ours=set(), installed={}).id == "radiofoo"

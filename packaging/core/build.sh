@@ -57,6 +57,8 @@ for unit in gexis-core.service gexis-meter.service gexis-park.service gexis-scre
 	gexis-uploaded-renderer@.service gexis-uploaded-service@.service gexis-fetch@.service; do
 	install -D -m 644 "$F/$unit" "$U/$unit"
 done
+install -D -m 644 "$F/gexis-setup-network.conf" \
+	"$STAGE/usr/lib/systemd/system/NetworkManager.service.d/gexis-setup-network.conf"
 install -D -m 755 "$F/gexis-run-uploaded" "$STAGE/usr/lib/gexis/gexis-run-uploaded"
 install -D -m 644 "$F/60-gexis-plugins.rules" "$STAGE/usr/lib/udev/rules.d/60-gexis-plugins.rules"
 install -D -m 755 "$F/gexis-fetch-component" "$STAGE/usr/lib/gexis/gexis-fetch-component"
@@ -105,7 +107,9 @@ if getent passwd pi >/dev/null; then adduser pi gexis-plugins >/dev/null; fi
 install -d -o 1000 -g 1000 -m 2775 /var/lib/gexis-core/pictures /var/lib/gexis-core/backups
 
 # ADR-0170: the USB and HID devices already plugged in, owned as our rule
-# says (a plugin granted `usb` reaches them through plugdev).
+# says: a plugin granted `usb` reaches them through gexis-usb, a group nobody
+# is added to (ADR-0199 D7).
+getent group gexis-usb >/dev/null || addgroup --system gexis-usb
 if command -v udevadm >/dev/null; then
 	udevadm control --reload-rules 2>/dev/null || true
 	udevadm trigger --action=change --subsystem-match=usb --property-match=DEVTYPE=usb_device 2>/dev/null || true

@@ -5,6 +5,10 @@
   the owner's own, Save as…, Rename and Delete, and the headroom note - for
   the output in use, which keeps its own.
 
+  A parametric setting (ADR-0197) draws its free bands instead of the ten
+  (EqParametric); a ten-band one can be made parametric with the same sound,
+  and a headphone profile from OPRA added as one of the owner's.
+
   Three surfaces from one state: the panel (1280 x 800 family), the bars
   (logical height 400) and the phone (rows for the bands, the setting in a
   sheet). Choosing a setting glides the bands to their new levels; the
@@ -12,12 +16,14 @@
 -->
 <script>
   import {
-    BandSender, Glide, deleteEqualiser, equaliser, note, outputPhrase, outputShort,
-    renameEqualiser, saveEqualiser, setEqualiser,
+    BandSender, Glide, PbandsSender, addHeadphones, deleteEqualiser, equaliser, keptBy, note, outputPhrase,
+    outputShort, renameEqualiser, saveEqualiser, searchHeadphones, setEqualiser,
   } from '../../lib/equaliser.svelte.js';
   import { pressing } from '../../lib/press.svelte.js';
+  import opraLogo from '../../assets/opra-logo.png';
   import EqCurve from './EqCurve.svelte';
   import EqGraph from './EqGraph.svelte';
+  import EqParametric from './EqParametric.svelte';
   import EqRows from './EqRows.svelte';
 
   //: `flat`: inside the phone's remote, the modals' solid grey, with no
@@ -28,10 +34,20 @@
   const glide = new Glide();
   let error = $state(null);
   const sender = new BandSender((e) => (error = e.message));
+  const pSender = new PbandsSender((e) => (error = e.message));
+  //: Free bands as the finger set them, until the core's catch up.
+  let localP = $state(null);
+  //: Which side the free bands edit (ADR-0197 G4): both, or one.
+  let channel = $state('both');
+  //: The headphone sheet's search: what is typed, what came back.
+  let query = $state('');
+  let found = $state(null);
+  let picked = $state(null);
+  let searching = $state(false);
   //: The bands as the finger set them, until the core's catch up.
   let local = $state(null);
   let drag = $state(-1);
-  //: null | 'save' | 'rename' | 'delete' | 'full' | 'pick'
+  //: null | 'save' | 'rename' | 'delete' | 'full' | 'pick' | 'headphones'
   let sheet = $state(null);
   let draft = $state('');
   let busy = $state(false);
@@ -49,13 +65,17 @@
     if (wanted !== null && !!eq?.on === wanted) wanted = null;
   });
   const custom = $derived(eq?.sel === 'custom');
+  const parametric = $derived(eq?.kind === 'parametric' && !!eq?.pbands);
+  const pbands = $derived(localP ?? eq?.pbands ?? { left: [], right: [] });
+  const ownOf = (key) => own.find((o) => o.key === key);
   const isOwn = $derived(!!eq && own.some((o) => o.key === eq.sel));
   const full = $derived(own.length >= (eq?.own_max ?? 10));
   const levels = $derived(glide.drawn ?? local ?? eq?.gains ?? FLAT);
   const told = $derived(eq ? note(eq) : null);
   const selName = $derived(!eq ? '' : custom ? 'Custom' : (eq.name ?? 'Flat'));
   const selMeta = $derived(!eq ? '' : custom ? (eq.from_name ? `From ${eq.from_name} · not saved` : 'Not saved')
-    : isOwn ? 'Yours' : 'Preset');
+    : isOwn ? (ownOf(eq.sel)?.origin === 'headphones' ? `Headphones · ${ownOf(eq.sel)?.credit ?? 'from OPRA'}`
+      : parametric ? 'Yours · parametric' : 'Yours') : 'Preset');
   const phone = $derived(surface === 'phone');
   const bar = $derived(surface === 'bar');
   const nextName = $derived(`My setting ${own.length + 1}`);
@@ -65,6 +85,67 @@
     const g = eq?.gains;
     if (local && drag === -1 && g && g.every((v, i) => v === local[i])) local = null;
   });
+  $effect(() => {
+    if (localP && eq?.pbands && JSON.stringify(eq.pbands) === JSON.stringify(localP)) localP = null;
+  });
+  //: A setting chosen opens on Both when its two sides are the same, else on
+  //: Left - not the owner's own edits, which lead to Custom from it and back
+  //: (C12), so the side being edited stays (ADR-0198 F26).
+  //: Saving what is being edited keeps the side too.
+  let channelFor = null;
+  let keepChannel = false;
+  $effect(() => {
+    const key = eq?.sel === 'custom' ? (eq?.from ?? 'custom') : eq?.sel;
+    if (key === channelFor || !eq?.pbands) return;
+    channelFor = key;
+    if (keepChannel) {
+      keepChannel = false;
+      return;
+    }
+    channel = JSON.stringify(eq.pbands.left) === JSON.stringify(eq.pbands.right) ? 'both' : 'left';
+  });
+  let pSettle;
+  function setPbands(next) {
+    if (!on) return;
+    localP = next;
+    pSender.send(next);
+  }
+  function endP() {
+    clearTimeout(pSettle);
+    pSettle = setTimeout(() => (localP = null), 2000);
+  }
+  async function makeParametric() {
+    error = null;
+    try {
+      await setEqualiser({ make_parametric: true });
+    } catch (e) {
+      error = e.message;
+    }
+  }
+  //: Search as one types, the last request winning.
+  let searchTimer;
+  let searchSeq = 0;
+  function search() {
+    clearTimeout(searchTimer);
+    picked = null;
+    searchTimer = setTimeout(async () => {
+      const q = query.trim();
+      if (!q) {
+        found = null;
+        return;
+      }
+      const seq = ++searchSeq;
+      searching = true;
+      try {
+        const out = await searchHeadphones(q);
+        if (seq === searchSeq) found = out;
+      } catch (e) {
+        if (seq === searchSeq) error = e.message;
+      } finally {
+        if (seq === searchSeq) searching = false;
+      }
+    }, 300);
+  }
   let settleTimer;
   function settle() {
     clearTimeout(settleTimer);
@@ -93,8 +174,10 @@
     if (!on || !eq || key === eq.sel || key === 'custom') return;
     const target = [...eq.presets, ...own].find((o) => o.key === key);
     if (!target) return;
-    glide.to(levels.slice(), target.gains);
+    // The glide is the ten bands'; free ones are drawn as they arrive.
+    if (!parametric && target.kind !== 'parametric') glide.to(levels.slice(), target.gains);
     local = null;
+    localP = null;
     try {
       await setEqualiser({ sel: key });
     } catch (e) {
@@ -126,6 +209,11 @@
     if (which === 'save') {
       draft = nextName;
       sheet = full ? 'full' : 'save';
+    } else if (which === 'headphones') {
+      query = '';
+      found = null;
+      picked = null;
+      sheet = full ? 'full' : 'headphones';
     } else {
       if (which === 'rename') draft = eq?.name ?? '';
       sheet = which;
@@ -138,11 +226,21 @@
   async function confirm() {
     error = null;
     try {
-      if (sheet === 'save') await saveEqualiser(draft.trim() || nextName);
-      else if (sheet === 'rename') await renameEqualiser(eq.sel, draft.trim() || eq.name);
+      if (sheet === 'save') {
+        keepChannel = true;
+        try {
+          await saveEqualiser(draft.trim() || nextName);
+        } catch (e) {
+          keepChannel = false;
+          throw e;
+        }
+      } else if (sheet === 'rename') await renameEqualiser(eq.sel, draft.trim() || eq.name);
       else if (sheet === 'delete') {
-        glide.to(levels.slice(), eq.presets[0].gains);
+        if (!parametric) glide.to(levels.slice(), eq.presets[0].gains);
         await deleteEqualiser(eq.sel);
+      } else if (sheet === 'headphones') {
+        if (!picked) return;
+        await addHeadphones(picked);
       }
       sheet = null;
     } catch (e) {
@@ -158,6 +256,8 @@
       confirm: 'Delete', danger: true },
     full: { title: 'Ten saved already', note: 'Ten of your own is the most there can be. Delete one, then save this setting.',
       confirm: 'OK', single: true },
+    headphones: { title: 'Add a headphone profile', note: `Corrections for measured headphones. The one you add becomes one of yours, a parametric setting you can change. ${own.length} of ${eq?.own_max ?? 10} used.`,
+      search: true, confirm: 'Add' },
     pick: { title: 'Setting', pick: true },
   });
   const shown = $derived(sheet ? sheets[sheet] : null);
@@ -208,16 +308,26 @@
         <span class="item__name">{it.name}</span>
         {#if it.custom}
           {#if bar && !inSheet}<span class="item__dot"></span>{:else}<span class="item__meta">Not saved</span>{/if}
+        {:else if it.origin === 'headphones' && !bar}
+          <span class="item__kind">Headphones</span>
+        {:else if it.kind === 'parametric' && !bar}
+          <span class="item__kind">Parametric</span>
         {/if}
       </button>
     {/if}
   {/each}
+  <button type="button" class="item item--add" onclick={() => openSheet('headphones')}>
+    <span class="item__plus">+</span><span class="item__name">Headphone profile</span>
+  </button>
 {/snippet}
 
 {#snippet actions()}
   <div class="actions" class:is-off={!on}>
     <button type="button" class="btn" class:btn--primary={custom && !full} class:is-dim={full}
             onclick={() => openSheet('save')}>Save as…</button>
+    {#if !parametric && !phone}
+      <button type="button" class="btn" onclick={makeParametric}>Make parametric</button>
+    {/if}
     {#if isOwn}
       <button type="button" class="btn" onclick={() => openSheet('rename')}>Rename</button>
       <button type="button" class="btn btn--danger" onclick={() => openSheet('delete')}>Delete</button>
@@ -281,8 +391,13 @@
           {@render actions()}
         </div>
         <div class="card card--bar" class:is-off={!on} class:is-dsd={on && eq.dsd}>
-          <EqGraph {levels} bands={eq.bands} surface="bar" {drag} disabled={!on}
-                   onset={setBand} onend={endDrag} />
+          {#if parametric}
+            <EqParametric {pbands} limits={eq.limits} surface="bar" disabled={!on} bind:channel
+                          onchange={setPbands} onend={endP} />
+          {:else}
+            <EqGraph {levels} bands={eq.bands} surface="bar" {drag} disabled={!on}
+                     onset={setBand} onend={endDrag} />
+          {/if}
         </div>
       </div>
     </div>
@@ -313,7 +428,24 @@
           <span class="pcard__value">{selName}</span>
           <span class="chev"></span>
         </button>
-        <div class="phone-actions">{@render actions()}</div>
+        <div class="phone-actions">
+          {@render actions()}
+          {#if !parametric}
+            <button type="button" class="btn btn--phone-extra" class:is-off={!on} onclick={makeParametric}>
+              Make parametric
+            </button>
+          {/if}
+        </div>
+        {#if parametric}
+          <div class:is-off={!on} class:is-dsd={on && eq.dsd} class="rowsbox">
+            <EqParametric {pbands} limits={eq.limits} surface="phone" disabled={!on} bind:channel
+                          onchange={setPbands} onend={endP} />
+          </div>
+          <div class="pnote pnote--free">
+            <span class="badge badge--phone" class:badge--amber={told.amber}>{told.badge}</span>
+            <span class="pnote__text">{told.text}</span>
+          </div>
+        {:else}
         <div class="card card--phone" class:is-off={!on} class:is-dsd={on && eq.dsd}>
           <EqCurve {levels} bands={eq.bands} {drag} />
           <div class="pnote">
@@ -327,6 +459,7 @@
         <div class:is-off={!on} class:is-dsd={on && eq.dsd} class="rowsbox">
           <EqRows {levels} bands={eq.bands} {drag} disabled={!on} onset={setBand} onend={endDrag} />
         </div>
+        {/if}
       </div>
     </div>
   {:else}
@@ -340,7 +473,7 @@
           <div class="crumb">Audio · for {outputPhrase(eq.output)} · each output keeps its own</div>
         </div>
         <button type="button" class="power" aria-pressed={on} onclick={toggle}>
-          <span class="power__state" class:is-on={on}>{on ? 'On' : 'Off · bit-perfect'}</span>
+          <span class="power__state" class:is-on={on}>{on ? 'On' : keptBy(eq) ? 'Off' : 'Off · bit-perfect'}</span>
           {@render toggleSwitch()}
         </button>
       </div>
@@ -352,8 +485,13 @@
               <span class="selname">{selName}</span>
               <span class="selmeta" class:is-amber={custom}>{selMeta}</span>
             </div>
-            <EqGraph {levels} bands={eq.bands} surface="panel" {drag} disabled={!on}
-                     onset={setBand} onend={endDrag} />
+            {#if parametric}
+              <EqParametric {pbands} limits={eq.limits} surface="panel" disabled={!on} bind:channel
+                            onchange={setPbands} onend={endP} />
+            {:else}
+              <EqGraph {levels} bands={eq.bands} surface="panel" {drag} disabled={!on}
+                       onset={setBand} onend={endDrag} />
+            {/if}
           </div>
           <div class="foot">
             <div class="foot__note">
@@ -382,6 +520,41 @@
       {#if shown.pick}
         <div class="sheet__list" use:scrollToSelected={eq?.sel}>{@render list(true)}</div>
       {/if}
+      {#if shown.search}
+        <!-- ADR-0197 G6: OPRA's headphones; no on-screen keyboard on the
+             panel (ADR-0121). -->
+        <input class="field" type="search" bind:value={query} oninput={search} autocomplete="off"
+               spellcheck="false" aria-label="Headphones" placeholder="Maker or model" />
+        {#if !phone}
+          <div class="sheet__hint">Type with a keyboard on the player, or from the phone’s touchpad.</div>
+        {/if}
+        <div class="found">
+          {#if searching && !found}
+            <div class="found__none">Fetching the list of headphones…</div>
+          {:else if found && !found.results.length}
+            <div class="found__none">No headphones match “{query.trim()}”.</div>
+          {:else if found}
+            {#each found.results as r (r.id)}
+              <button type="button" class="item found__item" class:is-sel={picked === r.id}
+                      aria-pressed={picked === r.id} onclick={() => (picked = r.id)}>
+                <span class="ring"><span></span></span>
+                <span class="found__text">
+                  <span class="item__name">{r.name}</span>
+                  <span class="found__by">EQ by {r.author}{r.details ? ` · ${r.details}` : ''} · {r.kind}</span>
+                </span>
+              </button>
+            {/each}
+            {#if found.count > found.results.length}
+              <div class="found__none">{found.count - found.results.length} more: type more of the name.</div>
+            {/if}
+          {/if}
+        </div>
+        <div class="opra">
+          <img class="opra__logo" src={opraLogo} alt="OPRA" />
+          <span>Profiles from <a href="https://github.com/opra-project/OPRA" target="_blank" rel="noreferrer">OPRA</a>,
+            Roon Labs' open database of headphone corrections · CC BY-SA 4.0</span>
+        </div>
+      {/if}
       {#if shown.input}
         <!-- No on-screen keyboard on the panel: a keyboard on the player, or
              the phone's touchpad, types here (ADR-0121). -->
@@ -399,6 +572,7 @@
         {/if}
         {#if !shown.pick}
           <button type="button" class="sbtn sbtn--confirm" class:sbtn--danger={shown.danger}
+                  class:is-dim={shown.search && !picked}
                   onclick={() => (shown.single ? closeSheet() : confirm())}>{shown.confirm}</button>
         {/if}
       </div>
@@ -743,6 +917,93 @@
     text-transform: uppercase;
     white-space: nowrap;
     color: var(--accent-warn);
+  }
+  /* ADR-0197: a setting's kind, and the way to a headphone profile. */
+  .item__kind {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--ink-quiet);
+  }
+  .item--add {
+    border-style: dashed;
+    border-color: var(--c-ink-28);
+    background: transparent;
+    color: var(--ink-strong);
+  }
+  .item__plus {
+    width: 22px;
+    flex-shrink: 0;
+    text-align: center;
+    font-size: 24px;
+    font-weight: 400;
+    color: var(--accent-lms);
+  }
+  .found {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .found__item {
+    min-height: 64px;
+  }
+  .found__text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .found__by {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--ink-quiet);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .found__none {
+    font-size: 15px;
+    color: var(--ink-muted);
+    padding: 8px 2px;
+  }
+  .opra {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--ink-quiet);
+  }
+  .opra a {
+    color: var(--accent-lms);
+  }
+  .opra__logo {
+    width: 64px;
+    height: auto;
+    flex-shrink: 0;
+  }
+  .pnote--free {
+    margin-top: 4px;
+    border-top: 0;
+  }
+  .btn--phone-extra {
+    height: 44px;
+    padding: 0 18px;
+    border-radius: var(--r-md);
+    font-size: 15px;
+  }
+  .btn--phone-extra.is-off {
+    opacity: 0.4;
+    pointer-events: none;
   }
   .item__dot {
     flex-shrink: 0;

@@ -28,7 +28,9 @@ const DEAD_MS = 5000;
 const QUIET_MS = 1500;
 const PROBE_MS = 800;
 
-export function openTouchpad(onMessage) {
+//: `onOpen`: called each time a socket opens, the first and every one after
+//: (ADR-0199 E3: a core that restarted has told no phone anything).
+export function openTouchpad(onMessage, onOpen = () => {}) {
   let socket = null;
   let closed = false;
   let delay = RECONNECT_MIN_MS;
@@ -49,6 +51,7 @@ export function openTouchpad(onMessage) {
     mine.addEventListener('open', () => {
       delay = RECONNECT_MIN_MS;
       heard = Date.now();
+      onOpen();
     });
     mine.addEventListener('message', (event) => {
       heard = Date.now();

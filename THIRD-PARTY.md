@@ -48,6 +48,7 @@ list is on the player, under Settings → System → Legal and Credits.
 | [Lyrion logo](https://github.com/LMS-Community/lms-community.github.io) | Shows that Lyrion Music Server is playing. | Lyrion's brand asset, used in combination with its software (lyrion.org/terms, section 6b) | The Lyrion Music Server community | Included in the player |
 | [Bluetooth icon](https://github.com/gcarstoiu/gexis-player/tree/main/design/marks) | Shows that a phone is playing over Bluetooth. | Gexis's own drawing, GPL-3.0-or-later; not the Bluetooth logo | Gexis Player | Included in the player |
 | [AirPlay mark](https://github.com/gcarstoiu/gexis-player/tree/main/design/marks) | Shows that an Apple device is playing over AirPlay. | Gexis's own drawing, GPL-3.0-or-later; not Apple's AirPlay logo | Gexis Player | Included in the player |
+| [OPRA logo](https://github.com/opra-project/OPRA) | Shows where the headphone profiles come from, beside their list, as OPRA asks. | OPRA's attribution logo, shown as its README asks of a browser of its database | Roon Labs | Included in the player |
 | [Svelte](https://svelte.dev) | The framework the panel's screens are written in. | MIT | The Svelte contributors | Bundled into the panel's screens |
 | [uqr](https://github.com/unjs/uqr) | Draws the QR codes on the panel's setup screen. | MIT | The unjs contributors | Bundled into the panel's screens |
 | [Vite](https://vite.dev) | Builds the panel's screens. | MIT | Evan You and the Vite contributors | Used to build; a small part is bundled |
@@ -58,6 +59,7 @@ list is on the player, under Settings → System → Legal and Credits.
 | [Photographs of the Sun and the Moon](https://commons.wikimedia.org/wiki/File:Moon_nearside_LRO_5000.jpg) | The Sun and the Moon in the Photographic weather icons. | Public domain (works of NASA) | NASA/GSFC/Arizona State University (the Moon, Lunar Reconnaissance Orbiter); NASA/SDO and the HMI science team (the Sun) | Bundled with the player's screens (two small pictures, made smaller) |
 | [dbus-next](https://github.com/altdesktop/python-dbus-next) | Talks to Bluetooth. | MIT | Tony Crisci | Installed from PyPI when the image is built |
 | [Pillow](https://python-pillow.org) | Reads the skins' pictures for their previews. | See /usr/share/doc/python3-pil/copyright on the device | Jeffrey A. Clark and the Pillow contributors | Debian packages |
+| [bs2b and camilladsp-crossfeed](https://github.com/Wang-Yue/camilladsp-crossfeed) | Crossfeed for headphones: bs2b's three presets, as CamillaDSP filters after Wang-Yue's. | MIT (bs2b); BSD-3-Clause (camilladsp-crossfeed); their filter values only, no code | Boris Mikhaylov (bs2b); Wang-Yue (camilladsp-crossfeed) | Reimplemented in the player's core |
 | [pi-gen](https://github.com/RPi-Distro/pi-gen) | Builds the image. | BSD-3-Clause | Raspberry Pi Ltd | Used to build |
 | [Claude](https://www.anthropic.com/claude) | Designed the screens with George, and wrote much of the code. | Output owned by the project | Anthropic | Used to design and build |
 | [Roon Bridge](https://help.roonlabs.com/portal/en/kb/articles/roonbridge) | Makes the player a Roon device. | Proprietary; Roon's terms (roon.app/en/termsandconditions) | Roon Labs LLC | Not in the image. Downloaded from Roon Labs on the device when you switch Roon on, and kept up to date by itself |
@@ -68,5 +70,6 @@ list is on the player, under Settings → System → Legal and Credits.
 | [LRCLIB](https://lrclib.net) | Lyrics. | No licence stated for the lyrics | The LRCLIB contributors | Contacted at run time |
 | [fanart.tv](https://fanart.tv) | Artist portraits and album covers, with your own key. | Its terms | The fanart.tv community | Contacted at run time |
 | [Open-Meteo](https://open-meteo.com) | The weather on the idle screen. | CC BY 4.0 | Open-Meteo.com | Contacted at run time |
+| [OPRA](https://github.com/opra-project/OPRA) | Headphone profiles for the equaliser: corrections for measured headphones, most of them fitted by AutoEQ. | Data CC BY-SA 4.0 | Roon Labs and OPRA's contributors | Contacted at run time, when a headphone profile is searched for |
 | [Pixabay](https://pixabay.com) | Wallpapers, with your own key. | Its content licence | Pixabay and its photographers | Contacted at run time |
 | [Lyrion Music Server](https://lyrion.org) | Your music library, on your own server. | GPL-2.0, not included | The Lyrion community | Contacted at run time |

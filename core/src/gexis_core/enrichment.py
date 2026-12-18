@@ -614,6 +614,8 @@ class Cache:
 
         `missing_ttl`: a stored `None` older than this is not believed (a
         `KeyError`), as `MISSING_TTL_S` does for the providers' answers."""
+        if self._compacting.is_set():
+            raise KeyError(key)     # ADR-0199 B8: a miss while `tidy` compacts
         self._conn.execute(self._KV_SCHEMA)
         row = self._conn.execute(
             "SELECT value, stored_at FROM notes WHERE namespace = ? AND key = ?",
@@ -637,6 +639,8 @@ class Cache:
         return gone
 
     def remember(self, namespace: str, key: str, value) -> None:
+        if self._compacting.is_set():
+            return          # ADR-0199 B8: kept the next time
         self._conn.execute(self._KV_SCHEMA)
         self._conn.execute(
             "INSERT INTO notes (namespace, key, value, stored_at) VALUES (?, ?, ?, ?) "

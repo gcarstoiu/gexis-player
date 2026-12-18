@@ -196,6 +196,27 @@ def test_bad_stored_values_are_dropped():
     assert Equaliser.from_settings(None) == Equaliser()
 
 
+
+@pytest.mark.parametrize("stored", [
+    {"own": 5}, {"own": True}, {"outputs": "x"}, {"outputs": [1]}, {"outputs": 5, "own": {"k": 1}},
+    {"outputs": {"dac": {"on": True, "sel": "rock"}}, "own": 7},
+    {"outputs": {"dac": {"on": True, "sel": "rock"}, "hdmi": []}},
+])
+def test_a_malformed_stored_state_is_read_leniently_and_logged(stored, caplog, monkeypatch):
+    """ADR-0199 A4: these raised where the core writes the output at its
+    start, and it restarted into the same error. Logged once each, as the
+    state is read at every request."""
+    monkeypatch.setattr(eq, "_logged", set())
+    caplog.set_level("WARNING", logger="gexis_core.equaliser")
+    Equaliser.from_settings(stored)
+    back = Equaliser.from_settings(stored)
+    kept = stored.get("outputs") if isinstance(stored.get("outputs"), dict) else {}
+    assert back.output("dac").sel == ("rock" if "dac" in kept else "flat")
+    assert back.own == () and "hdmi" not in back.outputs
+    assert "dropped" in caplog.text
+    assert len(caplog.records) == len({r.getMessage() for r in caplog.records}), "once each"
+
+
 def test_camilla_config():
     c = eq.camilla_config(96000, "S32_LE", 2, eq.PRESET["rock"].gains, "eq_out")
     d = c["devices"]
@@ -203,11 +224,16 @@ def test_camilla_config():
     assert d["capture"] == {"type": "Alsa", "channels": 2, "device": "hw:Loopback,1,0",
                             "format": "S32_LE", "stop_on_inactive": True}
     assert d["playback"]["device"] == "eq_out"
-    names = c["pipeline"][0]["names"]
-    assert names[0] == "headroom" and len(names) == 11, "every band in the pipeline, 0 dB ones too"
+    assert c["pipeline"][0] == {"type": "Filter", "names": ["headroom"]}
+    # ADR-0197 C1: each side's twelve slots, the ten bands in the first ten,
+    # every one in the pipeline, 0 dB ones and the two spare too.
+    assert c["pipeline"][1] == {"type": "Filter", "channels": [0], "names": [f"band_l_{i}" for i in range(1, 13)]}
+    assert c["pipeline"][2] == {"type": "Filter", "channels": [1], "names": [f"band_r_{i}" for i in range(1, 13)]}
     assert c["filters"]["headroom"]["parameters"]["fader"] == "Aux1"
-    band = c["filters"]["band_1k"]["parameters"]
+    band = c["filters"]["band_l_6"]["parameters"]
     assert band == {"type": "Peaking", "freq": 1000, "gain": -1, "q": math.sqrt(2)}
+    assert c["filters"]["band_r_6"]["parameters"] == band
+    assert c["filters"]["band_l_11"]["parameters"] == {"type": "Peaking", "freq": 100.0, "gain": 0.0, "q": 1.0}
     assert eq.camilla_config(44100, "S24_3LE", 2, eq.FLAT, "x")["devices"]["capture"]["format"] == "S24_3_LE"
     with pytest.raises(EqualiserError):
         eq.camilla_config(44100, "DSD_U32_BE", 2, eq.FLAT, "x")
@@ -251,9 +277,9 @@ def test_room_cuts_follow_the_bands_one_step_for_each_speaker():
     c = eq.camilla_config(48000, "S32_LE", 2, eq.FLAT, "eq_out", room=([(42, -4, 8.6)], [(87, -8, 5.7)]))
     steps = c["pipeline"]
     assert steps[0]["names"][0] == "headroom" and "channels" not in steps[0]
-    assert steps[1] == {"type": "Filter", "channels": [0],
+    assert steps[3] == {"type": "Filter", "channels": [0],
                         "names": ["room_l_delay", "room_l_level"] + [f"room_l_{i}" for i in range(1, 15)]}
-    assert steps[2] == {"type": "Filter", "channels": [1],
+    assert steps[4] == {"type": "Filter", "channels": [1],
                         "names": ["room_r_delay", "room_r_level"] + [f"room_r_{i}" for i in range(1, 15)]}
     assert c["filters"]["room_l_1"]["parameters"] == {"type": "Peaking", "freq": 42.0, "gain": -4.0, "q": 8.6}
     assert c["filters"]["room_r_1"]["parameters"]["freq"] == 87.0
@@ -270,7 +296,7 @@ def test_each_speakers_delay_leads_its_step_at_0_ms_unless_measured():
     c = eq.camilla_config(48000, "S32_LE", 2, eq.FLAT, "x", room=eq.RoomPlay(delay=(0.35, 0.0)))
     assert c["filters"]["room_l_delay"]["parameters"]["delay"] == 0.35
     assert c["filters"]["room_r_delay"]["parameters"]["delay"] == 0.0
-    assert [s["names"][0] for s in c["pipeline"][1:]] == ["room_l_delay", "room_r_delay"]
+    assert [s["names"][0] for s in c["pipeline"][3:5]] == ["room_l_delay", "room_r_delay"]
 
 
 def test_each_speakers_level_follows_its_delay_at_0_db_unless_matched():
@@ -283,7 +309,7 @@ def test_each_speakers_level_follows_its_delay_at_0_db_unless_matched():
         {"type": "Gain", "parameters": {"gain": 0.0, "scale": "dB"}}] * 2
     c = eq.camilla_config(48000, "S32_LE", 2, eq.FLAT, "x", room=eq.RoomPlay(delay=(0.35, 0.0), level=(-1.5, 0.0)))
     assert c["filters"]["room_l_level"]["parameters"]["gain"] == -1.5
-    assert [s["names"][1] for s in c["pipeline"][1:]] == ["room_l_level", "room_r_level"]
+    assert [s["names"][1] for s in c["pipeline"][3:5]] == ["room_l_level", "room_r_level"]
     assert eq.room_levels(eq.RoomPlay(level=(2.0, -40.0))) == (0.0, -eq.MAX_LEVEL_DB)
     assert eq.room_levels(None) == (0.0, 0.0)
 
@@ -292,7 +318,11 @@ def test_room_slots_are_there_with_nothing_measured():
     """The pipeline's shape is the same with or without a correction, so
     switching it is a change of gains."""
     c = eq.camilla_config(44100, "S16_LE", 2, eq.FLAT, "x")
-    assert len(c["pipeline"]) == 3
+    # The headroom, each side's bands, each speaker's room, loudness, each
+    # side's balance (ADR-0197): no mixers while crossfeed is off.
+    assert [s.get("names", [None])[0] for s in c["pipeline"]] == [
+        "headroom", "band_l_1", "band_r_1", "room_l_delay", "room_r_delay", "loudness", "balance_l", "balance_r"]
+    assert "mixers" not in c
     assert all(c["filters"][f"room_{s}_{i}"]["parameters"]["gain"] == 0 for s in "lr" for i in range(1, 15))
 
 
@@ -316,4 +346,4 @@ def test_the_rooms_raises_join_the_headroom():
 
 def test_a_mono_stream_has_the_left_speakers_cuts_only():
     c = eq.camilla_config(44100, "S16_LE", 1, eq.FLAT, "x", room=([(42, -4, 8)], [(87, -8, 5)]))
-    assert [s.get("channels") for s in c["pipeline"]] == [None, [0]]
+    assert [s.get("channels") for s in c["pipeline"]] == [None, [0], [0], None], "no balance on one channel"
