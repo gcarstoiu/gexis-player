@@ -143,8 +143,8 @@ only when a screen reads, and nothing tells the panel.
 - **C10** — On a new `library_revision` the panel reads Home's counts and
   row again, and forgets the artist and playlist lists and the artist
   photos it remembered, all keyed by ids.
-- **C11** — An album opened from Home's row (both layouts) that answers
-  *not found* is taken as the same sign: the panel forgets as in C10, then
+- **C11** — An album opened from Home's row or an artist's page (both
+  layouts) that answers *not found* is taken as the same sign: the panel forgets as in C10, then
   looks for the album by its title and artist, in the new row, then among
   the artist's albums, and opens it under its new id. Found nowhere, it
   says *<title> is no longer in the library* (C3's words).
