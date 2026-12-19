@@ -20,6 +20,8 @@ from typing import Awaitable, Callable
 
 import aiohttp
 
+from gexis_core.group import well_formed
+
 logger = logging.getLogger(__name__)
 
 SERVICE = "_gexis._tcp"
@@ -41,6 +43,12 @@ ASK_AGAIN_S = 5.0
 HEARD_S = 0.3
 #: ADR-0160 D5: the board's own serial number, which every Pi carries.
 SERIAL = Path("/proc/device-tree/serial-number")
+
+
+def _web_address(url) -> bool:
+    """An http(s) address: one another player gives is drawn as a link on
+    the phone (ADR-0199 E5)."""
+    return isinstance(url, str) and url.lower().startswith(("http://", "https://"))
 
 
 def parse_browse(out: str, own_host: str) -> list[dict]:
@@ -212,7 +220,7 @@ class Players:
         added: dict[str, dict] = {}
         for (peer, answer), theirs in zip(direct, lists):
             for other in theirs:
-                if not isinstance(other, dict) or other.get("via") or not other.get("url"):
+                if not isinstance(other, dict) or other.get("via") or not _web_address(other.get("url")):
                     continue
                 if self._is_me(other):
                     continue
@@ -318,8 +326,9 @@ class Players:
                 body = await response.json()
         except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
             return None
-        if not isinstance(body, dict):
-            # Not a player's status: one odd peer must not fail the whole list.
+        if not isinstance(body, dict) or not well_formed(body):
+            # Not a player's status: one odd peer must not fail the whole list
+            # (ADR-0199 B7: nor the group's handling).
             return None
         # The page to open is the player's own name, so a bookmark made there
         # survives its address changing.

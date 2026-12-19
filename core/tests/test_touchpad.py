@@ -27,6 +27,8 @@ async def _pair(server):
     panel = await client.ws_connect("/touchpad")
     phone = await client.ws_connect("/touchpad")
     await asyncio.sleep(0.05)
+    # The phone's arrival, told to the panel (ADR-0199 E3).
+    await _next(panel, timeout=0.05)
     return client, panel, phone
 
 
@@ -80,6 +82,43 @@ async def test_scrolling_and_zooming_reach_the_panel_and_a_phone_leaving_is_said
         assert await _next(panel) == {"t": "zoom", "by": 1.1}
         await phone.close()
         assert await _next(panel) == {"t": "gone", "phones": 0}
+    finally:
+        await client.close()
+
+
+async def test_a_phone_arriving_is_told_to_the_panel_which_says_its_field_again():
+    """ADR-0199 E3: the panel says `over` and `ring` only on a change, so a
+    phone that opened the socket again (another page, a reload, a second
+    phone) did not know the pointer was already over a text field. The core
+    says the phone came; the panel answers with both, to every phone."""
+    sides = iter([True, False, False])
+    server = StateServer(StateStore({}), settings=Settings())
+    server._from_panel = lambda request: next(sides)
+    client = TestClient(TestServer(server.make_app()))
+    await client.start_server()
+    try:
+        panel = await client.ws_connect("/touchpad")
+        first = await client.ws_connect("/touchpad")
+        assert await _next(panel) == {"t": "joined", "phones": 1}
+        second = await client.ws_connect("/touchpad")
+        assert await _next(panel) == {"t": "joined", "phones": 2}
+        await panel.send_str(json.dumps({"t": "over", "field": True}))
+        assert await _next(second) == {"t": "over", "field": True}
+        assert await _next(first) == {"t": "over", "field": True}
+    finally:
+        await client.close()
+
+
+async def test_a_phone_arriving_is_not_told_while_the_touchpad_is_off():
+    sides = iter([True, False])
+    server = StateServer(StateStore({}), settings=Settings(on=False))
+    server._from_panel = lambda request: next(sides)
+    client = TestClient(TestServer(server.make_app()))
+    await client.start_server()
+    try:
+        panel = await client.ws_connect("/touchpad")
+        await client.ws_connect("/touchpad")
+        assert await _next(panel) is None
     finally:
         await client.close()
 

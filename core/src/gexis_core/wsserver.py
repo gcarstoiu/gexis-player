@@ -70,6 +70,7 @@ from gexis_core.library import Gone, LibraryUnavailable, NoPlayer, NotFound
 from gexis_core.menus import MenusUnavailable
 from gexis_core.radio import RadioUnavailable, UnknownHandle
 from gexis_core.model import PlaybackState
+from gexis_core.placement import TOO_LARGE
 from gexis_core.settings_registry import (
     InvalidValue,
     Locked,
@@ -181,6 +182,7 @@ class StateServer:
         page_check=None,
         panel_input=None,
         equaliser=None,
+        headphones=None,
         room=None,
         library=None,
         artistinfo=None,
@@ -274,6 +276,8 @@ class StateServer:
         self._panel_input = panel_input
         #: ADR-0162: the equaliser (`eq_control.EqualiserControl`).
         self._equaliser = equaliser
+        #: ADR-0197 G6: OPRA's headphone profiles (`headphones.Catalogue`).
+        self._headphones = headphones
         #: ADR-0175: room correction (`room_control.RoomControl`).
         self._room = room
         #: ADR-0166: multiroom (`multiroom.Multiroom`).
@@ -320,6 +324,8 @@ class StateServer:
         self._backup_tasks: set[asyncio.Task] = set()
         #: One upload at a time: each is up to a gigabyte on a small card.
         self._uploading = False
+        #: And one plugin package at a time (ADR-0199 C3).
+        self._plugin_uploading = False
         #: **A row that takes effect at a restart, restarts** (ADR-0048,
         #: amended 2026-10-05): saving the device name from Settings reboots,
         #: after the answer. Here, in the route, and not in the row's own
@@ -464,7 +470,8 @@ class StateServer:
 
         A phone's moves, taps, typing, scrolling and zooming go to the panel; the panel's "the
         pointer is over a text field" and "a text field has focus" go to the
-        phones. Relayed, never turned into a command; dropped while the
+        phones; a phone come or gone is said to the panels. Relayed, never
+        turned into a command; dropped while the
         *Phone touchpad* row is off. Its own socket rather than `/state`,
         which stays publish-only (ADR-0028)."""
         ws = web.WebSocketResponse(heartbeat=20)
@@ -473,6 +480,12 @@ class StateServer:
         mine, theirs, allowed = ((self._pad_panels, self._pad_phones, self.PAD_FROM_PANEL) if panel
                                  else (self._pad_phones, self._pad_panels, self.PAD_FROM_PHONE))
         mine.add(ws)
+        # ADR-0199 E3: a phone come (another page, a reload, a second phone)
+        # is said to the panels, which say `over` and `ring` again for it.
+        if not panel and self._touchpad_on():
+            joined = json.dumps({"t": "joined", "phones": len(self._pad_phones)})
+            for other in list(self._pad_panels):
+                asyncio.create_task(self._send(other, joined))
         try:
             async for msg in ws:
                 if msg.type != aiohttp.WSMsgType.TEXT or len(msg.data) > self.PAD_MAX:
@@ -694,7 +707,7 @@ class StateServer:
         answer = await self._next_background(keys)
         if self._placer is None or screen is None:
             return web.json_response(answer)
-        for _ in range(self.PLACE_TRIES):
+        for attempt in range(self.PLACE_TRIES + 1):
             if not answer.get("url"):
                 return web.json_response(answer)
             place = await self._place(answer["url"], screen)
@@ -703,7 +716,13 @@ class StateServer:
             if not place.get("skip"):
                 return web.json_response({**answer, "place": place})
             logger.info("idle: %s passed over (%s)", answer["url"], place.get("how"))
+            if attempt == self.PLACE_TRIES:
+                break
             answer = await self._next_background(keys)
+        # The last one goes as it is, but never one too large to decode
+        # (ADR-0199 D5, review 2026-12-17): the panel's browser would.
+        if place.get("how") == TOO_LARGE:
+            return web.json_response({"error": "That picture is too large to show."})
         return web.json_response(answer)
 
     async def _place(self, url: str, screen: tuple[int, int]) -> dict | None:
@@ -1130,6 +1149,9 @@ class StateServer:
             item_id = int(body["id"])
             target = body.get("playlist_id")
             playlist_id = None if target is None else int(target)
+            # ADR-0199 E2: a queue row's own track, checked where it is.
+            track = body.get("track_id")
+            track_id = None if track is None else str(track)
         # OverflowError: an id of Infinity, which `json` reads as a float.
         except (ValueError, KeyError, TypeError, OverflowError, json.JSONDecodeError):
             return web.json_response(
@@ -1137,7 +1159,7 @@ class StateServer:
             )
         try:
             return web.json_response(
-                await self._library.act(kind, item_id, action, playlist_id)
+                await self._library.act(kind, item_id, action, playlist_id, track_id)
             )
         except Gone as exc:
             # Looked up first and no longer there (ADR-0191 C3): the panel
@@ -2317,6 +2339,35 @@ class StateServer:
         key = request.match_info["key"]
         return await self._equaliser_call(lambda: self._equaliser.delete(key))
 
+    async def _handle_headphones(self, request: web.Request) -> web.Response:
+        """ADR-0197 G6: OPRA's headphones whose maker and name start with
+        each word of `q` - the list fetched first if the player has none."""
+        from gexis_core.headphones import HeadphonesError
+        if self._headphones is None:
+            return web.json_response({"error": "headphone profiles are not wired up"}, status=503)
+        try:
+            return web.json_response(await self._headphones.search(request.query.get("q", "")))
+        except HeadphonesError as exc:
+            return web.json_response({"error": str(exc)}, status=503)
+
+    async def _handle_headphones_add(self, request: web.Request) -> web.Response:
+        """One of OPRA's profiles added as one of the owner's settings, and
+        in use on the output (`{"id": ...}`)."""
+        from gexis_core.headphones import HeadphonesError
+        body = await self._json_body(request)
+        if body is None or not isinstance(body.get("id"), str):
+            return web.json_response({"error": 'body must be {"id": ...}'}, status=400)
+        if self._headphones is None or self._equaliser is None:
+            return web.json_response({"error": "headphone profiles are not wired up"}, status=503)
+        try:
+            found = await self._headphones.profile(body["id"])
+        except HeadphonesError as exc:
+            return web.json_response({"error": str(exc)}, status=404)
+        bands = [{"type": t, "freq": f, "gain": g, "q": q} for t, f, g, q in found["bands"]]
+        credit = " · ".join(x for x in (found.get("author"), found.get("details")) if x)
+        return await self._equaliser_call(
+            lambda: self._equaliser.add_profile(found["name"], {"both": bands}, credit or None))
+
     # ---- ADR-0175: room correction ------------------------------------------------
 
     async def _room_call(self, call) -> web.Response:
@@ -3077,28 +3128,45 @@ class StateServer:
 
     async def _handle_plugin_upload(self, request: web.Request) -> web.Response:
         """ADR-0106: the package as the request body. Read here with its own
-        cap rather than aiohttp's 1 MB `client_max_size`, which is for forms."""
+        cap rather than aiohttp's 1 MB `client_max_size`, which is for forms.
+        ADR-0199 C3: streamed to a file, one upload at a time."""
         if self._upload_plugin is None:
             return web.json_response({"error": "uploads are not wired up"}, status=503)
         from gexis_core import uploads
-        chunks, size = [], 0
-        async for chunk in request.content.iter_chunked(1 << 16):
-            size += len(chunk)
-            if size > uploads.MAX_BYTES:
-                return web.json_response({"error": "It is larger than 200 MB."}, status=413)
-            chunks.append(chunk)
-        # ADR-0170: what the person agreed to, after the screen listed it.
-        grant = tuple(n for n in request.query.get("grant", "").split(",") if n)
+        if self._plugin_uploading:
+            return web.json_response({"error": "Another plugin is being added. Wait for it to finish."},
+                                     status=409)
+        self._plugin_uploading = True
+        part = None
         try:
-            return web.json_response(await self._upload_plugin(b"".join(chunks), grant=grant))
-        except uploads.NeedsConsent as exc:
-            from gexis_core import plugin_permissions
-            return web.json_response({"error": "It asks for more than the sandbox gives.",
-                                      "id": exc.checked.id, "name": exc.checked.manifest.get("name"),
-                                      "asks": plugin_permissions.words(exc.checked.permissions),
-                                      "new": list(exc.missing)}, status=409)
-        except uploads.Refused as exc:
-            return web.json_response({"error": f"Not installed: {exc}."}, status=400)
+            fd, part = await asyncio.to_thread(uploads.upload_part)
+            size = 0
+            try:
+                with os.fdopen(fd, "wb") as out:
+                    async for chunk in request.content.iter_chunked(1 << 16):
+                        size += len(chunk)
+                        if size > uploads.MAX_BYTES:
+                            return web.json_response({"error": "It is larger than 200 MB."}, status=413)
+                        await asyncio.to_thread(out.write, chunk)
+            except (OSError, ConnectionError) as exc:
+                logger.warning("plugins: an upload stopped after %d bytes: %s", size, exc)
+                return web.json_response({"error": "The package did not arrive whole. Try again."}, status=400)
+            # ADR-0170: what the person agreed to, after the screen listed it.
+            grant = tuple(n for n in request.query.get("grant", "").split(",") if n)
+            try:
+                return web.json_response(await self._upload_plugin(part, grant=grant))
+            except uploads.NeedsConsent as exc:
+                from gexis_core import plugin_permissions
+                return web.json_response({"error": "It asks for more than the sandbox gives.",
+                                          "id": exc.checked.id, "name": exc.checked.manifest.get("name"),
+                                          "asks": plugin_permissions.words(exc.checked.permissions),
+                                          "new": list(exc.missing)}, status=409)
+            except uploads.Refused as exc:
+                return web.json_response({"error": f"Not installed: {exc}."}, status=400)
+        finally:
+            if part is not None:
+                part.unlink(missing_ok=True)
+            self._plugin_uploading = False
 
     async def _handle_store(self, request: web.Request) -> web.Response:
         """ADR-0169: ours for *Add plugins*, each with whether it is added; the
@@ -4215,6 +4283,8 @@ class StateServer:
         app.router.add_post("/equaliser/settings", self._handle_equaliser_save)
         app.router.add_put("/equaliser/settings/{key}", self._handle_equaliser_rename)
         app.router.add_delete("/equaliser/settings/{key}", self._handle_equaliser_delete)
+        app.router.add_get("/equaliser/headphones", self._handle_headphones)
+        app.router.add_post("/equaliser/headphones", self._handle_headphones_add)
         app.router.add_get("/room-correction", self._handle_room)
         app.router.add_put("/room-correction", self._handle_room_set)
         app.router.add_post("/room-correction/calibration", self._handle_room_calibration)

@@ -611,6 +611,16 @@
       "credit": false
     },
     {
+      "name": "OPRA logo",
+      "group": "marks",
+      "role": "Shows where the headphone profiles come from, beside their list, as OPRA asks.",
+      "author": "Roon Labs",
+      "licence": "OPRA's attribution logo, shown as its README asks of a browser of its database",
+      "url": "https://github.com/opra-project/OPRA",
+      "arrives": "Included in the player",
+      "credit": false
+    },
+    {
       "name": "Svelte",
       "group": "ui",
       "role": "The framework the panel's screens are written in.",
@@ -726,6 +736,15 @@
       ]
     },
     {
+      "name": "bs2b and camilladsp-crossfeed",
+      "group": "core",
+      "role": "Crossfeed for headphones: bs2b's three presets, as CamillaDSP filters after Wang-Yue's.",
+      "author": "Boris Mikhaylov (bs2b); Wang-Yue (camilladsp-crossfeed)",
+      "licence": "MIT (bs2b); BSD-3-Clause (camilladsp-crossfeed); their filter values only, no code",
+      "url": "https://github.com/Wang-Yue/camilladsp-crossfeed",
+      "arrives": "Reimplemented in the player's core"
+    },
+    {
       "name": "pi-gen",
       "group": "build",
       "role": "Builds the image.",
@@ -820,6 +839,15 @@
       "licence": "CC BY 4.0",
       "url": "https://open-meteo.com",
       "arrives": "Contacted at run time"
+    },
+    {
+      "name": "OPRA",
+      "group": "services",
+      "role": "Headphone profiles for the equaliser: corrections for measured headphones, most of them fitted by AutoEQ.",
+      "author": "Roon Labs and OPRA's contributors",
+      "licence": "Data CC BY-SA 4.0",
+      "url": "https://github.com/opra-project/OPRA",
+      "arrives": "Contacted at run time, when a headphone profile is searched for"
     },
     {
       "name": "Pixabay",

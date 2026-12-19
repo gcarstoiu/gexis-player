@@ -4592,6 +4592,10 @@ radio may play for the hour (George, 2026-12-01).
 
 **ID:** `ph-lyrion-menus` · numbered 40 on 2026-12-07, after the equaliser and multiroom through the amplifiers, so that the numbers follow the order (George); numbered 33 on 2026-11-03, after Plexamp and Beszel to the catalogue (George); numbered 32 on 2026-11-02, after releases built on GitHub (George); numbered 31 on 2026-11-01, after the Roon plugin (George); numbered 30 on 2026-10-26 (29 from 2026-10-25, 25 earlier that day, 24 from 2026-10-21, 23 from 2026-10-20, 22 from 2026-10-19, 21 from 2026-10-15, 20 from 2026-10-14, 19 from 2026-10-13; was 16).
 
+**Closed 2026-12-17** (George: Testing to Stable): on Stable in 1.22.1
+(Stable serial 23). Not read on a real server, as before: Popular Artists'
+plays, an app's own context entries.
+
 **In progress from 2026-12-08** (George), beside Phase 39, whose sessions
 wait for him. First step: the menus as built set against the player's
 design as it is now (Phase 31's Radio, the themes, the library), with
@@ -4639,6 +4643,13 @@ decided here.
 ### Phase 41 — Glass in place of the visualiser's engines
 
 **ID:** `ph-glass` · numbered 41 on 2026-12-07, after Lyrion's own menus, so that the numbers follow the order (George); added 2026-11-13 as 36 (George).
+
+**Closed 2026-12-17** (George: Testing to Stable): on Stable in 1.22.1
+(Stable serial 23). Found by George on the device the same day: a skin's
+play, pause, stop, progress bar, shuffle and repeat did nothing - the host
+passed on only play/pause, next, previous and the volume (all 101
+interactive meters have at least one of the others); fixed on
+`fix-glass-controls` for the next Testing release.
 
 **In progress from 2026-12-09** (George, after the choices and their costs
 were put to him: [ADR-0195](decisions/0195-the-visualiser-on-glass.md)).
@@ -4727,6 +4738,67 @@ GPL-3.0) and how a fix made upstream would reach us.
 5. Standby, the dashboard, Home Assistant's page, touch and the phone's
    visualiser button behave as before.
 6. Nothing in the build fetched from an archived repository.
+
+### Phase 42 — Balance and a fuller equaliser
+
+**ID:** `ph-eq-balance` · added 2026-12-13 as 42 (George).
+
+**Added and started 2026-12-13** (George), beside Phase 39, whose sessions
+wait for him: the Roadmap's ideas *Balance* (Should) and *A fuller
+equaliser* (Could, 2026-12-03's review of Volumio's and moOde's requests)
+made one phase. Balance between the speakers; bands with free frequency,
+width and gain, shelves among them; each channel set on its own; headphone
+profiles (AutoEQ); crossfeed for headphones; loudness that follows the
+volume. All in the equaliser's stage (ADR-0162), beside room correction
+(ADR-0175, ADR-0177, ADR-0187).
+
+First step (2026-12-13): what the stage holds and what each part costs,
+the decisions for George, and mock-ups of the change, made-up data only;
+recorded as [ADR-0197](decisions/0197-balance-and-a-fuller-equaliser.md).
+
+**Decided 2026-12-13** (George): the recommendation on each of G1-G7 -
+balance in the stage, up to 12 dB a side, kept for each output; free bands
+as a second kind of setting (up to 12 a side, ±20 dB after the industry's
+ranges were laid beside it); each side apart for parametric settings;
+loudness's room taken from the volume; headphone profiles from OPRA;
+crossfeed Off, Light, Medium, Strong on every output. The choices after
+these are Claude's, shown to George at the end of the build (ADR-0197
+C1-C17).
+
+**Built 2026-12-13** on `ph-eq-balance`: core suite and UI build green, the
+screens checked with made-up data on the panel, the bars and the phone; the
+manual, FAQ, technical guide and API document updated. **On sofapi as a
+preview and measured 2026-12-13** (George's word; Finding 169, silently):
+small moves clean, steps ducked and far moves in parts (C18, C19), the cost
+3.0 % of a core at 44.1 kHz and 11.4 % at 192 kHz, nothing clipped once a
+stream starts without the faders' ramps (C20), balance exact; OPRA's list
+read apart (C21). Its settings appended to ADR-0022 on George's
+confirmation (2026-12-13). **G8, 2026-12-14** (George): where loudness
+starts and its strength are settings, kept per output; built the same day,
+on sofapi as a preview at his word, the two rows in ADR-0022 on his
+confirmation. **G9, 2026-12-15** (George): a Loudness switch in the
+panel's volume drawer and the phone's volume row, kept there with the phone's
+volume bar narrower; the bars' in the equaliser band (C23); built and
+checked with made-up data. **G10, the same day**: one slider, Off to
+10 dB, in the switch's place; the phone's chip opens a sheet with it.
+**G11, the same day**: Balance's note names room correction's level
+match, which balance adds to. **G12, 2026-12-16**: loudness's strength up
+to 20 dB. Left: the defaults by George's ear and the
+visualiser beside it.
+
+**Acceptance (draft):**
+
+1. ADR-0197 decided by George; its settings appended to ADR-0022's
+   inventory once he confirms them.
+2. Built as decided and drawn on the panel, the bars and the phone, and seen
+   by George on a preview before any release.
+3. Measured on a Pi 4 before it is called done: no click when a band's
+   frequency, width or type changes under music, nor when balance, loudness
+   or crossfeed changes; the stage's cost with the most bands on both
+   channels, crossfeed and loudness, at 44.1 and 192 kHz with the
+   visualiser; nothing clipped through the loudest setting with test tones
+   at -1 dBFS; balance's level on each side read through the card.
+4. The manual, FAQ, technical guide and the API's documents updated.
 
 
 ### Parked

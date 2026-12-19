@@ -221,14 +221,14 @@ something the panel is not showing).
 | Internet radio | `GET /stations` (the overview), `/stations/{popular,list,search}` (pages of stations), `/stations/{genres,countries,languages}`, `/stations/favourites`, `/stations/logo/{key}`; `POST /stations/play`, `/stations/favourites`, `/stations/favourites/address`; `PUT /stations/favourites` (the order); `DELETE /stations/favourites/{id}` | Panel, phone (ADR-0180; [Internet radio](#internet-radio)) |
 | Lyrion menus | `GET /menus`, `/menus/browse`, `/menus/letters`, `/menus/more`; `POST /menus/act`, `/menus/search` - when Extended navigation is on; `POST /menus/do` (a More sheet's favourite or entry) whenever the library is on | Panel (ADR-0118) |
 | Enrichment | `GET /enrichment` | Panel, phone |
-| Equaliser | `GET`/`PUT /equaliser`, `POST /equaliser/settings`, `PUT`/`DELETE /equaliser/settings/{key}` - for the output in use; `equaliser` on `/state` (ADR-0162; `eq_control.py`, `eq_engine.py`) | Both |
+| Equaliser | `GET`/`PUT /equaliser`, `POST /equaliser/settings`, `PUT`/`DELETE /equaliser/settings/{key}`, `GET`/`POST /equaliser/headphones` - for the output in use, balance, loudness and crossfeed included; `equaliser` on `/state` (ADR-0162, ADR-0197; `eq_control.py`, `eq_engine.py`, `headphones.py`) | Both |
 | Settings | `GET /settings`; `PUT /settings/{key}` (write a value); `POST /settings/{key}` (run an action); `GET`/`POST /settings/{key}/items` (list rows: Wi-Fi, trusted devices, backups, `lyrion-server.shares`, `lyrion-server.usb_folders`, `lms_server`); `GET /network/wifi` (the connected network's signal, speed, band, channel and address, no rescan - ADR-0123); `GET /notices/{name}` (Legal, Credits) | Both (ADR-0035) |
 | Skins and plugins | `GET /skins`, `/skins/{name}/preview`, `/plugins/{id}/mark`, `/plugins/{id}/artwork/{key}`, `/plugins/catalogue`; `POST /plugins/upload`, `/plugins/{id}/uninstall`, `/plugins/catalogue/install` | Settings (ADR-0050, ADR-0106, ADR-0168) |
 | Bluetooth | `POST /bluetooth/pairing/{answer}` | Panel (ADR-0045) |
 | Hardware report | `GET /hardware-report` (the board by EEPROM, driver, overlays, controls, formats and rates; the screen's EDID and touch controller - no serials), `POST /hardware-report/tones` (a 1 kHz tone at -20 dBFS at 44.1, 96 and 192 kHz through `output`, and the rate and format the card ran at; `409` while any card plays), `GET /hardware-report/prompt` and `POST /hardware-report/prompt/dismiss` (the System page's one line, a week after a board or screen that is not Tested was first seen, per piece of hardware; kept in the internal `_hardware_prompt` key; a prepared report dismisses it too), `POST /hardware-report/screen` (`{"show"}`: the test pattern on the panel, through `screen_check` in `/state`; taken down after 120 s) and `POST /hardware-report/screen/result` (the panel's four corner taps in screen pixels, measured against 6 % of the diagonal), `POST /hardware-report/issue` (`{"answers", "notes", "tones"}` -> the pre-filled GitHub *Hardware feedback* form's address; its answers are text fields, which GitHub fills from a link and dropdowns are not; the result is kept in `_hardware_feedback` with the sound card and screen it was made on), `GET /hardware-report/kept` (that one, or `null` - dropped once the board or screen in use is another) and `POST /hardware-report/kept/clear` (*Start over*), `GET /hardware-report/file` (that feedback as a text file, for e-mail - ADR-0138) - `hardware_report.py`; the *Reported* state from `hardware_reports.json` (`hardware_reports.py`), which only `tools/hardware-reports.py` writes, from the issues labelled `accepted`, along with HARDWARE.md's table | Settings on a phone or computer (ADR-0126) |
 | Network | `GET`/`POST /network/cable` and `/network/wifi/address` (an address, Automatic or Manual), `POST /network/keep` (ADR-0123); `GET /network/wifi` (the connected network's details) | Phone, computer, panel |
 | Backups | `GET /backups/{name}` - one backup from the Backups share, as a file to save (ADR-0083 as amended 2026-10-08); a name that is not one of ours is refused, and a link under a backup's name is not sent (`backups.open_archive`, `O_NOFOLLOW`; Finding 125 #2) | Phone, computer |
-| Problem report | `POST /report/prepare` (`{"what", "often"}`) starts it in the background; `GET /report/status` gives the seven steps of `problem_report.STEPS`, each `done` with what it found, then the file's name, size and contents; `GET /report/file` (the zip) and `GET /report/issue` (the GitHub form's address: what happened, how often, the version, what was taken out and the log's last errors, cleaned, under 7,500 characters) for an hour after; one at a time (`409`). The zip holds the journal, the updater's log, versions, hardware and settings, scrubbed on the device: known values are matched in any case (except the log's own level words, so a track called "Warning" does not take every `WARNING`); line-shape rules take out the geocoded town on weather lines and the artist names on the artwork sweep's lines; a query string's coordinates count as a place; the log is scrubbed in pieces of whole lines (`PIECE`), looked up word by word, so the core's event loop is not held up. `POST /report` still answers the zip in one request | Settings on a phone or computer (ADR-0125, ADR-0138) |
+| Problem report | `POST /report/prepare` (`{"what", "often"}`) starts it in the background; `GET /report/status` gives the seven steps of `problem_report.STEPS`, each `done` with what it found, then the file's name, size and contents; `GET /report/file` (the zip) and `GET /report/issue` (the GitHub form's address: what happened, how often, the version, what was taken out and the log's last errors, cleaned, under 7,500 characters) for an hour after; one at a time (`409`). The zip holds the journal, the updater's log, versions, hardware and settings, scrubbed on the device: known values are matched in any case (except the log's own level words, so a track called "Warning" does not take every `WARNING`); line-shape rules take out the geocoded town on weather lines and the artist names on the artwork sweep's lines, and a USB device's serial number (the kernel's `SerialNumber:` line, a disk's by-id name - `usb-`, `wwn-`, `ata-`, `nvme-`, `mmc-`, `scsi-`); a query string's coordinates count as a place; the log is scrubbed in pieces of whole lines (`PIECE`), looked up word by word, so the core's event loop is not held up. `POST /report` still answers the zip in one request | Settings on a phone or computer (ADR-0125, ADR-0138) |
 | Screens | `POST /screen/{action}`, `/screen-new/{action}` | Panel (ADR-0109) |
 | Setup | `GET /setup/status`, `/setup/answers`, `/setup/networks`, `/setup/screen`, `/setup/plugins`; `POST /setup/answers`, `/setup/finish`, `/renderers/park`, `/settling/hide` (*Use the player now*), `/settling/done` (the OK on a settling screen that names a failed download, ADR-0128) | Setup page (ADR-0104) |
 | API page | `GET /api` (→ `/api/`), `/api/` (Swagger UI), `/api/openapi.json` (the description, with this player's release as its version), `/api/swagger-ui/{file}` (the page's own files, by name) - all `404` while *API explorer* is off | Browser (ADR-0152) |
@@ -579,7 +579,11 @@ wins):
    (the contract's `library` event: the server, its local address and its
    token, held in memory only) and `plexamp.plex_info` is on. One index of the
    library's albums and artists, read a page at a time and kept six hours;
-   albums match on `match_title` and the artist or lead artist, artists on the
+   albums match on the artist or lead artist and the whole folded title
+   first, then on `match_title`, preferring the album of the year a title
+   gives in brackets (`Live (1975)`), so volumes and editions keep their own
+   covers (ADR-0198 F23; the covers found before are asked again once,
+   `albums-whole-title`); artists on the
    folded name or the lead artist's; after a miss, on the artist's
    MusicBrainz id (`ArtistIdentity`'s, its score as the answer's confidence)
    among Plex's `mbid://` guids - an artist by that id, an album by that
@@ -644,7 +648,7 @@ what the two limits allow, so the next answer does not trip it again. Freed
 pages from `RECLAIM_MIN_BYTES` (1 MiB) on are handed back to the filesystem:
 new files use incremental auto-vacuum, and an existing file is `VACUUM`ed
 once, the first time, while the event loop's reads miss and its writes are
-skipped rather than wait. A read notes `used_at` in memory and it is written
+skipped rather than wait - the answers' and the notes' (ADR-0199 B8). A read notes `used_at` in memory and it is written
 with the next write, so a cache hit costs no commit. `Cache.keep_tidy` runs
 it at start and every `TIDY_EVERY_S` (an hour), in a worker thread on a
 connection of its own. The `notes` table is not trimmed. A backup carries
@@ -719,12 +723,28 @@ pieces in code:
   prefixed `<id>.`; every plugin gets an `Enabled` row wired to its unit. A row
   may name an environment variable, and `plugin_env.py` writes those values to
   `/run/gexis/plugins/<id>.env` for the unit's `EnvironmentFile=`, so programs
-  that cannot speak the protocol can still be configured (ADR-0088).
+  that cannot speak the protocol can still be configured (ADR-0088). A plugin
+  whose rows the registry refuses at start (`with_plugins`, `_settled`) is not
+  wired: the core starts, its file holds none of those rows (`_env_values`),
+  its unit is left as it is, and the Plugins page has a read-only
+  `<id>.missing` row, *Needs attention* (ADR-0198 F22).
 - **Socket** (`plugin_server.py`): `/run/gexis/plugins.sock`, mode `0660`,
   group `gexis-plugins`, one JSON object per line, contract version `1`.
+  **A connection is the plugin its unit runs** (ADR-0199 C5): the core reads
+  the connecting process (`SO_PEERCRED`), its unit from `/proc/<pid>/cgroup`
+  (the first part of the path below the slices; `unit_of_peer`), and refuses
+  an uploaded plugin's id from any unit but its own
+  `gexis-uploaded-<kind>@<id>.service`, and any other id from a unit that
+  runs a plugin (an uploaded one's, or one a manifest names). A shipped
+  plugin may connect from any unit that runs no plugin (AirPlay's adapter,
+  `gexis-airplay.service`, beside `gexis-shairport-sync.service`, which its
+  manifest names). The daemon passes `peer_unit=unit_of_peer`; without it
+  (tests of the rest) nothing is checked.
 - **Renderer adapter** (`adapters/plugin.py`, ADR-0089): turns a renderer's
-  `hello` into `Capabilities` (refusing unknown controls or ladder keys) and
-  implements every `Adapter` method as "send this command and await `ok`".
+  `hello` into `Capabilities` (refusing unknown controls or ladder keys, and
+  a ladder wait that is not a finite number of seconds from 0 to 20,
+  ADR-0199 C1) and implements every `Adapter` method as "send this command
+  and await `ok`".
 - **Covers as bytes** (`plugin_artwork.py`, ADR-0167 T9): a plugin's
   `artwork` event (a JPEG or PNG in base64, at most 1 MiB); the last two per
   plugin are kept in memory and served at `/plugins/<id>/artwork/<key>`, the
@@ -733,7 +753,15 @@ pieces in code:
 - **Uploaded plugins** (`uploads.py`, ADR-0106): a checked `.tar.gz`
   installed under `/var/lib/gexis/plugins/<id>/<version>/` and run by the
   sandboxed template units `gexis-uploaded-{renderer,service}@<id>.service`.
-  An uploaded id may never shadow a shipped one.
+  An uploaded id may never shadow a shipped one. An upload is streamed to
+  a file in `/var/lib/gexis/plugin-upload/` (root's only), one at a time - a
+  second while one is under way is a 409 - and the file goes once it is
+  checked and installed (ADR-0199 C3). `check` reads the archive to its end
+  first, so a damaged or cut-short one (gzip's CRC) is refused with that
+  reason (C4); it refuses a `plugin.json` over 64 KB (C3), the version
+  `current` (the link install keeps, C6) and any `enabled_row` (C7: an
+  uploaded plugin's switch is always its own `<id>.enabled`; one installed
+  before is read without it).
 - **The plugin catalogue** (`plugin_catalogue.py`, ADR-0168): other
   authors' plugins, listed in `gcarstoiu/gexis-plugins`. The core reads
   `catalogue.json` and the signature of its serial (`catalogue-<serial>.json.sig`,
@@ -741,8 +769,11 @@ pieces in code:
   repository's release `index` a minute after it starts, then daily, and
   when *Add plugins* asks
   (`?refresh=1`, at most every 15 minutes); verifies it with `gpgv` against
-  `/usr/share/gexis/keys/gexis-catalogue.gpg`, refuses a serial lower than
-  one accepted, and keeps the last good read in `/var/lib/gexis/catalogue/`.
+  `/usr/share/gexis/keys/gexis-catalogue.gpg` - nothing but its serial is
+  read before that, to find the signature (ADR-0199 C8) - refuses a serial
+  lower than one accepted, and keeps the last good read in
+  `/var/lib/gexis/catalogue/`. The background reads log any error and go on
+  at the next planned read (C8).
   Installing downloads the version offered to this player (its contract,
   its lowest release), refuses an archive that is not the listed one (size,
   sha256), and installs it as an upload (`uploads.install`), recording
@@ -790,7 +821,9 @@ pieces in code:
   `DevicePolicy=closed`, `DeviceAllow=` the devices' groups, the devices'
   `SupplementaryGroups`), removes the rest, reloads systemd and restarts a
   unit whose grant changed (systemd started it at boot without one). Our udev
-  rule `60-gexis-plugins.rules` gives raw USB and HID to `plugdev`.
+  rule `60-gexis-plugins.rules` gives raw USB and HID to `gexis-usb`, a group
+  gexis-core's postinst makes and adds nobody to - not `plugdev`, which the
+  screen's user `pi` is in (ADR-0199 D7).
 - **The Lyrion Server's network shares** (`lyrion_shares.py`, the
   `lyrion-server.shares` list row): each SMB or NFS share is mounted
   read-only under `/mnt/gexis-shares/`, with a 30 s limit per mount. One
@@ -860,7 +893,7 @@ sequenceDiagram
   participant ST as StateStore
   P->>S: connect /run/gexis/plugins.sock
   P->>S: {"t":"hello","contract":1,"id":…,"kind":"renderer","capabilities":…}
-  S->>S: check contract, manifest exists, not already connected,<br/>kind and unit match the manifest
+  S->>S: check contract, manifest exists, the connecting unit runs it,<br/>not already connected, kind and unit match the manifest
   alt any check fails
     S-->>P: {"t":"refused","reason":…} and close
   else renderer
@@ -868,7 +901,8 @@ sequenceDiagram
     M->>M: PluginAdapter(session) (may raise and refuse)
     M->>A: register(adapter)
     M->>ST: add_renderer, set_available(true)
-    S-->>P: {"t":"welcome","contract":1,"settings":{…}}
+    S-->>P: {"t":"welcome","contract":1,"app_level":true,"start_held":true,"settings":{…}}
+    S->>P: {"t":"output","id":1,"fixed":…}
   end
   P->>S: {"t":"metadata",…} / {"t":"acquire"}
   S->>M: on_event
@@ -880,11 +914,16 @@ sequenceDiagram
 ```
 
 A `service` plugin gets the same handshake and `welcome` with its settings but
-no adapter and no arbitration; it may still send `row` reports. Events a
-plugin may send: `acquire`, `release`, `available`, `metadata`, `queue`,
-`volume`, `row`. Commands the core sends, each answered once with `ok` or
-`error` within 10 s: `release`, `signal_stop`, `device_freed`,
-`restart_after_release`, `activate`, `transport`, `set_volume`, `setting`.
+no adapter and no arbitration; it may still send `row` reports. `welcome`
+also carries `app_level` (ADR-0193) and `start_held` (ADR-0194). Events a
+plugin may send (`EVENTS`): `acquire`, `release`, `available`, `metadata`,
+`queue`, `volume`, `row`, `announce` (ADR-0142, `announce.py`), `artwork`
+(ADR-0167), `software` (ADR-0174) and `library` (ADR-0184); any other is
+logged and ignored, with nothing sent back. Commands the core sends, each
+answered once with `ok` or `error` within 10 s: `release`, `signal_stop`,
+`device_freed`, `restart_after_release`, `activate`, `transport`,
+`set_volume`, `setting`, and `output` (whether the output is Fixed, at
+connection and at each change; ADR-0137).
 
 ## Where state lives on disk
 
@@ -901,6 +940,7 @@ plugin may send: `acquire`, `release`, `available`, `metadata`, `queue`,
 | `/dev/shm/evometer.gexis.*`, `/dev/shm/evotap.demand` | The visualiser's tap: evotap's rings, written inside the renderer, and what the skin on show asks it to measure (ADR-0195) |
 | `/usr/share/gexis/plugins/` | Shipped plugin manifests |
 | `/var/lib/gexis/plugins/` | Uploaded plugins, those from the catalogue included |
+| `/var/lib/gexis/plugin-upload/` | The upload under way, while it is checked and installed (ADR-0199 C3) |
 | `/var/lib/gexis/catalogue/` | The plugin catalogue's last good read, its signature and serial |
 
 ## Display standby (ADR-0135)
@@ -1037,7 +1077,9 @@ Each player announces `_gexis._tcp` on port 8090
 share's). `players.py`: `Players.watch()` (started with the core) runs
 `avahi-browse -rpt _gexis._tcp` every 30 s, keeps one resolved IPv4 entry per
 host (`parse_browse`, this player left out by hostname) and asks each `GET
-/player/status` (2 s); `/players` answers from that, in about 10 ms where a
+/player/status` (2 s); an answer that is not an object, or not in the shape
+the group reads (`group.well_formed`), is left out (ADR-0199 B7), as is a
+member's `/state` that is not an object; `/players` answers from that, in about 10 ms where a
 search on request took 1.1 s (measured on sofapi, 2026-10-11). The phone
 remembers the last list (`localStorage`), so the button shows at once.
 `/players?fresh=1`, sent when a list opens (the phone's menu, the panel's
@@ -1056,7 +1098,7 @@ leaves one found unanswered, each player that answered is asked for its
 own `/players` (`Players._through`), and a player one of them reached
 itself is listed with `via`, that player's name - one hop, never one it
 had through a third, never this player (`_is_me`: its token, or its
-board's id or name, as another's list can be older than this core's start). It gets no address, so the group neither follows,
+board's id or name, as another's list can be older than this core's start), and only with an http(s) `url`, since the phone draws it as a link (ADR-0199 E5). It gets no address, so the group neither follows,
 joins nor tells it (`status_of` and `on_refresh` leave it out), and the
 screens give it no Join (`joinable`, `canEnter`) and end its status
 *Can't group from here* (`CANT_GROUP`). The lists are in alphabetical order, the group
@@ -1126,7 +1168,10 @@ phone only.
   the lead once that source's transport is *playing* (a source that only
   came up active, as Lyrion does at a core's start, never leads). A
   member's own source still active after another leads is stopped
-  (`_settle`), unless it is Lyrion playing in the group's own sync.
+  (`_settle`), unless it is Lyrion in the group's own sync - and that too
+  once the leader plays another source and Lyrion here plays nothing: the
+  leader's release paused the sync and switched only its own player off
+  (ADR-0198 F13).
 - **The members' states, live** (`group.Peers`): one WebSocket to each other
   member's `/state`. From them: each member's level, mute and Fixed for the
   group volume, who is reachable (C2: the leader gone, the group is
@@ -1146,9 +1191,23 @@ phone only.
 - **Lyrion's syncs are groups** (decision 10): the LMS adapter reports its
   player's `sync_master` and `sync_slaves` from the status push; a sync seen
   that was not ours (6 s after our own commands are ours) groups the Gexis
-  players synced (Lyrion's master acts), and a player unsynced there leaves.
+  players synced (Lyrion's master acts), and a player unsynced there leaves,
+  unless the leader's view says its chain is `all` (C3): then the unsync
+  was the leader's, made before this player's own round moved it, and the
+  player takes that chain (ADR-0198 F14; the leader publishes its view
+  before it unsyncs). The other way, a sync with the leader's player while
+  this player is on `all` and the leader's view says `but-lyrion` takes
+  that chain too (ADR-0199 B10; the leader publishes before it syncs).
+- **The chain** (`_chain_for`): `but-lyrion` where every member reports
+  one Lyrion server, else `all`. A member not heard this round, or whose
+  Lyrion player is not found yet (Squeezelite not yet connected after a
+  start, for up to a minute), keeps the chain as it is: unknown, not absent
+  (ADR-0198 F16) - on a member, the leader's chain where its view says one
+  (ADR-0199 B10).
 - `/state` carries the group as `group` (`group.view`); `/player/status` adds
   `multiroom` (the group API's version: a player without it cannot be
   joined), `port`, `group` (id, revision, leader, members' names), `lyrion`
-  (its server's id and its player's) and its `volume` and `fixed`.
+  (its server's id and its player's, both null while its player is not
+  found yet; null with Lyrion off) and its `volume` and `fixed`. The
+  leader's `group` view also carries the stream's `rate` and its `chain`.
 

@@ -263,3 +263,37 @@ async def test_a_change_of_volume_type_moves_the_give_back_with_the_control(card
     assert give_back() == given
     assert card.values[outputs.SOFTVOL_CONTROL] == soft.raw(-20.0) + given.steps
     assert card.values["DAC"] == DAC.top
+
+
+async def test_a_walk_beside_a_ramp_ends_at_the_ramps_target(card, monkeypatch):
+    """ADR-0199 A1: a walk's step taken while the ramp's last write is on its
+    way wrote the level before it, and landed after it - the control left a
+    step short, and taken for our own."""
+    import threading
+
+    held, release, seen = threading.Event(), threading.Event(), []
+    first = GiveBack("DAC", 6.0, DAC)
+    then = GiveBack("DAC", 5.5, DAC)                 # one step: no pause
+
+    def write(mixer, value):
+        seen.append(value)
+        if len(seen) == 4:                           # 101, 102, 103, then 104
+            held.set()
+            release.wait(5)
+        card.values[mixer._control] = value
+        return True
+
+    monkeypatch.setattr(vol._Mixer, "set", write)
+    monkeypatch.setattr(vol, "_keep_held", lambda control, db: None)
+    set_give_back(first)
+    bridge = VolumeBridge("DAC", FakeSpotify(), get_active_renderer=lambda: None)
+    bridge._last_written = 100
+    ramp = asyncio.ensure_future(bridge.write_hardware(104))
+    await asyncio.to_thread(held.wait, 5)
+    walk = asyncio.ensure_future(bridge.give_back(then))
+    for _ in range(5):
+        await asyncio.sleep(0)
+    release.set()
+    await asyncio.gather(ramp, walk)
+    assert card.values["DAC"] == to_control(104, then)
+    assert bridge._last_written == 104

@@ -768,3 +768,40 @@ Confirmed by George, 2026-12-06, [ADR-0162](0162-a-simple-equaliser.md) (amended
 | Setting | Mark | Notes |
 |---|---|---|
 | Equaliser margin | [N] | `eq_margin`, under Audio: how much more than the curve's highest point the stage lowers whenever a filter is in it; 0-6 dB in 0.5 dB steps, 3 by default. A hidden setting: not shown in Settings, changed through the API, kept in backups; the core restarts to use a new value |
+
+### Appended 2026-12-13 — balance and a fuller equaliser
+
+Confirmed by George, 2026-12-13, [ADR-0197](0197-balance-and-a-fuller-equaliser.md) C5, C7 and C8:
+
+| Setting | Mark | Notes |
+|---|---|---|
+| Balance | [N] | `balance`, under Audio, kept for each output and in backups; *Centre* by default, up to 12 dB off on either side in 0.5 dB steps (the far side turned down) |
+| Loudness | [N] | `loudness`, under Audio, on or off, kept for each output and in backups; off by default; hidden, and not heard, under Fixed volume |
+| Crossfeed | [N] | `crossfeed`, under Audio, *Off*, *Light*, *Medium* or *Strong*, kept for each output and in backups; *Off* by default |
+| ~~Loudness's strength~~ | replaced | **Replaced 2026-12-14** by *Loudness starts below* and *Loudness strength* (below; ADR-0197 G8, George). Before: none at −10 dB and above on the volume's dB scale, all of it at −30 dB and below: +7 dB at 70 Hz, +4 dB at 3.5 kHz (to be tuned by ear) |
+| Your equaliser settings: their kind | [N] | Each of the ten is *ten bands* or *parametric* (up to twelve free bands a side); a headphone profile taken from OPRA is saved as one of them |
+
+### Appended 2026-12-14 — loudness's start and strength
+
+Confirmed by George, 2026-12-14, [ADR-0197](0197-balance-and-a-fuller-equaliser.md) G8 (they replace the fixed row above):
+
+| Setting | Mark | Notes |
+|---|---|---|
+| Loudness starts below | [N] | `loudness_start`, under Audio, kept for each output and in backups: the volume, in per cent of the slider, at and above which loudness adds nothing; all of it 20 dB lower. 10-100 in steps of 1, 65 by default (about −10 dB on the shipped curve). Its sheet's *Use the volume now* takes the volume playing. Shown while Loudness is on and the volume is not Fixed |
+| Loudness strength | [N] | `loudness_strength`, under Audio, kept for each output and in backups: the bass added at its fullest, 1-10 dB in 0.5 dB steps, 7 by default; the treble rises with it at 4/7. Shown while Loudness is on and the volume is not Fixed |
+
+### Appended 2026-12-16 — a member's Lyrion player not found yet
+
+Confirmed by George, 2026-12-16, [ADR-0198](0198-fixes-from-the-full-check.md) F16:
+
+| Setting | Mark | Notes |
+|---|---|---|
+| A Lyrion player not found yet | [H] | 60 s (`LYRION_FIND_S`): after a start, a player whose Lyrion is on but whose own player Lyrion has not found yet counts as unknown, not absent, and leaves the group's chain as it is; past that, it counts as having no Lyrion |
+
+### Appended 2026-12-16 — loudness's strength to 20 dB
+
+Confirmed by George, 2026-12-16, [ADR-0197](0197-balance-and-a-fuller-equaliser.md) G12 (it widens the row above):
+
+| Setting | Mark | Notes |
+|---|---|---|
+| Loudness strength | [N] | `loudness_strength`: 1-20 dB in 0.5 dB steps, 7 by default; 20 dB is CamillaDSP 4.1.3's own most for its Loudness filter. The drawer's, the bars' and the phone's slider go *Off* to 20 dB |

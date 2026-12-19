@@ -127,6 +127,8 @@ class Shares:
         # added that holds it is enough (Lyrion would read it twice); one it
         # holds goes, as with USB folders.
         address = address.rstrip("/")
+        if which == "nfs" and address.endswith(":"):
+            address += "/"  # ADR-0199 D1: the server's root export, as given
         for share in self.all():
             if share["address"] != address and holds(share["address"], address):
                 raise ValueError(f"nothing more: it is in {label(share['address'])[0]}, which Lyrion reads already")

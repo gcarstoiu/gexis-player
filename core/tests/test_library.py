@@ -96,6 +96,8 @@ class FakeLms:
         self.albums = list(ALBUMS)
         self.artists = list(ARTISTS)
         self.genres = {}
+        #: The player's queue, as `status <start> <count>` reads it.
+        self.queue = [5001, 5002, 5001, 5002, 5001]
 
     async def __call__(self, command, player=""):
         self.commands.append(list(command))
@@ -140,6 +142,10 @@ class FakeLms:
             return {}
         if what == "playlist" and command[1] in ("shuffle", "index", "delete", "clear"):
             return {}
+        if what == "status":
+            start, count = int(command[1]), int(command[2])
+            return {"playlist_loop": [{"playlist index": n, "id": t}
+                                      for n, t in enumerate(self.queue)][start:start + count]}
         if what == "playlists" and command[1] == "tracks":
             pid = int(next(a for a in args if a.startswith("playlist_id:")).split(":")[1])
             tracks = TRACKS if pid == 900 else []
@@ -967,6 +973,58 @@ async def test_the_rail_removes_a_position(lms):
     await _lib().act("queue", 2, "remove")
 
     assert lms.commands[-1] == ["playlist", "delete", 2]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("action, command", [("remove", "delete"), ("play", "index")])
+async def test_a_row_named_by_its_track_is_acted_on_only_where_it_still_is(lms, action, command):
+    """ADR-0199 E2: a second Remove sent before the first one's update
+    arrived named a position the next track had moved into."""
+    lms.queue = [5001, 5002, 5001]
+    result = await _lib().act("queue", 1, action, track_id="5002")
+    assert lms.commands[-1] == ["playlist", command, 1] and result == {"index": 1}
+
+    lms.queue = [5001, 5001]
+    sent = len(lms.commands)
+    with pytest.raises(NotFound):
+        await _lib().act("queue", 1, action, track_id="5002")
+    with pytest.raises(NotFound):
+        await _lib().act("queue", 2, action, track_id="5001")
+    assert not [c for c in lms.commands[sent:] if c[0] == "playlist"]
+
+
+@pytest.mark.asyncio
+async def test_two_removes_at_once_take_only_the_row_s_track(lms, monkeypatch):
+    """Review of ADR-0199 E2 (2026-12-17): a double press landing within one
+    round trip to Lyrion - both checks passed before either delete - took
+    the next track too."""
+    class Slow:
+        async def __call__(self, command, player=""):
+            await asyncio.sleep(0.01)
+            if command[:2] == ["playlist", "delete"]:
+                del lms.queue[int(command[2])]
+            return await lms(command, player)
+
+    monkeypatch.setattr(LmsLibrary, "_rpc", Slow())
+    lms.queue = [5001, 5002, 5003]
+    lib = _lib()
+    results = await asyncio.gather(lib.act("queue", 1, "remove", track_id="5002"),
+                                   lib.act("queue", 1, "remove", track_id="5002"), return_exceptions=True)
+    assert lms.queue == [5001, 5003]
+    assert sorted(type(r).__name__ for r in results) == ["NotFound", "dict"]
+
+
+@pytest.mark.asyncio
+async def test_the_route_passes_the_row_s_track_and_a_moved_one_is_not_found(lms):
+    lms.queue = [5001, 5001]
+    status, body = await _post("/library/action", _lib(),
+                               {"kind": "queue", "id": 1, "action": "remove", "track_id": "5002"})
+    assert status == 404 and "not found" in body["error"]
+    assert not [c for c in lms.commands if c[0] == "playlist"]
+
+    status, _ = await _post("/library/action", _lib(),
+                            {"kind": "queue", "id": 1, "action": "remove", "track_id": "5001"})
+    assert status == 200 and lms.commands[-1] == ["playlist", "delete", 1]
 
 
 @pytest.mark.asyncio

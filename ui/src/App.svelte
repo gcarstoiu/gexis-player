@@ -40,7 +40,7 @@
   import { loadSettings, settingValues, settingsDevice } from './lib/settings.js';
   import { theme } from './lib/theme.js';
   import { loadLibraryRoot } from './lib/library.js';
-  import { reportTouch, showPeppy, reportPainted, reportShown, requestDashboard, hidePage } from './lib/state.js';
+  import { reportTouch, showPeppy, reportPainted, reportShown, reopened, requestDashboard, hidePage } from './lib/state.js';
   import { components } from './lib/state.js';
   import { lyricsAsk, lyricsShown } from './lib/panelView.js';
   import { lyricsOnScreen } from './lib/enrichment.js';
@@ -366,11 +366,14 @@
   //: reloads must not replay it). Hiding it is attention like a touch, so
   //: the countdown restarts from that moment (George: "Timers would restart
   //: from that point").
+  //: Known by number and time (ADR-0199 E1): a core that restarted numbers
+  //: its asks from 1 again.
   let appliedIdleAsk = null;
   $effect(() => {
     const ask = $panel.idle_request;
-    if (surface !== 'panel' || !ask || ask.seq === appliedIdleAsk) return;
-    appliedIdleAsk = ask.seq;
+    const asked = ask && `${ask.seq}@${ask.at}`;
+    if (surface !== 'panel' || !ask || asked === appliedIdleAsk) return;
+    appliedIdleAsk = asked;
     if (ask.at && Date.now() / 1000 - ask.at > 60) return;
     untrack(() => {
       idle = ask.show && idleOn;
@@ -391,9 +394,12 @@
   });
 
   //: ...and says whether its idle screen is up, so the phone's toggle shows
-  //: what is on the glass, whatever changed it.
+  //: what is on the glass, whatever changed it. Said again, as the two
+  //: below are, when the socket opens after losing the core: one that
+  //: restarted has forgotten them (ADR-0199 E1).
   $effect(() => {
     const shown = idle;
+    void $reopened;
     if (surface !== 'panel') return;
     reportShown({ idle: shown }).catch(() => {});
   });
@@ -409,8 +415,9 @@
   let libraryHome = $state(0);
   $effect(() => {
     const ask = $panel.view_request;
-    if (surface !== 'panel' || !ask || ask.seq === appliedViewAsk) return;
-    appliedViewAsk = ask.seq;
+    const asked = ask && `${ask.seq}@${ask.at}`;
+    if (surface !== 'panel' || !ask || asked === appliedViewAsk) return;
+    appliedViewAsk = asked;
     if (ask.at && Date.now() / 1000 - ask.at > 60) return;
     untrack(() => {
       idle = false;
@@ -452,8 +459,9 @@
   let reportedNow = null;
   $effect(() => {
     const showing = !!$active && !libraryOpen && !settingsOpen && !eqOpen && !roomOpen && !radioShown && !waitingOpen && !idle;
-    if (surface !== 'panel' || showing === reportedNow) return;
-    reportedNow = showing;
+    const said = `${$reopened}:${showing}`;
+    if (surface !== 'panel' || said === reportedNow) return;
+    reportedNow = said;
     reportShown({ now: showing }).catch(() => (reportedNow = null));
   });
 
@@ -464,8 +472,9 @@
     const showing =
       $lyricsShown && !!$active && !libraryOpen && !settingsOpen && !eqOpen && !roomOpen && !radioShown && !idle && !$panel.visualiser;
     // The state this reads arrives every second; the core hears a change.
-    if (surface !== 'panel' || showing === reportedLyrics) return;
-    reportedLyrics = showing;
+    const said = `${$reopened}:${showing}`;
+    if (surface !== 'panel' || said === reportedLyrics) return;
+    reportedLyrics = said;
     reportShown({ lyrics: showing })
       // ADR-0184, fourth step: the Plex library's lyrics are asked for only
       // while they are on screen - once the core has heard, ask again.

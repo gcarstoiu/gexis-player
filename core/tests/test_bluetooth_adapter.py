@@ -337,6 +337,69 @@ def test_interfaces_removed_ignores_an_unrelated_interface():
     assert adapter._connected_device_path == "/org/bluez/hci0/dev_XX"
 
 
+def test_a_source_with_no_player_is_let_go_when_its_transport_goes():
+    """ADR-0199 B2: a transmitter (a TV's, a turntable's) exposes no
+    MediaPlayer1; it takes the device on its transport and is let go when
+    that goes."""
+    adapter = BluetoothAdapter()
+    received = []
+    adapter.on_metadata_change(received.append)
+    acquired, released = [], []
+    transport = "/org/bluez/hci0/dev_XX/sep1/fd0"
+
+    adapter._handle_interfaces_added(transport, {MEDIA_TRANSPORT_IFACE: {"Codec": Variant("y", 0)}},
+                                     lambda: acquired.append(None))
+    assert acquired == [None] and received[-1].codec == "SBC"
+    adapter._handle_interfaces_removed(transport, {MEDIA_TRANSPORT_IFACE: {}}, lambda: released.append(None))
+
+    assert released == [None]
+    assert adapter._connected_device_path is None
+    assert received[-1].codec is None
+
+
+@pytest.mark.asyncio
+async def test_a_phones_transport_going_leaves_the_release_to_its_player():
+    """ADR-0199 B2: with a MediaPlayer1, the transport going (a stream
+    reopened, a codec renegotiated) is not the phone leaving."""
+    adapter = BluetoothAdapter()
+
+    async def no_dbus(path, on_acquire=None):
+        return None
+
+    adapter._attach_media_player = no_dbus
+    released = []
+    adapter._handle_interfaces_added("/org/bluez/hci0/dev_XX/player0", {MEDIA_PLAYER_IFACE: {}}, lambda: None)
+    adapter._handle_interfaces_added("/org/bluez/hci0/dev_XX/fd0", {MEDIA_TRANSPORT_IFACE: {}}, lambda: None)
+    adapter._handle_interfaces_removed("/org/bluez/hci0/dev_XX/fd0", {MEDIA_TRANSPORT_IFACE: {}},
+                                       lambda: released.append(None))
+    assert released == []
+    assert adapter._connected_device_path == "/org/bluez/hci0/dev_XX"
+    adapter._handle_interfaces_removed("/org/bluez/hci0/dev_XX/player0", {MEDIA_PLAYER_IFACE: {}},
+                                       lambda: released.append(None))
+    assert released == [None]
+
+
+@pytest.mark.asyncio
+async def test_a_transmitter_is_let_go_while_a_phones_player_is_known():
+    """Review of ADR-0199 B2 (2026-12-17): a phone with a player and a
+    transmitter connected together; the transmitter took the device, and
+    its transport going lets it go though the phone's player is known."""
+    adapter = BluetoothAdapter()
+
+    async def no_dbus(path, on_acquire=None):
+        return None
+
+    adapter._attach_media_player = no_dbus
+    released = []
+    adapter._handle_interfaces_added("/org/bluez/hci0/dev_AA/player0", {MEDIA_PLAYER_IFACE: {}}, lambda: None)
+    adapter._handle_interfaces_added("/org/bluez/hci0/dev_TT/sep1/fd0", {MEDIA_TRANSPORT_IFACE: {}}, lambda: None)
+    assert adapter._connected_device_path == "/org/bluez/hci0/dev_TT"
+    adapter._handle_interfaces_removed("/org/bluez/hci0/dev_TT/sep1/fd0", {MEDIA_TRANSPORT_IFACE: {}},
+                                       lambda: released.append(None))
+    assert released == [None]
+    assert adapter._connected_device_path is None
+
+
 @pytest.mark.asyncio
 async def test_attach_media_player_ignores_a_signal_for_another_interface():
     adapter = BluetoothAdapter()
@@ -525,3 +588,89 @@ def test_a_player_with_no_status_does_not_acquire():
     adapter._acquire_if_already_playing({}, lambda: acquired.append(True))
 
     assert acquired == []
+
+
+# --- ADR-0198 F6: which phone plays, for the volume to follow it -------------
+
+@pytest.mark.asyncio
+async def test_which_phone_plays_is_told_as_its_status_changes():
+    adapter = BluetoothAdapter()
+    adapter._bus = _FakeBus()
+    told = []
+    adapter.on_playing(lambda device, playing: told.append((device, playing)))
+    await adapter._attach_media_player("/org/bluez/hci0/dev_XX/player0")
+    callback = adapter._bus.proxy.interfaces[PROPERTIES_IFACE].callback
+    callback(MEDIA_PLAYER_IFACE, {"Status": Variant("s", "playing")}, [])
+    callback(MEDIA_PLAYER_IFACE, {"Position": Variant("u", 1000)}, [])
+    callback(MEDIA_PLAYER_IFACE, {"Status": Variant("s", "paused")}, [])
+    assert told == [("/org/bluez/hci0/dev_XX", True), ("/org/bluez/hci0/dev_XX", False)]
+
+
+@pytest.mark.asyncio
+async def test_a_phone_that_connects_says_whether_it_plays():
+    adapter = BluetoothAdapter()
+    told = []
+    adapter.on_playing(lambda device, playing: told.append((device, playing)))
+    adapter._handle_interfaces_added("/org/bluez/hci0/dev_YY/player0",
+                                     {MEDIA_PLAYER_IFACE: _player_props("playing")}, lambda: None)
+    await asyncio.sleep(0)
+    assert told == [("/org/bluez/hci0/dev_YY", True)]
+
+
+class _SystemBus:
+    """As much of the system bus as `_watch` uses; `fail` as when bluetoothd
+    is not there."""
+
+    def __init__(self, fail=False):
+        self.fail = fail
+        self.connected = True
+
+    async def connect(self):
+        return self
+
+    async def introspect(self, _service, _path):
+        if self.fail:
+            raise RuntimeError("org.freedesktop.DBus.Error.ServiceUnknown")
+
+    def get_proxy_object(self, _service, _path, _introspection):
+        return self
+
+    def get_interface(self, _name):
+        return self
+
+    def on_interfaces_added(self, _callback):
+        pass
+
+    def on_interfaces_removed(self, _callback):
+        pass
+
+    async def call_get_managed_objects(self):
+        return {}
+
+    async def wait_for_disconnect(self):
+        await asyncio.Event().wait()
+
+    def disconnect(self):
+        self.connected = False
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fail", [True, False])
+async def test_the_watchs_connection_closes_when_the_watch_ends(monkeypatch, fail):
+    """ADR-0199 B5: failed (a retry every 5 s while bluetoothd is away), or
+    cancelled with the source switched off - its handlers then gone too."""
+    from gexis_core.adapters import bluetooth
+
+    bus = _SystemBus(fail)
+    monkeypatch.setattr(bluetooth, "MessageBus", lambda bus_type=None: bus)
+    adapter = BluetoothAdapter()
+    task = asyncio.ensure_future(adapter._watch(lambda: None, lambda: None))
+    for _ in range(5):
+        await asyncio.sleep(0)
+    if not fail:
+        assert bus.connected
+        task.cancel()
+    with pytest.raises(RuntimeError if fail else asyncio.CancelledError):
+        await task
+    assert not bus.connected
+    assert adapter._bus is None

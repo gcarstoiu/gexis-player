@@ -49,8 +49,16 @@ class FakeNM:
             if self.hotspot_rc == 0:
                 self.profiles.add(sn.PROFILE)
             return self.hotspot_rc, "", "" if self.hotspot_rc == 0 else "Error: no AP mode"
+        if args[:3] == ("connection", "delete", "uuid"):
+            name = args[3].removeprefix("uuid-")
+            self.profiles.discard(name)
+            self.saved = {s: n for s, n in self.saved.items() if n != name}
+            return 0, "", ""
         if args[:2] == ("connection", "delete"):
             self.profiles.discard(args[2])
+            return 0, "", ""
+        if args[:2] == ("connection", "add"):
+            self.profiles.add(args[args.index("con-name") + 1])
             return 0, "", ""
         if args[:3] == ("connection", "up", sn.PROFILE):
             # The setup network brought up again as WPA2 only: not a join.
@@ -64,6 +72,14 @@ class FakeNM:
     async def unblock(self):
         self.unblocked += 1
         self.calls.append(("rfkill", "unblock", "wifi"))
+
+    #: ADR-0198 F20: whether every service but setup is closed to the setup
+    #: network; None until asked.
+    only_setup = None
+
+    async def setup_only(self, on):
+        self.only_setup = on
+        self.calls.append(("setup-only", on))
 
     def did(self, *prefix):
         return [c for c in self.calls if c[: len(prefix)] == prefix]
@@ -106,8 +122,9 @@ def setup(tmp_path, nm, *, panel=True, carrier=False, stations=0, trial=None, sc
         unblock=nm.unblock, password_file=tmp_path / "setup-password",
         screen_kept=lambda: screen_kept, headless=lambda: headless,
     )
-    # Never the build machine's own radios.
+    # Never the build machine's own radios, nor its systemd.
     net._rfkill = tmp_path / "no-rfkill"
+    net._setup_only = nm.setup_only
     return net, clock
 
 
@@ -938,3 +955,112 @@ def test_the_channel_and_countdown_show_only_while_the_network_is_open(tmp_path)
     assert net.status()["channel"] is None and net.status()["rotate_at"] is None
     net._state = "open"
     assert net.status()["channel"] == 6 and net.status()["rotate_at"] == 1_120.0
+
+
+# -- ADR-0198 F20: the setup network reaches only setup ---------------------
+
+
+def test_every_service_but_setup_is_closed_to_the_setup_network_while_it_is_up(tmp_path):
+    nm = FakeNM(devices=NOTHING)
+    net, _ = setup(tmp_path, nm)
+    run(net.open())
+    hotspot = nm.calls.index(next(c for c in nm.calls if c[:3] == ("device", "wifi", "hotspot")))
+    assert ("setup-only", True) in nm.calls[:hotspot], "closed before anyone can join"
+    assert nm.only_setup is True
+    run(net.close())
+    assert nm.only_setup is False
+
+
+def test_a_setup_network_that_did_not_come_up_leaves_nothing_closed(tmp_path):
+    nm = FakeNM(devices=NOTHING, hotspot_rc=10)
+    net, _ = setup(tmp_path, nm)
+    run(net.open())
+    assert net.status()["network"] == "failed" and nm.only_setup is False
+
+
+class _ChannelRefused(FakeNM):
+    async def __call__(self, *args, timeout=None):
+        if args[:3] == ("connection", "up", sn.PROFILE):
+            self.calls.append(args)
+            return 4, "", "Error: no AP mode"
+        return await super().__call__(*args, timeout=timeout)
+
+
+def test_a_channel_that_did_not_come_back_leaves_nothing_closed(tmp_path):
+    nm = _ChannelRefused(devices=NOTHING)
+    net, _ = setup(tmp_path, nm)
+    net._state, net._channel_now, nm.only_setup = "open", 6, True
+    run(net._rotate())
+    assert net.status()["network"] == "failed" and nm.only_setup is False
+
+
+def test_a_start_opens_what_a_stopped_core_left_closed(tmp_path):
+    nm = FakeNM(devices=WIFI_UP, saved={"Home": "preconfigured"})
+    nm.only_setup = True
+    net, _ = setup(tmp_path, nm)
+    run(net.run())
+    assert net.status()["network"] == "online" and nm.only_setup is False
+
+
+def test_the_setup_network_carries_no_ipv6(tmp_path):
+    """Its IPv4 range is what the services are closed to; the setup page is
+    reached at `ADDRESS`."""
+    nm = FakeNM(devices=NOTHING)
+    net, _ = setup(tmp_path, nm)
+    run(net.open())
+    off = nm.calls.index(("connection", "modify", sn.PROFILE, "ipv6.method", "disabled"))
+    assert off < nm.calls.index(("connection", "up", sn.PROFILE))
+
+
+def test_the_deny_is_on_every_service_and_only_its_own():
+    """system.slice holds no list of its own, so emptying it takes nothing
+    else away; set again, it is emptied first so it never grows."""
+    head = ["systemctl", "--no-ask-password", "set-property", "--runtime", "system.slice", "IPAddressDeny="]
+    assert sn.setup_only_command(True) == head + [f"IPAddressDeny={sn.SETUP_RANGE}"]
+    assert sn.setup_only_command(False) == head
+
+
+def test_only_the_setup_page_and_networkmanager_are_let_through():
+    """The core serves the setup page; NetworkManager's dnsmasq gives the
+    phone its address and answers its DNS."""
+    import ipaddress
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    files = root / "image/stage-gexis/03-core/files"
+    assert ipaddress.ip_address(sn.ADDRESS) in ipaddress.ip_network(sn.SETUP_RANGE)
+    allow = f"IPAddressAllow={sn.SETUP_RANGE}\n"
+    assert allow in (files / "gexis-core.service").read_text()
+    assert allow in (files / "gexis-setup-network.conf").read_text()
+    build = (root / "packaging/core/build.sh").read_text()
+    assert "/usr/lib/systemd/system/NetworkManager.service.d/gexis-setup-network.conf" in build
+
+
+def test_a_join_from_setup_changes_only_the_profile_it_made(tmp_path):
+    """ADR-0199 D4: a network typed with the name of another profile - the
+    image's "preconfigured", the cable's, or one Settings saved under the
+    network's own name - leaves that profile alone, joined or not."""
+    nm = FakeNM(devices=NOTHING, saved={"Home": "preconfigured", "Office": "Office"}, up_rc=4)
+    net, _ = setup(tmp_path, nm)
+    net._state = "open"
+
+    async def go(ssid):
+        return await net.join_new(ssid, "wrongpass", hold=True)
+    for typed in ("preconfigured", "Wired connection 1", "Office"):
+        joined, _ = run(go(typed))
+        assert not joined
+    deleted = [c for c in nm.did("connection", "delete") if c[2:] != (sn.PROFILE,)]
+    assert deleted and all(c[3].startswith("uuid-" + sn.join_profile("")) for c in deleted), deleted
+    assert nm.saved == {"Home": "preconfigured", "Office": "Office"}
+    assert not any(p.startswith(sn.join_profile("")) for p in nm.profiles), "a failed join keeps nothing"
+
+
+def test_a_second_join_from_setup_replaces_its_own_profile(tmp_path):
+    nm = FakeNM(devices=NOTHING)
+    net, _ = setup(tmp_path, nm)
+    for _ in range(2):
+        joined, _ = run(net.join_new("Home", "hunter22", hold=True))
+        assert joined
+    assert [p for p in nm.profiles if p != sn.PROFILE] == [sn.join_profile("Home")]
+    add = nm.did("connection", "add")[-1]
+    assert add[add.index("con-name") + 1] == sn.join_profile("Home") and add[add.index("ssid") + 1] == "Home"

@@ -52,8 +52,9 @@ exceptions: over HDMI the sound is not bit-perfect; with *Settings → Audio →
 Volume* on *Software* it is not bit-perfect below 100 %; and Plexamp lowers its
 volume inside its own software, so below 100 in the Plexamp app it is not
 bit-perfect either. With the equaliser, room correction or the speakers'
-alignment on, the sound is changed on purpose, so it is not bit-perfect;
-with all of them off, it is as before.
+alignment on - or *Balance* off centre, *Loudness* or *Crossfeed* on - the
+sound is changed on purpose, so it is not bit-perfect; with all of them off,
+it is as before.
 
 **Is there an equaliser?**
 Yes: *Settings → Audio → Equaliser*, and from the volume drawer, the bar's
@@ -61,7 +62,36 @@ tray or the button beside the phone's volume for a quick change. Ten bands from 
 16 kHz, presets (*Flat*, *Rock*, *Pop*, *Jazz*, *Classical*, *Electronic*,
 *Hip-hop*, *Acoustic*, *Vocal*, *Late night*) and up to ten of your own.
 Each output (the DAC, HDMI, optical) keeps its own setting, and it is off
-until switched on. Every source plays through it.
+until switched on. Every source plays through it. A setting of your own can
+also be **parametric**: up to 12 free bands - peaks and shelves at any
+frequency, gain and width - set for both sides together or each on its own.
+
+**Is there a balance control?**
+Yes: *Settings → Audio → Balance*, up to 12 dB quieter on one side, kept for
+each output. Turning it never makes the other side louder. Off centre, the
+sound is no longer bit-perfect. Room correction already matches the two
+speakers' level; balance is for a seat that is not in the middle. It adds
+to room correction's match, which its sheet names, for example *the right
+speaker down 1.5 dB*.
+
+**Can it correct my headphones?**
+Yes, from OPRA, Roon Labs' open database of headphone corrections (most of
+them fitted by AutoEQ): in the equaliser, **+ Headphone profile**, search for
+your model and add it. It becomes one of your settings, parametric, and can
+be changed like any other. For a more speaker-like stereo picture on
+headphones, *Settings → Audio → Crossfeed* (Light, Medium or Strong).
+
+**Is there a loudness control?**
+Yes: *Settings → Audio → Loudness* adds bass and treble as the volume goes
+down, as ears hear less of both when it is quiet, and nothing at high volume.
+It follows the player's volume, so it is not offered with *Volume* on
+*Fixed*. Where it starts and how strong it is are set under it (*Loudness
+starts below*, *Loudness strength*): play at the loudest you usually listen
+and use that volume as the start. It adds its full strength only 20 dB
+below the start, a share of it in between. It also has one slider, from
+*Off* to 20 dB, in the volume drawer, the bar's equaliser band and the phone's
+Loudness sheet. The *Late
+night* preset is a fixed version of the same idea.
 
 **Does the equaliser make the music quieter?**
 Not at most volumes. A band that rises would clip a loud passage, so the
@@ -219,7 +249,8 @@ progress when the time runs out keeps it up until it finishes.
 *Settings → Handoff → Reclaim Lyrion when a session ends* is on. When Spotify,
 Bluetooth or Plexamp stops, Lyrion then takes the player back. A phone that
 locks can end a Spotify session, so with this on, the player can switch to
-Lyrion without warning. It is off by default.
+Lyrion without warning. It is off by default. Lyrion switched off in its app,
+or a change of output or volume type, does not bring it back.
 
 **When Lyrion gets the player back, does it start playing again?**
 That is *Settings → Handoff → Restore transport on return*: *Play only if
@@ -326,14 +357,19 @@ of screens opens on its size. The layout follows the screen: *Standard* for
 ordinary screens, *Bar* for wide strip screens (such as the tested 1280 × 400 and 1480 × 320),
 which are turned to landscape. On the very first start, setup's own screens
 are already laid out for the attached screen; setup's Screen step then
-confirms it.
+confirms it. The same screen moved to the other HDMI port is moved there at
+the next start, once: if it is not kept, the player stays on the setting it
+went back to until a screen or port is chosen in *Settings → Display*.
 
 **My sound goes to a receiver over HDMI. What if the receiver is off?**
 When the HDMI port the sound goes to has nothing connected any more, the
 player plays through the headphone jack until the receiver is back, then
 returns to HDMI by itself. While the jack stands in it uses its own volume,
 never *Fixed*, so headphones are never at full level. *Settings → Audio →
-Output* says when this is happening.
+Output* says when this is happening. The same holds for a USB DAC or optical
+adapter that is switched off, unplugged or not found when the player starts:
+another output plays until it is back, on its own volume, starting no louder
+than the *Starting volume*.
 
 **Does the player play DSD?**
 Yes. DSD files from Lyrion play natively, unconverted, on a DAC that takes
@@ -535,8 +571,9 @@ player); *Artist pictures* from the
 library (while the Lyrion client is off they show the player's own instead);
 *Wallpapers online* from Pixabay (it needs a free key, entered under
 *Photo service and location*); *Wallpapers on device*, read from the player's Pictures share on the
-network; or *Black*. Pictures are
-placed by what they show, so faces, people and animals stay in view. The
+network (a camera's JPEG over 300 megapixels, larger than any camera takes, or
+another picture over 50 megapixels, is passed over); or *Black*. Pictures are placed by what they show, so faces, people
+and animals stay in view. The
 waiting screen (with the Lyrion client off) has its own *Background* under
 *Home screen*, chosen apart from the idle screen's.
 
@@ -735,7 +772,9 @@ says at which address it comes back.
 **What happens with a cable and Wi-Fi at the same time?**
 The cable wins. While a cable is plugged in, the Wi-Fi is off and its
 networks stay saved; unplug the cable and the Wi-Fi connects again by itself
-within about 10 seconds, at its own address. `gexis.local` (the player's name)
+within about 10 seconds, at its own address. If the cable stays plugged in
+but loses its address (the router no longer gives it one), the Wi-Fi
+connects again after about 30 seconds. `gexis.local` (the player's name)
 finds it either way.
 
 **Can the player have a fixed address on the cable?**
@@ -788,7 +827,9 @@ minutes; then, with a screen, it uses a password of its own, shown on that
 screen, and without one `gexis-setup`. There the page only asks for the Wi-Fi
 network to join, and once its own network is back the player returns to it
 within ten minutes. The phone's warning about no internet is expected: stay
-connected, as the setup page is served by the player itself.
+connected, as the setup page is served by the player itself. The setup
+network reaches the setup page and nothing else: the shares, Lyrion, Spotify,
+AirPlay, groups and plugins answer only on the home network.
 
 **My phone sees gexis-setup but cannot join it, or keeps dropping off it.**
 The setup network uses 2.4 GHz Wi-Fi, which is where the trouble usually
@@ -1027,7 +1068,9 @@ Soloist is not known yet.
 While the player is discoverable, pair from the phone's Bluetooth settings.
 By default a six-digit code appears on the screen to confirm (*Settings →
 Sources → Bluetooth → Pairing*), and the player is always discoverable
-(*Discoverable* also offers *3 min after boot* and *Off*).
+(*Discoverable* also offers *3 min after boot* and *Off*). A device with no
+screen or keypad shows no code: the panel asks for it by name the first time
+it plays.
 
 **A Bluetooth device will not pair again after being forgotten.**
 Forget it on both sides: in *Settings → Sources → Bluetooth → Trusted
@@ -1277,7 +1320,8 @@ The player shares its Pictures and Backups folders (and Music, with the
 Lyrion Server on). They appear under the player's name: in Finder's
 sidebar and Windows' network view, and in file managers that browse the
 local network, which show it in capitals. Or open
-`smb://<player>.local` directly.
+`smb://<player>.local` directly. The shares are on the home network only,
+never on the player's setup network.
 
 **How do I back up the player before re-flashing the card?**
 *Settings → System → Back up now* writes the settings, the library's
@@ -1305,8 +1349,8 @@ marks those *before an update*, and the player keeps only the newest three of
 them. Backups made with *Back up now*, copied into the Backups share, or left
 by an update of an earlier release are never deleted by the player; remove
 those that are no longer needed with *Forget* beside them under *Restore*. A backup carries the
-artist and lyrics information the player has stored, so it can be larger than
-the settings alone suggest.
+artist and lyrics information the player has stored, and room correction's
+earlier measurements, so it can be larger than the settings alone suggest.
 
 **How do I start the player over, without re-flashing the card?**
 *Settings → System → Reset to factory settings*, on the screen or a phone.
@@ -1370,9 +1414,9 @@ Open *Settings → System → Problem report* on a phone or computer on the same
 network. Say what happened and how often, then *Next*: the player prepares
 one file with its logs, versions, hardware and settings, ticking off each step
 as it goes; this takes up to a minute. Before the file is written, the player
-takes out addresses, network and device names, shares, accounts, keys, the
-weather location and the names of what you play, each replaced by a token such
-as `ip-3`. Then choose how to send it: *On GitHub* opens a report already
+takes out addresses, network and device names, shares, accounts, keys, USB
+devices' serial numbers, the weather location and the names of what you
+play, each replaced by a token such as `ip-3`. Then choose how to send it: *On GitHub* opens a report already
 filled in with what happened and the log's last errors (the file itself can be
 dragged onto it too - a link cannot attach it), or *By e-mail* downloads the
 file to send to george.carstoiu@gexis.net. Read the file before sharing it.

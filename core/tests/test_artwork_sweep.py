@@ -13,6 +13,7 @@ from gexis_core.artwork_sweep import (
     ALBUM_NAMESPACE,
     ARTIST_NAMESPACE,
     RUN_NAMESPACE,
+    SPECIAL_ARTISTS,
     ArtworkSweep,
     Progress,
     match_title,
@@ -445,7 +446,7 @@ class TestOneTileForBoth:
     history." """
 
     BODIES = {
-        "musicbrainz.org/ws/2/artist/MB1": {"release-groups": [
+        "musicbrainz.org/ws/2/release-group": {"release-groups": [
             {"id": "RG1", "title": "Hot Buttered Soul"},
             {"id": "RG2", "title": "Black Moses"},
         ]},
@@ -604,3 +605,85 @@ class TestPlexFirst:
                                confidence=lambda: 90)
         await run(sweep, "portraits")
         assert plex.asked == [("artist", "Isaac Hayes")]
+
+
+class PagedMusicBrainz(FakeHttp):
+    """MusicBrainz's release-group browse, a page per offset (ADR-0199 D2);
+    everything else from `bodies`."""
+
+    def __init__(self, bodies, groups, *, fail_at=None):
+        super().__init__(bodies)
+        self.groups = groups
+        self.fail_at = fail_at
+        self.pages = []
+
+    async def json(self, url, params=None, headers=None):
+        if "musicbrainz.org" not in url:
+            return await super().json(url, params, headers)
+        self.calls.append(url)
+        assert url.endswith("/ws/2/release-group") and params["artist"] == "MB1"
+        offset, limit = int(params["offset"]), int(params["limit"])
+        self.pages.append(offset)
+        if offset == self.fail_at:
+            return None
+        return {"release-group-count": len(self.groups), "release-group-offset": offset,
+                "release-groups": self.groups[offset:offset + limit]}
+
+
+class TestTheWholeCatalogue:
+    """ADR-0199 D2: an artist's release groups are read a page at a time,
+    not the artist lookup's first 25."""
+
+    BODIES = {
+        "webservice.fanart.tv": {"albums": {"RG_LATE": {"albumcover": [{"url": "https://fan/late.jpg"}]}}},
+        "artist-mb.php": {"artists": [{"idArtist": "7"}]},
+        "album-mb.php": {"album": None},
+        "album.php": {"album": []},
+    }
+    GROUPS = [{"id": f"RG{i}", "title": f"Single {i}"} for i in range(249)] + [
+        {"id": "RG_LATE", "title": "Late Album"}]
+
+    async def test_an_album_past_the_first_page_finds_its_cover(self):
+        http = PagedMusicBrainz(self.BODIES, self.GROUPS)
+        sweep, store, _, _ = build(http=http, library=FakeLibrary([(1, "Isaac Hayes")], {1: ["Late Album"]}))
+        await run(sweep, "covers")
+        assert store.rows[(ALBUM_NAMESPACE, "isaac hayes\x1flate album")] == "https://fan/late.jpg"
+        assert http.pages == [0, 100, 200]
+        # at MusicBrainz's pace: `Http`'s limiter for the host spaces them
+        from gexis_core.providers import RATES
+        assert RATES["musicbrainz.org"] >= 1.0
+
+    async def test_a_special_purpose_artist_is_passed_over(self):
+        """Various Artists' catalogue would fill every page on each sweep
+        (review of D2, 2026-12-17): no source is asked, nothing stored."""
+        various = "89ad4ac3-39f7-470e-963a-56509c546377"
+        assert various in SPECIAL_ARTISTS
+        http = PagedMusicBrainz(self.BODIES, self.GROUPS)
+        store = FakeStore()
+        store.rows[(ALBUM_NAMESPACE, "various artists\x1fnow 42")] = "https://earlier/now.jpg"
+        sweep, store, _, _ = build(http=http, store=store,
+                                   identity=FakeIdentity({"various artists": (various, 100)}),
+                                   library=FakeLibrary([(2, "Various Artists")], {2: ["Now 42"]}))
+        await run(sweep, "all")
+        assert http.calls == [] and http.pages == []
+        assert store.rows[(ALBUM_NAMESPACE, "various artists\x1fnow 42")] == "https://earlier/now.jpg"
+        assert (ARTIST_NAMESPACE, "various artists") not in store.rows
+
+    async def test_it_stops_once_every_album_held_has_its_group(self):
+        http = PagedMusicBrainz(self.BODIES, self.GROUPS)
+        sweep, _, _, _ = build(http=http, library=FakeLibrary([(1, "Isaac Hayes")], {1: ["Single 3"]}))
+        await run(sweep, "covers")
+        assert http.pages == [0]
+
+    async def test_a_page_not_answered_leaves_the_rest_as_they_were(self):
+        """A catalogue read in part is not "they have none": an album not
+        yet matched keeps what an earlier run stored."""
+        http = PagedMusicBrainz(self.BODIES, self.GROUPS, fail_at=100)
+        store = FakeStore()
+        store.rows[(ALBUM_NAMESPACE, "isaac hayes\x1flate album")] = "https://earlier/late.jpg"
+        store.rows[(ALBUM_NAMESPACE, "isaac hayes\x1fsingle 3")] = None
+        sweep, store, _, _ = build(http=http, store=store,
+                                   library=FakeLibrary([(1, "Isaac Hayes")], {1: ["Late Album", "Single 3"]}))
+        await run(sweep, "covers")
+        assert http.pages == [0, 100]
+        assert store.rows[(ALBUM_NAMESPACE, "isaac hayes\x1flate album")] == "https://earlier/late.jpg"

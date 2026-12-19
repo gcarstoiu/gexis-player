@@ -18,8 +18,8 @@ STAGE_DIR=/src/image/stage-gexis/02-renderers
 # normalisation off (2026-10-05) - the same upstream version, new content,
 # so a new version (LESSONS 53). -3: the unit kept off the audio chain's
 # control address (the review of 1.16.1). -4: an account of its own
-# (ADR-0179).
-VERSION="${GO_LIBRESPOT_VERSION#v}-4"
+# (ADR-0179). -5: its postinst never follows a link (ADR-0198 F18).
+VERSION="${GO_LIBRESPOT_VERSION#v}-5"
 
 PKG=gexis-go-librespot
 STAGE=/tmp/stage/$PKG
@@ -58,19 +58,21 @@ if [ "$1" = configure ]; then
 		systemd-sysusers gexis-go-librespot.conf
 	fi
 	# Placed once: the player owns this file after the first install.
-	if [ ! -e /var/lib/go-librespot/config.yml ]; then
+	# The folder is the Spotify account's: a link there is left as it is,
+	# never followed (ADR-0198 F18).
+	conf=/var/lib/go-librespot/config.yml
+	if [ -L "$conf" ]; then
+		echo "gexis-go-librespot: $conf is a link; left as it is" >&2
+	elif [ ! -e "$conf" ]; then
 		install -d -m 755 /var/lib/go-librespot
-		install -m 644 \
-			/usr/share/gexis/defaults/go-librespot/config.yml \
-			/var/lib/go-librespot/config.yml
-	fi
+		install -m 644 /usr/share/gexis/defaults/go-librespot/config.yml "$conf"
 	# A config placed by an earlier package keeps the player's own edits, so
 	# a setting added since is added to it, not by replacing it: 0.9.0-2's
 	# normalisation_disabled (ADR-0052 §6, amended 2026-10-05).
-	if [ -e /var/lib/go-librespot/config.yml ] &&
-		! grep -q '^normalisation_disabled:' /var/lib/go-librespot/config.yml; then
-		printf '\n# ADR-0052 §6, amended 2026-10-05: Spotify does not level loudness.\nnormalisation_disabled: true\n' \
-			>> /var/lib/go-librespot/config.yml
+	elif [ -f "$conf" ] && ! grep -q '^normalisation_disabled:' "$conf"; then
+		printf '\n# ADR-0052 §6, amended 2026-10-05: Spotify does not level loudness.\nnormalisation_disabled: true\n' |
+			dd of="$conf" oflag=append,nofollow conv=notrunc status=none ||
+			echo "gexis-go-librespot: $conf not completed" >&2
 	fi
 	# Enabled on the first install only; after that the core switches it at
 	# runtime and an upgrade must leave that choice alone.

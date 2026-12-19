@@ -19,6 +19,9 @@ RestartSec=2
 # tightly). Matches bluealsa-aplay.service's own User=root on this image,
 # not a new precedent.
 User=root
+# ADR-0198 F20: the setup page, while every other service is closed to the
+# setup network (setup_network.SETUP_RANGE).
+IPAddressAllow=10.42.0.0/24
 
 [Install]
 WantedBy=multi-user.target

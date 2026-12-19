@@ -10,7 +10,8 @@ backup or a problem report, and gone when the plugin disconnects.
 artist's biography, picture, similar artists and popular tracks** (the
 second step, 2026-11-17). From one index of the library's albums and
 artists, fetched when first needed and again every few hours, matched on
-the same reduced titles and folded names the other providers use - and,
+an album's whole title first (ADR-0198 F23), then the same reduced titles
+and folded names the other providers use - and,
 after a miss, by the artist's MusicBrainz id (the third step). **And a
 track's lyrics, behind LRCLIB's** (the fourth step, 2026-11-18), asked as
 Plexamp asks and only while they are on screen: the server serves about
@@ -77,6 +78,9 @@ NOTES = "plex"
 #: **Once: the misses answered before the artist's id was asked** (ADR-0184,
 #: third step). Believed for a week otherwise, and the id may find them.
 MISSES_FORGOTTEN = "misses-before-ids"
+#: **Once: the album covers found before the whole title was asked first**
+#: (ADR-0198 F23): a sibling's cover found then is otherwise kept for good.
+ALBUMS_ASKED_AGAIN = "albums-whole-title"
 #: **Where ADR-0059's sweep keeps what Plex answered** (ADR-0184, second
 #: step, 4): `<key>/<stamp>`, or None for "asked, it has none". Apart from
 #: fanart's, so that fanart's are still there when Plex is not.
@@ -168,22 +172,24 @@ def _local(host: str) -> bool:
 
 @dataclass
 class _Index:
-    """The library's albums, by reduced title: `(artist, key, stamp)`; and
-    its artists, by folded name: `(key, stamp or None, section)`. **Behind
-    the names** (ADR-0184, third step): its artists by MusicBrainz id, and
-    each artist's albums by reduced title, `(key, stamp)`."""
+    """The library's albums, by reduced title: `(artist, key, stamp, the
+    artist's key, year)`; and its artists, by folded name: `(key, stamp or
+    None, section)`. **Behind the names** (ADR-0184, third step): its
+    artists by MusicBrainz id, whose albums are those of that artist's key.
+    **And the albums by their whole title** (ADR-0198 F23), asked first."""
 
     lent: Lent
     made: float
-    albums: dict[str, list[tuple[str, str, str]]]
+    albums: dict[str, list[tuple]]
     artists: dict[str, list[tuple[str, str | None, str]]] = field(default_factory=dict)
     by_mbid: dict[str, tuple[str, str | None, str]] = field(default_factory=dict)
-    albums_of: dict[str, dict[str, tuple[str, str]]] = field(default_factory=dict)
     #: **Every album's own key, cover or not** (the fourth step: a track's
     #: lyrics are reached through its album): by reduced title,
-    #: `(artist, key)`; and by its artist's key and title.
-    album_keys: dict[str, list[tuple[str, str]]] = field(default_factory=dict)
-    keys_of: dict[str, dict[str, str]] = field(default_factory=dict)
+    #: `(artist, key, the artist's key, year)`.
+    album_keys: dict[str, list[tuple]] = field(default_factory=dict)
+    #: The same two by the folded whole title.
+    whole: dict[str, list[tuple]] = field(default_factory=dict)
+    whole_keys: dict[str, list[tuple]] = field(default_factory=dict)
 
 
 class PlexLibrary:
@@ -257,6 +263,7 @@ class PlexLibrary:
             logger.info("plex: cannot read which server the cache is for (%s)", type(exc).__name__)
             return
         self._forget_misses_once()
+        self._forget_albums_once()
         if before == server:
             return
         try:
@@ -284,6 +291,22 @@ class PlexLibrary:
             logger.info("plex: %d misses from before the MusicBrainz ids forgotten", gone)
         except Exception as exc:  # noqa: BLE001
             logger.info("plex: cannot forget the misses (%s)", type(exc).__name__)
+
+    def _forget_albums_once(self) -> None:
+        try:
+            self._store.recall(NOTES, ALBUMS_ASKED_AGAIN)
+            return
+        except KeyError:
+            pass
+        except Exception as exc:  # noqa: BLE001 - housekeeping
+            logger.info("plex: cannot read the albums marker (%s)", type(exc).__name__)
+            return
+        try:
+            self._store.forget_providers(PROVIDER)
+            self._store.remember(NOTES, ALBUMS_ASKED_AGAIN, True)
+            logger.info("plex: the album covers found before are asked again")
+        except Exception as exc:  # noqa: BLE001
+            logger.info("plex: cannot forget the album covers (%s)", type(exc).__name__)
 
     # --- asking it ----------------------------------------------------------
 
@@ -340,9 +363,9 @@ class PlexLibrary:
                 return None
             if self._lent != lent:
                 return None  # lent again meanwhile: this one is not it
-            albums, artists, by_mbid, albums_of, album_keys, keys_of = read
-            self._index = _Index(lent, self._clock(), albums, artists, by_mbid, albums_of,
-                                 album_keys, keys_of)
+            albums, artists, by_mbid, album_keys, whole, whole_keys = read
+            self._index = _Index(lent, self._clock(), albums, artists, by_mbid, album_keys,
+                                 whole, whole_keys)
             logger.info("plex: %d album titles and %d artist names indexed in %.1f s",
                         len(albums), len(artists), time.monotonic() - started)
             return self._index
@@ -351,12 +374,12 @@ class PlexLibrary:
         sections = await self._get(lent, "/library/sections", {}, total=INDEX_TIMEOUT_S)
         if sections is None:
             return None
-        albums: dict[str, list[tuple[str, str, str]]] = {}
+        albums: dict[str, list[tuple]] = {}
         artists: dict[str, list[tuple[str, str | None, str]]] = {}
         by_mbid: dict[str, tuple[str, str | None, str]] = {}
-        albums_of: dict[str, dict[str, tuple[str, str]]] = {}
-        album_keys: dict[str, list[tuple[str, str]]] = {}
-        keys_of: dict[str, dict[str, str]] = {}
+        album_keys: dict[str, list[tuple]] = {}
+        whole: dict[str, list[tuple]] = {}
+        whole_keys: dict[str, list[tuple]] = {}
         directories = (sections.get("MediaContainer") or {}).get("Directory") or []
         for section in directories:
             if not isinstance(section, dict) or section.get("type") != "artist":
@@ -367,12 +390,12 @@ class PlexLibrary:
             # Albums (type 9), then artists (type 8) with their guids: a page
             # of 500 at a time, summaries left out - a biography is asked
             # when wanted.
-            for kind, add in (("9", lambda item: (_add(albums, item, albums_of),
-                                                  _add_key(album_keys, keys_of, item))),
+            for kind, add in (("9", lambda item: (_add(albums, item, whole),
+                                                  _add_key(album_keys, whole_keys, item))),
                               ("8", lambda item, key=key: _add_artist(artists, item, key, by_mbid))):
                 if not await self._pages(lent, key, kind, add):
                     return None
-        return albums, artists, by_mbid, albums_of, album_keys, keys_of
+        return albums, artists, by_mbid, album_keys, whole, whole_keys
 
     async def _pages(self, lent: Lent, section: str, kind: str, add) -> bool:
         start = 0
@@ -399,18 +422,13 @@ class PlexLibrary:
         """An album's cover, as `(key, stamp)`: FOUND, MISSING, or
         UNAVAILABLE when the server could not be asked. By the title and the
         artist's name; **else, given the artist's MusicBrainz id, by that
-        artist's album of the title** (ADR-0184, third step)."""
+        artist's album of the title** (ADR-0184, third step). The title as
+        `_pick` matches it."""
         index = await self._library()
         if index is None:
             return Outcome.UNAVAILABLE, None
-        title = match_title(title)
-        wanted = {fold(artist), fold(lead_artist(artist))} - {""}
-        for theirs, key, stamp in index.albums.get(title, ()):
-            if theirs in wanted:
-                return Outcome.FOUND, (key, stamp)
-        theirs = index.by_mbid.get(mbid) if mbid else None
-        found = index.albums_of.get(theirs[0], {}).get(title) if theirs and title else None
-        return (Outcome.FOUND, found) if found else (Outcome.MISSING, None)
+        found = _found(index, index.whole, index.albums, artist, title, mbid)
+        return (Outcome.FOUND, (found[1], found[2])) if found else (Outcome.MISSING, None)
 
     async def artist(self, name: str,
                      mbid: str | None = None) -> tuple[Outcome, tuple[str, str | None, str] | None]:
@@ -478,14 +496,8 @@ class PlexLibrary:
         index = await self._library()
         if index is None:
             return Outcome.UNAVAILABLE, None
-        title = match_title(title)
-        wanted = {fold(artist), fold(lead_artist(artist))} - {""}
-        for theirs, key in index.album_keys.get(title, ()):
-            if theirs in wanted:
-                return Outcome.FOUND, key
-        theirs = index.by_mbid.get(mbid) if mbid else None
-        found = index.keys_of.get(theirs[0], {}).get(title) if theirs and title else None
-        return (Outcome.FOUND, found) if found else (Outcome.MISSING, None)
+        found = _found(index, index.whole_keys, index.album_keys, artist, title, mbid)
+        return (Outcome.FOUND, found[1]) if found else (Outcome.MISSING, None)
 
     async def lyrics(self, album: str, title: str,
                      duration: int | None = None) -> tuple[Outcome, dict | None]:
@@ -556,22 +568,70 @@ class PlexLibrary:
             await self._session.close()
 
 
-def _add(found: dict, album, albums_of: dict | None = None) -> None:
+#: A year in a title's brackets: `Live (1975)`, `[1997] Album 4 [EP]`.
+_YEAR = re.compile(r"[\(\[\{][^\)\]\}]*?\b(1[89]\d\d|20\d\d)\b[^\)\]\}]*[\)\]\}]")
+
+
+def _year(title: str) -> int | None:
+    match = _YEAR.search(title or "")
+    return int(match.group(1)) if match else None
+
+
+def _pick(whole: dict, reduced: dict, title: str, mine) -> tuple | None:
+    """**The whole title first, then the year the title gives, then the
+    reduced title** (ADR-0198 F23). On the reduced title alone, the first
+    of an artist's albums that reduce alike - *Greatest Hits Vol. 1* and
+    *Vol. 2*, *Live (1975)* and *Live (1980)* - answered for every one of
+    them. `mine`: whether an entry is the artist's."""
+    found = next((entry for entry in whole.get(fold(title), ()) if mine(entry)), None)
+    if found is not None:
+        return found
+    alike = [entry for entry in reduced.get(match_title(title), ()) if mine(entry)]
+    year = _year(title)
+    return next((entry for entry in alike if year is not None and entry[-1] == year),
+                alike[0] if alike else None)
+
+
+def _found(index: _Index, whole: dict, reduced: dict, artist: str, title: str, mbid: str | None):
+    """An album's entry by the artist's name; else by the artist's key its
+    MusicBrainz id names (the name's answer stands where both have one)."""
+    wanted = {fold(artist), fold(lead_artist(artist))} - {""}
+    found = _pick(whole, reduced, title, lambda entry: entry[0] in wanted)
+    theirs = index.by_mbid.get(mbid) if mbid and found is None else None
+    if theirs:
+        found = _pick(whole, reduced, title, lambda entry: entry[-2] == theirs[0])
+    return found
+
+
+def _album_line(album) -> tuple | None:
+    """What every entry of an album carries: its reduced and whole titles,
+    its artist's names (one empty name when it has none, so that its
+    artist's key still finds it), the artist's key, and its year."""
+    title = str(album.get("title") or "")
+    reduced = match_title(title)
+    if not reduced:
+        return None
+    artist = str(album.get("parentTitle") or "")
+    parent = str(album.get("parentRatingKey") or "")
+    year = album.get("year")
+    names = ({fold(artist), fold(lead_artist(artist))} - {""}) or {""}
+    return (reduced, fold(title), names, parent if _DIGITS.match(parent) else "",
+            year if isinstance(year, int) else None)
+
+
+def _add(found: dict, album, whole: dict | None = None) -> None:
     if not isinstance(album, dict):
         return
     match = _THUMB.match(str(album.get("thumb") or ""))
-    title = match_title(str(album.get("title") or ""))
-    artist = str(album.get("parentTitle") or "")
-    if not (match and title):
+    line = _album_line(album)
+    if not (match and line):
         return
     key, stamp = match.groups()
-    parent = str(album.get("parentRatingKey") or "")
-    if albums_of is not None and _DIGITS.match(parent):
-        albums_of.setdefault(parent, {}).setdefault(title, (key, stamp))
-    if not artist:
-        return
-    for name in {fold(artist), fold(lead_artist(artist))} - {""}:
-        found.setdefault(title, []).append((name, key, stamp))
+    reduced, full, names, parent, year = line
+    for name in names:
+        found.setdefault(reduced, []).append((name, key, stamp, parent, year))
+        if whole is not None:
+            whole.setdefault(full, []).append((name, key, stamp, parent, year))
 
 
 def _add_artist(found: dict, artist, section: str, by_mbid: dict | None = None) -> None:
@@ -591,20 +651,18 @@ def _add_artist(found: dict, artist, section: str, by_mbid: dict | None = None) 
                 by_mbid.setdefault(ids.group(1), (key, stamp, section))
 
 
-def _add_key(found: dict, keys_of: dict, album) -> None:
+def _add_key(found: dict, whole: dict, album) -> None:
     """Every album by its own key, cover or not (`_Index.album_keys`)."""
     if not isinstance(album, dict):
         return
     key = str(album.get("ratingKey") or "")
-    title = match_title(str(album.get("title") or ""))
-    if not (_DIGITS.match(key) and title):
+    line = _album_line(album)
+    if not (_DIGITS.match(key) and line):
         return
-    parent = str(album.get("parentRatingKey") or "")
-    if _DIGITS.match(parent):
-        keys_of.setdefault(parent, {}).setdefault(title, key)
-    artist = str(album.get("parentTitle") or "")
-    for name in {fold(artist), fold(lead_artist(artist))} - {""}:
-        found.setdefault(title, []).append((name, key))
+    reduced, full, names, parent, year = line
+    for name in names:
+        found.setdefault(reduced, []).append((name, key, parent, year))
+        whole.setdefault(full, []).append((name, key, parent, year))
 
 
 #: A lyric stream's key, as the server lists it: asked only in this shape.

@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from collections.abc import Callable
 
 from dbus_next import Variant
@@ -49,6 +50,13 @@ ROOT = "/org/bluealsa"
 PCM_INTERFACE = "org.bluealsa.PCM1"
 #: AVRCP's own range, and the one the property documents.
 STEPS = 127
+#: The phone's address in an object path - bluealsa's and BlueZ's alike.
+_DEVICE = re.compile(r"/(dev_[0-9A-Fa-f_]+)")
+
+
+def _device(path: str | None) -> str | None:
+    match = _DEVICE.search(path or "")
+    return match.group(1).upper() if match else None
 
 
 def decode(value: int) -> int:
@@ -74,6 +82,12 @@ class BluealsaVolume:
     Survives bluealsa not being there: it is a separate service that has
     crashed before (Finding 045 §10), and nothing here may take the daemon
     with it.
+
+    **With two phones, one is followed: the one playing** (ADR-0198 F6).
+    A phone connecting while the followed one plays neither sets the level
+    nor takes the panel's; one that starts playing while the followed one
+    does not, does (`playing`), and so does the other when the followed one
+    leaves.
     """
 
     def __init__(self, on_value: Callable[[int, int], None]) -> None:
@@ -81,6 +95,11 @@ class BluealsaVolume:
         self._bus: MessageBus | None = None
         self._path: str | None = None
         self._level: int | None = None
+        self._properties = None
+        #: Every phone's PCM: path -> [its properties interface, its level].
+        self._pcms: dict[str, list] = {}
+        #: The phones BlueZ says play, by address (`playing`).
+        self._playing: set[str] = set()
 
     @property
     def level(self) -> int | None:
@@ -93,13 +112,22 @@ class BluealsaVolume:
                 await self._watch()
             except Exception as exc:  # noqa: BLE001 - bluealsa is a separate service
                 logger.warning("bluealsa: volume watch failed (%s), retrying in 5s", exc)
+            self._pcms.clear()
             self._forget()
             # The connection is let go of only here, where it has ended.
             self._bus = None
             await asyncio.sleep(5)
 
     async def _watch(self) -> None:
-        self._bus = await MessageBus(bus_type=BusType.SYSTEM).connect()
+        bus = self._bus = await MessageBus(bus_type=BusType.SYSTEM).connect()
+        try:
+            await self._watch_on()
+        finally:
+            # ADR-0199 B5: the connection closes when its watch ends.
+            if bus.connected:
+                bus.disconnect()
+
+    async def _watch_on(self) -> None:
         introspection = await self._bus.introspect(SERVICE, ROOT)
         root = self._bus.get_proxy_object(SERVICE, ROOT, introspection)
         manager = root.get_interface("org.freedesktop.DBus.ObjectManager")
@@ -109,9 +137,8 @@ class BluealsaVolume:
                 asyncio.ensure_future(self._adopt(path, interfaces[PCM_INTERFACE]))
 
         def removed(path, interfaces):
-            if path == self._path and PCM_INTERFACE in interfaces:
-                logger.info("bluealsa: %s went away", path)
-                self._forget()
+            if PCM_INTERFACE in interfaces:
+                self._gone(path)
 
         manager.on_interfaces_added(added)
         manager.on_interfaces_removed(removed)
@@ -156,30 +183,75 @@ class BluealsaVolume:
             return
         if self._bus is None:
             return
-        self._path = path
-        logger.info("bluealsa: following %s", path)
         introspection = await self._bus.introspect(SERVICE, path)
         obj = self._bus.get_proxy_object(SERVICE, path, introspection)
-        self._pcm = obj.get_interface(PCM_INTERFACE)
-        self._properties = obj.get_interface("org.freedesktop.DBus.Properties")
+        properties_interface = obj.get_interface("org.freedesktop.DBus.Properties")
+        raw = properties.get("Volume")
+        # **The level the phone already has, at the moment it connects.**
+        # George, 2026-09-23: "doesn't the bluetooth protocol pass along
+        # as well the volume upon connection so the phone and panel show
+        # the same thing?" It does, and this is where we listen to it.
+        self._pcms[path] = [properties_interface, decode(raw.value) if isinstance(raw, Variant) else None]
 
         def changed(interface, changed_properties, invalidated):
             if interface != PCM_INTERFACE or "Volume" not in changed_properties:
                 return
-            self._report(changed_properties["Volume"].value)
+            pcm = self._pcms.get(path)
+            if pcm is None:
+                return
+            pcm[1] = decode(changed_properties["Volume"].value)
+            if path == self._path:
+                self._tell(pcm[1])
 
-        self._properties.on_properties_changed(changed)
+        properties_interface.on_properties_changed(changed)
+        followed = self._path
+        if followed is None or (_device(path) in self._playing and _device(followed) not in self._playing):
+            self._follow(path)
+        else:
+            logger.info("bluealsa: %s connected while %s is followed; its level is not", path, followed)
 
-        raw = properties.get("Volume")
-        if isinstance(raw, Variant):
-            # **The level the phone already has, at the moment it connects.**
-            # George, 2026-09-23: "doesn't the bluetooth protocol pass along
-            # as well the volume upon connection so the phone and panel show
-            # the same thing?" It does, and this is where we listen to it.
-            self._report(raw.value)
+    def playing(self, device_path: str, playing: bool) -> None:
+        """Whether the phone at `device_path` (BlueZ's) plays. One that
+        starts while the followed one does not is followed from now."""
+        device = _device(device_path)
+        if device is None:
+            return
+        if not playing:
+            self._playing.discard(device)
+            return
+        self._playing.add(device)
+        followed = _device(self._path)
+        if followed == device or followed in self._playing:
+            return
+        path = next((p for p in self._pcms if _device(p) == device), None)
+        if path is not None:
+            self._follow(path)
+
+    def _follow(self, path: str) -> None:
+        logger.info("bluealsa: following %s", path)
+        self._path = path
+        self._properties, level = self._pcms[path]
+        self._level = None
+        if level is not None:
+            self._tell(level)
+
+    def _gone(self, path: str) -> None:
+        """A phone's PCM went away; the other phone's, if one is there, is
+        followed now - the playing one first."""
+        self._pcms.pop(path, None)
+        self._playing.discard(_device(path))
+        if path != self._path:
+            return
+        logger.info("bluealsa: %s went away", path)
+        self._forget()
+        rest = sorted(self._pcms, key=lambda p: _device(p) not in self._playing)
+        if rest:
+            self._follow(rest[0])
 
     def _report(self, encoded: int) -> None:
-        level = decode(encoded)
+        self._tell(decode(encoded))
+
+    def _tell(self, level: int) -> None:
         if level == self._level:
             return
         self._level = level
@@ -193,12 +265,13 @@ class BluealsaVolume:
         first disconnect, until the core restarted (code review, 2026-10-12)."""
         self._path = None
         self._level = None
+        self._properties = None
 
     async def set(self, level: int) -> None:
         """Put `level` on the phone. **Only ever a panel-originated value** —
         ADR-0053's invariant is that what a renderer reported is never sent
         back to it, and this is the one place that could break it."""
-        if self._path is None or self._bus is None:
+        if self._path is None or self._bus is None or self._properties is None:
             logger.debug("bluealsa: nothing connected, %s not sent", level)
             return
         try:

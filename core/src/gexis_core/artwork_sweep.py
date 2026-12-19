@@ -14,8 +14,8 @@ so an album sweep needs no per-album request (Finding 054 §9). The pieces:
 1. the album artists, from LMS;
 2. each one's MusicBrainz id, searched by name and remembered
    (`providers.ArtistIdentity`);
-3. `artist/<mbid>?inc=release-groups`, a 145 ms *lookup* rather than a
-   search, for the ids of everything that artist released;
+3. `release-group?artist=<mbid>`, a *browse* rather than a search, a page
+   of 100 at a time, for the ids of everything that artist released;
 4. one fanart call, which answers the portrait and every cover at once.
 
 **The lent Plex library first** ([ADR-0184](../../../docs/decisions/0184-plex-information-through-plexamps-claim.md),
@@ -57,6 +57,27 @@ RUN_NAMESPACE = "sweep-run"
 #: politeness rather than a measured ceiling. At ~0.4 s a call, 870 artists
 #: take about ten minutes with this on top.
 FANART_GAP_S = 0.3
+
+#: MusicBrainz's release-group browse: its largest page, and how many pages
+#: one artist may take (ADR-0199 D2). The ceiling is for the largest
+#: catalogues (a composer's runs to thousands) and costs about two minutes
+#: at the host's pace; past it an album not matched is left as it was,
+#: never stored as having none.
+MB_PAGE = 100
+MB_PAGES = 100
+#: MusicBrainz's special-purpose artists (Various Artists, [unknown],
+#: [anonymous], [traditional], [no artist], [data], [dialogue]), each read
+#: from MusicBrainz on 2026-12-17: no portrait and no albums of their own,
+#: and Various Artists' catalogue would fill the ceiling on every sweep.
+SPECIAL_ARTISTS = frozenset({
+    "89ad4ac3-39f7-470e-963a-56509c546377",
+    "125ec42a-7229-4250-afc5-e057484327fe",
+    "f731ccc4-e22a-43af-a747-64213329e088",
+    "9be7f096-97ec-4615-8957-8d40b5dcbc41",
+    "eec63d3c-3b81-4ad4-b1e4-7c147d4d2b61",
+    "33cf029c-63b0-41a0-9855-be2a3665fb3b",
+    "314e1c25-dde7-4e4d-b2f4-0a7b9f7c56dc",
+})
 
 #: How often the progress reaches the panel. A settings revision makes it
 #: re-read the settings *and* reload the home strip, so publishing every
@@ -394,6 +415,10 @@ class ArtworkSweep:
         if score < self._confidence():
             logger.info("sweep: %r scored %s, below the threshold", name, score)
             return Found()
+        if mbid in SPECIAL_ARTISTS:
+            # Asked nothing and stored nothing: what is remembered stays.
+            logger.info("sweep: %s is one of MusicBrainz's special-purpose artists; passed over", mbid)
+            return Found()
 
         # fanart.tv first; TheAudioDB for what it has not (ADR-0120 §4).
         # **"Nothing" is stored only when both were asked and both said so**:
@@ -419,12 +444,11 @@ class ArtworkSweep:
             mine = await self._library.album_titles(artist_id)
         if not mine:
             return Found(portrait=portrait)
-        groups = await self._release_groups(mbid)
-        # MusicBrainz not asked: no album has a release group to match, and
-        # "neither had one" would be stored over every cover the artist has
-        # - an earlier run's found ones included (review, 2026-10-12).
-        catalogue = groups is not None
-        groups = groups or {}
+        groups, catalogue = await self._release_groups(mbid, {match_title(t) for t in mine} - {""})
+        # MusicBrainz not asked, or not to the end: an album not matched has
+        # no release group to go by, and "neither had one" would be stored
+        # over every cover the artist has - an earlier run's found ones
+        # included (review, 2026-10-12).
         albums = (art or {}).get("albums") or {}
         tadb_albums = _Lazy(lambda: self._tadb_albums(tadb))
         # **Their catalogue, indexed the way ours can be matched against it.**
@@ -521,25 +545,36 @@ class ArtworkSweep:
             f"https://webservice.fanart.tv/v3/music/{mbid}", params={"api_key": key}
         )
 
-    async def _release_groups(self, mbid: str) -> dict[str, str] | None:
-        """`{release-group id: title}` for one artist, None when MusicBrainz
-        could not be asked.
+    async def _release_groups(self, mbid: str, wanted: set[str]) -> tuple[dict[str, str], bool]:
+        """`({release-group id: title}, whole)` for one artist: `whole` when
+        MusicBrainz was read to the end of the catalogue, or until every
+        title in `wanted` (as `match_title` has them) had its group.
 
-        **A lookup, not a search.** Finding 036 measured the lookup endpoint
-        at 4 of 4 and the search endpoint at 4 of 9; this one answered in
-        145 ms with all 25 of an artist's release groups.
+        **A browse, not a search** (Finding 036 measured the search endpoint
+        at 4 of 9). The artist lookup's `inc=release-groups` stops at 25
+        (ADR-0199 D2); the pages go through `Http`'s limiter for the host.
         """
-        body = await self._http.json(
-            f"https://musicbrainz.org/ws/2/artist/{mbid}",
-            params={"inc": "release-groups", "fmt": "json"},
-        )
-        if body is None:
-            return None
-        return {
-            group["id"]: group.get("title") or ""
-            for group in (body.get("release-groups") or [])
-            if group.get("id")
-        }
+        groups: dict[str, str] = {}
+        seen: set[str] = set()
+        offset = 0
+        for _ in range(MB_PAGES):
+            body = await self._http.json(
+                "https://musicbrainz.org/ws/2/release-group",
+                params={"artist": mbid, "limit": str(MB_PAGE), "offset": str(offset), "fmt": "json"},
+            )
+            if body is None:
+                return groups, False
+            page = body.get("release-groups") or []
+            for group in page:
+                if group.get("id"):
+                    groups[group["id"]] = group.get("title") or ""
+                    seen.add(match_title(group.get("title") or ""))
+            offset += len(page)
+            count = body.get("release-group-count")
+            if len(page) < MB_PAGE or (isinstance(count, int) and offset >= count) or wanted <= seen:
+                return groups, True
+        logger.info("sweep: %s has more than %s release groups; the rest not read", mbid, offset)
+        return groups, False
 
     @staticmethod
     def _pick(art: dict, kinds: tuple[str, ...]) -> str | None:

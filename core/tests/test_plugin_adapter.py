@@ -77,6 +77,24 @@ def test_a_declaration_this_core_cannot_act_on_is_refused(declaration, why):
     assert why in str(caught.value)
 
 
+@pytest.mark.parametrize("raw", [
+    '{"polite_grace": Infinity}', '{"sigterm_grace": NaN}', '{"sigkill_grace": 1e9}',
+    '{"polite_grace": 20.5}', '{"sigterm_grace": 1' + '0' * 400 + '}',
+])
+def test_a_wait_is_a_finite_number_of_seconds_up_to_the_maximum(raw):
+    """ADR-0199 C1: `json` reads `Infinity` and `NaN`; a wait that never ends
+    would hold arbitration until the plugin is switched off."""
+    import json
+    with pytest.raises(BadDeclaration) as caught:
+        PluginAdapter(FakeSession({"release_ladder": json.loads(raw)}))
+    assert "up to 20" in str(caught.value)
+
+
+def test_the_maximum_wait_is_taken():
+    adapter = PluginAdapter(FakeSession({"release_ladder": {"polite_grace": 20, "sigkill_grace": 0}}))
+    assert adapter.release_ladder == TimeoutLadder(polite_grace=20.0, sigkill_grace=0.0)
+
+
 def test_a_true_boolean_is_not_a_number_of_seconds():
     """`isinstance(True, int)` is the trap. A ladder of `True` seconds would
     pass a naive check and then time a release."""

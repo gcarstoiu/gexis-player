@@ -413,3 +413,33 @@ async def test_a_member_removed_while_unreachable_learns_it_when_seen_again(tmp_
     await kitchen.reconcile(net.statuses("living", "study"))
     assert study.record is None
     assert living.record == kitchen.record == record
+
+
+async def test_a_members_state_that_is_not_an_object_is_skipped():
+    """ADR-0199 B7: a `/state` that is valid JSON but no object is not kept
+    as the member's state; the next one is."""
+    from aiohttp import web
+    from aiohttp.test_utils import TestServer
+
+    async def state(request):
+        ws = web.WebSocketResponse()
+        await ws.prepare(request)
+        await ws.send_str("[1, 2]")
+        await ws.send_str('{"active": "lms"}')
+        await asyncio.sleep(5)
+        return ws
+    app = web.Application()
+    app.router.add_get("/state", state)
+    async with TestServer(app) as server:
+        seen = []
+        peers = g.Peers(lambda: seen.append(dict(peers.states)), lambda m: ("127.0.0.1", server.port))
+        peers.follow([KITCHEN])
+        for _ in range(200):
+            if seen:
+                break
+            await asyncio.sleep(0.01)
+        peers.stop()
+        await asyncio.sleep(0)
+        if peers._session is not None:
+            await peers._session.close()
+    assert seen and all(s.get("kitchen") == {"active": "lms"} for s in seen)

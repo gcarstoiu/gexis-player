@@ -57,6 +57,15 @@ Both use the same handshake; a renderer simply declares more.
   on.
 - **Permissions:** `root:gexis-plugins`, mode `0660`. Your user joins that
   group; running as root is not the answer.
+- **Who is connecting:** *added 2026-12-16* (ADR-0199 C5). The core reads
+  which systemd unit the connecting process runs in, from the socket itself,
+  and a connection is the plugin its unit runs, whatever its `hello` says:
+  an uploaded plugin connects only from its own
+  `gexis-uploaded-<kind>@<id>.service`, and a unit a manifest names
+  connects only as that plugin. A plugin the player ships may connect from
+  any unit that runs no other plugin (AirPlay's adapter runs in a unit of its
+  own beside the receiver's, which its manifest names). Anything else is
+  refused, with the reason.
 - **Direction:** the core listens, the plugin connects. A plugin may reconnect
   freely; the core treats a closed connection as the plugin being gone.
 - **Ordering:** messages are processed in the order they arrive on a
@@ -156,7 +165,7 @@ Taken from `Adapter` and `Capabilities` as they are. The prose for each is in
 | `id` | string | The renderer id. Unique; the core refuses a duplicate |
 | `unit` | string | The systemd unit whose process opens the device. The release ladder attributes a still-busy device to it (`alsa.device_held_by`) |
 | `release_action` | `pause` \| `disconnect` | ADR-0010/0027 |
-| `release_ladder` | object, optional | Per-renderer override. **Plexamp needs one** — its device is not free for 14 s after a polite stop ([Finding 077](findings/077-plexamp-on-gexis.md)) |
+| `release_ladder` | object, optional | Per-renderer override. **Plexamp needs one** — its device is not free for 14 s after a polite stop ([Finding 077](findings/077-plexamp-on-gexis.md)). Keys `polite_grace`, `sigterm_grace`, `sigkill_grace`, each a number of seconds from 0 to **20**; anything else (another key, a value that is not a finite number, one above 20) refuses the `hello` (ADR-0199 C1) |
 | `capabilities.audio_connection` | string | `output` for everything today (ADR-0009); in a group of players `output` reaches the group, with nothing asked of the plugin (ADR-0166) |
 | `capabilities.acquisition_events` | array of strings | The *names* of what this renderer treats as taking the device, so an accountability UI has something to point at |
 | `capabilities.supports_artwork` | bool | Whether it can ever supply one, not whether this track has one |
@@ -242,14 +251,17 @@ Taken from `Adapter` and `Capabilities` as they are. The prose for each is in
   rename the device. `services` is the plugin's whole set, at most 4; each
   replaces what was sent before, and `[]` withdraws every one of them (until
   2026-10-14 it left the second and later announced). Each service:
-  `type` (`_name._tcp` or `_name._udp`, never one of the player's own:
-  `_gexis._tcp`, `_smb._tcp`, `_device-info._tcp`, `_workstation._tcp`,
-  `_ssh._tcp`, `_sftp-ssh._tcp`), `port` (1-65535), `name` (up to 63
-  bytes in UTF-8, avahi's limit, so fewer characters outside ASCII; when left
-  out, the device's name, cut to 63 bytes if it is longer) and `txt` (an object of at
-  most 20 entries, keys of letters, digits, `.`, `_`, `-`, each `key=value`
-  at most 255 bytes). A message that breaks any of this is refused whole and
-  logged. The announcement lasts while the plugin is connected: it goes when
+  `type` (`_name._tcp` or `_name._udp`, the name of lowercase letters,
+  digits and `-`, starting with a letter or digit, at most 15 characters -
+  `^_[a-z0-9][a-z0-9-]{0,14}\._(tcp|udp)$` - and never one of the player's
+  own: `_gexis._tcp`, `_smb._tcp`, `_device-info._tcp`, `_workstation._tcp`,
+  `_ssh._tcp`, `_sftp-ssh._tcp`), `port` (a whole number, 1-65535), `name`
+  (text of up to 63 bytes in UTF-8, avahi's limit, so fewer characters
+  outside ASCII; one of spaces only is refused; when left out or empty, the
+  device's name, cut to 63 bytes if it is longer) and `txt` (an object of at
+  most 20 entries, keys of 1-64 letters, digits, `.`, `_`, `-`, values
+  text, each `key=value` at most 255 bytes). A message that breaks any of
+  this is refused whole and logged on the device only. The announcement lasts while the plugin is connected: it goes when
   the plugin disconnects, so a plugin sends it again after reconnecting. A
   core older than this logs the event and ignores it.
 - **`artwork`** — *added 2026-10-28* ([ADR-0167](decisions/0167-airplay-2-as-a-plugin.md)).
@@ -262,8 +274,8 @@ Taken from `Adapter` and `Capabilities` as they are. The prose for each is in
   its `metadata`'s `artwork`, after the `artwork` event, on the same
   connection. They go when the plugin disconnects, so it sends the cover
   again after reconnecting. A cover that is not a JPEG or PNG within the
-  size is refused and logged. A core older than this answers it with an
-  error.
+  size is refused and logged. A core older than this logs the event and
+  ignores it.
 - **`library`** — *added 2026-11-16, within version 1* ([ADR-0184](decisions/0184-plex-information-through-plexamps-claim.md)).
   A library the core may ask about whatever plays, lent by the plugin that
   already signs in to it. `kind` is `plex`: `server` is the Plex server's
@@ -275,7 +287,12 @@ Taken from `Adapter` and `Capabilities` as they are. The prose for each is in
   from the plugin `plexamp`, refuses an address that is not on the local
   network, keeps it **in memory only** - never stored, backed up or put in
   a problem report, and never logged - and lets it go when the plugin
-  disconnects. A core older than this answers it with an error.
+  disconnects. A core older than this logs the event and ignores it.
+
+**An event a core does not know is logged on the device and ignored**, by
+every core so far: nothing is sent back, so a plugin cannot learn from an
+answer that a core is older (ADR-0199 C9). What a core does serve, it says
+in `welcome` where that matters (`app_level`, `start_held`).
 
 ## Core → plugin
 
@@ -355,15 +372,21 @@ its `unit` — because a plugin nobody can switch off is what
 is therefore the core's key: a plugin shipping its own is ignored and keeps
 its other rows. A manifest may name an existing row instead with
 `enabled_row`, which is how the three built-ins keep the keys they have always
-had.
+had. **Only a plugin the player ships may** (ADR-0199 C7): a plugin's switch
+is its own row, so an uploaded package that names one is refused, and one
+installed before that was checked is given its own `<id>.enabled` all the
+same.
 
 A renderer's rows land in **Sources**, under a sub-heading carrying its name,
 which is the shape the three built-ins already have. A service's land in
 **System**, same shape. A package whose rows fail the registry's own
-validation is refused at upload, with the registry's reason (ADR-0178); one
-already installed that fails it is left out of Settings, its switch with
-them, and the reason logged, rather than taking the device down: one badly
-packaged plugin must not cost the others.
+validation is refused at upload, with the registry's reason (ADR-0178),
+checked with the *Retry* row a plugin that declares `software` gets
+(`<id>.download`). One already installed that fails it (installed before a
+stricter core) never stops the core: its switch and rows are left out of
+Settings, the reason is logged, it runs without them (its environment file
+holds none of them, and its `welcome` no settings), and the Plugins page
+shows it as *Needs attention* with *Remove* for an upload (ADR-0198 F22).
 
 **A row may hide behind another with `onlyWhen`** (ADR-0044's vocabulary), and
 **it names your rows, not the core's**: the key is prefixed exactly as `key` is,
@@ -504,6 +527,7 @@ plugins: an uploaded plugin's user is made for each run.
   refuses you before you can say `hello`. Do not run as root to get around
   this — a plugin with its own unprivileged account joining that group is the
   shape this expects, and the first plugin written outside the core is what
-  established it.
+  established it. Since 2026-12-16 the core also checks that a connection
+  comes from the plugin's own unit (*Who is connecting*, under Transport).
 - **Anything about themes.** ADR-0016 lists them as plugins and a theme has no
   process; Phase 25 (`ph-themes`) settles that before anything is built.
