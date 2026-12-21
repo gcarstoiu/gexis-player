@@ -28,8 +28,9 @@ ADR-0198's fixes (F1-F26), ADR-0199's low findings, a skin's own controls
 reaching the core (ADR-0195 C4), and the visualiser's host restarted by an
 update unless it is on the screen (seen on sofapi 2026-12-18). Release run
 50268591833, the tag on the notes commit (d59045c2); core suite 4026
-passed on the release branch. **PR #128** open for George, with one commit
-after the tag: README's *Download and install* names 1.22.1. Follow-ups:
+passed on the release branch. **PR #128** merged by George 2026-12-19,
+with one commit after the tag: README's *Download and install* names
+1.22.1; `main` merged into `docs` and `next`. Follow-ups:
 vite 8.3.3 -> 8.3.7 (Dependabot #64/#65, the dev server only, not shipped)
 on its own branch.
 
@@ -38,7 +39,7 @@ r1.22.1`, Stable serial 23, read back from `gh release download channels`
 with a good signature; `releases/latest` is r1.22.1, its image's checksum
 file there matches and its signature is attached). It carries 1.21.0 and
 1.22.0, so Phases 40 and 41 are closed. README's *Download and install* on
-`main` still names 1.20.1: PR #128 changes it.
+`main` names 1.22.1 since PR #128.
 
 **Next: `fix-library-rescan`** (ADR-0191 amended 2026-12-18, C9-C11):
 found by George on sofapi with 1.23.0's preview - albums Lyrion had lately
@@ -155,8 +156,9 @@ NRestarts 0, no errors; the served bundle the tested build; kit removed).
 **A live stutter test on sofapi** (George's word, 2026-12-16, runtime only,
 undone by a restart of those services): the kiosk's Chromium at nice 10,
 the Soloist PipeWire's data-loop, Soloist's audio threads and CamillaDSP's
-threads at SCHED_FIFO 20; the threads' earlier settings in
-`stutter-trace/prio-before.txt` on sofapi. The recorder compares with the
+threads at SCHED_FIFO 20; the record of the threads' earlier settings went
+with `stutter-trace/` on 2026-12-19, and a restart of those services
+restores their defaults. The recorder compared with the
 morning's waits (up to 43 ms) and dips (26 ms) at song changes. **Open:** the defaults by his ear, the visualiser beside the stage. Kit: `~/projects/scratch/ph42/meas/`;
 research notes `~/projects/scratch/ph42/research.md`.
 
@@ -263,12 +265,13 @@ screen change may miss full-screen (the HMTECH 10.1"; to-do
   Soloist, room correction on): not #118 - the plugin's output stayed open
   17:42-18:04, the core caught no stop of CamillaDSP and CamillaDSP logged
   no underrun. Lead, not proven: Soloist's PipeWire and audio threads run
-  at ordinary priority (TS, nice 0) beside the panel's browser. A recorder
-  on sofapi (`stutter-trace/`, PID in `rec.pid`; read-only, times and kinds
-  only) notes the loopback's fill, the audio threads' waits for a CPU and
-  the busiest processes while a source plays; kit in
-  `~/projects/scratch/stutter1215/`. Waiting for George to skip some songs
-  and say roughly when it stuttered. Stop it by its PID when done.
+  at ordinary priority (TS, nice 0) beside the panel's browser. The
+  recorder on sofapi ran 2026-12-15 to 12-19; stopped and its folder
+  removed at George's word on 2026-12-19, its log kept in
+  `~/projects/scratch/stutter1215/`. The 12-16 priority changes were still
+  in effect on 2026-12-21 (the kiosk's Chromium at nice 10, CamillaDSP's
+  and Soloist's PipeWire's threads at FIFO 20; Soloist itself restarted):
+  undone by restarting those services, when George says.
 - **Not checked:** iOS's handling of `interactive-widget` (the mini player
   on the phone's keyboard); Android's is.
 
@@ -305,10 +308,10 @@ the ADR indexes complete (189); nothing to replace in tracked files.
 ## Phases
 
 **Now: 39**, the equaliser and multiroom through the amplifiers (above),
-George present; **40** and **41** on Testing (1.21.0, 1.22.0), each closing
-at Stable; 40 and 41 renumbered from 33 and 36 on 2026-12-07 so that the
-numbers follow the order (George; 33 and 36 left unused); MPD parked. Closed: 0-32, 34,
-35, 37 and 38 - 38 on 2026-12-07 (George; its later steps not at hand
+George present; **42** on Testing (1.23.0), closing at Stable; MPD parked.
+Closed: 0-32, 34, 35, 37, 38, 40 and 41 - 40 and 41 on 2026-12-17 with
+1.22.1 on Stable (renumbered from 33 and 36 on 2026-12-07 so that the
+numbers follow the order; 33 and 36 left unused), 38 on 2026-12-07 (George; its later steps not at hand
 but the hand-over to the phone), 37 the same day with 1.20.0 on Stable, 32 on 2026-11-21 with
 1.18.1, 34 the same day without being built (Finding 155). Each phase has a stable ID; what a closed
 phase left is in its *Closed* paragraph in `docs/DEVELOPMENT.md` and on the
