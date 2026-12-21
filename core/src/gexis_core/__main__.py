@@ -27,7 +27,7 @@ from gexis_core import headphones as headphones_module
 from gexis_core.adapters.base import VolumeMechanism
 from gexis_core.adapters.bluetooth import BluetoothAdapter
 from gexis_core.adapters.lms import LmsAdapter
-from gexis_core.library import LmsLibrary
+from gexis_core.library import LASTSCAN_CHECK_S, LmsLibrary
 from gexis_core.menus import LyrionMenus
 from gexis_core.radio import RadioBrowser
 from gexis_core.adapters.spotify import SpotifyAdapter
@@ -4250,6 +4250,9 @@ async def main() -> None:
     # ADR-0071: a queue this daemon changed is re-read at once, instead of
     # waiting about 1.2s for LMS to report back something we just did.
     library.on_queue_changed(lms.queue_changed_by_us)
+    # ADR-0191 C9: a scan the core sees is told to the panel, which holds
+    # Home's ids until then.
+    library.on_library_changed(state_store.bump_library_revision)
     # ADR-0022's `restore_transport`, wired 2026-09-25. Read at the moment
     # of the takeover rather than held, so a change takes effect without a
     # restart. `settings` is built below, hence the late binding.
@@ -4585,6 +4588,21 @@ async def main() -> None:
             await asyncio.sleep(MUSIC_FLOOR_S)
 
     asyncio.ensure_future(_music_floor_loop())
+
+    async def _library_scan_loop() -> None:
+        """ADR-0191 C9: Lyrion's scans looked at once a minute while it is
+        on, not only when a screen reads - the panel would hold Home's ids
+        from before a scan until it next opened Home."""
+        while True:
+            await asyncio.sleep(LASTSCAN_CHECK_S)
+            if settings.value("lms_enabled") is False:
+                continue
+            try:
+                await library.check()
+            except Exception as exc:  # noqa: BLE001 - unreachable or starting: next minute
+                logger.debug("library: scan state not read (%r)", exc)
+
+    asyncio.ensure_future(_library_scan_loop())
     # ADR-0184: the Plex library the Plexamp plugin lends - held in memory,
     # asked first, its pictures served through the core.
     plex = PlexLibrary(store=enrichment_cache, allowed=lambda: _plex_allowed())

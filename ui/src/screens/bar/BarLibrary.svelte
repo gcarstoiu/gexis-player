@@ -48,6 +48,8 @@
     radioPlay,
     libraryAction,
     failedText,
+    findAlbum,
+    forgetLibrary,
     loadPlaylists,
     trackArtist,
   } from '../../lib/library.js';
@@ -358,7 +360,9 @@
     }
   }
 
-  async function openAlbum(id, label, from = null) {
+  //: `artistName` is given where the tile names its artist: an id Lyrion
+  //: renumbered is then looked for again (ADR-0191 C11).
+  async function openAlbum(id, label, from = null, artistName = null) {
     const nav = navigating();
     busy = id;
     try {
@@ -368,9 +372,29 @@
       path = [...(from ?? []), { kind: 'album', id, label }];
     } catch (err) {
       console.info('library:', err.message);
+      if (err.status === 404 && artistName !== null && nav.wanted()) await openMoved(id, label, from, artistName, nav);
     } finally {
       if (nav.latest()) busy = null;
     }
+  }
+
+  /** An album from before a scan of Lyrion's (ADR-0191 C11): what is held
+   *  by id is forgotten, then the album is opened under its id now, or the
+   *  panel says it has gone. */
+  async function openMoved(id, label, from, artistName, nav) {
+    forgetLibrary();
+    let moved;
+    try {
+      moved = await findAlbum(label, artistName, id);
+    } catch (err) {
+      // Lyrion unreachable: its own words, not "gone".
+      console.info('library:', err.message);
+      if (nav.wanted()) flash(failedText(err, label));
+      return;
+    }
+    if (!nav.wanted()) return;
+    if (moved === null) flash(failedText({ gone: true }, label));
+    else await openAlbum(moved, label, from);
   }
 
   // ---- browse --------------------------------------------------------------
@@ -1121,7 +1145,7 @@
               {/each}
               {#each albums as tile (tile.id)}
                 <button class="tile" class:is-busy={busy === tile.id} type="button"
-                  onclick={() => openAlbum(tile.id, tile.title, [...path, ...artistPath(tile.artist)])}>
+                  onclick={() => openAlbum(tile.id, tile.title, [...path, ...artistPath(tile.artist)], tile.artist ?? '')}>
                   <span class="art art--250">
                     {#if tile.artwork && !failed.has(tile.artwork)}
                       <img src={tile.artwork} alt="" onerror={() => markFailed(tile.artwork)} />
@@ -1350,7 +1374,7 @@
           <div class="mask" style:mask-image={mask} style:-webkit-mask-image={mask}>
             <div class="sideways sideways--discs" use:side.attach use:dragScroll use:fromTop={where}>
               {#each discography as entry (entry.id)}
-                <button class="tile tile--200" class:is-busy={busy === entry.id} type="button" onclick={() => openAlbum(entry.id, entry.title, path)}>
+                <button class="tile tile--200" class:is-busy={busy === entry.id} type="button" onclick={() => openAlbum(entry.id, entry.title, path, entry.artist ?? '')}>
                   <span class="art art--200">
                     {#if entry.artwork && !failed.has(entry.artwork)}
                       <img src={entry.artwork} alt="" onerror={() => markFailed(entry.artwork)} />

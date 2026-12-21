@@ -14911,6 +14911,7 @@
           "sources",
           "settings_revision",
           "pictures_revision",
+          "library_revision",
           "players_revision",
           "controls",
           "queue",
@@ -15005,6 +15006,10 @@
           "pictures_revision": {
             "type": "integer",
             "description": "Bumped when the library's pictures change (ADR-0059's sweep finishing); drop cached artist photos when it changes."
+          },
+          "library_revision": {
+            "type": "integer",
+            "description": "Bumped when Lyrion's library changed: a scan settled, or its one-list setting moved (ADR-0191 C9); read the library again and drop anything held by id when it changes."
           },
           "players_revision": {
             "type": "integer",

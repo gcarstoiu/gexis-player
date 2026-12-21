@@ -35,6 +35,8 @@
     radioPlay,
     libraryAction,
     failedText,
+    findAlbum,
+    forgetLibrary,
     trackArtist,
   } from '../lib/library.js';
   import { afterPaint, revealing } from '../lib/chunks.svelte.js';
@@ -801,7 +803,9 @@
     return out;
   });
 
-  async function openAlbum(id, label, from = null) {
+  //: `artistName` is given where the tile names its artist: an id Lyrion
+  //: renumbered is then looked for again (ADR-0191 C11).
+  async function openAlbum(id, label, from = null, artistName = null) {
     const nav = navigating();
     busy = id;
     try {
@@ -814,9 +818,29 @@
       path = [...(from ?? []), { kind: 'album', id, label }];
     } catch (err) {
       console.info('library:', err.message);
+      if (err.status === 404 && artistName !== null && nav.wanted()) await openMoved(id, label, from, artistName, nav);
     } finally {
       if (nav.latest()) busy = null;
     }
+  }
+
+  /** An album from before a scan of Lyrion's (ADR-0191 C11): what is held
+   *  by id is forgotten, then the album is opened under its id now, or the
+   *  panel says it has gone. */
+  async function openMoved(id, label, from, artistName, nav) {
+    forgetLibrary();
+    let moved;
+    try {
+      moved = await findAlbum(label, artistName, id);
+    } catch (err) {
+      // Lyrion unreachable: its own words, not "gone".
+      console.info('library:', err.message);
+      if (nav.wanted()) flash(failedText(err, label));
+      return;
+    }
+    if (!nav.wanted()) return;
+    if (moved === null) flash(failedText({ gone: true }, label));
+    else await openAlbum(moved, label, from);
   }
 
   // Browse's three panes: the artist chosen, its albums, and the album's
@@ -1679,7 +1703,7 @@
                 class="album"
                 class:is-busy={busy === tile.id}
                 type="button"
-                onclick={() => openAlbum(tile.id, tile.title, artistPath(tile.artist))}
+                onclick={() => openAlbum(tile.id, tile.title, artistPath(tile.artist), tile.artist ?? '')}
               >
                 <span class="album__art">
                   {#if tile.artwork && !failed.has(tile.artwork)}
@@ -2151,7 +2175,7 @@
                     class="disc"
                     class:is-busy={busy === entry.id}
                     type="button"
-                    onclick={() => openAlbum(entry.id, entry.title, path)}
+                    onclick={() => openAlbum(entry.id, entry.title, path, entry.artist ?? '')}
                   >
                     <span class="disc__art">
                       {#if entry.artwork && !failed.has(entry.artwork)}
