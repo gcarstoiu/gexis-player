@@ -10358,3 +10358,147 @@ Wi-Fi test updated for D4, then green); UI build green. Preview release run
 approval, the tag and the release PR. Follow-ups: vite 8.3.3 -> 8.3.7
 (Dependabot #64/#65, the dev server only, not shipped) on its own branch
 after the release.
+
+## 2026-12-21 — 1.23.0 merged: Phases 40, 41 and 42, the full check's fixes and the last clean-up (moved verbatim)
+
+**Phase 40, Lyrion's own menus: the look** (ADR-0118 K-U): closed
+2026-12-17, on Stable in 1.22.1. Not read on a real server: Popular
+Artists' plays, an app's own context entries.
+
+**Phase 41, the visualiser on Glass** (ADR-0195, Finding 167): closed
+2026-12-17, on Stable in 1.22.1. George found that day that a skin's
+play, pause, stop, progress bar, shuffle and repeat did nothing (the host
+passed on only toggle, next, previous and the volume); fixed on
+`fix-glass-controls` (5a003d15) for the next Testing release. Evidence kept in
+`~/projects/scratch/ph41/fulltest` and `c23test`. For George later: 39
+skin folders carry upstream's own brand format icons; placements left as
+upstream drew them (on bezels, weak contrast, bars a few px past a panel,
+needle tails in a letterbox band).
+
+**Phase 42, balance and a fuller equaliser** (`ph-eq-balance`, added and
+started 2026-12-13 by George, beside 39): the Roadmap's *Balance* and *A
+fuller equaliser* as one phase. Investigated, decided (George: the
+recommendation on each of G1-G7, G3 at ±20 dB; the rest Claude's, C1-C17 in
+ADR-0197) and built the same day on `ph-eq-balance` in
+`~/projects/gexis-player-ph42`: core suite and UI build green, screens
+checked with made-up data (`~/projects/scratch/ph42/run.sh`, a mocked
+core). Shown to George at the end of the build; at his word **on sofapi
+since 2026-12-13 21:25** (release run 49158621697: core
+`1.22.1+git17.9d7bc55`, ui `1.22.1+git12.6ef6c2c`, player
+`1.22.1+git18.f5b6164`; each install gated, dry run first, nothing removed;
+the core restarted, NRestarts 0; the kits removed). **Measured the same
+evening, silently** ([Finding 169](docs/findings/169-balance-and-a-fuller-equaliser-measured.md):
+a second CamillaDSP on stdin and a file, the core's own configuration): a
+jump in the response clicks with the state kept, so far moves go in parts
+and steps are ducked (C18, C19); the loudest settings clipped only in a
+stream's first 60 ms, the faders' ramp, now off at the start (C20, seen on
+the real stage: 0 ms at *Starting*, 200 ms after); OPRA's list cost the core
+120 MB, now read by its own process (C21). Settings' three rows and OPRA's
+fetch checked through sofapi's core, each value put back. The manual's panel
+pictures retaken from made-up data (a24502fb). Settings rows appended to
+ADR-0022 on George's confirmation (2026-12-13). **2026-12-14, G8** (George,
+after comparing Yamaha's variable loudness knob): loudness's start (a volume
+per cent, 65) and strength (1-10 dB, 7) are settings per output; built
+(5bdee528), checked on panel, bars and phone with made-up data; on sofapi
+as a preview since 17:17 (George's word; gated, dry run first, 3 upgraded,
+nothing removed; core 1.22.1+git19.5bdee52, NRestarts 0; the strength
+written through the core and put back; kit removed). The two rows are in
+ADR-0022 on his confirmation (5862ffb2), replacing the fixed strength row.
+**2026-12-15, G9** (George): a Loudness switch beside the equaliser's and
+room correction's quick controls - a row under room correction's in the
+panel's volume drawer (which now scrolls when taller than the screen), a
+chip in the phone's volume row (kept there by George with the volume bar
+133 px of a 390 px phone); the bars' in the equaliser band, as the tray had
+no room (C23). Built (67207024 on `ph-eq-balance`), checked with made-up
+data on panel, bars and phone and a tap through the mocked core; manual,
+FAQ and technical guide updated, the drawer's picture retaken (demo
+library). The manual's phone remote picture predates room correction's and
+loudness's chips. Preview built (release run 49548171471, green; Tests
+green): ui and player `1.22.1+git20.6720702`, the core unchanged at git19;
+in `~/projects/scratch/ph42/preview4`. On sofapi since 14:21 (George's
+word; gated, dry run first, 2 upgraded, nothing removed; core restarted,
+NRestarts 0; the served bundle the new build; kit removed). **G10, the
+same day** (George, seeing the switch): one slider, Off to 10 dB, in its
+place; the phone's chip opens a sheet with it (C25), the bars' band holds
+it (C26). Built (91273bd9), checked with made-up data on panel, bars and
+phone, each move read back from the mocked core; the drawer 813 px at
+130 % text with other players on a 711 px screen, scrolling. Preview
+(release run 49552243414, Tests green): ui and player
+`1.22.1+git21.91273bd`, the core unchanged; on sofapi since 14:41 at
+George's word (gated, dry run first, 2 upgraded, nothing removed; core
+restarted, NRestarts 0; the served bundle the new build; kit removed).
+**G11, the same day** (George, asking whether Balance shows the room
+check's level change): Balance's note names room correction's level match,
+which it adds to (C27; `room_correction.level_note`). Built (47d6a970),
+checked with made-up data on the phone, the panel at 711 px and 130 % text
+and a 1200 px bar; manual, FAQ and technical guide updated. Preview (release
+run 49625556793, Tests green): core and player `1.22.1+git22.47d6a97`, the
+ui unchanged at git21; on sofapi since 20:39 at George's word (gated, dry
+run first, 2 upgraded, nothing removed; core restarted, NRestarts 0, no
+errors; the note's room sentence present; kit removed). **G12, 2026-12-16**
+(George, after asking whether the slider worked - read on sofapi: the filter
+as set, +2.9 dB of bass at his level): loudness's strength up to 20 dB,
+CamillaDSP's own most (C28). Built (d626984b), checked on the mocked core
+(drawer, 1200 px bar, read back 20 and 7); docs updated; the preview to
+follow merged into `fix-preview`. **On sofapi since 12:27 on 2026-12-16** at
+George's word (release run 49759660422, Tests green; dry run first: core,
+ui, player `1.22.1+git56.e1257e6`, nothing removed; core restarted,
+NRestarts 0, no errors; the served bundle the tested build; kit removed).
+**A live stutter test on sofapi** (George's word, 2026-12-16, runtime only,
+undone by a restart of those services): the kiosk's Chromium at nice 10,
+the Soloist PipeWire's data-loop, Soloist's audio threads and CamillaDSP's
+threads at SCHED_FIFO 20; the record of the threads' earlier settings went
+with `stutter-trace/` on 2026-12-19, and a restart of those services
+restores their defaults. The recorder compared with the
+morning's waits (up to 43 ms) and dips (26 ms) at song changes. **Open:** the defaults by his ear, the visualiser beside the stage. Kit: `~/projects/scratch/ph42/meas/`;
+research notes `~/projects/scratch/ph42/research.md`.
+
+- **Full check of the player, 2026-12-15** (George asked for it; read-only,
+  14 areas, each finding checked by one or two skeptics): the frozen copy
+  `~/projects/gexis-player-audit` (ph-eq-balance at 47d6a970); report in
+  `~/projects/scratch/audit-1215/findings.md` (kept off the repository
+  until fixed). 8 high, 18 medium, 43 low; 2 refuted. George chose to fix
+  every high and medium together (2026-12-15): **ADR-0198** F1-F26.
+  - **Built 2026-12-16**, each with a test that failed before, on local
+    branches from `main`: `fix-volume-safety` (F1-F8), `fix-reclaim-and-room`
+    (F9-F12, with the report's L5 under F10), `fix-group` (F13-F16),
+    `fix-hardening` (F17-F20), `fix-start-screens-plex` (F21-F23);
+    worktrees `~/projects/gexis-fix-*`. F24 and F26 on `ph-eq-balance`
+    (571f2fbe). **F25 waits** for F1/F2 to reach `ph-eq-balance` through
+    `main` and `next` (it reads Fixed as they leave it).
+  - **Preview branch** `fix-preview` (`~/projects/gexis-fix-preview`):
+    `ph-eq-balance` with the five merged, no conflicts; sofapi keeps Phase 42.
+    Full suite 3877 passed; Tests green on all six branches; release run
+    49742793302. **On sofapi since 08:59 on 2026-12-16** at George's word
+    (gated, dry run first: 6 upgraded - core, ui, player
+    `1.22.1+git54.81ef64b`/ui git52, system git5, lyrion-server git3,
+    go-librespot 0.10.8-5 - nothing removed; core restarted, NRestarts 0,
+    no errors; no failed unit; the Lyrion server is off there, as before;
+    the served bundle the tested build; kit removed).
+  - **Owed on a device:** a finger on the phone's volume bars (F7), two
+    Bluetooth phones (F6), pairing a phone and a device with no code (F17),
+    the setup network closed to the shares (F20), groups leaving Lyrion
+    (F13, F14), a core start with a refused plugin (F22), the Lyrion and
+    go-librespot postinsts on upgrade (F18).
+  - `LYRION_FIND_S` (60 s, F16) in ADR-0022 as [H], confirmed by George 2026-12-16.
+  - **The 43 low findings** (ADR-0199): fixed in five groups on
+    `fix-low-stage`, `-sources`, `-plugins`, `-device`, `-ui` (worktrees
+    `~/projects/gexis-low-*`), each **reviewed 2026-12-17** by a reviewer
+    of its own (every item does what it says; each fix's test fails on the
+    code before it); what the reviews found fixed on the same branches, the
+    rest listed in ADR-0199's *Reviewed*. Merged into `next` with the rest
+    for 1.23.0 (below). B1's wording in a noisy room is a decision for
+    George, not yet asked.
+  - **F25** still waits (reads Fixed as F1/F2 leave it): after 1.23.0.
+
+**Routine clean-up** (`docs/ROUTINE-CLEANUP.md`, George 2026-10-12): after
+every merged release PR, otherwise weekly on Sunday evening. **Last run:
+2026-12-12, after 1.22.1's PR #127**: the worktrees and branches of
+`fix-credits`, `fix-idle-cpu`, `fix-updater-dbus`,
+`bump-shairport-sync-5.8.2` and `release-1.22.1` removed (here and on
+GitHub); the preview's packages, Shairport Sync's source and the test
+folders in scratch (about 200 MB); free space 226 → 227 GB; nothing in
+`image/deploy/`, `packaging/out/` or the players' `/tmp`, no DevTools port
+or tunnel open; HANDOFF trimmed (1.22.1's preparation, the updater and
+dbus, idle CPU, the players and the clean-up blocks archived verbatim);
+the ADR indexes complete (189); nothing to replace in tracked files.

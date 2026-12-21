@@ -300,9 +300,10 @@ Rough, and subject to change:
   afterwards that takes out what does not help. Lyrion's own menus in the
   player's look, with Play, Play next, Add and More on every row. The
   visualiser on a new engine, Glass, with every skin of its collection.
-- 🔜 **Next:** the equaliser and multiroom measured through real amplifiers
-  in two rooms.
-- 💭 **Maybe:** ideas such as album shuffle, balance, the amplifier switched
+- 🔜 **Next:** balance and a fuller equaliser, with headphone profiles,
+  crossfeed and loudness, on the Testing channel; the equaliser and
+  multiroom measured through real amplifiers in two rooms.
+- 💭 **Maybe:** ideas such as album shuffle, the amplifier switched
   on and off with the music, an input such as a turntable as a source, and
   the Raspberry Pi 5; the full list is on the
   [Roadmap](https://github.com/gcarstoiu/gexis-player/wiki/Roadmap).
