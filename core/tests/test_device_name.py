@@ -7,6 +7,7 @@ exactly this reason.
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
@@ -125,6 +126,22 @@ def test_a_missing_key_is_appended_rather_than_dropped(paths):
     paths["LIBRESPOT_PATH"].write_text("audio_backend: alsa\n")
     device_name.apply("Studio")
     assert paths["LIBRESPOT_PATH"].read_text() == 'audio_backend: alsa\ndevice_name: "Studio"\n'
+
+
+@pytest.mark.parametrize("how", ["symlink", "hardlink"])
+def test_spotifys_config_is_never_written_through_a_link(paths, tmp_path, how):
+    """ADR-0198 F18: the file is in the Spotify account's folder, so a link
+    there is refused rather than followed as root."""
+    victim = tmp_path / "core.toml"
+    victim.write_text("[core]\n")
+    paths["LIBRESPOT_PATH"].unlink()
+    if how == "symlink":
+        paths["LIBRESPOT_PATH"].symlink_to(victim)
+    else:
+        os.link(victim, paths["LIBRESPOT_PATH"])
+    written = device_name.apply("Studio")
+    assert written.failed == ("Spotify",)
+    assert victim.read_text() == "[core]\n"
 
 
 def test_a_target_that_refuses_is_named_and_the_others_still_land(paths, monkeypatch):

@@ -226,11 +226,43 @@ def test_a_bar_moved_to_the_other_port_takes_its_mode_there_and_asks_keep(tmp_pa
     assert state["pending"] and state["current"]["connector"] == "HDMI-A-2"
     q = screen_question(state)
     assert not q["rotation_only"], "the same screen on another port is not a rotation"
-    # Not kept: back to the port before, and the next start tries again.
+    # Not kept: back to the port before, where it stays (ADR-0198 F21).
     screen_apply.revert(**files)
     assert "video=HDMI-A-1:320x1480,panel_orientation=left_side_up" in files["cmdline"].read_text().split()
     assert sw.at_start(_on(BAR, connector="HDMI-A-2"), headless=False, setup_needed=False,
-                       path=path, files=files) == "restart"
+                       path=path, files=files) == "same"
+
+
+def test_a_screen_moved_port_is_moved_once_and_after_going_back_stays_until_chosen(tmp_path):
+    """ADR-0198 F21 (the full check of 2026-12-15): the bar on the other
+    port was moved there again at every start; with nobody to press Keep
+    the player went back and restarted, twice every three minutes. Moved
+    once: after the revert the setting stays until the owner chooses one."""
+    from gexis_core import screen_apply
+    path, files = tmp_path / "seen.json", _files(tmp_path)
+    files["config"] = tmp_path / "config.txt"
+    files["config"].write_text("display_auto_detect=1\n")
+    moved = _on(BAR, connector="HDMI-A-2")
+    sw.kept(BAR, path)
+    screen_apply.choose(screen_apply.Applied("waveshare-11.9-hdmi", 0), **files, now=1)
+    screen_apply.keep(state=files["state"])
+    assert sw.at_start(moved, headless=False, setup_needed=False, path=path, files=files) == "restart"
+    assert sw.at_start(moved, headless=False, setup_needed=False, path=path, files=files) == "pending"
+    screen_apply.revert(**files)                 # the countdown ran out, or Go back
+    before = {k: files[k].read_text() for k in ("env", "cmdline", "config")}
+    for _boot in range(3):
+        assert sw.at_start(moved, headless=False, setup_needed=False, path=path, files=files) == "same"
+        state = screen_apply.read_state(files["state"])
+        assert state["current"]["connector"] == "HDMI-A-1" and not state["pending"]
+        assert {k: files[k].read_text() for k in ("env", "cmdline", "config")} == before
+    # The owner chooses - here a rotation on the port kept - and a later
+    # start moves the screen to the port it is on, once again.
+    screen_apply.choose(screen_apply.Applied("waveshare-11.9-hdmi", 180, "HDMI-A-1"), **files, now=2)
+    screen_apply.keep(state=files["state"])
+    assert sw.at_start(moved, headless=False, setup_needed=False, path=path, files=files) == "restart"
+    state = screen_apply.read_state(files["state"])
+    assert state["pending"] and state["current"] == {"screen": "waveshare-11.9-hdmi", "rotation": 180,
+                                                     "connector": "HDMI-A-2"}
 
 
 def test_a_screen_without_its_own_mode_moves_port_without_asking(tmp_path):

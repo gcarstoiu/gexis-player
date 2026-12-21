@@ -29,6 +29,8 @@ ROOT = Path("/var/lib/gexis/room-history")
 ROOM = "room"
 SPEAKERS = "speakers"
 ID = re.compile(r"\d{8}-\d{6}-(room|speakers)(-\d+)?")
+#: Every name `_folder` gives (ADR-0198 F11: a restore writes no other).
+FOLDER = re.compile(r"[A-Za-z0-9_-]+")
 
 
 def _folder(card: str) -> str:

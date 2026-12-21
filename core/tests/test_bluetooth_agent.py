@@ -136,13 +136,120 @@ async def test_pin_free_does_not_ask_at_all():
     assert published == []
 
 
+A2DP_SINK = "0000110b-0000-1000-8000-00805f9b34fb"
+AVRCP = "0000110e-0000-1000-8000-00805f9b34fb"
+
+
 @pytest.mark.asyncio
-async def test_an_already_paired_device_is_not_asked_about_per_service():
+async def test_a_device_confirmed_at_pairing_is_not_asked_again_per_service():
     """ADR-0045: the question is "should this device be allowed", not "is
-    this you again"."""
+    this you again". BlueZ asks for a service only on a device it does not
+    trust, which with Auto-trust off is a phone just accepted."""
     agent, published = _agent()
-    await agent._authorize_service("/org/bluez/dev_AA", "0000110b-0000-1000-8000-00805f9b34fb")
+    task = asyncio.ensure_future(agent._confirm("/org/bluez/dev_AA", 483920))
+    await asyncio.sleep(0.02)
+    agent.answer(True)
+    await task
+    await agent._authorize_service("/org/bluez/dev_AA", A2DP_SINK)
+    await agent._authorize_service("/org/bluez/dev_AA", AVRCP)
+    assert [p["state"] for p in published if p] == ["asking", "accepted"]
+
+
+@pytest.mark.asyncio
+async def test_a_device_that_paired_without_a_code_is_asked_before_it_plays():
+    """ADR-0198 F17: a device with no display or keypad pairs without the
+    agent being asked, so its first service is where the panel confirms it."""
+    agent, published = _agent(window=0.3)
+    task = asyncio.ensure_future(agent._authorize_service("/org/bluez/dev_AA", A2DP_SINK))
+    await asyncio.sleep(0.02)
+    assert published[0]["state"] == "asking" and published[0]["code"] == ""
+    agent.answer(False)
+    with pytest.raises(DBusError) as raised:
+        await task
+    assert raised.value.type == ba.REJECTED
+
+
+@pytest.mark.asyncio
+async def test_an_unanswered_service_request_is_refused():
+    agent, published = _agent(window=0.05)
+    with pytest.raises(DBusError):
+        await agent._authorize_service("/org/bluez/dev_AA", A2DP_SINK)
+    assert published[1]["state"] == "expired"
+
+
+@pytest.mark.asyncio
+async def test_a_service_accepted_on_the_panel_trusts_and_covers_the_next():
+    agent, published = _agent(window=0.3)
+    bus = _TrustBus()
+    agent._bus = bus
+    task = asyncio.ensure_future(agent._authorize_service("/org/bluez/dev_AA", A2DP_SINK))
+    await asyncio.sleep(0.02)
+    agent.answer(True)
+    await task
+    assert bus.trusted == ["/org/bluez/dev_AA"]
+    await agent._authorize_service("/org/bluez/dev_AA", AVRCP)
+    assert [p["state"] for p in published if p] == ["asking", "accepted"]
+
+
+@pytest.mark.asyncio
+async def test_a_service_rejected_on_the_panel_is_not_asked_again_at_once():
+    """The phone's next profile would otherwise draw a second frame."""
+    agent, published = _agent(window=0.3)
+    task = asyncio.ensure_future(agent._authorize_service("/org/bluez/dev_AA", A2DP_SINK))
+    await asyncio.sleep(0.02)
+    agent.answer(False)
+    with pytest.raises(DBusError):
+        await task
+    with pytest.raises(DBusError):
+        await agent._authorize_service("/org/bluez/dev_AA", AVRCP)
+    assert [p["state"] for p in published if p] == ["asking", "rejected"]
+
+
+@pytest.mark.asyncio
+async def test_an_answer_is_held_only_for_a_short_while():
+    """Auto-trust off: a later connection is confirmed again."""
+    agent, published = _agent(window=0.05, hold=0.0)
+    task = asyncio.ensure_future(agent._confirm("/org/bluez/dev_AA", 1))
+    await asyncio.sleep(0.01)
+    agent.answer(True)
+    await task
+    with pytest.raises(DBusError):
+        await agent._authorize_service("/org/bluez/dev_AA", A2DP_SINK)
+    assert [p["state"] for p in published if p] == ["asking", "accepted", "asking", "expired"]
+
+
+@pytest.mark.asyncio
+async def test_pin_free_authorises_services_without_asking():
+    """ADR-0024's behaviour, kept as a choice."""
+    agent, published = _agent(confirm_required=lambda: False)
+    await agent._authorize_service("/org/bluez/dev_AA", A2DP_SINK)
     assert published == []
+
+
+class _TrustSetter:
+    def __init__(self, bus, path):
+        self._bus, self._path = bus, path
+
+    async def call_set(self, iface, name, value):
+        if name == "Trusted" and value.value is True:
+            self._bus.trusted.append(self._path)
+
+
+class _TrustBus:
+    def __init__(self):
+        self.trusted = []
+
+    async def introspect(self, service, path):
+        return None
+
+    def get_proxy_object(self, service, path, introspection):
+        bus = self
+
+        class _O:
+            def get_interface(self, name):
+                return _TrustSetter(bus, path)
+
+        return _O()
 
 
 @pytest.mark.asyncio

@@ -305,6 +305,31 @@ async def test_a_release_during_the_lookup_stops_the_play(rig):
     assert "start" not in rig.units.calls
 
 
+async def test_a_release_cut_off_during_a_taps_lookup_leaves_nothing_playing(rig):
+    """ADR-0199 B4: a station plays; a tap on another waits on its lookup,
+    and the release for another source is cut off by its time (2 s in the
+    arbitration). The old station does not play on, nor the state stay
+    *connecting*."""
+    await rig.adapter.play_station(station(1))
+    await until(lambda: rig.adapter.state.state == radio_mod.PLAYING)
+    gate = asyncio.Event()
+
+    async def slow(s):
+        await gate.wait()
+        return s.url
+    rig.adapter._resolve = slow
+    tap = asyncio.ensure_future(rig.adapter.play_station(station(2)))
+    await asyncio.sleep(0.05)
+    with pytest.raises(asyncio.TimeoutError):
+        await asyncio.wait_for(rig.adapter.release(), 0.05)
+    gate.set()
+    assert await tap is False
+    assert rig.mpv.server is None, "the old station still playing"
+    assert rig.units.calls[-1] == "stop"
+    assert rig.adapter.state.state == radio_mod.STOPPED
+    assert rig.metadata[-1].transport == "stopped"
+
+
 async def test_reopen_loads_a_playing_station_again(rig):
     await rig.adapter.play_station(station(1))
     await until(lambda: rig.adapter.state.state == radio_mod.PLAYING)

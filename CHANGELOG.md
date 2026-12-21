@@ -6,6 +6,38 @@
 Every release of Gexis Player and its notes, newest first. The player
 shows the last 10 under Settings → System → Change logs.
 
+## 1.23.0 — 18 December 2026
+
+### New
+
+- Balance between the speakers, for each output. Its sheet names the level match room correction already makes.
+- A fuller equaliser: bands of your own with free frequency, width and gain, shelves among them, and each channel set on its own.
+- Headphone profiles from OPRA, an open database of headphone corrections.
+- Crossfeed for headphones: Light, Medium or Strong.
+- Loudness: fuller bass and treble at low volume, fading as the volume rises. Where it starts and how strong it is (up to 20 dB) are settings, and one slider sets it from the volume drawer, the bar and the phone.
+
+### Fixed
+
+- A visualiser skin's own play, pause, stop, progress bar, shuffle and repeat answer a touch.
+- Fixed volume stays with the output it was chosen for, and a group member changing output never starts at full volume.
+- The Starting volume holds from a source's first moment, and changing Maximum volume or the Volume curve keeps a mute.
+- A mute from a Lyrion app or Home Assistant mutes the output, and with two Bluetooth phones the level follows the one playing.
+- The phone's volume bars move the level on a drag or a tap.
+- A second Cancel never leaves the player held.
+- Multiroom: members follow a leader that leaves Lyrion, keep in time at every rate, and play again after the group's server restarts.
+- Backups carry room correction's history, and a restore that fails part-way leaves the settings as they were.
+- Plex albums match on their full title first.
+- Forget removes a Wi-Fi network for good, and a Bluetooth transmitter is let go when it disconnects.
+- Remove in the queue never takes the next track, and a D-pad press that hangs no longer holds up the others.
+- A picture too large to show safely is passed over.
+
+### Good to know
+
+- Switching Loudness, Crossfeed or Balance on or off, while nothing else uses the equaliser, reopens the output, so what is playing stops.
+- With Pairing on Confirmation required, a device with no code to show is accepted on the panel too.
+- Running Update album covers again finds covers for more albums.
+- Uploaded plugins are checked whole before they install, and each plugin connects only as itself.
+
 ## 1.22.1 — 12 December 2026
 
 ### Fixed

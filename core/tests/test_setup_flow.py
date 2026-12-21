@@ -109,7 +109,8 @@ def test_finishing_writes_the_settings_then_joins_and_marks_the_device_set_up(tm
     assert "device_name" not in keys, "an unchanged value is not written again"
     assert countries == ["DE"]
     add = nm.did("connection", "add")[0]
-    assert add[add.index("con-name") + 1] == "Home" and "hunter22" in add
+    assert add[add.index("con-name") + 1] == sn.join_profile("Home") and add[add.index("ssid") + 1] == "Home"
+    assert "hunter22" in add
     assert (tmp_path / "setup-done").exists() and not (tmp_path / "answers.json").exists()
     assert net.status()["network"] == "online" and not net.needed
     assert reboots == [], "no rename, no restart"
@@ -132,7 +133,9 @@ def test_a_wrong_password_keeps_every_answer_but_the_password_and_reopens_setup(
     assert kept["name"] == "Den" and kept["timezone"] == "Europe/Berlin" and kept["ssid"] == "Home"
     assert not kept["has_password"] and kept["step"] == "wifi"
     assert kept["error"] == {"ssid": "Home", "reason": "The password was not accepted."}
-    assert nm.did("connection", "delete", "Home")[-1], "the wrong password is not kept by NetworkManager"
+    assert nm.did("connection", "delete", "uuid", "uuid-" + sn.join_profile("Home")), \
+        "the wrong password is not kept by NetworkManager"
+    assert sn.join_profile("Home") not in nm.profiles
     assert net.status()["network"] == "open", "the setup network is back"
     assert net.status()["reason"] == "The password was not accepted." and net.status()["failed"] == "Home"
     assert not (tmp_path / "setup-done").exists() and reboots == []

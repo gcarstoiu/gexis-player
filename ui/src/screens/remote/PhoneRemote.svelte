@@ -28,6 +28,7 @@
   import RemoteNoScreen from './RemoteNoScreen.svelte';
   import PlayerMenu from './PlayerMenu.svelte';
   import EqSheet from './EqSheet.svelte';
+  import LoudnessSheet from './LoudnessSheet.svelte';
   import GroupSheet from './GroupSheet.svelte';
   import UndoConfirm from './UndoConfirm.svelte';
   import RadioPage from './radio/RadioPage.svelte';
@@ -62,6 +63,7 @@
     if (page === 'radio') radioHome += 1;
     radioSeen = true;
     eqOpen = false;
+    loudOpen = false;
     groupOpen = false;
     menuOpen = false;
     stopTyping();
@@ -71,6 +73,7 @@
     settingsSeen = true;
     settingsRow = row;
     eqOpen = false;
+    loudOpen = false;
     groupOpen = false;
     menuOpen = false;
     stopTyping();
@@ -226,6 +229,7 @@
 
   // ── The EQ sheet, the group's, and what is said ─────────────────────────
   let eqOpen = $state(false);
+  let loudOpen = $state(false);
   //: ADR-0166: the group volume sheet, and Undo group's question.
   let groupOpen = $state(false);
   let undoAsked = $state(false);
@@ -291,11 +295,12 @@
                           {socket} onok={beforeOk} ontap={beforeTap}
                           onsay={say} oneq={() => { eqOpen = true; stopTyping(); }}
                           ongroup={() => { groupOpen = true; stopTyping(); }} onmark={openMenu}
-                          onroom={() => toSettings('room_correction')} />
+                          onroom={() => toSettings('room_correction')}
+                          onloudness={() => { loudOpen = true; stopTyping(); }} />
           {:else}
             <RemoteNoScreen {artwork} onartfailed={(a) => (failedArt = a)} onsay={say} oneq={() => (eqOpen = true)}
                             ongroup={() => (groupOpen = true)} onmark={openMenu}
-                            onroom={() => toSettings('room_correction')} />
+                            onroom={() => toSettings('room_correction')} onloudness={() => (loudOpen = true)} />
           {/if}
         </div>
         <div class="page page--radio" inert={page !== 'radio'}>
@@ -329,6 +334,7 @@
     <PlayerMenu open={menuOpen} {me} {others} {here} onclose={() => (menuOpen = false)}
                 onundo={() => (undoAsked = true)} onsay={say} />
     <EqSheet open={eqOpen} onclose={() => (eqOpen = false)} onedit={() => toSettings('equaliser')} />
+    <LoudnessSheet open={loudOpen} onclose={() => (loudOpen = false)} onstart={() => toSettings('loudness_start')} />
     <GroupSheet open={groupOpen} onclose={() => (groupOpen = false)} onsay={say} />
     <UndoConfirm open={undoAsked} onclose={() => (undoAsked = false)} onsay={say} />
     {#if radioSeen}

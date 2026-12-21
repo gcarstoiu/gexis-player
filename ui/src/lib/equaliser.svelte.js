@@ -29,6 +29,9 @@ export const saveEqualiser = (name) => call('POST', '/equaliser/settings', { nam
 export const renameEqualiser = (key, name) =>
   call('PUT', `/equaliser/settings/${encodeURIComponent(key)}`, { name });
 export const deleteEqualiser = (key) => call('DELETE', `/equaliser/settings/${encodeURIComponent(key)}`);
+/** ADR-0197 G6: OPRA's headphones matching `q`, and one added as one of the owner's. */
+export const searchHeadphones = (q) => call('GET', `/equaliser/headphones?q=${encodeURIComponent(q)}`);
+export const addHeadphones = (id) => call('POST', '/equaliser/headphones', { id });
 
 /** **The bands while a finger moves them**: one request in flight, and only
  *  the latest after it, as the volume slider sends - so a drag is heard as
@@ -61,6 +64,141 @@ export class BandSender {
     }
     if (this.#queued != null) this.#next();
   }
+}
+
+/** **Free bands while a finger moves them** (ADR-0197), sent as the ten are:
+ *  one request in flight, the latest after it. */
+export class PbandsSender {
+  #inFlight = false;
+  #queued = null;
+  #onerror;
+
+  constructor(onerror = () => {}) {
+    this.#onerror = onerror;
+  }
+
+  send(pbands) {
+    this.#queued = pbands;
+    if (!this.#inFlight) this.#next();
+  }
+
+  async #next() {
+    const pbands = this.#queued;
+    if (pbands == null) return;
+    this.#queued = null;
+    this.#inFlight = true;
+    try {
+      await setEqualiser({ pbands });
+    } catch (error) {
+      this.#onerror(error);
+    } finally {
+      this.#inFlight = false;
+    }
+    if (this.#queued != null) this.#next();
+  }
+}
+
+// ---- free bands (ADR-0197) ---------------------------------------------------
+
+export const TYPES = ['peak', 'low_shelf', 'high_shelf'];
+export const TYPE_NAMES = { peak: 'Peak', low_shelf: 'Low shelf', high_shelf: 'High shelf' };
+export const F_MIN = 10;
+export const F_MAX = 20000;
+export const G_MAX = 20;
+export const Q_MIN = 0.1;
+export const Q_MAX = 20;
+//: The graph's span: 20 Hz to 20 kHz, ±12 dB as the ten bands draw it; a
+//: band past ±12 sits on the edge and its value says how far.
+export const X_LO = 20;
+export const X_HI = 20000;
+export const SPAN = 12;
+
+/** RBJ cookbook biquads, as CamillaDSP computes them (the core's
+ *  `equaliser._coeffs`): a band's response in dB at `f`. */
+export function bandDb(band, f, fs = 48000) {
+  const { type, freq, gain, q } = band;
+  if (!gain || freq >= fs / 2) return 0;
+  const a = 10 ** (gain / 40);
+  const w0 = (2 * Math.PI * freq) / fs;
+  const c = Math.cos(w0);
+  const alpha = Math.sin(w0) / (2 * q);
+  let b0, b1, b2, a0, a1, a2;
+  if (type === 'peak') {
+    [b0, b1, b2, a0, a1, a2] = [1 + alpha * a, -2 * c, 1 - alpha * a, 1 + alpha / a, -2 * c, 1 - alpha / a];
+  } else {
+    const sq = 2 * Math.sqrt(a) * alpha;
+    const s = type === 'low_shelf' ? 1 : -1;
+    b0 = a * ((a + 1) - s * (a - 1) * c + sq);
+    b1 = s * 2 * a * ((a - 1) - s * (a + 1) * c);
+    b2 = a * ((a + 1) - s * (a - 1) * c - sq);
+    a0 = (a + 1) + s * (a - 1) * c + sq;
+    a1 = -s * 2 * ((a - 1) + s * (a + 1) * c);
+    a2 = (a + 1) + s * (a - 1) * c - sq;
+  }
+  const w = (2 * Math.PI * f) / fs;
+  const [cw, sw, c2, s2] = [Math.cos(w), Math.sin(w), Math.cos(2 * w), Math.sin(2 * w)];
+  const nr = b0 + b1 * cw + b2 * c2;
+  const ni = -(b1 * sw + b2 * s2);
+  const dr = a0 + a1 * cw + a2 * c2;
+  const di = -(a1 * sw + a2 * s2);
+  return 10 * Math.log10((nr * nr + ni * ni) / (dr * dr + di * di));
+}
+
+/** Where a frequency sits across the graph, 0 to 1 (log). */
+export const xOf = (f) => Math.log(f / X_LO) / Math.log(X_HI / X_LO);
+/** The frequency at 0 to 1 across the graph. */
+export const fOf = (x) => X_LO * (X_HI / X_LO) ** Math.max(0, Math.min(1, x));
+
+/** **The true response** of free bands, in a 1000 × `height` box where 0 dB
+ *  is the middle and ±12 the edges: `line`, and `area` closed on 0 dB. */
+export function response(bands, height = 240, points = 240) {
+  const mid = height / 2;
+  const perDb = mid / SPAN;
+  const out = [];
+  for (let i = 0; i <= points; i++) {
+    const x = i / points;
+    const f = fOf(x);
+    const db = bands.reduce((sum, b) => sum + bandDb(b, f), 0);
+    out.push(`${(x * 1000).toFixed(1)} ${(mid - Math.max(-SPAN - 2, Math.min(SPAN + 2, db)) * perDb).toFixed(1)}`);
+  }
+  const line = `M${out.join(' L')}`;
+  return { line, area: `${line} L1000 ${mid} L0 ${mid} Z` };
+}
+
+/** 80 Hz, 1.2 kHz, 10 kHz. */
+export function freqText(f, unit = true) {
+  const t = f >= 1000 ? `${+(f / 1000).toFixed(f >= 10000 ? 1 : 2)}${unit ? '\u00a0kHz' : 'k'}`
+    : `${Math.round(f)}${unit ? '\u00a0Hz' : ''}`;
+  return t;
+}
+/** +3.0, −2.5 (a real minus). */
+export const gainText = (g) => `${g > 0 ? '+' : g < 0 ? '−' : ''}${Math.abs(g).toFixed(1)}`;
+export const qText = (q) => `Q\u00a0${q.toFixed(q < 10 ? 2 : 1).replace(/0$/, '')}`;
+
+/** **The steps** a stepper or the D-pad takes: a semitone for frequency,
+ *  0.5 dB for gain, a sixth of an octave's ratio for width; rounded to what
+ *  the core keeps. */
+export function stepFreq(f, dir) {
+  const next = f * 2 ** (dir / 12);
+  const round = next >= 1000 ? 10 : next >= 100 ? 1 : 0.1;
+  return Math.max(F_MIN, Math.min(F_MAX, Math.round(next / round) * round));
+}
+export const stepGain = (g, dir) => Math.max(-G_MAX, Math.min(G_MAX, Math.round((g + dir * 0.5) * 2) / 2));
+export const stepQ = (q, dir) => Math.max(Q_MIN, Math.min(Q_MAX, Math.round(q * 2 ** (dir / 6) * 100) / 100));
+
+/** A new band where it is most needed: a peak at 0 dB in the widest gap
+ *  between the bands there are. */
+export function freeBand(bands) {
+  const xs = [0, ...bands.map((b) => xOf(b.freq)).sort((a, b) => a - b), 1];
+  let at = 0.5;
+  let widest = -1;
+  for (let i = 0; i < xs.length - 1; i++) {
+    if (xs[i + 1] - xs[i] > widest) {
+      widest = xs[i + 1] - xs[i];
+      at = (xs[i] + xs[i + 1]) / 2;
+    }
+  }
+  return { type: 'peak', freq: stepFreq(fOf(at), 0), gain: 0, q: 1 };
 }
 
 // ---- the drawing -------------------------------------------------------------
@@ -183,6 +321,7 @@ export const outputShort = (output) => (output ? (output.kind === 'Headphones' ?
  *  band is off 0 dB, amended 2026-12-05), and what stands in its place:
  *  `{ badge, text, amber }`. */
 export function note(eq) {
+  if (!eq.on && keptBy(eq)) return { badge: 'Off', text: `Off. ${keptBy(eq)}`, amber: false };
   if (!eq.on) return { badge: 'Off', text: 'Off. The sound is untouched, bit-perfect.', amber: false };
   if (eq.dsd) {
     return { badge: 'DSD', text: 'DSD plays untouched. The equaliser stands aside for this track and is back for the next PCM one.', amber: false };
@@ -211,9 +350,20 @@ function givenBack(eq) {
   return `; the volume gives it back up to ${eq.given_up_to}%.`;
 }
 
+const KEPT = { balance: 'balance', loudness: 'loudness', crossfeed: 'crossfeed', room: 'room correction' };
+
+/** **What keeps the stage in the path with the equaliser off** (ADR-0197):
+ *  the sentence, or '' when nothing does and the output is bit-perfect. */
+export function keptBy(eq) {
+  const parts = (eq?.stage_kept_by ?? []).map((k) => KEPT[k]).filter(Boolean);
+  if (!parts.length) return '';
+  const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
+  return `Not bit-perfect: ${list} ${parts.length === 1 ? 'is' : 'are'} in use.`;
+}
+
 /** The setting in use as the quick change names it: *Rock · preset*. */
 export function stateLine(eq) {
-  if (!eq.on) return { text: 'Off · bit-perfect', amber: false };
+  if (!eq.on) return { text: keptBy(eq) ? 'Off' : 'Off · bit-perfect', amber: false };
   if (eq.dsd) return { text: `${eq.name ?? 'Flat'} · stands aside while DSD plays`, amber: false };
   if (eq.sel === 'custom') return { text: 'Custom · not saved', amber: true };
   const own = eq.own.some((o) => o.key === eq.sel);

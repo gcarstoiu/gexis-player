@@ -27,9 +27,26 @@ export function said(p) {
 
 //: **One press at a time, in order**: a swipe of three steps is three
 //: presses, and the third must not overtake the first.
+//:
+//: **A press that hangs is given up** (ADR-0199 E4): one not answered in
+//: PRESS_MS (a connection dead after a Wi-Fi hiccup) is dropped, and so are
+//: the presses made while it hung - sent after it, they went in a burst
+//: and their OKs pressed whatever the ring had reached.
+const PRESS_MS = 3000;
 let chain = Promise.resolve();
+let round = 0;
 export function key(name) {
-  chain = chain.then(() => pressKey(name).catch(() => {}));
+  const mine = round;
+  chain = chain.then(async () => {
+    if (mine !== round) return;
+    const stop = new AbortController();
+    const late = setTimeout(() => {
+      round += 1;
+      stop.abort();
+    }, PRESS_MS);
+    await pressKey(name, stop.signal).catch(() => {});
+    clearTimeout(late);
+  });
   return chain;
 }
 

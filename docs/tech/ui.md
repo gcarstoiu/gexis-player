@@ -159,7 +159,10 @@ flowchart TD
 
 - **Panel**: renders everything. The panel reports touches (`/touch`,
   throttled to one a second), its first painted frame (`/panel/painted`, which
-  ends the boot animation, ADR-0043), and what it shows (`/panel/shown`).
+  ends the boot animation, ADR-0043), and what it shows (`/panel/shown`),
+  said again each time the `/state` socket opens after losing the core,
+  which forgets it at a restart (`reopened`); a phone's ask is known by its
+  number and time, as a restarted core numbers from 1 again (ADR-0199 E1).
   Only the panel reports touches, so that a tap on a phone does not count as
   attention and take the visualiser down (ADR-0036).
 - **Remote (phone)**: the phone's remote, with internet radio's page
@@ -216,15 +219,20 @@ strip; Artists and Lyrion's lettered lists share it.
 A volume drawer or bar tray that opened by itself, for a change made
 elsewhere, takes no touch on its level or mute for 400 ms
 (`VOLUME_ARM_MS` in `App.svelte`), nor, grouped, on the group's sliders and
-buttons, nor on the equaliser's and room correction's quick changes
-(`armsAt`), so a tap meant for what was under it changes nothing; one opened
+buttons, nor on the equaliser's, room correction's and loudness's quick
+changes (`armsAt`), so a tap meant for what was under it changes nothing; one opened
 from the panel is unaffected.
 
 The group's sliders (`group/panelSlider.js`: the panel's drawer and the
 bar's member cards) wait for 8 px of movement, as the tray's own slider does:
 mostly sideways is the slider, from where the finger landed; mostly up or
 down is not, and on the panel the list or the drawer scrolls; a tap sets the
-level as it lifts.
+level as it lifts. The phone's volume bars take the same rule (ADR-0198 F7):
+the remote's bar (`VolumeRow.svelte`) and the group volume sheet's
+(`GroupSheet.svelte`). The remote's bar and a member's are `touch-action:
+pan-y`, so a swipe that starts on one scrolls the Remote page or the members'
+list; on the sheet's *All* bar a swipe down pulls the sheet, whose pull now
+sees the pointerdown the bars used to stop.
 
 ### The equaliser (ADR-0162)
 
@@ -233,7 +241,20 @@ is the editor on all three surfaces (`surface`: `panel`, `bar`, `phone`);
 `EqGraph` the upright bands of the panel and bars, `EqCurve` and `EqRows`
 the phone's picture and sideways sliders, `EqQuick` the quick change in the
 volume drawer, the bar's tray (its second band, under an EQ button); the phone's is the
-remote's EQ sheet (`screens/remote/EqSheet.svelte`). All draw from `/state`'s `equaliser`
+remote's EQ sheet (`screens/remote/EqSheet.svelte`). `EqParametric` is a
+parametric setting's graph and steppers; a point held moves once the finger
+has travelled 8 px, then by its travel, not to it (`screens/eq/pointDrag.js`,
+ADR-0199 A6). `LoudnessQuick` is
+loudness's slider (ADR-0197 G9, G10, G12): position 0 is Off, then 1 to 20 dB
+in 0.5 dB steps. Under room correction's in the volume drawer, after the Edit
+of the bar's equaliser band (the tray's own row has no room left for the
+volume); on the phone a chip after room correction's in the volume row,
+which opens `screens/remote/LoudnessSheet.svelte` (the EQ sheet's frame;
+a drag on the slider is never the sheet's). Written when let go, with
+`loudness` and `loudness_strength` in one `PUT /equaliser`, built on the
+value being applied - what was sent and not yet heard back, else the
+core's (`screens/eq/loudness.js`, ADR-0199 A5); hidden while
+the state's `fixed` is set. All draw from `/state`'s `equaliser`
 (`lib/equaliser.svelte.js`): the line through the knobs is a monotone cubic
 (`ridge`), a dragged band sends the whole bands with one request in flight
 and the latest after it (`BandSender`), and choosing a setting glides the
@@ -608,6 +629,15 @@ and `waiting_background_interval` and asks `/idle/wallpaper?for=home`;
 otherwise the idle screen's `idle_background`, `background_brightness`,
 `background_interval`. It preloads the picture, places it by the core's
 `place` (ADR-0120) or the crop rule, dims it and changes it every interval.
+The core reads a picture's size from its header before decoding it
+(`placement.picture_size`) and passes over one above `MAX_PIXELS`, 300
+million (ADR-0199 D5); one whose header it cannot read it never decodes.
+Above `DECODE_PIXELS`, 50 million, a sequential JPEG (every camera's) is
+decoded at a half, a quarter or an eighth of each side by libjpeg's own
+scaling (`decode_scale`; placing is proportional), and a progressive JPEG,
+a PNG or a WebP, which would be decoded whole first, is passed over. After
+four passed over the next goes to the panel as it is, but never one too
+large to decode: the answer is then *That picture is too large to show.*
 The core reads each screen's rows through `StateServer.IDLE_KEYS` and
 `HOME_KEYS` and keeps each screen's last picture apart. The screen binds
 `picture` and `shown` for its credit line.
@@ -622,7 +652,10 @@ Lyrics, Artist, Release**. A bar shows Track and Lyrics only. Which controls
 appear comes from `capabilities[active].controls`; whether each works right
 now comes from `controls.available` (ADR-0037). The `QueueRail` slides in for
 LMS only, the one renderer with a queue (ADR-0038 §1). Removing a row is a
-swipe (ADR-0062), and rows are keyed by track identity (ADR-0064). Artwork
+swipe (ADR-0062), and rows are keyed by track identity (ADR-0064). A
+removal or a jump sends the row's `track_id` with its position, and the core
+acts only while that track is still there, so a second press sent before the
+first one's update cannot take the next track (ADR-0199 E2). Artwork
 and artist text that is not on the track's own record comes from enrichment
 (`lib/enrichment.js`), held at module level so the mini strip sees the same
 answer. Enrichment only adds; it never overwrites what the renderer supplied
@@ -742,7 +775,9 @@ Remote page scrolls.
   The scroll strips send a 24 px `scroll` on their axis for each 24 px of
   drag. Nothing is drawn on the phone.
 - **The D-pad**: `POST /panel/key` (ADR-0161), sent one at a time and in
-  order (`commands.js`, `key`).
+  order (`commands.js`, `key`). A press not answered in 3 s is given up, and
+  the presses made while it hung are dropped rather than sent in a burst
+  (ADR-0199 E4).
 - **Corners and quick actions**: `/panel/go`, `/peppy/show|hide`,
   `/panel/dashboard`, `/panel/idle`, `/panel/standby`; a view asked for in
   standby wakes the screen first. Lit from `/state`'s `panel`
@@ -767,7 +802,10 @@ core relays messages and never interprets them:
 - It drops messages over 2 KB, and drops everything while the
   `phone_touchpad` setting is off.
 - When a phone disconnects, it tells the panels `gone`, and the panels zoom
-  back out.
+  back out. When one connects, it tells them `joined`, and the panel says
+  `over` and `ring` again - as it does when its own socket opens - so a phone
+  on another page, reloaded or newly come knows a field is under the pointer
+  or the ring (ADR-0199 E3).
 
 The remote opens it while its Remote page shows a player with a screen; the
 panel, while `phone_touchpad` is on. `/state` stays publish-only (ADR-0028).

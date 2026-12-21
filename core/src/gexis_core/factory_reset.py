@@ -16,7 +16,7 @@ import sys
 import time
 from pathlib import Path
 
-from gexis_core import board_apply, screen_apply
+from gexis_core import board_apply, device_name, screen_apply
 
 logger = logging.getLogger("gexis_core.factory_reset")
 
@@ -185,11 +185,15 @@ def wipe(root: Path = Path("/"), run=subprocess.run) -> list[str]:
 
     def spotify_name() -> bool:
         config = root / "var/lib/go-librespot/config.yml"
-        if not config.exists():
+        if not config.exists() and not config.is_symlink():
             return False
-        lines = [f"device_name: {SPOTIFY_NAME}" if line.startswith("device_name:") else line
-                 for line in config.read_text().splitlines()]
-        config.write_text("\n".join(lines) + "\n")
+
+        def named(text: str) -> str:
+            lines = [f"device_name: {SPOTIFY_NAME}" if line.startswith("device_name:") else line
+                     for line in text.splitlines()]
+            return "\n".join(lines) + "\n"
+        # The Spotify account's folder: never through a link (ADR-0198 F18).
+        device_name.rewrite_plain(config, named)
         return True
     step("Spotify's name", spotify_name)
 

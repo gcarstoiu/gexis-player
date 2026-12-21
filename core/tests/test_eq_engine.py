@@ -2,6 +2,7 @@
 CamillaDSP, systemd and ALSA's tools played by fakes."""
 import asyncio
 import json
+import math
 from pathlib import Path
 
 import pytest
@@ -118,6 +119,16 @@ class Rig:
             self.spawned.append(args)
             return Proc()
         monkeypatch.setattr(eq_engine.asyncio, "create_subprocess_exec", exec_)
+        # The ramps put back at once after a start (their wait has its own test).
+        monkeypatch.setattr(eq_engine, "RAMPS_WAIT_S", 0)
+        monkeypatch.setattr(eq_engine, "RAMPS_AFTER_S", 0)
+
+    async def look(self):
+        """A look, and the ramps put back after a start it made."""
+        changed = await self.engine._look()
+        if self.engine._ramping is not None:
+            await self.engine._ramping
+        return changed
 
     async def settle(self):
         for _ in range(20):
@@ -130,7 +141,7 @@ async def test_on_starts_camilladsp_and_waits_for_a_stream(monkeypatch, tmp_path
     rig = Rig(monkeypatch, tmp_path)
     await rig.engine.configure("sndrpihifiberry", eq.PRESET["rock"].gains)
     assert ("start", eq_engine.UNIT) in rig.units
-    await rig.engine._look()
+    await rig.look()
     assert not [s for s in rig.camilla.sent if s[0] == "SetConfigJson"], "nothing plays: nothing to start"
     assert rig.engine.status()["running"] is True
 
@@ -139,15 +150,18 @@ async def test_a_stream_starts_it_at_its_own_rate_lowered_first(monkeypatch, tmp
     rig = Rig(monkeypatch, tmp_path)
     await rig.engine.configure("sndrpihifiberry", eq.PRESET["rock"].gains)
     rig.amixer = contents(rate=96000, fmt=6)
-    await rig.engine._look()
+    await rig.look()
     names = [s[0] for s in rig.camilla.sent if s[0] != "close"]
-    assert names[:2] == ["SetFaderVolume", "SetConfigJson"], "the room before the boost"
+    assert names[:5] == ["SetFaderVolume"] * 3 + ["SetFaderExternalVolume", "SetConfigJson"], \
+        "the room before the boost; balance's faders and loudness's level before the stage runs"
     assert rig.camilla.sent[1] == ("SetFaderVolume", [1, -8.0]), "Rock's 5 dB and the margin"
+    assert rig.camilla.sent[2:4] == [("SetFaderVolume", [2, -0.0]), ("SetFaderVolume", [3, -0.0])], "centred"
     config = json.loads(next(a for n, a in rig.camilla.sent if n == "SetConfigJson"))
     assert config["devices"]["samplerate"] == 96000
     assert config["devices"]["capture"]["format"] == "S24_4_RJ_LE"
     assert config["devices"]["playback"]["device"] == "gexis_eq_out"
-    assert config["filters"]["band_31"]["parameters"]["gain"] == 4
+    assert config["filters"]["band_l_1"]["parameters"]["gain"] == 4
+    assert config["filters"]["band_r_1"]["parameters"]["gain"] == 4
 
 
 async def test_a_dragged_band_is_patched_and_the_headroom_moves_first(monkeypatch, tmp_path):
@@ -155,16 +169,20 @@ async def test_a_dragged_band_is_patched_and_the_headroom_moves_first(monkeypatc
     monkeypatch.setattr(eq_engine, "RAMP_S", 0)
     await rig.engine.configure("sndrpihifiberry", eq.FLAT)
     rig.amixer = contents()
-    await rig.engine._look()
+    await rig.look()
     rig.camilla.sent.clear()
-    await rig.engine.configure("sndrpihifiberry", (0, 0, 6, 0, 0, 0, 0, 0, 0, 0))
+    await rig.engine.configure("sndrpihifiberry", (0, 0, 2, 0, 0, 0, 0, 0, 0, 0))
     await rig.settle()
-    assert rig.camilla.sent[0] == ("SetFaderVolume", [1, -9.0]), "a rising headroom first"
-    assert rig.camilla.sent[1] == ("PatchConfig", {"filters": {"band_125": {"parameters": {"gain": 6}}}})
+    assert rig.camilla.sent[0] == ("SetFaderVolume", [1, -5.0]), "a rising headroom first"
+    band = {"type": "Peaking", "freq": 125.0, "gain": 2.0, "q": math.sqrt(2)}
+    assert rig.camilla.sent[1] == ("PatchConfig", {"filters": {"band_l_3": {"parameters": band},
+                                                               "band_r_3": {"parameters": band}}})
     rig.camilla.sent.clear()
     await rig.engine.configure("sndrpihifiberry", eq.FLAT)
     await rig.settle()
-    assert rig.camilla.sent == [("PatchConfig", {"filters": {"band_125": {"parameters": {"gain": 0}}}}),
+    flat = {**band, "gain": 0.0}
+    assert rig.camilla.sent == [("PatchConfig", {"filters": {"band_l_3": {"parameters": flat},
+                                                             "band_r_3": {"parameters": flat}}}),
                                 ("SetFaderVolume", [1, -0.0])], "a falling one after the cut"
 
 
@@ -175,22 +193,22 @@ async def test_a_change_while_nothing_plays_waits_for_the_next_stream(monkeypatc
     await rig.settle()
     assert not [s for s in rig.camilla.sent if s[0] in ("PatchConfig", "SetConfigJson")]
     rig.amixer = contents()
-    await rig.engine._look()
+    await rig.look()
     config = json.loads(next(a for n, a in rig.camilla.sent if n == "SetConfigJson"))
-    assert config["filters"]["band_31"]["parameters"]["gain"] == 3
+    assert config["filters"]["band_l_1"]["parameters"]["gain"] == 3
 
 
 async def test_dsd_goes_past_it_untouched(monkeypatch, tmp_path):
     rig = Rig(monkeypatch, tmp_path)
     await rig.engine.configure("AUDIO", eq.PRESET["rock"].gains)
     rig.amixer = contents(rate=352800, fmt=52)
-    await rig.engine._look()
+    await rig.look()
     assert not [s for s in rig.camilla.sent if s[0] == "SetConfigJson"]
     alsaloop = rig.spawned[-1]
     assert alsaloop[0] == "alsaloop" and "hw:AUDIO" in alsaloop and "DSD_U32_BE" in alsaloop
     assert rig.engine.status()["dsd"] is True
     rig.amixer = contents(active="off")
-    await rig.engine._look()
+    await rig.look()
     assert rig.engine.status()["dsd"] is False
 
 
@@ -199,7 +217,7 @@ async def test_a_rate_the_card_lacks_is_converted_to_its_highest(monkeypatch, tm
     monkeypatch.setattr(eq_engine.outputs, "top_rate", lambda card: 192000)
     await rig.engine.configure("Adapter", eq.FLAT)
     rig.amixer = contents(rate=88200)
-    await rig.engine._look()
+    await rig.look()
     d = json.loads(next(a for n, a in rig.camilla.sent if n == "SetConfigJson"))["devices"]
     assert d["capture_samplerate"] == 88200 and d["samplerate"] == 192000 and d["resampler"]["type"] == "AsyncSinc"
 
@@ -221,16 +239,16 @@ async def test_a_rate_the_stage_cannot_run_at_is_converted_to_48_khz(monkeypatch
     await rig.engine.configure("vc4hdmi0", eq.FLAT, room=((), ()))
     for rate in (32000, 24000, 16000, 12000, 11025, 8000):
         rig.amixer = contents(rate=rate)
-        await rig.engine._look()
+        await rig.look()
         config = json.loads([a for n, a in rig.camilla.sent if n == "SetConfigJson"][-1])
         d = config["devices"]
         assert (d["capture_samplerate"], d["samplerate"]) == (rate, 48000), rate
         assert d["chunksize"] == eq.chunksize(48000) and d["resampler"]["type"] == "AsyncSinc"
         assert _below_half_the_rate(config), rate
         rig.amixer = contents(active="off")
-        await rig.engine._look()
+        await rig.look()
     rig.amixer = contents(rate=44100)
-    await rig.engine._look()
+    await rig.look()
     config = json.loads([a for n, a in rig.camilla.sent if n == "SetConfigJson"][-1])
     assert config["devices"]["samplerate"] == 44100 and "resampler" not in config["devices"], \
         "a rate it runs at plays as it is"
@@ -242,7 +260,7 @@ async def test_a_low_rate_on_a_card_never_asked_goes_to_48_khz(monkeypatch, tmp_
     monkeypatch.setattr(eq_engine.outputs, "top_rate", lambda card: None)
     await rig.engine.configure("Headphones", eq.FLAT)
     rig.amixer = contents(rate=32000)
-    await rig.engine._look()
+    await rig.look()
     d = json.loads(next(a for n, a in rig.camilla.sent if n == "SetConfigJson"))["devices"]
     assert (d["capture_samplerate"], d["samplerate"]) == (32000, 48000)
 
@@ -318,17 +336,19 @@ async def test_a_rising_headroom_is_given_back_after_the_lowering_and_a_falling_
     monkeypatch.setattr(eq_engine, "RAMP_S", 0)
     await rig.engine.configure("sndrpihifiberry", eq.FLAT)
     rig.amixer = contents()
-    await rig.engine._look()
+    await rig.look()
     rig.camilla.sent.clear()
-    await rig.engine.configure("sndrpihifiberry", (0, 0, 6, 0, 0, 0, 0, 0, 0, 0))
+    await rig.engine.configure("sndrpihifiberry", (0, 0, 2, 0, 0, 0, 0, 0, 0, 0))
     await rig.settle()
     assert [s[0] for s in rig.camilla.sent] == ["SetFaderVolume", "PatchConfig", "give"]
-    assert rig.camilla.sent[-1] == ("give", 9.0)
+    assert rig.camilla.sent[-1] == ("give", 5.0)
     rig.camilla.sent.clear()
     await rig.engine.configure("sndrpihifiberry", eq.FLAT)
     await rig.settle()
+    flat = {"type": "Peaking", "freq": 125.0, "gain": 0.0, "q": math.sqrt(2)}
     assert rig.camilla.sent == [("give", 0.0),
-                                ("PatchConfig", {"filters": {"band_125": {"parameters": {"gain": 0}}}}),
+                                ("PatchConfig", {"filters": {"band_l_3": {"parameters": flat},
+                                                             "band_r_3": {"parameters": flat}}}),
                                 ("SetFaderVolume", [1, -0.0])]
 
 
@@ -336,9 +356,10 @@ async def test_a_stream_starts_with_the_headroom_already_given_back(monkeypatch,
     rig = Rig(monkeypatch, tmp_path, give=True)
     await rig.engine.configure("sndrpihifiberry", eq.PRESET["rock"].gains)
     rig.amixer = contents()
-    await rig.engine._look()
+    await rig.look()
     sent = [s for s in rig.camilla.sent if s[0] != "close"]
-    assert sent[0] == ("give", 8.0) and [s[0] for s in sent[1:3]] == ["SetFaderVolume", "SetConfigJson"]
+    assert sent[0] == ("give", 8.0) and [s[0] for s in sent[1:6]] == [
+        "SetFaderVolume"] * 3 + ["SetFaderExternalVolume", "SetConfigJson"]
     assert [s for s in sent if s[0] == "give"] == [("give", 8.0)]
 
 
@@ -350,7 +371,7 @@ async def test_a_volume_that_cannot_give_back_does_not_stop_the_equaliser(monkey
     rig.engine._give_back = broken
     await rig.engine.configure("sndrpihifiberry", eq.PRESET["rock"].gains)
     rig.amixer = contents()
-    await rig.engine._look()
+    await rig.look()
     assert any(s[0] == "SetConfigJson" for s in rig.camilla.sent)
 
 
@@ -381,7 +402,7 @@ async def test_camilladsp_stopped_under_the_same_stream_is_started_on_it_again(m
     rig = Rig(monkeypatch, tmp_path)
     await rig.engine.configure("sndrpihifiberry", eq.FLAT)
     rig.amixer = contents()
-    await rig.engine._look()
+    await rig.look()
     assert len(_configs(rig)) == 1
     rig.camilla.state = "Inactive"
     await rig.engine._check_running()
@@ -393,7 +414,7 @@ async def test_a_running_camilladsp_is_left_alone(monkeypatch, tmp_path):
     rig = Rig(monkeypatch, tmp_path)
     await rig.engine.configure("sndrpihifiberry", eq.FLAT)
     rig.amixer = contents()
-    await rig.engine._look()
+    await rig.look()
     for state in ("Running", "Paused", "Starting", "Stalled"):
         rig.camilla.state = state
         await rig.engine._check_running()
@@ -406,7 +427,7 @@ async def test_nothing_is_asked_while_nothing_plays_through_it(monkeypatch, tmp_
     rig.camilla.state = "Inactive"
     await rig.engine._check_running()
     rig.amixer = contents(fmt=52)  # DSD goes past it
-    await rig.engine._look()
+    await rig.look()
     await rig.engine._check_running()
     assert not [s for s in rig.camilla.sent if s[0] in ("GetState", "SetConfigJson")]
 
@@ -415,7 +436,7 @@ async def test_a_stream_that_ended_meanwhile_is_looked_at_not_started_again(monk
     rig = Rig(monkeypatch, tmp_path)
     await rig.engine.configure("sndrpihifiberry", eq.FLAT)
     rig.amixer = contents()
-    await rig.engine._look()
+    await rig.look()
     rig.camilla.state = "Inactive"
     rig.amixer = contents(active="off")
     await rig.engine._check_running()
@@ -564,7 +585,7 @@ async def test_the_check_every_2_s_says_it_found_the_stop(monkeypatch, tmp_path,
     rig = Rig(monkeypatch, tmp_path)
     await rig.engine.configure("sndrpihifiberry", eq.FLAT)
     rig.amixer = contents()
-    await rig.engine._look()
+    await rig.look()
     rig.camilla.state = "Inactive"
     assert await rig.engine._check_running()
     assert "had stopped under the 44100 Hz stream; started on it again by the check every" in caplog.text
@@ -575,15 +596,15 @@ async def test_each_stop_and_return_is_logged_with_its_gap(monkeypatch, tmp_path
     rig = Rig(monkeypatch, tmp_path)
     await rig.engine.configure("sndrpihifiberry", eq.FLAT)
     rig.amixer = contents()
-    assert await rig.engine._look()
+    assert await rig.look()
     rig.amixer = contents(active="off")
-    assert await rig.engine._look()
+    assert await rig.look()
     await asyncio.sleep(0.05)
     rig.amixer = contents()
-    assert await rig.engine._look()
-    assert not await rig.engine._look(), "as before"
+    assert await rig.look()
+    assert not await rig.look(), "as before"
     rig.amixer = contents(rate=48000)
-    assert await rig.engine._look()
+    assert await rig.look()
     text = caplog.text
     assert "the 44100 Hz stream stopped" in text
     back = [l for l in text.splitlines() if "stream again" in l]
@@ -600,7 +621,7 @@ async def test_a_stream_starts_with_the_rooms_cuts(monkeypatch, tmp_path):
     rig = Rig(monkeypatch, tmp_path)
     await rig.engine.configure("sndrpihifiberry", eq.FLAT, room=ROOM)
     rig.amixer = contents(rate=48000, fmt=10)
-    await rig.engine._look()
+    await rig.look()
     config = json.loads(next(a for n, a in rig.camilla.sent if n == "SetConfigJson"))
     assert config["filters"]["room_l_2"]["parameters"]["gain"] == -8.0
     assert config["filters"]["room_r_1"]["parameters"]["freq"] == 87.0
@@ -612,7 +633,7 @@ async def test_hear_it_without_is_patched_at_once(monkeypatch, tmp_path):
     rig = Rig(monkeypatch, tmp_path)
     await rig.engine.configure("sndrpihifiberry", eq.FLAT, room=ROOM)
     rig.amixer = contents()
-    await rig.engine._look()
+    await rig.look()
     rig.camilla.sent.clear()
     without = ([(f, 0.0, q) for f, _, q in ROOM[0]], [(f, 0.0, q) for f, _, q in ROOM[1]])
     await rig.engine.configure("sndrpihifiberry", eq.FLAT, room=without)
@@ -632,7 +653,7 @@ async def test_the_speakers_delay_starts_with_the_stream_and_is_patched_at_once(
     aligned = eq.RoomPlay(cuts=ROOM, delay=(0.0, 0.42))
     await rig.engine.configure("sndrpihifiberry", eq.FLAT, room=aligned)
     rig.amixer = contents()
-    await rig.engine._look()
+    await rig.look()
     config = json.loads(next(a for n, a in rig.camilla.sent if n == "SetConfigJson"))
     assert config["filters"]["room_r_delay"]["parameters"]["delay"] == 0.42
     rig.camilla.sent.clear()
@@ -650,7 +671,7 @@ async def test_the_speakers_level_starts_with_the_stream_and_is_patched_at_once(
     matched = eq.RoomPlay(cuts=ROOM, level=(-1.5, 0.0))
     await rig.engine.configure("sndrpihifiberry", eq.FLAT, room=matched)
     rig.amixer = contents()
-    await rig.engine._look()
+    await rig.look()
     config = json.loads(next(a for n, a in rig.camilla.sent if n == "SetConfigJson"))
     assert config["filters"]["room_l_level"]["parameters"] == {"gain": -1.5, "scale": "dB"}
     rig.camilla.sent.clear()
@@ -669,7 +690,7 @@ async def test_the_rooms_raises_are_lowered_for_and_given_back(monkeypatch, tmp_
     full = eq.RoomPlay(cuts=([(42.0, -4.0, 8.6)], [(87.0, -6.0, 5.0)]), above=([(480.0, 3.0, 1.4)], []), lift=lift)
     await rig.engine.configure("sndrpihifiberry", eq.FLAT, room=full)
     rig.amixer = contents()
-    await rig.engine._look()
+    await rig.look()
     assert ("SetFaderVolume", [1, -6.0]) in rig.camilla.sent and ("give", 6.0) in rig.camilla.sent
     config = json.loads(next(a for n, a in rig.camilla.sent if n == "SetConfigJson"))
     assert config["filters"]["room_l_9"]["parameters"] == {"type": "Peaking", "freq": 480.0, "gain": 3.0, "q": 1.4}
@@ -701,11 +722,11 @@ async def test_the_adapter_s_missing_rates_are_converted_as_the_card_says(monkey
     await rig.engine.configure("Adapter", eq.FLAT)
     for rate, plays in ((88200, 192000), (176400, 192000), (96000, 96000), (44100, 44100)):
         rig.amixer = contents(rate=rate)
-        await rig.engine._look()
+        await rig.look()
         d = json.loads([a for n, a in rig.camilla.sent if n == "SetConfigJson"][-1])["devices"]
         assert d["samplerate"] == plays and d.get("capture_samplerate", rate) == rate, rate
         rig.amixer = contents(active="off")
-        await rig.engine._look()
+        await rig.look()
 
 
 # ---- D3 as amended 2026-12-05: clipped samples counted -------------------------
@@ -718,7 +739,7 @@ async def test_clipped_samples_are_summed_across_restarts_and_logged_every_ten_m
     rig = Rig(monkeypatch, tmp_path)
     await rig.engine.configure("sndrpihifiberry", eq.PRESET["rock"].gains)
     rig.amixer = contents()
-    await rig.engine._look()
+    await rig.look()
     clock = [1000.0]
     monkeypatch.setattr(eq_engine.time, "monotonic", lambda: clock[0])
     counts = iter([324, 327, 329, 2, 2])
@@ -743,7 +764,7 @@ async def test_no_clips_nothing_logged_and_a_stopped_stage_is_not_asked(monkeypa
     rig = Rig(monkeypatch, tmp_path)
     await rig.engine.configure("sndrpihifiberry", eq.FLAT)
     rig.amixer = contents()
-    await rig.engine._look()
+    await rig.look()
     clock = [1000.0]
     monkeypatch.setattr(eq_engine.time, "monotonic", lambda: clock[0])
     rig.camilla.state = "Running"
@@ -765,7 +786,7 @@ async def test_a_new_configuration_does_not_count_the_clips_again(monkeypatch, t
     rig = Rig(monkeypatch, tmp_path)
     await rig.engine.configure("sndrpihifiberry", eq.PRESET["rock"].gains)
     rig.amixer = contents()
-    await rig.engine._look()
+    await rig.look()
     clock = [1000.0]
     monkeypatch.setattr(eq_engine.time, "monotonic", lambda: clock[0])
     answers = {"GetState": "Running", "GetClippedSamples": 324}
@@ -782,3 +803,217 @@ async def test_a_new_configuration_does_not_count_the_clips_again(monkeypatch, t
     await rig.engine._check_running()
     assert [name for name, _ in rig.camilla.sent].count("SetConfigJson") >= 4, "a configuration per stream"
     assert not [r for r in caplog.records if "clipped" in r.getMessage()]
+
+
+# ---- Finding 169: the start's ramps, far moves and steps ---------------------
+
+def _volumes(config):
+    return {name: config["filters"][name]["parameters"]["ramp_time"] for name in eq.VOLUME_FILTERS}
+
+
+async def test_a_stream_starts_without_ramps_and_gets_them_once_running(monkeypatch, tmp_path):
+    """The headroom began at 0 dB and ramped down over the first 200 ms: the
+    loudest settings clipped there."""
+    rig = Rig(monkeypatch, tmp_path)
+    monkeypatch.setattr(eq_engine, "RAMPS_WAIT_S", 1.0)
+    monkeypatch.setattr(eq_engine, "RAMPS_POLL_S", 0.01)
+    rig.camilla.state = "Starting"
+    await rig.engine.configure("sndrpihifiberry", eq.PRESET["rock"].gains)
+    rig.amixer = contents()
+    await rig.engine._look()
+    config = json.loads(next(a for n, a in rig.camilla.sent if n == "SetConfigJson"))
+    assert _volumes(config) == {"headroom": 0, "balance_l": 0, "balance_r": 0}
+    await asyncio.sleep(0.05)
+    assert ("PatchConfig", {"filters": eq.ramps_on()}) not in rig.camilla.sent, "not before it runs"
+    rig.camilla.state = "Running"
+    await rig.engine._ramping
+    assert rig.camilla.sent[-1] == ("PatchConfig", {"filters": eq.ramps_on()})
+    assert eq.ramps_on()["headroom"]["parameters"]["ramp_time"] == eq.HEADROOM_RAMP_MS
+
+
+async def test_a_change_at_the_start_waits_for_the_ramps(monkeypatch, tmp_path):
+    rig = Rig(monkeypatch, tmp_path)
+    monkeypatch.setattr(eq_engine, "RAMP_S", 0)
+    monkeypatch.setattr(eq_engine, "RAMPS_WAIT_S", 1.0)
+    monkeypatch.setattr(eq_engine, "RAMPS_POLL_S", 0.01)
+    rig.camilla.state = "Starting"
+    await rig.engine.configure("sndrpihifiberry", eq.FLAT)
+    rig.amixer = contents()
+    await rig.engine._look()
+    await rig.engine.configure("sndrpihifiberry", (0, 0, 2, 0, 0, 0, 0, 0, 0, 0))
+    await asyncio.sleep(0.05)
+    assert not [a for n, a in rig.camilla.sent if n == "PatchConfig"], "the band waits"
+    rig.camilla.state = "Running"
+    await rig.settle()
+    patches = [a for n, a in rig.camilla.sent if n == "PatchConfig"]
+    assert patches[0] == {"filters": eq.ramps_on()} and "band_l_3" in patches[1]["filters"]
+    config = json.loads(next(a for n, a in rig.camilla.sent if n == "SetConfigJson"))
+    assert _volumes(config) == {"headroom": 0, "balance_l": 0, "balance_r": 0}
+
+
+async def test_a_far_move_goes_in_parts_under_the_most_headroom_any_needs(monkeypatch, tmp_path):
+    rig = Rig(monkeypatch, tmp_path, give=True)
+    monkeypatch.setattr(eq_engine, "RAMP_S", 0)
+    monkeypatch.setattr(eq, "GLIDE_S", 0)
+    await rig.engine.configure("sndrpihifiberry", eq.FLAT)
+    rig.amixer = contents()
+    await rig.look()
+    rig.camilla.sent.clear()
+    await rig.engine.configure("sndrpihifiberry", (0, 0, 6, 0, 0, 0, 0, 0, 0, 0))
+    await rig.settle()
+    assert rig.camilla.sent[0] == ("SetFaderVolume", [1, -9.0])
+    gains = [a["filters"]["band_l_3"]["parameters"]["gain"] for n, a in rig.camilla.sent if n == "PatchConfig"]
+    assert gains == [2.0, 4.0, 6.0], "2 dB at a time"
+    assert rig.camilla.sent[-1] == ("give", 9.0), "given back once, after the last part"
+
+
+def _one_band(kind="peak", freq=1000.0, gain=6.0, q=2.0, **extras):
+    side = eq.slots_of(((kind, freq, gain, q),))
+    return eq.StagePlay((side, side), gains=None, **extras)
+
+
+async def test_a_step_is_ducked(monkeypatch, tmp_path):
+    """A band's type, at once, left -36 dBFS against a -23 dBFS tone; under
+    the duck, nothing."""
+    rig = Rig(monkeypatch, tmp_path, give=True)
+    monkeypatch.setattr(eq_engine, "RAMP_S", 0)
+    await rig.engine.configure("sndrpihifiberry", _one_band())
+    rig.amixer = contents()
+    await rig.look()
+    h = rig.engine._headroom()
+    rig.camilla.sent.clear()
+    await rig.engine.configure("sndrpihifiberry", _one_band("low_shelf", q=0.71))
+    await rig.settle()
+    h2 = rig.engine._headroom()
+    names = [n for n, _ in rig.camilla.sent]
+    assert rig.camilla.sent[names.index("SetFaderVolume")] == ("SetFaderVolume", [1, -(max(h, h2) + 60.0)])
+    assert names.index("SetFaderVolume") < names.index("PatchConfig")
+    assert [a for n, a in rig.camilla.sent if n == "SetFaderVolume"][-1] == [1, -h2], "back after it"
+
+
+async def test_loudness_and_crossfeed_s_strength_are_ducked(monkeypatch, tmp_path):
+    rig = Rig(monkeypatch, tmp_path)
+    monkeypatch.setattr(eq_engine, "RAMP_S", 0)
+    await rig.engine.configure("sndrpihifiberry", _one_band(crossfeed="light"))
+    rig.amixer = contents()
+    await rig.look()
+    for play in (_one_band(crossfeed="strong"), _one_band(crossfeed="strong", loudness=True),
+                 _one_band(crossfeed="strong", loudness=True, loudness_low_db=9.5)):
+        rig.camilla.sent.clear()
+        await rig.engine.configure("sndrpihifiberry", play)
+        await rig.settle()
+        faders = [a for n, a in rig.camilla.sent if n == "SetFaderVolume" and a[0] == 1]
+        assert faders[0][1] < -60 and faders[-1][1] > -60, rig.camilla.sent
+        assert [n for n, _ in rig.camilla.sent].count("PatchConfig") == 1
+    patch = next(a for n, a in rig.camilla.sent if n == "PatchConfig")["filters"]
+    assert patch["loudness"]["parameters"]["low_boost"] == 9.5, "G8: its strength, under the duck"
+
+
+async def test_crossfeed_on_is_built_again_under_the_duck(monkeypatch, tmp_path):
+    rig = Rig(monkeypatch, tmp_path)
+    monkeypatch.setattr(eq_engine, "RAMP_S", 0)
+    await rig.engine.configure("sndrpihifiberry", _one_band())
+    rig.amixer = contents()
+    await rig.look()
+    rig.camilla.sent.clear()
+    await rig.engine.configure("sndrpihifiberry", _one_band(crossfeed="medium"))
+    await rig.settle()
+    names = [n for n, _ in rig.camilla.sent]
+    assert names[:2] == ["SetFaderVolume", "SetConfigJson"] and names[-1] == "SetFaderVolume"
+    assert rig.camilla.sent[0][1][1] < -60
+    config = json.loads(rig.camilla.sent[1][1])
+    assert "xf_split" in config["mixers"]
+    assert _volumes(config) == {"headroom": eq.HEADROOM_RAMP_MS, "balance_l": eq.BALANCE_RAMP_MS,
+                                "balance_r": eq.BALANCE_RAMP_MS}, "built again with its ramps"
+
+
+async def test_another_setting_is_ducked_and_a_drag_s_step_is_not(monkeypatch, tmp_path):
+    rig = Rig(monkeypatch, tmp_path)
+    monkeypatch.setattr(eq_engine, "RAMP_S", 0)
+    await rig.engine.configure("sndrpihifiberry", eq.PRESET["rock"].gains)
+    rig.amixer = contents()
+    await rig.look()
+    rig.camilla.sent.clear()
+    await rig.engine.configure("sndrpihifiberry", eq.PRESET["classical"].gains)
+    await rig.settle()
+    assert min(a[1] for n, a in rig.camilla.sent if n == "SetFaderVolume") < -60, "a preset is a step"
+    rig.camilla.sent.clear()
+    gains = list(eq.PRESET["classical"].gains)
+    gains[4] += 1
+    await rig.engine.configure("sndrpihifiberry", tuple(gains))
+    await rig.settle()
+    assert all(a[1] > -60 for n, a in rig.camilla.sent if n == "SetFaderVolume"), "1 dB is not"
+    assert [n for n, _ in rig.camilla.sent].count("PatchConfig") == 1
+
+
+
+LOUD = eq.StagePlay(gains=eq.FLAT, loudness=True)
+
+
+@pytest.mark.parametrize("before, change", [
+    (eq.FLAT, lambda engine: engine.configure("sndrpihifiberry", eq.PRESET["rock"].gains)),
+    (LOUD, lambda engine: engine.set_level(-40.0)),
+], ids=["another setting", "loudness at a lower level"])
+async def test_a_change_while_a_stream_starts_is_given_back_once_the_stage_has_it(monkeypatch, tmp_path, before,
+                                                                                  change):
+    """ADR-0199 A2: Rock picked while CamillaDSP was loading Flat's stream
+    was given back at once - the music 8 dB louder until the push."""
+    rig = Rig(monkeypatch, tmp_path, give=True)
+    monkeypatch.setattr(eq_engine, "RAMP_S", 0)
+    loading, release = asyncio.Event(), asyncio.Event()
+    cmd = rig.camilla.cmd
+
+    async def slow_cmd(name, arg=None):
+        result = await cmd(name, arg)
+        if name == "SetConfigJson":
+            loading.set()
+            await release.wait()
+        return result
+    rig.camilla.cmd = slow_cmd
+    rig.engine.set_level(-5.0)
+    await rig.engine.configure("sndrpihifiberry", before)
+    rig.amixer = contents()
+    look = asyncio.ensure_future(rig.look())
+    await loading.wait()
+    await (change(rig.engine) or asyncio.sleep(0))
+    release.set()
+    await look
+    await rig.settle()
+    lowered, given, playing = 0.0, 0.0, False
+    for name, arg in rig.camilla.sent:
+        if name == "SetFaderVolume" and arg[0] == eq.HEADROOM_FADER:
+            lowered = -arg[1]
+        elif name == "SetConfigJson":
+            playing = True
+        elif name == "give":
+            given = arg
+        assert not playing or given <= lowered, rig.camilla.sent
+    assert given == lowered == rig.engine.headroom() > 3.0
+
+
+async def test_a_restart_while_a_stream_starts_gives_back_at_once(monkeypatch, tmp_path):
+    """Review of ADR-0199 A2 (2026-12-17): the output restarted while a
+    stream was starting ended that stream, and the give-back `_start` asks
+    for was left to a stream that might not follow."""
+    rig = Rig(monkeypatch, tmp_path, give=True)
+    monkeypatch.setattr(eq_engine, "RAMP_S", 0)
+    loading, release = asyncio.Event(), asyncio.Event()
+    cmd = rig.camilla.cmd
+
+    async def slow_cmd(name, arg=None):
+        result = await cmd(name, arg)
+        if name == "SetConfigJson" and not release.is_set():
+            loading.set()
+            await release.wait()
+        return result
+    rig.camilla.cmd = slow_cmd
+    await rig.engine.configure("sndrpihifiberry", eq.PRESET["rock"].gains)
+    rig.amixer = contents()
+    look = asyncio.ensure_future(rig.look())
+    await loading.wait()
+    since = len(rig.camilla.sent)
+    await rig.engine.configure("sndrpihifiberry", eq.PRESET["rock"].gains, restart=True)
+    assert [a for n, a in rig.camilla.sent[since:] if n == "give"] == [rig.engine.headroom()]
+    release.set()
+    await look
+    await rig.settle()

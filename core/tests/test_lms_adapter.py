@@ -1560,3 +1560,50 @@ def test_own_mac_addresses_reads_the_interfaces(tmp_path):
         (tmp_path / name).mkdir()
         (tmp_path / name / "address").write_text(mac + "\n")
     assert own_mac_addresses(tmp_path) == ["aa:bb:cc:00:10:06", "aa:bb:cc:00:10:07"]
+
+
+# --- ADR-0198 F8: a mute from a Lyrion app or Home Assistant ----------------
+
+def _muting():
+    a = LmsAdapter("127.0.0.1", 9000, "test")
+    levels, mutes = [], []
+    a.on_volume_change(lambda value, steps: levels.append(value))
+    a.on_mute_change(mutes.append)
+    return a, levels, mutes
+
+
+def test_lyrion_s_mute_is_told_and_its_level_waits_for_the_unmute():
+    """Lyrion reports a muted player's volume as a negative number (Lyrion
+    9.1.1); the sign was dropped, so a mute from its app or Home Assistant's
+    Squeezebox integration left the music playing."""
+    a, levels, mutes = _muting()
+    a._report_volume({"mixer volume": 40})
+    a._report_volume({"mixer volume": -40})
+    assert (levels, mutes, a.app_muted) == ([40], [True], True)
+    # Moved while muted: kept for the unmute, not played now.
+    a._report_volume({"mixer volume": -55})
+    assert (levels, mutes) == ([40], [True])
+    a._report_volume({"mixer volume": 55})
+    assert (levels, mutes, a.app_muted) == ([40, 55], [True, False], False)
+    a._report_volume({"mixer volume": 55})
+    assert (levels, mutes) == ([40, 55], [True, False]), "a repeat is no change"
+    # Unmuted at the same level: told again, since the core's own mute put
+    # back the level that played when the mute came.
+    a._report_volume({"mixer volume": -55})
+    a._report_volume({"mixer volume": 55})
+    assert (levels, mutes) == ([40, 55, 55], [True, False, True, False])
+
+
+def test_asked_while_muted_lyrion_names_no_level_to_play():
+    """The fast path (`renderer_volume_moved`) and a takeover ask
+    `mixer volume ?`; a muted player's answer is not a level to play."""
+    a, levels, mutes = _muting()
+    a._player_id = "aa:bb:cc:00:00:01"
+    answers = iter(["-40", "40"])
+
+    async def rpc(session, player, command):
+        return {"result": {"_volume": next(answers)}}
+
+    a._rpc = rpc
+    assert asyncio.run(a.get_volume()) is None and mutes == [True]
+    assert asyncio.run(a.get_volume()) == 40 and mutes == [True, False]

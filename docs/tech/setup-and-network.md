@@ -199,6 +199,20 @@ status, networks, answers and Finish) and is otherwise answered 403;
 backup or a restore. The phone's part 1 is welcome, network, joining, the
 name taken from `/setup/status`'s `host`. A new player is set up there whole.
 
+**While the setup network is up it reaches only setup** (ADR-0198 F20), on
+every player. Before the hotspot is raised, `SetupNetwork` sets
+`IPAddressDeny=10.42.0.0/24` (`SETUP_RANGE`) on `system.slice` at runtime
+(`systemctl set-property --runtime`, `setup_only_command()`); systemd builds
+each service's filter from its slice's list as well, so Samba, Lyrion,
+go-librespot, AirPlay, Snapcast, Roon, avahi and the plugins drop traffic
+from the setup network. `gexis-core.service` (the page) and NetworkManager
+(`NetworkManager.service.d/gexis-setup-network.conf`, its dnsmasq's DHCP and
+DNS) carry `IPAddressAllow=` for the range. The list is emptied again when
+the network closes, when it fails to come up or to come back on a new
+channel, and at every start (`delete_leftover`), so the home network is never
+filtered. The profile has `ipv6.method disabled`: the setup network is IPv4
+only, so no service is reached over a link-local IPv6 address instead.
+
 **No captive portal** (ADR-0031 amendment 2). The panel shows two QR codes in
 sequence: one that joins the network, then one for the page,
 `http://<setup address>:8090/`. The panel's copy tells the user to turn mobile
@@ -317,11 +331,13 @@ sequenceDiagram
    `zone1970.tab`, which lists several countries per zone), applied with
    `raspi-config nonint do_wifi_country`, which lifts the radio block for good.
 3. **The network, last**, because it is the step that loses the page.
-   `join_new()` replaces only a profile named after the network; a failed join
-   deletes what it saved, since NetworkManager would otherwise retry a wrong
-   password forever. It brings the setup network back only when that was the
-   way in, or when nothing else is online: a failed join during setup over the
-   cable stays on the cable.
+   `join_new()` saves the network as its own profile, `gexis-wifi <network>`,
+   and replaces only that one: another profile for the network, or one
+   named like what was typed (`preconfigured`, the cable's), is left alone
+   (ADR-0199 D4). A failed join deletes what it saved, since NetworkManager
+   would otherwise retry a wrong password forever. It brings the setup
+   network back only when that was the way in, or when nothing else is
+   online: a failed join during setup over the cable stays on the cable.
 4. On success: write `setup-done`, delete the answers, then **Lyrion**. Over the
    setup network there is nothing to discover, so a *Find* mode (from an
    answers file of an earlier release; part 1 no longer asks it) runs after
@@ -477,7 +493,9 @@ nothing there is followed through a link:
   extraction is the module's own (`_put_back()`): each folder opened from
   the one above with `O_NOFOLLOW`, each file written beside its place under
   a random name and renamed over it; Python's `tar` filter still decides
-  owners and modes (owners kept, setuid bits dropped). The services whose
+  owners and modes (owners kept, setuid bits dropped). The core's databases
+  go back last, `settings.db` last of all, so a member that fails leaves the
+  store the core holds open as it was, still writable (ADR-0199 B9). The services whose
   files it brings are stopped first (`STOPPED_FOR_RESTORE`): every uploaded
   and catalogue plugin (the Beszel hub among them), whose own SQLite would
   otherwise checkpoint over the restored file. An older backup's
@@ -511,7 +529,9 @@ replaces it and asks Keep.
 else HDMI-A-1). At each start `screen_watch.moved()` re-applies the same
 screen on a new port; for a bar that moves its `video=` and goes through
 Keep, a screen without a forced mode moves silently, and a provisional
-setup screen stays provisional.
+setup screen stays provisional. A move that went back is not made again:
+`screen_apply.revert` keeps what it undid as `reverted`, `moved()` leaves a
+move equal to it alone, and the next `choose` forgets it (ADR-0198 F21).
 
 **With both ports connected** (ADR-0141 D2/D4, 2026-10-12):
 In Settings, *Attached screen* is a tile showing the display in use (a TV by
@@ -713,7 +733,10 @@ Settings' Wi-Fi row is a `list` row (ADR-0044) backed by `wifi.py`, through
   saved. `saved_ssids()` maps SSID to connection by reading each profile's
   SSID, because profiles are not named after networks (the provisioned one is
   called `preconfigured`).
-- `POST /settings/wifi/items` with `join` (optional password) or `forget`.
+- `POST /settings/wifi/items` with `join` (optional password) or `forget`,
+  which deletes every saved profile carrying that SSID, by UUID - setup's
+  `gexis-wifi <network>` and an older one named after the network alike
+  (ADR-0199 D4), so none is left to join it again.
   A refused password is a 200 with the reason, so the sheet can offer a retry.
 - The connected SSID is refreshed in the background every 20 s; it was once
   read on the request path and blocked the daemon for seconds. It is read
@@ -753,8 +776,10 @@ connected network's details). One change waits at a time.
 While `eth0` has a link *and* is connected (an address, not only a link),
 a connected `wlan0` is disconnected with `nmcli device disconnect` -
 unless it hosts the setup network (`gexis-setup`). When the link goes,
-`nmcli device connect wlan0` brings back the best saved network. A join from
-Settings while the cable is in answers with `notice`.
+`nmcli device connect wlan0` brings back the best saved network; so does a
+link that stays without an address for `CABLE_GRACE_S` (30 s), once, until
+the cable has its address again and the Wi-Fi is set aside (ADR-0199 D6). A
+join from Settings while the cable is in answers with `notice`.
 
 ## 7. Bluetooth pairing, briefly
 
@@ -765,7 +790,11 @@ six-digit code (`RequestConfirmation`) to show on the panel and match on the
 phone; a "PIN-free" pairing setting registers `NoInputNoOutput` instead
 (`capability_for()`). The
 agent's timeout is the only clock: the panel's countdown displays it, and the
-prompt disappears when the agent says so.
+prompt disappears when the agent says so. A device with no input or output
+pairs without the agent being asked, so `AuthorizeService`, which BlueZ calls
+only for an untrusted device, asks the panel too (no code) and trusts the
+device on Accept; the panel's answer stands for that device's services for
+60 s (`HOLD_S`), and with *PIN-free* every service is granted (ADR-0198 F17).
 
 ## The first start after setup (ADR-0128)
 

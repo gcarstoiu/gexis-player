@@ -99,6 +99,20 @@ the bands as one of the owner's (up to ten); `PUT` and `DELETE
 sentence to show (*There is a setting called Rock already.*). A band or a
 setting is heard at once; `on` reopens the output.
 
+ADR-0197 (Phase 42, *internal* until it closes) adds to the same object
+`kind` (`ten` or `parametric`), `pbands` (each side's free bands: `type`
+peak, low_shelf or high_shelf, `freq`, `gain`, `q`), `limits`, `balance`
+(dB, above 0 leaning right), `loudness`, `loudness_start` (where it
+starts, a per cent of the volume, 10-100), `loudness_strength` (dB of bass at
+its fullest, 1-10), `crossfeed` (`off`, `light`, `medium`, `strong`) and
+`stage_kept_by` (what keeps the stage in the path with the equaliser off);
+and to `PUT /equaliser` `make_parametric`, `pbands` (`{"left": [...],
+"right": [...]}` or `{"both": [...]}`), `balance`, `loudness`,
+`loudness_start`, `loudness_strength` and `crossfeed`. `GET /equaliser/headphones?q=`
+searches OPRA's headphone profiles (fetched the first time) and `POST
+/equaliser/headphones {id}` adds one as one of the owner's settings, in use
+on the output.
+
 ## Room correction
 
 ADR-0175 and ADR-0177, internal until Phase 30 closes. `GET
@@ -130,8 +144,8 @@ speaker's `cuts` and
 stops at 2 kHz, from before Phase 30), `can_measure` with `why_not`, and a
 measurement in progress (`run`, and its `pending` correction before *Keep
 it*). The `level` step, short of `aim_db`, sets `short` and waits for
-`again` or `next` (*Carry on anyway*, ADR-0187 D12); under 45 dB it sets
-`too_quiet` and waits for `again`. **The speaker check** (ADR-0187 D1-D2) comes first, each of its
+`again` or `next` (*Carry on anyway*, ADR-0187 D12); under 45 dB, or not
+15 dB over the room's noise, it sets `too_quiet` and waits for `again`. **The speaker check** (ADR-0187 D1-D2) comes first, each of its
 states with `setup` true: `timing` (at position 1 the distance, the wiring
 and the level; at 2 left and right), `move` to position 2 (`next`, *Check
 here*), `far` (more than `far_cm` apart: `again` or `next`, *Measure

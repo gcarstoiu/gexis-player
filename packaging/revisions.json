@@ -1,26 +1,26 @@
 {
   "camilladsp": {
     "revision": 2,
-    "sha256": "1932d9d2d33877af2dc59c6463c1ebadb8d31a272b97942ed2a3b5d698983f40"
+    "sha256": "285b9ef8bbfe6d865e46c4d090bd040353db50ef53c08ffd7dd3f59eb892d834"
   },
   "glass": {
     "revision": 2,
-    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    "sha256": "1d19281f24f9f790b47b269afb33da16202a924a10ca96e17fc7acef63170bd2"
   },
   "go-librespot": {
-    "revision": 4,
-    "sha256": "f9e4aeb11bbc855ecb2672039c9133c7517f52f98bb912df80dc704ce62a0504"
+    "revision": 5,
+    "sha256": "779f56a96f3c2436c2f6cf9530df346f02a1dec275eb77e5a2c52101c84448bc"
   },
   "nqptp": {
     "revision": 2,
-    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    "sha256": "07d5b05576456364a8edc30e31b1fc6a94547aef319ac4e9524bbc9d17e0100d"
   },
   "shairport-sync": {
     "revision": 1,
-    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    "sha256": "67df8555330e7ab82753c12bec8f0287b75b55fda56b5e2e02ccd8f169829c3c"
   },
   "squeezelite": {
     "revision": 5,
-    "sha256": "60bf8253e62331f127c777e4893a898420a2c686f2fc5d6f60dfbb73346a81e4"
+    "sha256": "a5b9091c12149b8a9cd5d942bb36ff112bd2674e3ea5963d9fb74ee923aaacbe"
   }
 }

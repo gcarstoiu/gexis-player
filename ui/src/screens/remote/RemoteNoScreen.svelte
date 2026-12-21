@@ -25,7 +25,7 @@
   import { quality } from './radio/words.js';
   import { RADIO } from './radio/glyphs.js';
 
-  let { artwork = null, onartfailed, onsay, oneq, ongroup, onmark, onroom } = $props();
+  let { artwork = null, onartfailed, onsay, oneq, ongroup, onmark, onroom, onloudness } = $props();
 
   const hasTrack = $derived(!!$active);
   const head = playhead(() => $metadata);
@@ -131,7 +131,7 @@
   <!-- ADR-0166 (3a): the grouped mark, under the times, above the transport. -->
   <GroupMark onopen={onmark} gap={8} height={20} />
   <div class="transport"><RemoteTransport big heart="start" {onsay} /></div>
-  <div class="volume"><VolumeRow {oneq} {ongroup} {onsay} {onroom} /></div>
+  <div class="volume"><VolumeRow {oneq} {ongroup} {onsay} {onroom} {onloudness} /></div>
 </div>
 
 <style>
