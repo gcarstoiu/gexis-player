@@ -39,9 +39,12 @@ update unless it is on the screen (seen on sofapi 2026-12-18). Release run
 50268591833, the tag on the notes commit (d59045c2); core suite 4026
 passed on the release branch. **PR #128** merged by George 2026-12-19,
 with one commit after the tag: README's *Download and install* names
-1.22.1; `main` merged into `docs` and `next`. Follow-ups:
-vite 8.3.3 -> 8.3.7 (Dependabot #64/#65, the dev server only, not shipped)
-on its own branch.
+1.22.1; `main` merged into `docs` and `next`.
+
+**Vite 8.3.7** (Dependabot #64/#65, its dev server only): `fix-vite`
+(ea1c17f6), merged into `next` 2026-12-22; the panel's bundle builds
+byte-identical to 8.3.3's. The alerts close when it reaches `main` with
+the next release; `fix-vite` and `~/projects/gexis-fix-vite` go then.
 
 **Stable: 1.22.1** (2026-12-17, at George's word: `publish.sh --promote
 r1.22.1`, Stable serial 23, read back from `gh release download channels`
