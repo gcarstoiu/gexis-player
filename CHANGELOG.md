@@ -6,6 +6,13 @@
 Every release of Gexis Player and its notes, newest first. The player
 shows the last 10 under Settings → System → Change logs.
 
+## 1.23.1 — 21 December 2026
+
+### Fixed
+
+- After Lyrion scanned the music, albums it had added lately could do nothing when tapped on Home or an artist's page. They now open, and Home shows what the scan changed within a minute.
+- An album that is no longer in the library says so when tapped, instead of doing nothing.
+
 ## 1.23.0 — 18 December 2026
 
 ### New

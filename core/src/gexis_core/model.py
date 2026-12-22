@@ -264,6 +264,10 @@ class PlaybackState:
     #: panel's answer to this is to throw away every artist photo it holds
     #: and ask again.
     pictures_revision: int = 0
+    #: Bumped when Lyrion's library changed under the panel - a scan
+    #: settled, or the one-list setting moved (ADR-0191 C9): ids the panel
+    #: holds may mean other albums now, or none.
+    library_revision: int = 0
     #: **Bumped when another player said its group changed** and this one
     #: has asked the others again (George, 2026-11-14): a list of players
     #: open on a screen reads `/players` again.
@@ -396,6 +400,7 @@ class PlaybackState:
             "sources": [dict(s) for s in self.sources],
             "settings_revision": self.settings_revision,
             "pictures_revision": self.pictures_revision,
+            "library_revision": self.library_revision,
             "players_revision": self.players_revision,
             "controls": self.controls,
             "queue": self.queue.to_json() if self.queue else None,

@@ -115,8 +115,9 @@ metadata, queues and availability, plus who is active, and computes one
 - **A cover the daemon found** for a renderer that sent none is applied only
   while the renderer's own artwork is absent and only for the track it was
   found for (ADR-0081).
-- `settings_revision` and `pictures_revision` are counters: a client
-  refetches `GET /settings`, or drops its artist photos, when one moves.
+- `settings_revision`, `pictures_revision` and `library_revision` are
+  counters: a client refetches `GET /settings`, drops its artist photos, or
+  reads the library again and drops what it holds by id, when one moves.
 
 Top-level fields of the `/state` payload:
 
@@ -139,7 +140,7 @@ Top-level fields of the `/state` payload:
 | `settling` | The first start after setup, until its downloads have finished: `phase`, each item's state, and `hidden` when put away (ADR-0128); the Lyrion Server's item also its `steps` and Lyrion's own `label`, `line` and `share` until it has read the music, and `modal`, false while only Lyrion is followed (ADR-0149 decision 43) |
 | `resetting` | `true` once a factory reset is confirmed, for the 3 s before the restart; every screen shows the reset screen (ADR-0132) |
 | `radio` | Internet radio's own state: the station, null until one is played (its logo at the player's address, and whether it is a favourite), `state`, the watchdog's `attempt` of `tries`, `lines`, and `favourites`, a revision raised on every change of the list ([Internet radio](#internet-radio), ADR-0180) |
-| `settings_revision`, `pictures_revision` | Refetch triggers |
+| `settings_revision`, `pictures_revision`, `library_revision` | Refetch triggers |
 
 ### How a change reaches the screen
 
@@ -390,8 +391,17 @@ tracked.
 **Library** (`library.py:LmsLibrary`, ADR-0030/0038) runs **typed** LMS
 queries (albums, artists, genres, playlists) and returns only the fields the
 screens draw. The panel never sends an LMS command. Lists are cached in memory
-until LMS's `lastscan` changes (checked at most once a minute), because a
-rescan renumbers every id. **An id is looked up before it is played or
+until LMS's `lastscan` changes, because a rescan renumbers ids: a full one
+every id (Finding 029), others some. The core looks at most once a minute,
+on a read and from its own loop while Lyrion is on. **A scan that settles
+on a new `lastscan`**, or a change of the one-list setting, moves
+`library_revision` on `/state` (ADR-0191 C9): the panel reads Home again and
+forgets the artist and playlist lists and the artist photos it held. An
+album opened from Home's row or an artist's page that answers 404 is looked
+for by its title and artist, in Home's row read anew and then among the
+artist's albums, and opened under its new id; found nowhere, the panel says
+it is no longer in the library (C11). An album not found makes the core look
+at `lastscan` at once, so that search reads from after the scan. **An id is looked up before it is played or
 added** (`exists`, ADR-0191): Lyrion 9.1.1's load stops the music and empties
 the queue before it looks the id up, then closes the connection on an album
 or artist that has gone (Finding 165), so a page opened before a rescan gets
