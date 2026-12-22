@@ -123,3 +123,34 @@ core can only avoid.
   the preview with Phase 37.
 - Public documents: the manual's artist page (the Compilations group); the
   technical guide's library section.
+
+## Amended 2026-12-18: a rescan reaches the panel (C9-C11)
+
+Found by George on a test player with 1.23.0's preview: on Home's row,
+albums Lyrion had lately added did nothing when tapped; older ones opened.
+A scan of Lyrion's (not a full one) had given those albums new ids and kept
+the others'. The panel still held the row it had read before the scan, and
+the core answered each tap *not found*; the panel only logged it. Opening
+another page and Home again read the row anew. 1.22.1 has the same gap: the
+core drops its cache when `lastscan` changes (ADR-0038 §6), but it looks
+only when a screen reads, and nothing tells the panel.
+
+- **C9** — While Lyrion is on, the core reads `serverstatus` once a minute
+  by itself, not only when a screen reads. When `lastscan` settles on a new
+  value, or the one-list setting changes (C1), it raises `library_revision`
+  on `/state`. Not for the first value it reads after starting: the panel
+  reads everything then anyway.
+- **C10** — On a new `library_revision` the panel reads Home's counts and
+  row again, and forgets the artist and playlist lists and the artist
+  photos it remembered, all keyed by ids.
+- **C11** — An album opened from Home's row or an artist's page (both
+  layouts) that answers *not found* is taken as the same sign: the panel forgets as in C10, then
+  looks for the album by its title and artist, in the new row, then among
+  the artist's albums, and opens it under its new id. Found nowhere, it
+  says *<title> is no longer in the library* (C3's words). The core, on
+  an album it does not find, reads `serverstatus` at once rather than
+  within the minute, so what the panel reads next is from after the scan;
+  the id that failed is never taken as the answer, and Lyrion unreachable
+  keeps its own words.
+
+Built on `fix-library-rescan`.

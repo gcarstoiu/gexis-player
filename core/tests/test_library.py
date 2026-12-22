@@ -362,6 +362,114 @@ async def test_nothing_is_cached_while_a_scan_runs(lms):
     assert len(lms.reads()) > before
 
 
+# --- a rescan reaches the panel (ADR-0191 C9) -------------------------------
+
+
+def _told(lib):
+    told = []
+    lib.on_library_changed(lambda: told.append(1))
+    return told
+
+
+@pytest.mark.asyncio
+async def test_a_scan_that_settled_on_a_new_value_is_told_once(lms):
+    """Found on a test player: a scan gave lately added albums new ids, and
+    the panel kept Home's row from before it until Home opened again."""
+    clock = Clock()
+    lib = _lib(clock)
+    told = _told(lib)
+    await lib.check()
+    assert told == [], "the first value after a start is not a change"
+
+    lms.lastscan = "1700009999"
+    clock.now += library_module.LASTSCAN_CHECK_S
+    await lib.check()
+    clock.now += library_module.LASTSCAN_CHECK_S
+    await lib.check()
+
+    assert told == [1]
+
+
+@pytest.mark.asyncio
+async def test_a_scan_seen_running_is_told_when_it_settles(lms):
+    clock = Clock()
+    lib = _lib(clock)
+    told = _told(lib)
+    await lib.check()
+    lms.rescan = True
+    clock.now += library_module.LASTSCAN_CHECK_S
+    await lib.check()
+    assert told == [], "ids are in flux until it settles"
+
+    lms.rescan = False
+    lms.lastscan = "1700009999"
+    clock.now += library_module.LASTSCAN_CHECK_S
+    await lib.check()
+
+    assert told == [1]
+
+
+@pytest.mark.asyncio
+async def test_a_core_started_during_a_scan_tells_when_it_settles(lms):
+    """The panel may have read ids that the end of the scan changed."""
+    lms.rescan = True
+    clock = Clock()
+    lib = _lib(clock)
+    told = _told(lib)
+    await lib.check()
+
+    lms.rescan = False
+    clock.now += library_module.LASTSCAN_CHECK_S
+    await lib.check()
+
+    assert told == [1]
+
+
+@pytest.mark.asyncio
+async def test_the_one_list_setting_changing_is_told(lms):
+    clock = Clock()
+    lib = _lib(clock)
+    told = _told(lib)
+    await lib.check()
+
+    lms.unified = True
+    clock.now += library_module.LASTSCAN_CHECK_S
+    await lib.check()
+
+    assert told == [1]
+
+
+@pytest.mark.asyncio
+async def test_an_album_not_found_looks_at_the_scan_at_once(lms):
+    """C11: the panel looks for the album again straight after the 404,
+    and must read the library from after the scan, not the minute's cache."""
+    clock = Clock()
+    lib = _lib(clock)
+    told = _told(lib)
+    await lib.new_music()
+    lms.lastscan = "1700009999"
+    clock.now += 1
+
+    with pytest.raises(library_module.NotFound):
+        await lib.album(999)
+
+    assert told == [1]
+    assert [c[0] for c in lms.commands].count("serverstatus") == 2
+
+
+@pytest.mark.asyncio
+async def test_the_check_keeps_to_the_minute(lms):
+    """The core's own loop and a screen's reads share one look a minute."""
+    clock = Clock()
+    lib = _lib(clock)
+    await lib.new_music()
+    clock.now += library_module.LASTSCAN_CHECK_S - 1
+
+    await lib.check()
+
+    assert [c[0] for c in lms.commands].count("serverstatus") == 1
+
+
 @pytest.mark.asyncio
 async def test_playlists_are_never_cached(lms):
     """They change from any LMS app without a scan."""
@@ -1074,3 +1182,15 @@ async def test_a_queue_re_read_that_fails_is_not_the_action_failing(lms):
 async def test_an_unknown_queue_action_is_not_found(lms):
     with pytest.raises(NotFound):
         await _lib().act("queue", 1, "shuffle")
+
+
+def test_the_state_carries_the_library_revision():
+    """What the panel watches (ADR-0191 C9, C10)."""
+    from gexis_core.state import StateStore
+
+    store = StateStore({})
+    before = store.state.library_revision
+
+    store.bump_library_revision()
+
+    assert store.state.to_json()["library_revision"] == before + 1

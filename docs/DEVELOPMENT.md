@@ -4784,7 +4784,8 @@ checked with made-up data. **G10, the same day**: one slider, Off to
 **G11, the same day**: Balance's note names room correction's level
 match, which balance adds to. **G12, 2026-12-16**: loudness's strength up
 to 20 dB. Left: the defaults by George's ear and the
-visualiser beside it.
+visualiser beside it. **On Testing in 1.23.0** (2026-12-18, serial 85,
+notes approved by George).
 
 **Acceptance (draft):**
 

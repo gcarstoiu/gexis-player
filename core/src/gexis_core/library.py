@@ -196,6 +196,11 @@ class LmsLibrary:
         self._lastscan_checked: float | None = None
         #: Lyrion's `useUnifiedArtistsList`, read with `lastscan`.
         self._unified: bool | None = None
+        #: ADR-0191 C9: the last `lastscan` seen settled, whether a scan was
+        #: seen running since, and who is told when the library changed.
+        self._settled: str | None = None
+        self._scan_seen = False
+        self._on_changed = None
 
     # --- LMS ---------------------------------------------------------------
 
@@ -243,9 +248,10 @@ class LmsLibrary:
         second HTTP session to LMS."""
         return await self._rpc(command, player, timeout)
 
-    async def _check_lastscan(self) -> None:
+    async def _check_lastscan(self, force: bool = False) -> None:
         now = self._clock()
-        if self._lastscan_checked is not None and now - self._lastscan_checked < LASTSCAN_CHECK_S:
+        if (not force and self._lastscan_checked is not None
+                and now - self._lastscan_checked < LASTSCAN_CHECK_S):
             return
         status = await self._rpc(["serverstatus", 0, 0])
         pref = await self._rpc(["pref", "useUnifiedArtistsList", "?"])
@@ -259,8 +265,19 @@ class LmsLibrary:
                             self._lastscan, lastscan)
             self._cache.clear()
             self._lastscan = None if status.get("rescan") else lastscan
+        # ADR-0191 C9: a scan that has settled on a new value changed ids the
+        # panel holds. Not the first value after a start, unless a scan was
+        # seen running: the panel reads everything then anyway.
+        changed = False
+        if status.get("rescan"):
+            self._scan_seen = True
+        elif lastscan is not None and lastscan != self._settled:
+            changed = self._settled is not None or self._scan_seen
+            self._settled = lastscan
+            self._scan_seen = False
         unified = bool(_int(pref.get("_p2")))
         if unified != self._unified:
+            changed = changed or self._unified is not None
             if self._cache:
                 logger.info("library: Lyrion's one artists list turned %s, dropping the cache",
                             "on" if unified else "off")
@@ -268,6 +285,19 @@ class LmsLibrary:
             # The artwork sweep's names map is built from the role query too.
             self._names = None
             self._unified = unified
+        if changed and self._on_changed is not None:
+            self._on_changed()
+
+    def on_library_changed(self, callback) -> None:
+        """Told when a scan or the one-list setting changed what the ids
+        mean (ADR-0191 C9)."""
+        self._on_changed = callback
+
+    async def check(self) -> None:
+        """The minute's look at Lyrion, from the core's own loop (ADR-0191
+        C9): a scan is otherwise seen only when a screen reads, and the
+        panel holds Home's ids until it is told."""
+        await self._check_lastscan()
 
     async def _role(self) -> str:
         """The role an album-artist query sends (ADR-0191 C2)."""
@@ -584,6 +614,10 @@ class LmsLibrary:
         found = await self._cached(["albums", 0, 1, f"album_id:{album_id}", f"tags:{ALBUM_TAGS}"])
         loop = found.get("albums_loop", [])
         if not loop:
+            # ADR-0191 C11: likely an id from before a scan. Looked at now,
+            # not within the minute, so what the panel reads next to find
+            # the album again is from after it.
+            await self._check_lastscan(force=True)
             raise NotFound(f"album {album_id}")
         tracks = await self._cached(
             ["titles", 0, 1000, f"album_id:{album_id}", "sort:tracknum", f"tags:{TRACK_TAGS}"]
