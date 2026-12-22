@@ -10502,3 +10502,18 @@ folders in scratch (about 200 MB); free space 226 → 227 GB; nothing in
 or tunnel open; HANDOFF trimmed (1.22.1's preparation, the updater and
 dbus, idle CPU, the players and the clean-up blocks archived verbatim);
 the ADR indexes complete (189); nothing to replace in tracked files.
+
+## 2026-12-22 — 1.23.1 on Testing: the rescan fix's block (moved verbatim)
+
+**Next: `fix-library-rescan`** (ADR-0191 amended 2026-12-18, C9-C11):
+found by George on sofapi with 1.23.0's preview - albums Lyrion had lately
+added did nothing when tapped on Home, after a scan of Lyrion's (09:10) had
+given them new ids; 1.22.1 has the same gap. The core reads `lastscan` once
+a minute by itself and raises `library_revision`; the panel then reads
+Home again and forgets what it held by id; an album that answers 404 from
+Home's row or an artist's page is found again by title and artist, and the
+core looks at `lastscan` at once on that 404. 755c6dfd in
+`~/projects/gexis-fix-rescan`, core suite 4037 passed; on sofapi as a
+preview at George's word since 2026-12-18 11:20 (run 50270930724, with
+1.23.0's `gexis-system`). Waiting for his look, then into `next` and 1.23.1
+for Testing.
