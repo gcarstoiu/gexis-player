@@ -10517,3 +10517,17 @@ core looks at `lastscan` at once on that 404. 755c6dfd in
 preview at George's word since 2026-12-18 11:20 (run 50270930724, with
 1.23.0's `gexis-system`). Waiting for his look, then into `next` and 1.23.1
 for Testing.
+
+## 2026-12-22 — the routine clean-up of 2026-12-21 (moved verbatim)
+
+**Last run:
+2026-12-21, after 1.23.0's PR #128**: the twelve `fix-*` branches of 1.23.0
+and `release-1.23.0` removed with their worktrees (here and on GitHub), and
+the audit's frozen copy (1.2 GB); the `gexis-deb-builder` and arm64 Debian
+base images (1.5 GB; a local build makes them again); free space 162 → 163
+GB; nothing in `image/deploy/`, `packaging/out/` or sofapi's `/tmp`, no
+DevTools port or tunnel open (bedroompi and guestpi did not answer; shelvespi
+only at George's word); HANDOFF trimmed (Phases 40, 41 and 42's blocks, the
+full check's fixes and the last clean-up archived verbatim); README's
+Roadmap brought in step with the wiki (balance on Testing); the ADR indexes
+complete (192); nothing to replace in tracked files.

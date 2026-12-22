@@ -26,8 +26,17 @@ download channels` with a good signature; notes approved by George
 Lyrion added lately open again after a scan of Lyrion's; seen by George on
 sofapi 2026-12-21, merged into `next` (073963ef). Release run 50894436888,
 the tag on the notes commit (87e1d55c); core suite 4037 passed on `next`
-after the merge. **PR #130** (`release-1.23.1`) open, for George to merge;
-then `fix-library-rescan` and `~/projects/gexis-fix-rescan` go.
+after the merge. **PR #130** merged by George 2026-12-22; `main` merged
+into `docs` and `next`, `fix-library-rescan` and its worktree removed.
+
+**Next: `fix-eq-reconnect`** (ADR-0162 amended 2026-12-22): on sofapi,
+Spotify through Soloist showed as playing and nothing was heard until the
+phone connected again (George, 13:50). The stream's start failed on the
+core's connection to a CamillaDSP restarted the evening before (21:24, the
+stutter test's undo, with the core running), and nothing tried it again.
+The client now sends a command once more on a new connection when an
+earlier one fails, and the check every 2 s makes a failed start again.
+In `~/projects/gexis-fix-eq`; a preview for sofapi at George's word.
 
 **1.23.0** (Testing 2026-12-18, at George's word: serial 85, read back
 from `gh release download channels` with a good signature; notes approved
@@ -200,16 +209,14 @@ in Claude's memory, not here) holds the open items with their detail.
 
 **Routine clean-up** (`docs/ROUTINE-CLEANUP.md`, George 2026-10-12): after
 every merged release PR, otherwise weekly on Sunday evening. **Last run:
-2026-12-21, after 1.23.0's PR #128**: the twelve `fix-*` branches of 1.23.0
-and `release-1.23.0` removed with their worktrees (here and on GitHub), and
-the audit's frozen copy (1.2 GB); the `gexis-deb-builder` and arm64 Debian
-base images (1.5 GB; a local build makes them again); free space 162 → 163
-GB; nothing in `image/deploy/`, `packaging/out/` or sofapi's `/tmp`, no
-DevTools port or tunnel open (bedroompi and guestpi did not answer; shelvespi
-only at George's word); HANDOFF trimmed (Phases 40, 41 and 42's blocks, the
-full check's fixes and the last clean-up archived verbatim); README's
-Roadmap brought in step with the wiki (balance on Testing); the ADR indexes
-complete (192); nothing to replace in tracked files.
+2026-12-22, after 1.23.1's PR #130**: `fix-library-rescan` and its worktree
+removed (`release-1.23.1` deleted by GitHub); a finished mock-up folder in
+the session scratchpad; free space 173 GB; nothing in `image/deploy/`,
+`packaging/out/` or sofapi's `/tmp`, no DevTools port, tunnel or script of
+Claude's left; two dangling Docker images left (one used by stopped
+containers, one of another project's); the ADR indexes complete (192);
+nothing to replace in tracked files. Kept: `ph-eq-balance` and its
+worktree until Phase 42 closes, `fix-vite` until it reaches `main`.
 
 ## Phases
 
