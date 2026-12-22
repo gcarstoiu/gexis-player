@@ -26,7 +26,7 @@ download channels` with a good signature; notes approved by George
 Lyrion added lately open again after a scan of Lyrion's; seen by George on
 sofapi 2026-12-21, merged into `next` (073963ef). Release run 50894436888,
 the tag on the notes commit (87e1d55c); core suite 4037 passed on `next`
-after the merge. **PR for `release-1.23.1`** open, for George to merge;
+after the merge. **PR #130** (`release-1.23.1`) open, for George to merge;
 then `fix-library-rescan` and `~/projects/gexis-fix-rescan` go.
 
 **1.23.0** (Testing 2026-12-18, at George's word: serial 85, read back
