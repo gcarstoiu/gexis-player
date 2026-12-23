@@ -6,6 +6,12 @@
 Every release of Gexis Player and its notes, newest first. The player
 shows the last 10 under Settings → System → Change logs.
 
+## 1.23.2 — 23 December 2026
+
+### Fixed
+
+- After the equaliser restarted on its own, music could show as playing with no sound until it was started again. The player now reconnects to the equaliser by itself.
+
 ## 1.23.1 — 21 December 2026
 
 ### Fixed

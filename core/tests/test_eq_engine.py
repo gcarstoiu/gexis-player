@@ -62,8 +62,13 @@ class FakeCamilla:
         self.sent = []
         #: What `GetState` answers; None for the tests that never ask.
         self.state = None
+        #: How many commands from now fail as a connection gone would.
+        self.fail = 0
 
     async def cmd(self, name, arg=None):
+        if self.fail:
+            self.fail -= 1
+            raise ConnectionError("CamillaDSP: Cannot write to closing transport")
         self.sent.append((name, arg))
         return self.state if name == "GetState" else None
 
@@ -1017,3 +1022,132 @@ async def test_a_restart_while_a_stream_starts_gives_back_at_once(monkeypatch, t
     release.set()
     await look
     await rig.settle()
+
+
+# -- CamillaDSP restarted under the core (sofapi, 2026-12-22) ------------------------
+
+def _free_port():
+    import socket
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+async def _camilla_server(port, seen, conns):
+    """A CamillaDSP's websocket that answers Ok to every command."""
+    from aiohttp import web
+
+    async def handler(request):
+        ws = web.WebSocketResponse()
+        await ws.prepare(request)
+        conns.append(request)
+        async for msg in ws:
+            body = json.loads(msg.data)
+            name = body if isinstance(body, str) else next(iter(body))
+            seen.append(name)
+            await ws.send_str(json.dumps({name: {"result": "Ok", "value": "Running" if name == "GetState" else None}}))
+        return ws
+
+    app = web.Application()
+    app.router.add_get("/", handler)
+    runner = web.AppRunner(app, shutdown_timeout=0.5)
+    await runner.setup()
+    await web.TCPSite(runner, "127.0.0.1", port).start()
+    return runner
+
+
+async def test_a_camilladsp_restarted_under_the_core_is_spoken_to_on_a_new_connection():
+    """CamillaDSP restarted while the core ran: its connection ended with the
+    old process, unread, so it still looked open. The next stream's first
+    command went to it (*Cannot write to closing transport*), the start
+    failed and the music played into nothing."""
+    port = _free_port()
+    seen, conns = [], []
+    old = await _camilla_server(port, seen, conns)
+    camilla = eq_engine.Camilla(f"ws://127.0.0.1:{port}")
+    try:
+        assert await camilla.cmd("GetState") == "Running"
+        for request in conns:
+            request.transport.close()  # the process gone: no close frame
+        await old.cleanup()
+        await asyncio.sleep(0.2)
+        new = await _camilla_server(port, seen, conns)
+        try:
+            assert await camilla.cmd("SetFaderVolume", [0, -3.0]) is None
+            assert seen == ["GetState", "SetFaderVolume"], "sent once, to the new process"
+        finally:
+            await new.cleanup()
+    finally:
+        await camilla.close()
+
+
+async def test_a_connection_made_for_the_command_is_not_tried_again():
+    """Once only, and only on a connection made before the command: a
+    CamillaDSP that drops the command it was just sent is not sent it twice."""
+    port = _free_port()
+    seen = []
+    from aiohttp import web
+
+    async def handler(request):
+        ws = web.WebSocketResponse()
+        await ws.prepare(request)
+        async for msg in ws:
+            seen.append(json.loads(msg.data))
+            request.transport.close()
+        return ws
+
+    app = web.Application()
+    app.router.add_get("/", handler)
+    runner = web.AppRunner(app, shutdown_timeout=0.5)
+    await runner.setup()
+    await web.TCPSite(runner, "127.0.0.1", port).start()
+    camilla = eq_engine.Camilla(f"ws://127.0.0.1:{port}")
+    try:
+        with pytest.raises(ConnectionError):
+            await camilla.cmd("GetState")
+        assert seen == ["GetState"]
+    finally:
+        await camilla.close()
+        await runner.cleanup()
+
+
+async def test_a_start_that_did_not_reach_camilladsp_is_made_again_by_the_check(monkeypatch, tmp_path, caplog):
+    """sofapi, 2026-12-22: the start failed once and nothing tried again - the
+    check every 2 s asked only after a start that had worked."""
+    caplog.set_level("INFO", logger="gexis_core.eq_engine")
+    rig = Rig(monkeypatch, tmp_path)
+    await rig.engine.configure("sndrpihifiberry", eq.FLAT)
+    rig.amixer = contents()
+    rig.camilla.fail = 1
+    await rig.look()
+    assert rig.engine._applied is None and not _configs(rig)
+    assert await rig.engine._check_running()
+    assert rig.engine._applied is not None and len(_configs(rig)) == 1
+    assert "could not start on the stream (CamillaDSP: Cannot write to closing transport); tried again" in caplog.text
+    assert "started on the stream by the check every 2 s, after 2 tries" in caplog.text
+
+
+async def test_a_camilladsp_that_keeps_failing_is_warned_of_once(monkeypatch, tmp_path, caplog):
+    rig = Rig(monkeypatch, tmp_path)
+    await rig.engine.configure("sndrpihifiberry", eq.FLAT)
+    rig.amixer = contents()
+    rig.camilla.fail = 1000
+    await rig.look()
+    for _ in range(5):
+        assert not await rig.engine._check_running()
+    assert caplog.text.count("could not start on the stream") == 1
+    rig.amixer = contents(active="off")
+    await rig.look()
+    rig.amixer = contents(rate=48000)
+    await rig.look()
+    assert caplog.text.count("could not start on the stream") == 2, "a new stream says it again"
+
+
+async def test_no_start_is_made_again_while_nothing_plays_or_dsd_goes_past(monkeypatch, tmp_path):
+    rig = Rig(monkeypatch, tmp_path)
+    await rig.engine.configure("sndrpihifiberry", eq.FLAT)
+    assert not await rig.engine._check_running()
+    rig.amixer = contents(fmt=52)
+    await rig.look()
+    assert not await rig.engine._check_running()
+    assert not _configs(rig)

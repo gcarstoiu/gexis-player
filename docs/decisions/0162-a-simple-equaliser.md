@@ -7,7 +7,8 @@ change of rate, so it was not kept; the Soloist plugin's sink runs on instead;
 amended 2026-12-04, Claude: a stop the look misses caught within about 60 ms;
 amended 2026-12-05, George: D3 lowers 3 dB more than the curve, practically never clipping;
 the margin a hidden setting, George 2026-12-06;
-amended 2026-12-13 by ADR-0197: free bands, balance, loudness and crossfeed in the same stage)
+amended 2026-12-13 by ADR-0197: free bands, balance, loudness and crossfeed in the same stage;
+amended 2026-12-22, Claude: a CamillaDSP restarted without the core no longer silences the next stream)
 through a card (below, *Built*). C1-C18 confirmed by George on 2026-10-26;
 D3 amended the same day (the volume gives the headroom back), after his
 question on it. The settings confirmed by
@@ -450,3 +451,37 @@ slots a side in place of the ten shared bands; it is in the path while any
 of them is in use, so *Off* is bit-perfect only with all of them off. The
 ten bands, the presets, their headroom and this record's decisions are
 otherwise unchanged. See [ADR-0197](0197-balance-and-a-fuller-equaliser.md).
+
+## Amended 2026-12-22: CamillaDSP restarted without the core
+
+**Seen** (George, sofapi): Spotify through Soloist showed as playing and
+nothing was heard, until the phone was connected again. The core's log: the
+stream's start failed (*CamillaDSP: Cannot write to closing transport*), 15 s
+after Soloist took the device; sent again, it started at once. CamillaDSP
+had been restarted by hand the evening before, with the core running, and
+nothing had played through the stage since. Its unit restarts it after a
+crash too (`Restart=on-failure`), so the same follows any restart the core
+did not make.
+
+**Cause, two gaps:**
+- The engine's websocket to the old process ended with it, and nothing read
+  it until the next command, so it still looked open (`closed` is set only
+  by a read or a close). The core's own restarts close it first (`_start`);
+  one made elsewhere did not.
+- A start that failed was never made again: the check every `CHECK_S` asked
+  only after a start that had worked, and the stream played into nothing
+  until it changed.
+
+**Changed (Claude, technical):**
+- `Camilla.cmd`: a command that fails on a connection made earlier is sent
+  once more on a new one. Every command the engine sends sets or reads a
+  value, so a second one is safe; a fresh connection that fails, or a wait
+  that ran out, is not tried again.
+- The check every `CHECK_S` makes again a start that did not reach
+  CamillaDSP. Its first failure is logged, with the retries, and the start
+  that gets through says after how many tries; a new stream counts afresh.
+
+Tests: a real websocket cut as a process ends it, and a new one on the same
+port (failed before, with the same message as on sofapi); a start that
+failed, made again by the check (failed before); one warning while
+CamillaDSP keeps failing. Technical guide: `docs/tech/audio-path.md`.

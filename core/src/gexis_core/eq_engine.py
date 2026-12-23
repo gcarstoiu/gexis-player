@@ -205,16 +205,29 @@ class Camilla:
                 await asyncio.sleep(0.1)
 
     async def cmd(self, name: str, arg=None):
-        """One command and its answer's value; raises on an error answer."""
+        """One command and its answer's value; raises on an error answer.
+
+        **A connection made earlier is made again once when it fails**
+        (sofapi, 2026-12-22): CamillaDSP restarted without the core - by
+        systemd after a crash, or by hand - ends the connection with the old
+        process, and nothing reads it until the next command, so it still
+        looks open. The next stream's first command failed on it (*Cannot
+        write to closing transport*) and the music played into nothing.
+        Every command sent sets a value or reads one, so sending it again is
+        safe; a wait that ran out is not tried again."""
         async with self._lock:
-            if not await self.connect():
-                raise ConnectionError("CamillaDSP does not answer")
-            try:
-                await self._ws.send_str(json.dumps(name if arg is None else {name: arg}))
-                reply = json.loads(await asyncio.wait_for(self._ws.receive_str(), 5))
-            except (aiohttp.ClientError, asyncio.TimeoutError, TypeError, ValueError) as exc:
-                await self._drop()
-                raise ConnectionError(f"CamillaDSP: {exc}") from exc
+            for again in (True, False):
+                reused = self._ws is not None and not self._ws.closed
+                if not await self.connect():
+                    raise ConnectionError("CamillaDSP does not answer")
+                try:
+                    await self._ws.send_str(json.dumps(name if arg is None else {name: arg}))
+                    reply = json.loads(await asyncio.wait_for(self._ws.receive_str(), 5))
+                    break
+                except (aiohttp.ClientError, ConnectionError, asyncio.TimeoutError, TypeError, ValueError) as exc:
+                    await self._drop()
+                    if not (again and reused) or isinstance(exc, asyncio.TimeoutError):
+                        raise ConnectionError(f"CamillaDSP: {exc}") from exc
         answer = reply.get(name, {})
         if answer.get("result") != "Ok":
             raise RuntimeError(f"CamillaDSP refused {name}: {answer.get('result')}")
@@ -301,6 +314,9 @@ class EqEngine:
         #: CamillaDSP's count at the last check (None: not read since the
         #: core started); the sum since `_clips_since`.
         self._clips_seen: int | None = None
+        #: Starts on the stream playing that did not reach CamillaDSP, made
+        #: again by the check every `CHECK_S` (sofapi, 2026-12-22).
+        self._start_failed = 0
         self._clips = 0
         self._clips_since: float | None = None
 
@@ -535,8 +551,18 @@ class EqEngine:
         started on it again. True when it was."""
         async with self._looking:
             stream = self._stream
-            if stream is None or stream.dsd or self._applied is None or self._card is None:
+            if stream is None or stream.dsd or self._card is None:
                 return False
+            if self._applied is None:
+                # **A start that did not reach CamillaDSP** (sofapi,
+                # 2026-12-22): the stream played into nothing until it
+                # changed. Made again here; logged at its first failure
+                # and when it reaches it (`_load_stream`).
+                if self._starting:
+                    return False
+                await self._start_stream(stream)
+                self._set_status()
+                return self._applied is not None
             try:
                 state = await self._camilla.cmd("GetState")
             except (ConnectionError, RuntimeError):
@@ -636,9 +662,16 @@ class EqEngine:
             self._ramping = asyncio.create_task(self._ramps_on())
             logger.info("equaliser: %d Hz %s, %d channels, lowered %.1f dB",
                         stream.rate, stream.fmt, stream.channels, headroom)
+            if self._start_failed:
+                logger.info("equaliser: started on the stream by the check every %g s, after %d tries",
+                            CHECK_S, self._start_failed + 1)
+            self._start_failed = 0
         except (ConnectionError, RuntimeError) as exc:
             self._applied = None
-            logger.warning("equaliser: could not start on the stream (%s)", exc)
+            if not self._start_failed:
+                logger.warning("equaliser: could not start on the stream (%s); tried again every %g s",
+                               exc, CHECK_S)
+            self._start_failed += 1
 
     def _stop_ramping(self) -> None:
         if self._ramping is not None and not self._ramping.done():
@@ -664,6 +697,7 @@ class EqEngine:
 
     async def _end_stream(self) -> None:
         self._stop_ramping()
+        self._start_failed = 0
         self._stream = None
         self._applied = None
         self._built = None
