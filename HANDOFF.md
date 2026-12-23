@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-22 (on R2D2).
+Last updated: 2026-12-23 (on R2D2).
 
 ## Start here
 
@@ -20,7 +20,7 @@ and the ideas as Must / Should / Could. It follows `docs/DEVELOPMENT.md`'s
 phases; change it when a phase opens, closes or moves, and show George first. History: `docs/HANDOFF-ARCHIVE.md`
 (search it; never read it whole).
 
-**Testing: 1.23.1** (2026-12-22: serial 86, read back from `gh release
+**1.23.1** (Testing 2026-12-22: serial 86, read back from `gh release
 download channels` with a good signature; notes approved by George
 2026-12-21): `fix-library-rescan` (ADR-0191 amended, C9-C11) - albums
 Lyrion added lately open again after a scan of Lyrion's; seen by George on
@@ -29,14 +29,23 @@ the tag on the notes commit (87e1d55c); core suite 4037 passed on `next`
 after the merge. **PR #130** merged by George 2026-12-22; `main` merged
 into `docs` and `next`, `fix-library-rescan` and its worktree removed.
 
-**Next: `fix-eq-reconnect`** (ADR-0162 amended 2026-12-22): on sofapi,
-Spotify through Soloist showed as playing and nothing was heard until the
-phone connected again (George, 13:50). The stream's start failed on the
-core's connection to a CamillaDSP restarted the evening before (21:24, the
-stutter test's undo, with the core running), and nothing tried it again.
-The client now sends a command once more on a new connection when an
-earlier one fails, and the check every 2 s makes a failed start again.
-In `~/projects/gexis-fix-eq`; a preview for sofapi at George's word.
+**Testing: 1.23.2** (2026-12-23: serial 87, read back from `gh release
+download channels` with a good signature; notes approved by George
+2026-12-23): `fix-eq-reconnect` (ADR-0162 amended 2026-12-22) - on sofapi,
+Spotify through Soloist showed as playing with nothing heard (George,
+2026-12-22) after a CamillaDSP restarted with the core running. The client
+now sends a failed command once more on a new connection, and the check
+every 2 s makes a failed start again. Release run 51266849201, the tag on
+the notes commit; core suite 4042 passed on `next` after the merge.
+**PR #131** open, George's to merge; then `fix-eq-reconnect` and `fix-vite`
+go, with their worktrees. **Not yet heard:** the preview is on sofapi,
+CamillaDSP restarted alone there 2026-12-22 22:14, and nothing had played
+by 2026-12-23 08:07; George's Spotify test is the check by ear.
+
+**Next, proposed: voice control through Home Assistant** (George,
+2026-12-23: the next step; its scope not yet approved, no phase number).
+Draft plan and evidence: `~/projects/scratch/ph43-voice/PLAN.md`. Library
+search and play in Home Assistant would reverse part of ADR-0160 D3.
 
 **1.23.0** (Testing 2026-12-18, at George's word: serial 85, read back
 from `gh release download channels` with a good signature; notes approved
