@@ -20,15 +20,6 @@ and the ideas as Must / Should / Could. It follows `docs/DEVELOPMENT.md`'s
 phases; change it when a phase opens, closes or moves, and show George first. History: `docs/HANDOFF-ARCHIVE.md`
 (search it; never read it whole).
 
-**1.23.1** (Testing 2026-12-22: serial 86, read back from `gh release
-download channels` with a good signature; notes approved by George
-2026-12-21): `fix-library-rescan` (ADR-0191 amended, C9-C11) - albums
-Lyrion added lately open again after a scan of Lyrion's; seen by George on
-sofapi 2026-12-21, merged into `next` (073963ef). Release run 50894436888,
-the tag on the notes commit (87e1d55c); core suite 4037 passed on `next`
-after the merge. **PR #130** merged by George 2026-12-22; `main` merged
-into `docs` and `next`, `fix-library-rescan` and its worktree removed.
-
 **Testing: 1.23.2** (2026-12-23: serial 87, read back from `gh release
 download channels` with a good signature; notes approved by George
 2026-12-23): `fix-eq-reconnect` (ADR-0162 amended 2026-12-22) - on sofapi,
@@ -37,8 +28,10 @@ Spotify through Soloist showed as playing with nothing heard (George,
 now sends a failed command once more on a new connection, and the check
 every 2 s makes a failed start again. Release run 51266849201, the tag on
 the notes commit; core suite 4042 passed on `next` after the merge.
-**PR #131** open, George's to merge; then `fix-eq-reconnect` and `fix-vite`
-go, with their worktrees. **Not yet heard:** the preview is on sofapi,
+**PR #131** merged by George 2026-12-23 (Vite 8.3.7 with it); `main`
+merged into `docs` and `next`, `fix-eq-reconnect` and `fix-vite` and their
+worktrees removed. No player is on 1.23.2 yet; of the system's packages only
+Chromium changed since 1.23.1 (156.0.8078.159). **Not yet heard:** the preview is on sofapi,
 CamillaDSP restarted alone there 2026-12-22 22:14, and nothing had played
 by 2026-12-23 08:07; George's Spotify test is the check by ear.
 
@@ -58,11 +51,6 @@ update unless it is on the screen (seen on sofapi 2026-12-18). Release run
 passed on the release branch. **PR #128** merged by George 2026-12-19,
 with one commit after the tag: README's *Download and install* names
 1.22.1; `main` merged into `docs` and `next`.
-
-**Vite 8.3.7** (Dependabot #64/#65, its dev server only): `fix-vite`
-(ea1c17f6), merged into `next` 2026-12-22; the panel's bundle builds
-byte-identical to 8.3.3's. The alerts close when it reaches `main` with
-the next release; `fix-vite` and `~/projects/gexis-fix-vite` go then.
 
 **Stable: 1.22.1** (2026-12-17, at George's word: `publish.sh --promote
 r1.22.1`, Stable serial 23, read back from `gh release download channels`
@@ -94,7 +82,7 @@ placements left as upstream drew them.
 
 **Phase 42, balance and a fuller equaliser** (`ph-eq-balance` in
 `~/projects/gexis-player-ph42`; ADR-0197, Finding 169): in 1.23.0 on
-Testing (1.23.1 on top), closing at Stable; the branch and its worktree
+Testing (1.23.2 on top), closing at Stable; the branch and its worktree
 kept until then.
 **Open:** the defaults by George's ear, the visualiser beside the stage.
 Kit `~/projects/scratch/ph42/meas/`; research notes
@@ -218,14 +206,13 @@ in Claude's memory, not here) holds the open items with their detail.
 
 **Routine clean-up** (`docs/ROUTINE-CLEANUP.md`, George 2026-10-12): after
 every merged release PR, otherwise weekly on Sunday evening. **Last run:
-2026-12-22, after 1.23.1's PR #130**: `fix-library-rescan` and its worktree
-removed (`release-1.23.1` deleted by GitHub); a finished mock-up folder in
-the session scratchpad; free space 173 GB; nothing in `image/deploy/`,
-`packaging/out/` or sofapi's `/tmp`, no DevTools port, tunnel or script of
-Claude's left; two dangling Docker images left (one used by stopped
-containers, one of another project's); the ADR indexes complete (192);
-nothing to replace in tracked files. Kept: `ph-eq-balance` and its
-worktree until Phase 42 closes, `fix-vite` until it reaches `main`.
+2026-12-23, after 1.23.2's PR #131**: `fix-eq-reconnect`, `fix-vite` and
+their worktrees removed, on GitHub too; 1.23.1's and Vite's blocks here moved
+to the archive; the preview downloads of 2026-12-22 removed. Nothing in
+`image/deploy/` or `packaging/out/`; two dangling Docker images left (used by
+stopped containers, or another project's); the ADR indexes complete (192);
+nothing to replace in tracked files. Kept: `ph-eq-balance` and its worktree
+until Phase 42 closes.
 
 ## Phases
 
