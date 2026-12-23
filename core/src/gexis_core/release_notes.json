@@ -1,6 +1,10 @@
 {
  "_about": "Every release's notes, newest first, exactly as published and signed (ADR-0116). publish.sh reads a release's notes from here; Settings -> Change logs shows the last 10.",
  "releases": {
+  "1.23.2": {
+   "date": "2026-12-23",
+   "notes": "Fixed\n• After the equaliser restarted on its own, music could show as playing with no sound until it was started again. The player now reconnects to the equaliser by itself."
+  },
   "1.23.1": {
    "date": "2026-12-21",
    "notes": "Fixed\n• After Lyrion scanned the music, albums it had added lately could do nothing when tapped on Home or an artist's page. They now open, and Home shows what the scan changed within a minute.\n• An album that is no longer in the library says so when tapped, instead of doing nothing."

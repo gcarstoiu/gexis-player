@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-18 (on R2D2).
+Last updated: 2026-12-22 (on R2D2).
 
 ## Start here
 
@@ -20,7 +20,16 @@ and the ideas as Must / Should / Could. It follows `docs/DEVELOPMENT.md`'s
 phases; change it when a phase opens, closes or moves, and show George first. History: `docs/HANDOFF-ARCHIVE.md`
 (search it; never read it whole).
 
-**Testing: 1.23.0** (2026-12-18, at George's word: serial 85, read back
+**Testing: 1.23.1** (2026-12-22: serial 86, read back from `gh release
+download channels` with a good signature; notes approved by George
+2026-12-21): `fix-library-rescan` (ADR-0191 amended, C9-C11) - albums
+Lyrion added lately open again after a scan of Lyrion's; seen by George on
+sofapi 2026-12-21, merged into `next` (073963ef). Release run 50894436888,
+the tag on the notes commit (87e1d55c); core suite 4037 passed on `next`
+after the merge. **PR #130** (`release-1.23.1`) open, for George to merge;
+then `fix-library-rescan` and `~/projects/gexis-fix-rescan` go.
+
+**1.23.0** (Testing 2026-12-18, at George's word: serial 85, read back
 from `gh release download channels` with a good signature; notes approved
 by George 2026-12-18): Phase 42 (ADR-0197: balance, free bands and shelves
 for each channel, OPRA's headphone profiles, crossfeed, loudness),
@@ -30,9 +39,12 @@ update unless it is on the screen (seen on sofapi 2026-12-18). Release run
 50268591833, the tag on the notes commit (d59045c2); core suite 4026
 passed on the release branch. **PR #128** merged by George 2026-12-19,
 with one commit after the tag: README's *Download and install* names
-1.22.1; `main` merged into `docs` and `next`. Follow-ups:
-vite 8.3.3 -> 8.3.7 (Dependabot #64/#65, the dev server only, not shipped)
-on its own branch.
+1.22.1; `main` merged into `docs` and `next`.
+
+**Vite 8.3.7** (Dependabot #64/#65, its dev server only): `fix-vite`
+(ea1c17f6), merged into `next` 2026-12-22; the panel's bundle builds
+byte-identical to 8.3.3's. The alerts close when it reaches `main` with
+the next release; `fix-vite` and `~/projects/gexis-fix-vite` go then.
 
 **Stable: 1.22.1** (2026-12-17, at George's word: `publish.sh --promote
 r1.22.1`, Stable serial 23, read back from `gh release download channels`
@@ -40,19 +52,6 @@ with a good signature; `releases/latest` is r1.22.1, its image's checksum
 file there matches and its signature is attached). It carries 1.21.0 and
 1.22.0, so Phases 40 and 41 are closed. README's *Download and install* on
 `main` names 1.22.1 since PR #128.
-
-**Next: `fix-library-rescan`** (ADR-0191 amended 2026-12-18, C9-C11):
-found by George on sofapi with 1.23.0's preview - albums Lyrion had lately
-added did nothing when tapped on Home, after a scan of Lyrion's (09:10) had
-given them new ids; 1.22.1 has the same gap. The core reads `lastscan` once
-a minute by itself and raises `library_revision`; the panel then reads
-Home again and forgets what it held by id; an album that answers 404 from
-Home's row or an artist's page is found again by title and artist, and the
-core looks at `lastscan` at once on that 404. 755c6dfd in
-`~/projects/gexis-fix-rescan`, core suite 4037 passed; on sofapi as a
-preview at George's word since 2026-12-18 11:20 (run 50270930724, with
-1.23.0's `gexis-system`). Waiting for his look, then into `next` and 1.23.1
-for Testing.
 
 **The feature-request review** (2026-12-03) is done: every decision in
 `~/projects/scratch/room-research/feature-review-decisions.md`, the ideas
@@ -77,7 +76,8 @@ placements left as upstream drew them.
 
 **Phase 42, balance and a fuller equaliser** (`ph-eq-balance` in
 `~/projects/gexis-player-ph42`; ADR-0197, Finding 169): in 1.23.0 on
-Testing, closing at Stable; the branch and its worktree kept until then.
+Testing (1.23.1 on top), closing at Stable; the branch and its worktree
+kept until then.
 **Open:** the defaults by George's ear, the visualiser beside the stage.
 Kit `~/projects/scratch/ph42/meas/`; research notes
 `~/projects/scratch/ph42/research.md`.
@@ -162,10 +162,21 @@ screen change may miss full-screen (the HMTECH 10.1"; to-do
   at ordinary priority (TS, nice 0) beside the panel's browser. The
   recorder on sofapi ran 2026-12-15 to 12-19; stopped and its folder
   removed at George's word on 2026-12-19, its log kept in
-  `~/projects/scratch/stutter1215/`. The 12-16 priority changes were still
-  in effect on 2026-12-21 (the kiosk's Chromium at nice 10, CamillaDSP's
-  and Soloist's PipeWire's threads at FIFO 20; Soloist itself restarted):
-  undone by restarting those services, when George says.
+  `~/projects/scratch/stutter1215/`. The 12-16 priority changes (the
+  kiosk's Chromium at nice 10, CamillaDSP's and Soloist's PipeWire's
+  threads at FIFO 20) were undone on 2026-12-21 at George's word by
+  restarting those three services: their defaults back, NRestarts 0.
+- **A pause refused on the panel, 2026-12-19 18:43** (George, Lyrion
+  playing on sofapi): sofapi lost the network for 80 s at the same second
+  as bedroompi - the access point left (reason 8) while the mesh changed
+  channels, radar channels among them, four times that evening. Network
+  side; George's router log for those times asked for. The panel's play
+  button turns back without a word when a command does not take. On
+  2026-12-21 morning sofapi's own background scan moved it between two
+  access points every five minutes, without a drop - worth a look.
+  bedroompi and guestpi announce themselves but answer nothing sent
+  straight to them from R2D2, sofapi or shelvespi (2026-12-21), as in
+  2026-11-14's finding below; George's router app or a look at them.
 - **Not checked:** iOS's handling of `interactive-widget` (the mini player
   on the phone's keyboard); Android's is.
 
