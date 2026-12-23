@@ -779,7 +779,12 @@ CamillaDSP: headroom (Aux1) → each side's 12 band slots → each speaker's roo
   stream again if it stopped while the loopback still carries it: a stream
   that stops and starts within one look leaves the controls as they were
   (sofapi, 2026-11-15, leaving a group: Lyrion played into nothing until a
-  pause). A stop that short (3 ms or less, Finding 164) is caught sooner:
+  pause). The same check makes again a start that did not reach CamillaDSP,
+  and the engine's connection to it is made again once when a command fails
+  on a connection made earlier: CamillaDSP restarted without the core (by
+  systemd after a crash, or by hand) leaves that connection to the old
+  process, and the next stream's start failed on it (sofapi, 2026-12-22:
+  Spotify played into nothing until it was sent again). A stop that short (3 ms or less, Finding 164) is caught sooner:
   after a look that finds the stream as it was, CamillaDSP is asked again
   30, 100 and 300 ms later (`QUICK_S`), so it costs a fraction of a second
   rather than the 2 s until the next check. Each stop of the stream and its
