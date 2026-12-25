@@ -16,11 +16,11 @@
 <script>
   import { active, available, metadata } from '../../lib/state.js';
   import { playhead, mmss } from '../../lib/playhead.svelte.js';
+  import { seekBar, STEP_S } from '../../lib/seekBar.svelte.js';
   import RemoteCover from './RemoteCover.svelte';
   import RemoteTransport from './RemoteTransport.svelte';
   import VolumeRow from './VolumeRow.svelte';
   import GroupMark from './GroupMark.svelte';
-  import { seek } from './commands.js';
   import { radio } from '../../lib/radio.js';
   import { quality } from './radio/words.js';
   import { RADIO } from './radio/glyphs.js';
@@ -38,57 +38,7 @@
   const station = $derived($active === 'radio' ? ($radio?.station ?? null) : null);
   const status = $derived(station && ['reconnecting', 'not_answering'].includes($radio?.state) ? $radio.state : null);
 
-  //: While a finger is on the bar it shows where the finger is, and for a
-  //: moment after, until the player reports the new position.
-  let held = $state(null);
-  let heldTimer;
-  const fraction = $derived(held ?? (head.hasPosition ? head.percent / 100 : 0));
-  function ratio(event, el) {
-    const r = el.getBoundingClientRect();
-    return Math.max(0, Math.min(1, (event.clientX - r.left) / r.width));
-  }
-  let seeking = null;
-  function down(event) {
-    if (!canSeek) return;
-    const el = event.currentTarget;
-    el.setPointerCapture?.(event.pointerId);
-    seeking = el;
-    clearTimeout(heldTimer);
-    held = ratio(event, el);
-  }
-  function move(event) {
-    if (seeking) held = ratio(event, seeking);
-  }
-  function up() {
-    if (!seeking) return;
-    seeking = null;
-    const at = held * (head.duration ?? 0);
-    seek(at);
-    heldTimer = setTimeout(() => (held = null), 1500);
-  }
-  //: A scroll along the bar (lib/scrollSlide.js): 5 s a step, sought once
-  //: the steps stop.
-  const STEP_S = 5;
-  let stepping = null;
-  function seekStep(step) {
-    const duration = head.duration ?? 0;
-    if (!canSeek || seeking || !duration) return;
-    clearTimeout(heldTimer);
-    held = Math.max(0, Math.min(1, fraction + (step * STEP_S) / duration));
-    clearTimeout(stepping);
-    stepping = setTimeout(() => {
-      stepping = null;
-      seek(held * duration);
-      heldTimer = setTimeout(() => (held = null), 1500);
-    }, 400);
-  }
-  $effect(() => {
-    void $metadata?.position;
-    if (!seeking && !stepping && held !== null) {
-      clearTimeout(heldTimer);
-      heldTimer = setTimeout(() => (held = null), 200);
-    }
-  });
+  const bar = seekBar(head, () => canSeek, () => $metadata);
 </script>
 
 <div class="page">
@@ -115,16 +65,16 @@
   {/if}
   <div class="played" class:is-idle={!hasTrack} inert={!hasTrack}>
     <div class="seek" class:can-seek={canSeek} role="slider" tabindex="-1" aria-label="Position"
-         aria-valuemin="0" aria-valuemax={Math.round(head.duration ?? 0)} aria-valuenow={Math.round(fraction * (head.duration ?? 0))}
-         aria-disabled={!canSeek} data-step={STEP_S} ondpadstep={(e) => seekStep(e.detail.step)}
-         onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up}>
+         aria-valuemin="0" aria-valuemax={Math.round(head.duration ?? 0)} aria-valuenow={Math.round(bar.elapsed)}
+         aria-disabled={!canSeek} data-step={STEP_S} ondpadstep={bar.step}
+         onpointerdown={bar.down} onpointermove={bar.move} onpointerup={bar.up} onpointercancel={bar.cancel}>
       <span class="seek__track" class:is-live={hasTrack && !head.hasPosition}>
-        {#if hasTrack && head.hasPosition}<span class="seek__fill" style:width={`${fraction * 100}%`}></span>{/if}
+        {#if hasTrack && head.hasPosition}<span class="seek__fill" style:width={`${bar.percent}%`}></span>{/if}
       </span>
-      {#if canSeek}<span class="seek__knob" style:left={`${fraction * 100}%`}></span>{/if}
+      {#if canSeek}<span class="seek__knob" style:left={`${bar.percent}%`}></span>{/if}
     </div>
     <div class="times">
-      <span>{!hasTrack ? '0:00' : head.hasPosition ? mmss(held !== null ? held * head.duration : head.elapsed) : mmss($metadata?.position ?? 0)}</span>
+      <span>{!hasTrack ? '0:00' : head.hasPosition ? mmss(bar.elapsed) : mmss($metadata?.position ?? 0)}</span>
       <span>{!hasTrack ? '0:00' : head.hasPosition ? mmss(head.duration) : 'live'}</span>
     </div>
   </div>

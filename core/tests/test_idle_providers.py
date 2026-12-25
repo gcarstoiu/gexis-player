@@ -569,6 +569,8 @@ async def test_the_wallpaper_route_serves_the_file_it_named(tmp_path):
         settings.set("idle_background", "Wallpapers online")
         settings.set("wallpaper_key", "key")
         settings.set("wallpaper_topics", ["Nature"])
+        # On a holiday that holiday is asked for in the topics' place.
+        settings.set("wallpaper_holidays", False)
         body = await (await client.get("/idle/wallpaper")).json()
         assert body["url"] == "/idle/wallpaper/1.jpg"
         picture = await client.get(body["url"])

@@ -27,6 +27,7 @@
   to playlist opens Library.svelte's playlist picker, drawn as a bar's sheet.
 -->
 <script>
+  import NavIcon from '../../lib/NavIcon.svelte';
   import { failures } from '../../lib/failures.svelte.js';
   import RadioGlyph from '../../lib/RadioGlyph.svelte';
   import { untrack } from 'svelte';
@@ -949,7 +950,7 @@
           onpointerup={lift}
           onpointercancel={lift}
           onclick={() => opening(home)}
-        ><span class="i-tiles"><i></i><i></i><i></i><i></i></span></button>
+        ><NavIcon name="home" /></button>
       {/if}
     </div>
   {/snippet}
@@ -1560,18 +1561,6 @@
   .round.is-pressed {
     transform: scale(0.95);
     background: var(--ink-fill-press);
-  }
-  .i-tiles {
-    width: 22px;
-    height: 22px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
-    gap: 3.5px;
-  }
-  .i-tiles i {
-    border-radius: 2px;
-    background: var(--ink-strong);
   }
   /* The panel's chevron, its ink centred after the turn (Library.svelte). */
   .i-back {

@@ -13,6 +13,7 @@
   while the idle screen, which is removed when it closes, never did.
 -->
 <script>
+  import NavIcon from '../lib/NavIcon.svelte';
   import { failures } from '../lib/failures.svelte.js';
   import { tick, untrack } from 'svelte';
 
@@ -1478,7 +1479,7 @@
           onpointercancel={lift}
           onclick={() => opening(() => (path = []))}
         >
-          <span class="i-tiles"><i></i><i></i><i></i><i></i></span>
+          <NavIcon name="home" />
         </button>
       {/if}
       <button
@@ -2399,18 +2400,6 @@
   .round.is-pressed {
     transform: scale(0.95);
     background: var(--ink-fill-press, var(--c-ink-14));
-  }
-  .i-tiles {
-    width: 22px;
-    height: 22px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
-    gap: 3.5px;
-  }
-  .i-tiles i {
-    border-radius: 2px;
-    background: var(--ink-strong);
   }
   /* **The ink, not the box, is what wants centring** (2026-09-25). A
      chevron drawn as two borders of a square has all its ink in the box's

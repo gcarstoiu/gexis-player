@@ -7,6 +7,7 @@
   /transport/{command}; their result returns on /state.
 -->
 <script>
+  import NavIcon from '../lib/NavIcon.svelte';
   import { onDestroy, untrack } from 'svelte';
   import { lyricsAsk, lyricsShown } from '../lib/panelView.js';
   import { parseSynced, sungOf, activeAt, anchorOf } from '../lib/lyrics.js';
@@ -27,6 +28,7 @@
 
   import { sendTransport, fixedMute, fixedOutput, meters } from '../lib/state.js';
   import { playhead, mmss } from '../lib/playhead.svelte.js';
+  import { seekBar, STEP_S } from '../lib/seekBar.svelte.js';
   import { playToggle } from '../lib/playToggle.svelte.js';
 
   // `rootless` is ADR-0079: with LMS off this screen *is* the home screen, so
@@ -95,6 +97,8 @@
   const smallArtwork = $derived(metadata?.artwork_small || artwork);
 
   const head = playhead(() => metadata);
+  //: ADR-0200: the bar moves the track where the source can.
+  const bar = seekBar(head, () => available.includes('seek'), () => metadata);
 
   // ADR-0037: shown when the renderer has the command.
   const hasPlayPause = $derived(controls.includes('play') && controls.includes('pause'));
@@ -788,13 +792,24 @@
 
     <div class="footer" bind:this={footerEl}>
       <div class="progress">
-        <div class="progress__rail" bind:this={railEl}>
-          <div class="progress__track">
-            <div class="progress__fill" style:--pos={`${head.percent}%`}></div>
+        {#snippet track()}
+          <div class="progress__track" data-dpad-box>
+            <div class="progress__fill" class:is-held={bar.held} style:--pos={`${bar.percent}%`}></div>
           </div>
-        </div>
+        {/snippet}
+        {#if bar.can}
+          <div class="progress__rail progress__rail--seek" bind:this={railEl}
+            role="slider" tabindex="-1" aria-label="Position"
+            aria-valuemin="0" aria-valuemax={Math.round(head.duration ?? 0)} aria-valuenow={Math.round(bar.elapsed)}
+            aria-valuetext={mmss(bar.elapsed)} data-step={STEP_S} ondpadstep={bar.step}
+            onpointerdown={bar.down} onpointermove={bar.move} onpointerup={bar.up} onpointercancel={bar.cancel}>
+            {@render track()}
+          </div>
+        {:else}
+          <div class="progress__rail" bind:this={railEl}>{@render track()}</div>
+        {/if}
         <div class="progress__times">
-          <span>{mmss(head.elapsed)}</span><span>-{mmss((head.duration ?? 0) - head.elapsed)}</span>
+          <span>{mmss(bar.elapsed)}</span><span>-{mmss((head.duration ?? 0) - bar.elapsed)}</span>
         </div>
       </div>
 
@@ -819,7 +834,7 @@
             {#if rootless}
               <span class="i-sliders"><i></i><b></b><i></i><b></b></span>
             {:else}
-              <span class="i-tiles"><i></i><i></i><i></i><i></i></span>
+              <NavIcon name="home" />
             {/if}
           </button>
           {#if $meters}
@@ -854,7 +869,7 @@
               onpointercancel={press.up}
               onclick={() => press.act(ondashboard)}
             >
-              <svg class="i-dash" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4.5 20 11v8.5H14.5V14h-5v5.5H4Z" /></svg>
+              <NavIcon name="room" color="var(--c-ink-85)" />
             </button>
           {/if}
         </div>
@@ -1799,6 +1814,13 @@
     position: relative;
     height: 12px;
   }
+  /* The touch area: taller than the line (ADR-0200). */
+  .progress__rail--seek { cursor: pointer; touch-action: none; }
+  .progress__rail--seek::before {
+    content: '';
+    position: absolute;
+    inset: -18px 0;
+  }
   .progress__track {
     position: absolute;
     inset: 0;
@@ -1825,6 +1847,7 @@
     transition: transform 400ms linear;
     will-change: transform;
   }
+  .progress__fill.is-held { transition: none; }
   .progress__times {
     display: flex;
     justify-content: space-between;
@@ -1960,15 +1983,6 @@
   }
   .i-next::after { content: ''; width: 3px; height: 19px; background: currentColor; border-radius: 2px; }
 
-  .i-tiles {
-    width: 22px;
-    height: 22px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
-    gap: 3.5px;
-  }
-  .i-tiles i { border-radius: 3px; background: var(--ink-strong); }
   /* ADR-0079's Settings button, in the Home button's place and at its size:
      two slider tracks with their handles at different positions, which is the
      library tile's own `glyph--sliders`. */
@@ -2146,5 +2160,4 @@
   .similar__chip--link:active {
     opacity: 0.7;
   }
-  .i-dash { width: 26px; height: 26px; fill: none; stroke: var(--c-ink-85); stroke-width: 2; stroke-linejoin: round; }
 </style>

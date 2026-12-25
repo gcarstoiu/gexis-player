@@ -15,6 +15,7 @@
   chevron open it as a screen of its own (`standalone`, App.svelte).
 -->
 <script>
+  import NavIcon from '../../lib/NavIcon.svelte';
   import { onMount } from 'svelte';
   import BarRail from './BarRail.svelte';
   import CategoryTile from './radio/CategoryTile.svelte';
@@ -245,7 +246,7 @@
         {#if page}
           <button class="round" class:is-pressed={press.is('home')} type="button" aria-label="Home"
             onpointerdown={() => press.down('home')} onpointerup={press.up} onpointercancel={press.up}
-            onclick={() => press.act(home)}><span class="i-tiles"><i></i><i></i><i></i><i></i></span></button>
+            onclick={() => press.act(home)}><NavIcon name="home" /></button>
         {/if}
       </div>
       <div class="side__title" class:side__title--short={bannerShown}>{title}</div>
@@ -374,18 +375,6 @@
   .round.is-pressed {
     transform: scale(0.95);
     background: var(--ink-fill-press);
-  }
-  .i-tiles {
-    width: 22px;
-    height: 22px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
-    gap: 3.5px;
-  }
-  .i-tiles i {
-    border-radius: 2px;
-    background: var(--ink-strong);
   }
   .i-back {
     width: 14px;

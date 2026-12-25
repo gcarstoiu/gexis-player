@@ -82,8 +82,9 @@ letter to jump there.
 | Chevron (top left) | Minimise: back to the library where you left it; with the Lyrion client off, to Radio. |
 | Tabs | **Track**, **Lyrics**, **Artist**, **Release** (below). |
 | Visualiser button (top right) | Shows the visualiser (section 7). |
-| Progress bar | Elapsed and remaining time; tap to move through the track where the source allows it. |
-| Home (bottom left) | The library, at Home. |
+| Progress bar | Elapsed and remaining time. Tap or drag to move through the track with Lyrion, Spotify and Roon; Bluetooth, AirPlay, Plexamp and radio do not offer it. |
+| Home (bottom left, a house) | The library, at Home. |
+| Home Assistant (a light bulb, once an address is set) | Your dashboard (section 7). |
 | Shuffle, previous, play/pause, next, repeat | As offered by the source playing. A source that cannot do something has that button greyed out. |
 | Volume (bottom right) | Opens the volume drawer. |
 | Queue (bottom right) | Lyrion's queue, with the number of tracks still to come. |
@@ -594,7 +595,7 @@ it works by touch. The dashboard itself is made in Home Assistant; the player
 only needs its address, set in *Settings → Display → Home Assistant
 dashboard*.
 
-- **To bring it up:** the dashboard button - in the pull-down controls on a
+- **To bring it up:** the dashboard button, a light bulb - in the pull-down controls on a
   bar, beside the visualiser button on Now Playing elsewhere, and on the phone
   page - or Home Assistant itself (an automation can call
   `POST /panel/dashboard/show` on the player). With *Dashboard instead of the
