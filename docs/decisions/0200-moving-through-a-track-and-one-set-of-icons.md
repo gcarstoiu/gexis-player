@@ -20,6 +20,8 @@ phone and the Home Assistant page on the player, where Home was four squares.
    source that can.
 2. Home is the house everywhere. The Home Assistant page is the light bulb
    the phone already uses.
+3. Settings is the phone's gear everywhere on the player, in place of the
+   sliders, which read as the equaliser.
 
 ## Claude's decisions
 
@@ -34,10 +36,9 @@ phone and the Home Assistant page on the player, where Home was four squares.
 - **C5 — A source that does not offer `seek`** (Bluetooth, AirPlay, Plexamp,
   radio) keeps a plain bar that takes no touch and no D-pad focus.
 - **C6 — One implementation** (`lib/seekBar.svelte.js`) for Now Playing, its
-  bar layout and the phone's page; one drawing of the house and the bulb
+  bar layout and the phone's page; one drawing of the house, the bulb and the gear
   (`lib/NavIcon.svelte`, from the phone's `icons.js`).
 
 ## Not in this record
 
-- Settings' symbol: sliders on the player, a gear on the phone.
 - Seeking in Plexamp, whose plugin does not declare it.

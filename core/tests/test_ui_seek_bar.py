@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """ADR-0200: Now Playing's bars seek through one implementation, only where
-the source can, and Home and the Home Assistant page have the phone's icons."""
+the source can, and Home, Settings and the Home Assistant page have the
+phone's icons."""
 from pathlib import Path
 
 import pytest
@@ -26,10 +27,11 @@ def test_a_source_that_cannot_seek_gets_no_slider(path):
     assert text.index("{#if bar.can}") < text.index('aria-label="Position"') < text.index("{:else}", text.index("{#if bar.can}"))
 
 
-def test_home_is_the_house_and_the_dashboard_the_bulb_on_every_screen():
+def test_home_the_dashboard_and_settings_have_one_icon_each():
     for path in UI.rglob("*.svelte"):
         text = path.read_text()
-        assert "i-tiles" not in text, path
+        assert "i-tiles" not in text and "--sliders" not in text and "i-sliders" not in text, path
+        assert 'class="grid"><i>' not in text, path
         for label, icon in (("Home", "home"), ("Home Assistant dashboard", "room")):
             at = text.find(f'aria-label="{label}"')
             if at >= 0:

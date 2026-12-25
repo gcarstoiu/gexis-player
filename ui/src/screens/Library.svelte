@@ -1653,7 +1653,7 @@
             onpointercancel={lift}
             onclick={() => opening(onsettings)}
           >
-            <span class="glyph glyph--sliders"><i></i><b></b><i></i><b></b></span>
+            <span class="glyph glyph--gear"><NavIcon name="settings" size={44} color="var(--c-ink-85)" /></span>
             <span>
               <span class="card__name">Settings</span>
               <span class="card__count">Device and sources</span>
@@ -2715,32 +2715,8 @@
     border-radius: 0 var(--r-38) var(--r-38) 0;
     margin-left: -2px;
   }
-  /* The design centres a 30px square in the 44px glyph row: 7px down. */
-  .glyph--sliders {
-    display: block;
-    position: relative;
-    width: 30px;
-  }
-  .glyph--sliders b {
-    position: absolute;
-    left: 0;
-    right: 0;
-    height: 3px;
-    border-radius: 2px;
-    background: var(--c-ink-38);
-  }
-  .glyph--sliders b:nth-of-type(1) { top: 14px; }
-  .glyph--sliders b:nth-of-type(2) { top: 27px; }
-  .glyph--sliders i {
-    position: absolute;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--c-ink-92);
-    z-index: 1;
-  }
-  .glyph--sliders i:nth-of-type(1) { left: 17px; top: 11px; }
-  .glyph--sliders i:nth-of-type(2) { left: 4px; top: 24px; }
+  /* The gear's ink starts 5px into its box: lined up with the name under it. */
+  .glyph--gear { margin-left: -5px; }
 
   .new {
     flex-shrink: 0;

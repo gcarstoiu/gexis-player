@@ -832,7 +832,7 @@
             onclick={() => press.act(onhome)}
           >
             {#if rootless}
-              <span class="i-sliders"><i></i><b></b><i></i><b></b></span>
+              <NavIcon name="settings" />
             {:else}
               <NavIcon name="home" />
             {/if}
@@ -1983,33 +1983,6 @@
   }
   .i-next::after { content: ''; width: 3px; height: 19px; background: currentColor; border-radius: 2px; }
 
-  /* ADR-0079's Settings button, in the Home button's place and at its size:
-     two slider tracks with their handles at different positions, which is the
-     library tile's own `glyph--sliders`. */
-  .i-sliders {
-    position: relative;
-    width: 22px;
-    height: 16px;
-    display: block;
-  }
-  .i-sliders i,
-  .i-sliders b {
-    position: absolute;
-    display: block;
-    background: var(--ink-strong);
-  }
-  .i-sliders i {
-    left: 0;
-    width: 22px;
-    height: 2px;
-    border-radius: 1px;
-    opacity: 0.6;
-  }
-  .i-sliders i:first-child { top: 3px; }
-  .i-sliders i:nth-child(3) { top: 11px; }
-  .i-sliders b { width: 6px; height: 6px; border-radius: 50%; }
-  .i-sliders b:nth-child(2) { top: 1px; left: 5px; }
-  .i-sliders b:nth-child(4) { top: 9px; left: 13px; }
   .i-meter { display: flex; align-items: flex-end; gap: 4px; height: 22px; }
   .i-meter i { width: 4px; border-radius: 2px; background: var(--ink-body); }
 
