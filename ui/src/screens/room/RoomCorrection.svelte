@@ -11,6 +11,7 @@
   player's address. Nothing on them starts a run.
 -->
 <script>
+  import NavIcon from '../../lib/NavIcon.svelte';
   import { encode } from 'uqr';
   import { onDestroy } from 'svelte';
   import { capitalised, chartSpan, correctionGroups, correctionsWho, countWord, cutFreq, cutGain, cutRows,
@@ -601,7 +602,7 @@
           <div class="side__buttons">
             <button class="back back--bar" type="button" aria-label="Back" data-dpad-back onclick={() => onback?.()}><span></span></button>
             {#if onhome}
-              <button class="home" type="button" aria-label="Home" onclick={() => onhome()}><span class="grid"><i></i><i></i><i></i><i></i></span></button>
+              <button class="home" type="button" aria-label="Home" onclick={() => onhome()}><NavIcon name="home" color="var(--c-ink-85)" /></button>
             {/if}
           </div>
           <div class="title title--bar">Room correction</div>
@@ -920,18 +921,6 @@
     width: 14px;
     height: 14px;
     margin-left: 11px;
-  }
-  .grid {
-    width: 22px;
-    height: 22px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
-    gap: 3.5px;
-  }
-  .grid i {
-    border-radius: 2px;
-    background: var(--c-ink-85);
   }
   .back:active,
   .home:active {

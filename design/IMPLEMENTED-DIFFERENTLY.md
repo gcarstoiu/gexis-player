@@ -478,7 +478,8 @@ amended 2026-10-06 and 2026-10-14).
 **[U] The Home Assistant dashboard** (ADR-0156). Full screen, with nothing
 over it but a 44 x 104 tab at the right edge, an X that dismisses it (George
 chose the edge tab). A page that cannot be shown says so, with Close. Its
-buttons: on Now Playing after the visualiser's (a house outline, only once an
+buttons: on Now Playing after the visualiser's (the phone's light bulb, ADR-0200;
+a house until 2026-12-25; only once an
 address is set), in a bar's tray, and *Room* in the phone's dock. In its
 scheduled hours it stands where the idle screen would; the visualiser takes
 over from it.

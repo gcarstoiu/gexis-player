@@ -14,6 +14,7 @@
   something plays (decided while drawing #1).
 -->
 <script>
+  import NavIcon from '../../lib/NavIcon.svelte';
   import { onMount } from 'svelte';
   import RadioRoot from './RadioRoot.svelte';
   import FavouritesList from './FavouritesList.svelte';
@@ -233,7 +234,7 @@
         <button class="round" class:is-pressed={press.is('home')} type="button" aria-label="Home"
           onpointerdown={() => press.down('home')} onpointerup={press.up} onpointercancel={press.up}
           onclick={() => press.act(home)}>
-          <span class="i-tiles"><i></i><i></i><i></i><i></i></span>
+          <NavIcon name="home" />
         </button>
       {/if}
       <div class="heading">
@@ -366,18 +367,6 @@
     border-left: 3px solid var(--ink);
     border-bottom: 3px solid var(--ink);
     transform: translateX(4.2px) rotate(45deg);
-  }
-  .i-tiles {
-    width: 22px;
-    height: 22px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
-    gap: 3.5px;
-  }
-  .i-tiles i {
-    border-radius: 2px;
-    background: var(--ink-strong);
   }
   .heading {
     flex: 1;

@@ -15,6 +15,7 @@
   setting itself is chosen at once.
 -->
 <script>
+  import NavIcon from '../../lib/NavIcon.svelte';
   import {
     BandSender, Glide, PbandsSender, addHeadphones, deleteEqualiser, equaliser, keptBy, note, outputPhrase,
     outputShort, renameEqualiser, saveEqualiser, searchHeadphones, setEqualiser,
@@ -367,7 +368,7 @@
           {#if onhome}
             <button class="home" class:is-pressed={press.is('home')} type="button" aria-label="Home"
                     onpointerdown={() => press.down('home')} onpointerup={press.up} onpointercancel={press.up}
-                    onclick={() => press.act(onhome)}><span class="grid"><i></i><i></i><i></i><i></i></span></button>
+                    onclick={() => press.act(onhome)}><NavIcon name="home" color="var(--c-ink-85)" /></button>
           {/if}
         </div>
         <div class="title title--bar">Equaliser</div>
@@ -714,18 +715,6 @@
     width: 14px;
     height: 14px;
     margin-left: 11px;
-  }
-  .grid {
-    width: 22px;
-    height: 22px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
-    gap: 3.5px;
-  }
-  .grid i {
-    border-radius: 2px;
-    background: var(--c-ink-85);
   }
   .back:active,
   .home:active,

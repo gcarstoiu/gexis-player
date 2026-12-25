@@ -220,6 +220,7 @@ been written properly. **0098 has no record either.**
 | [0197](0197-balance-and-a-fuller-equaliser.md) | Balance and a fuller equaliser | **Accepted** 2026-12-13 (George: A on G1-G7, G3 at ±20 dB; C1-C17 Claude's); built on `ph-eq-balance`: balance, free bands and shelves, each channel, OPRA's headphone profiles, crossfeed and loudness in the equaliser's stage; measured on sofapi (C18-C21); amended 2026-12-14 (G8: loudness's start and strength as settings) and 2026-12-15 (G9: a Loudness switch in the volume drawer and the phone's volume row; C23, the bar's equaliser band; G10 the same day: one slider, Off to 10 dB; G11: Balance's note names room correction's level match; 2026-12-16 G12: loudness up to 20 dB) |
 | [0198](0198-fixes-from-the-full-check.md) | Fixes from the full check of 2026-12-15 | **Accepted** 2026-12-16 (George: every high and medium finding fixed together): F1-F26, volume safety, groups, hardening, Phase 42's three |
 | [0199](0199-the-full-check-s-low-findings.md) | The full check's low findings | **Accepted** 2026-12-16 (George: they ship with Phase 42; plugins keep the device's API): five groups, A-E |
+| [0200](0200-moving-through-a-track-and-one-set-of-icons.md) | Moving through a track on the player, and one set of icons | **Accepted** 2026-12-25 (George): a tap or drag on Now Playing's bar seeks; Home is a house, Home Assistant a light bulb |
 
 ## Cross-cutting rules
 

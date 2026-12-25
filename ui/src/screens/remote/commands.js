@@ -4,7 +4,7 @@
 // seeking.
 import { derived, get } from 'svelte/store';
 import {
-  active, goTo, hidePeppy, panel, pressKey, requestDashboard, requestIdle, requestStandby, sendTransport, showPeppy,
+  active, goTo, hidePeppy, panel, pressKey, requestDashboard, requestIdle, requestStandby, showPeppy,
 } from '../../lib/state.js';
 
 //: Which of the panel's views it shows, the dashboard and the idle screen
@@ -79,11 +79,3 @@ export async function view(which, say = () => {}) {
 }
 
 export const standby = (on) => requestStandby(on).catch(() => {});
-
-export async function seek(position) {
-  try {
-    await sendTransport('seek', { position });
-  } catch {
-    // The bar goes back to where the player says it is.
-  }
-}
