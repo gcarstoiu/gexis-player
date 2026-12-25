@@ -4826,6 +4826,35 @@ with George, then an ADR. Found so far:
 - **Curator** decodes each track for its sound analysis and keeps no loudness
   over time.
 - **Plex** answers `/library/streams/<id>/levels` (Finding 153: 10 of 10).
+- **Lyrion serves the file itself** at `/music/<id>/download`, and converts it
+  when the address names a format (`download.<ext>`): read in 9.1.1's source
+  (`Slim/Web/HTTP.pm`), not tried.
+
+**Outcomes, from George's answers (2026-12-25):**
+1. For music from Lyrion's library, the progress bar is the song's waveform:
+   on Now Playing (normal screens and bars), the phone's remote and its page
+   without a screen, and later the Home Assistant card, in the integration's
+   own release. Other sources keep the plain bar.
+2. A tap or a drag on it moves through the song everywhere it shows; the
+   phone's remote, whose line takes no touch today, gains that.
+3. A song without a waveform yet starts with the plain bar, which works at
+   once and grows into the waveform when it is ready.
+4. Each song fills the height: its loudest moment reaches the top.
+5. One setting turns it off, on by default, for the player's screen and the
+   phone together.
+6. The look, a solid shape or separate bars, from mock-ups of both.
+
+**Draft, for George to confirm:** on a home network a 4-minute CD-quality song
+shows its waveform within 5 s of its first start, the next song in the queue
+at once, a song played before at once also after a restart; preparing it
+never interrupts the music.
+
+**Plan:** mock-ups; ADR-0201; the core (the file from Lyrion, the values
+worked out at the lowest priority, the next song ahead, kept on the player,
+handed to every screen); the screens; measured on sofapi while playing,
+hi-res included; George's test and the release; the Home Assistant card.
+The Lyrion plugin is not needed; its values could be used later where it is
+installed.
 
 ### Parked
 
