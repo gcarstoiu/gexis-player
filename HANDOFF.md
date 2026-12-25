@@ -40,6 +40,22 @@ by 2026-12-23 08:07; George's Spotify test is the check by ear.
 Draft plan and evidence: `~/projects/scratch/ph43-voice/PLAN.md`. Library
 search and play in Home Assistant would reverse part of ADR-0160 D3.
 
+**In hand: seeking on Now Playing and the icons** (2026-12-25, ADR-0200 on
+branch `seek-and-icons`, worktree `~/projects/gexis-fix-seek`): a tap or drag
+on the progress bar seeks; Home is the house everywhere, Home Assistant the
+light bulb. Preview 1.23.2+git7 on sofapi since 21:06, core and kiosk
+restarted; checked from mocked data, not yet with music. Next: George's test;
+his answer on Settings' icon (sliders on the player, a gear on the phone);
+then `next` and a release. After: the integration's idle switch uses a moon,
+Standby's symbol on the phone.
+
+**Voice, 2026-12-23:** pause, resume and volume work typed in Assist (George);
+he has installed Whisper. The phase's scope still waits for his word.
+
+**1.23.2's Spotify check:** the first sound on sofapi after the equaliser's
+restart was Spotify (2026-12-23 16:10); the equaliser took the stream at the
+first attempt, by the log. Whether it was heard: George's.
+
 **1.23.0** (Testing 2026-12-18, at George's word: serial 85, read back
 from `gh release download channels` with a good signature; notes approved
 by George 2026-12-18): Phase 42 (ADR-0197: balance, free bands and shelves
