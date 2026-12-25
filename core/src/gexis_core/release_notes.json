@@ -1,6 +1,10 @@
 {
  "_about": "Every release's notes, newest first, exactly as published and signed (ADR-0116). publish.sh reads a release's notes from here; Settings -> Change logs shows the last 10.",
  "releases": {
+  "1.23.3": {
+   "date": "2026-12-25",
+   "notes": "New\n• Tap or drag the progress bar on Now Playing to move through a song, with Lyrion, Spotify and Roon.\n\nGood to know\n• The player's icons now match the phone's: a house for Home, a gear for Settings and a light bulb for the Home Assistant dashboard."
+  },
   "1.23.2": {
    "date": "2026-12-23",
    "notes": "Fixed\n• After the equaliser restarted on its own, music could show as playing with no sound until it was started again. The player now reconnects to the equaliser by itself."

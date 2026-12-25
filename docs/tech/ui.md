@@ -759,7 +759,8 @@ the touch area (`TouchArea.svelte`), the quick actions (`QuickActions.svelte`)
 and the volume row (`VolumeRow.svelte`: `POST /volume` one request at a time,
 `/volume/mute`; under Fixed output the panel's locked row, with mute while
 `fixed_mute` is not null, ADR-0165; the EQ button). **Without one**
-(`headless`): `RemoteNoScreen.svelte`, whose seek bar sends `POST
+(`headless`): `RemoteNoScreen.svelte`, whose seek bar (`lib/seekBar.svelte.js`,
+shared with Now Playing on the panel and the bar, ADR-0200) sends `POST
 /transport/seek` on release while `controls.available` has `seek`. Behind
 both, the panel's background, with the blurred cover. The column fills a
 phone up to 480 px wide and is 412 px, centred, on a wider screen; the

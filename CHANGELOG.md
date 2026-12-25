@@ -6,6 +6,16 @@
 Every release of Gexis Player and its notes, newest first. The player
 shows the last 10 under Settings → System → Change logs.
 
+## 1.23.3 — 25 December 2026
+
+### New
+
+- Tap or drag the progress bar on Now Playing to move through a song, with Lyrion, Spotify and Roon.
+
+### Good to know
+
+- The player's icons now match the phone's: a house for Home, a gear for Settings and a light bulb for the Home Assistant dashboard.
+
 ## 1.23.2 — 23 December 2026
 
 ### Fixed

@@ -23,6 +23,7 @@
   *All* slider, its mute the group's.
 -->
 <script>
+  import NavIcon from '../../lib/NavIcon.svelte';
   import { onMount } from 'svelte';
   import { fixedMute, fixedOutput, meters } from '../../lib/state.js';
   import { VolumeControl } from '../../lib/volumeControl.svelte.js';
@@ -335,9 +336,9 @@
   <button class="btn btn--home" class:is-pressed={press.is('home')} type="button" data-dpad-main aria-label={rootless ? 'Settings' : 'Home'}
     onpointerdown={() => press.down('home')} onpointerup={(event) => press.lift(event, goHome)} onpointercancel={press.up} onclick={() => press.click(goHome)}>
     {#if rootless}
-      <span class="i-sliders"><i></i><b></b><i></i><b></b></span>
+      <NavIcon name="settings" color="var(--c-ink-85)" />
     {:else}
-      <span class="i-tiles"><i></i><i></i><i></i><i></i></span>
+      <NavIcon name="home" color="var(--c-ink-85)" />
     {/if}
   </button>
   {#if $meters}
@@ -349,7 +350,7 @@
   {#if ondashboard}
     <button class="btn" class:is-pressed={press.is('dash')} type="button" aria-label="Home Assistant dashboard"
       onpointerdown={() => press.down('dash')} onpointerup={(event) => press.lift(event, goDashboard)} onpointercancel={press.up} onclick={() => press.click(goDashboard)}>
-      <svg class="i-dash" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4.5 20 11v8.5H14.5V14h-5v5.5H4Z" /></svg>
+      <NavIcon name="room" color="var(--c-ink-85)" />
     </button>
   {/if}
   {#if $equaliser}
@@ -610,44 +611,10 @@
   }
   .btn:active,
   .btn.is-pressed { transform: scale(0.95); }
-  .i-dash { width: 26px; height: 26px; fill: none; stroke: var(--c-ink-85); stroke-width: 2; stroke-linejoin: round; }
   .btn--home {
     width: 64px;
     height: 64px;
   }
-  .i-tiles {
-    width: 24px;
-    height: 24px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
-    gap: 4px;
-  }
-  .i-tiles i { border-radius: 3px; background: var(--c-ink-85); }
-  .i-sliders {
-    position: relative;
-    width: 22px;
-    height: 16px;
-    display: block;
-  }
-  .i-sliders i,
-  .i-sliders b {
-    position: absolute;
-    display: block;
-    background: var(--ink-strong);
-  }
-  .i-sliders i {
-    left: 0;
-    width: 22px;
-    height: 2px;
-    border-radius: 1px;
-    opacity: 0.6;
-  }
-  .i-sliders i:first-child { top: 3px; }
-  .i-sliders i:nth-child(3) { top: 11px; }
-  .i-sliders b { width: 6px; height: 6px; border-radius: 50%; }
-  .i-sliders b:nth-child(2) { top: 1px; left: 5px; }
-  .i-sliders b:nth-child(4) { top: 9px; left: 13px; }
   .i-meter { display: flex; align-items: flex-end; gap: 4px; height: 22px; }
   .i-meter i { width: 4px; border-radius: 2px; background: var(--ink-body); }
 

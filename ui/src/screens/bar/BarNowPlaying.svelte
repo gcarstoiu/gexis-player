@@ -34,6 +34,7 @@
   import { retryEnrichment, trackEnrichment } from '../../lib/enrichment.js';
   import { sendTransport } from '../../lib/state.js';
   import { playhead, mmss } from '../../lib/playhead.svelte.js';
+  import { seekBar, STEP_S } from '../../lib/seekBar.svelte.js';
   import { playToggle } from '../../lib/playToggle.svelte.js';
   import { parseSynced, sungOf, activeAt, anchorOf } from '../../lib/lyrics.js';
   import { pull, bandDrag, TRAY_H, trayAsk } from './tray.svelte.js';
@@ -67,6 +68,8 @@
   });
 
   const head = playhead(() => metadata);
+  //: ADR-0200: the bar moves the track where the source can.
+  const bar = seekBar(head, () => available.includes('seek'), () => metadata);
   const toggle = playToggle(() => transport, () => active);
   const hasPlayPause = $derived(controls.includes('play') && controls.includes('pause'));
   //: **Removed when the source does not have it, dimmed when it cannot work
@@ -319,11 +322,24 @@
       </div>
 
       <div class="progress">
-        <span class="progress__time">{mmss(head.elapsed)}</span>
-        <div class="progress__track">
-          <div class="progress__fill" style:--pos={`${head.percent}%`}></div>
-        </div>
-        <span class="progress__time">-{mmss((head.duration ?? 0) - head.elapsed)}</span>
+        <span class="progress__time">{mmss(bar.elapsed)}</span>
+        {#snippet track()}
+          <div class="progress__track" data-dpad-box>
+            <div class="progress__fill" class:is-held={bar.held} style:--pos={`${bar.percent}%`}></div>
+          </div>
+        {/snippet}
+        {#if bar.can}
+          <div class="progress__rail progress__rail--seek"
+            role="slider" tabindex="-1" aria-label="Position"
+            aria-valuemin="0" aria-valuemax={Math.round(head.duration ?? 0)} aria-valuenow={Math.round(bar.elapsed)}
+            aria-valuetext={mmss(bar.elapsed)} data-step={STEP_S} ondpadstep={bar.step}
+            onpointerdown={bar.down} onpointermove={bar.move} onpointerup={bar.up} onpointercancel={bar.cancel}>
+            {@render track()}
+          </div>
+        {:else}
+          <div class="progress__rail">{@render track()}</div>
+        {/if}
+        <span class="progress__time">-{mmss((head.duration ?? 0) - bar.elapsed)}</span>
       </div>
 
       <!-- ADR-0166 (design/source/22, 3a): the grouped mark, midway between
@@ -846,8 +862,18 @@
     color: var(--c-ink-62);
     flex-shrink: 0;
   }
-  .progress__track {
+  .progress__rail {
     flex: 1;
+    position: relative;
+  }
+  /* The touch area: taller than the line (ADR-0200). */
+  .progress__rail--seek { cursor: pointer; touch-action: none; }
+  .progress__rail--seek::before {
+    content: '';
+    position: absolute;
+    inset: -18px 0;
+  }
+  .progress__track {
     position: relative;
     height: 10px;
     border-radius: var(--r-pill);
@@ -864,6 +890,7 @@
     transition: transform 400ms linear;
     will-change: transform;
   }
+  .progress__fill.is-held { transition: none; }
   /* No position: the panel's faded separator, times hidden but holding
      their room, so it never reads as a bar stuck at zero. */
   .strip[data-position='none'] .progress__fill { display: none; }
@@ -886,6 +913,8 @@
 
   /* ---- transport ---- */
   .transport {
+    position: relative;
+    z-index: 1;
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
@@ -898,6 +927,8 @@
      staying where it is. The track's bottom is 5.5px above its row's; 6 + 5.5
      above the chip, 12 below it. */
   .groupmark {
+    position: relative;
+    z-index: 1;
     margin-top: 6px;
     min-width: 0;
   }

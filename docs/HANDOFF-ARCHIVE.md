@@ -10517,3 +10517,43 @@ core looks at `lastscan` at once on that 404. 755c6dfd in
 preview at George's word since 2026-12-18 11:20 (run 50270930724, with
 1.23.0's `gexis-system`). Waiting for his look, then into `next` and 1.23.1
 for Testing.
+
+## 2026-12-22 — the routine clean-up of 2026-12-21 (moved verbatim)
+
+**Last run:
+2026-12-21, after 1.23.0's PR #128**: the twelve `fix-*` branches of 1.23.0
+and `release-1.23.0` removed with their worktrees (here and on GitHub), and
+the audit's frozen copy (1.2 GB); the `gexis-deb-builder` and arm64 Debian
+base images (1.5 GB; a local build makes them again); free space 162 → 163
+GB; nothing in `image/deploy/`, `packaging/out/` or sofapi's `/tmp`, no
+DevTools port or tunnel open (bedroompi and guestpi did not answer; shelvespi
+only at George's word); HANDOFF trimmed (Phases 40, 41 and 42's blocks, the
+full check's fixes and the last clean-up archived verbatim); README's
+Roadmap brought in step with the wiki (balance on Testing); the ADR indexes
+complete (192); nothing to replace in tracked files.
+
+## Moved from HANDOFF.md on 2026-12-23 (after 1.23.2)
+
+**1.23.1** (Testing 2026-12-22: serial 86, read back from `gh release
+download channels` with a good signature; notes approved by George
+2026-12-21): `fix-library-rescan` (ADR-0191 amended, C9-C11) - albums
+Lyrion added lately open again after a scan of Lyrion's; seen by George on
+sofapi 2026-12-21, merged into `next` (073963ef). Release run 50894436888,
+the tag on the notes commit (87e1d55c); core suite 4037 passed on `next`
+after the merge. **PR #130** merged by George 2026-12-22; `main` merged
+into `docs` and `next`, `fix-library-rescan` and its worktree removed.
+
+**Vite 8.3.7** (Dependabot #64/#65, its dev server only): `fix-vite`
+(ea1c17f6), merged into `next` 2026-12-22; the panel's bundle builds
+byte-identical to 8.3.3's. The alerts close when it reaches `main` with
+the next release; `fix-vite` and `~/projects/gexis-fix-vite` go then.
+
+**Last run:
+2026-12-22, after 1.23.1's PR #130**: `fix-library-rescan` and its worktree
+removed (`release-1.23.1` deleted by GitHub); a finished mock-up folder in
+the session scratchpad; free space 173 GB; nothing in `image/deploy/`,
+`packaging/out/` or sofapi's `/tmp`, no DevTools port, tunnel or script of
+Claude's left; two dangling Docker images left (one used by stopped
+containers, one of another project's); the ADR indexes complete (192);
+nothing to replace in tracked files. Kept: `ph-eq-balance` and its
+worktree until Phase 42 closes, `fix-vite` until it reaches `main`.
