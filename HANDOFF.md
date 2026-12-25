@@ -43,16 +43,17 @@ search and play in Home Assistant would reverse part of ADR-0160 D3.
 **1.23.3** (Testing 2026-12-25, serial 88; notes approved by George): seeking
 on Now Playing and the icons (ADR-0200). Tag on 78360f3f, release run
 51846098929; PR #132 merged by George the same day, its branches and worktree
-removed. sofapi runs the preview 1.23.2+git9, the other players older
-releases. After: the integration's idle switch uses a moon, Standby's symbol
+removed. No player is on 1.23.3 itself. After: the integration's idle switch uses a moon, Standby's symbol
 on the phone. Picture kit: `~/projects/scratch/seek-ui/man.sh`.
 
 **Phase 43, the song's waveform as the progress bar** (`ph-waveform` in
-`~/projects/gexis-player-waveform`, started 2026-12-25): outcomes, targets and
-measurements in `docs/DEVELOPMENT.md`. Decided: both looks, by a setting
-(Solid shape, Separate bars, Plain bar). The growing animation is with George
-(mock-up, copy in `~/projects/scratch/waveform/mock/`). The core's part
-(ADR-0201) is being built; then the screens.
+`~/projects/gexis-player-waveform`, ADR-0201): core and screens built, both
+looks by the setting *Progress bar*, the phone's remote on one screen from
+640 px. **Preview 1.23.3+git5 (92ee1c64) on sofapi since 2026-12-25 23:14**,
+core and kiosk restarted. Next: George plays from Lyrion there; read the
+core's `waveform: made in` lines against the targets in
+`docs/DEVELOPMENT.md`; measure while playing, hi-res included. The animation
+waits for his word. Kits: `~/projects/scratch/seek-ui/wave.sh`, `fit2.sh`.
 
 **Voice, 2026-12-23:** pause, resume and volume work typed in Assist (George);
 he has installed Whisper. The phase's scope still waits for his word.
