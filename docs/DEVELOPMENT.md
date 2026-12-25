@@ -4802,6 +4802,31 @@ notes approved by George).
 4. The manual, FAQ, technical guide and the API's documents updated.
 
 
+### Phase 43 — The song's waveform as the progress bar
+
+**ID:** `ph-waveform` · added 2026-12-25 as 43 (George).
+
+**Added and started 2026-12-25** (George), after seeing Plexamp's: Now
+Playing's progress bar drawn as the song's loudness from start to end, for
+music from Lyrion's library, over the seeking of ADR-0200.
+
+First step (2026-12-25): what exists and what it costs, then the outcomes
+with George, then an ADR. Found so far:
+- **The player can work it out itself.** On sofapi (Pi 4, nothing playing),
+  one core at nice 19, made-up audio of 240 s: a 44.1 kHz FLAC took 0.8 s, a
+  320 kb/s MP3 1.0 s, a 96 kHz 24-bit FLAC 1.7 s, 25 MB of memory, through
+  libsndfile, which the image carries. AAC through Lyrion's `faad` 1.6 s for
+  the decoding alone. Not measured: while playing, DSD, the file read from a
+  Lyrion on another machine.
+- **A Lyrion plugin does it already**: `nas963/lyrion-waveform` (GPL-2.0,
+  first published 2026-11-27, read at 0.6.12): 400 peak and RMS values a
+  track, the playing and the next track first, the library in the
+  background, answered over Lyrion's JSON-RPC (`waveform get`). It needs
+  installing on the server, and does not run on Windows. Not tried.
+- **Curator** decodes each track for its sound analysis and keeps no loudness
+  over time.
+- **Plex** answers `/library/streams/<id>/levels` (Finding 153: 10 of 10).
+
 ### Parked
 
 Phases taken out of the order. Each keeps its ID and its record; picked up
