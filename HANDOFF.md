@@ -40,16 +40,19 @@ by 2026-12-23 08:07; George's Spotify test is the check by ear.
 Draft plan and evidence: `~/projects/scratch/ph43-voice/PLAN.md`. Library
 search and play in Home Assistant would reverse part of ADR-0160 D3.
 
-**In hand: seeking on Now Playing and the icons** (ADR-0200): George is happy
-with it on sofapi (1.23.2+git9, 2026-12-25). Merged into `next` with sixteen
-of the manual's pictures retaken; its notes wait for his approval, then
-1.23.3 to Testing. After: the integration's idle switch uses a moon, Standby's
-symbol on the phone. Picture kit: `~/projects/scratch/seek-ui/man.sh`.
+**1.23.3** (Testing 2026-12-25, serial 88; notes approved by George): seeking
+on Now Playing and the icons (ADR-0200). Tag on 78360f3f, release run
+51846098929; its pull request waits for George's merge, then the post-merge
+steps and the clean-up (branch `seek-and-icons`, worktree
+`~/projects/gexis-fix-seek`). sofapi runs the preview 1.23.2+git9. After: the
+integration's idle switch uses a moon, Standby's symbol on the phone. Picture
+kit: `~/projects/scratch/seek-ui/man.sh`.
 
 **Phase 43, the song's waveform as the progress bar** (`ph-waveform`, started
-2026-12-25): the research so far is in `docs/DEVELOPMENT.md`; the outcomes
-are being settled with George, then ADR-0201.
-`~/projects/scratch/waveform/` has the timing script and the plugin's source.
+2026-12-25): outcomes, targets and measurements are in `docs/DEVELOPMENT.md`,
+confirmed by George. Mock-ups of both looks with him (copy in
+`~/projects/scratch/waveform/mock/`); his pick is next. Then ADR-0201 and the
+core's part, decoding with `mpv` from Lyrion's `/music/<id>/download`.
 
 **Voice, 2026-12-23:** pause, resume and volume work typed in Assist (George);
 he has installed Whisper. The phase's scope still waits for his word.

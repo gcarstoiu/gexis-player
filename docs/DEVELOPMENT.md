@@ -4828,7 +4828,15 @@ with George, then an ADR. Found so far:
 - **Plex** answers `/library/streams/<id>/levels` (Finding 153: 10 of 10).
 - **Lyrion serves the file itself** at `/music/<id>/download`, and converts it
   when the address names a format (`download.<ext>`): read in 9.1.1's source
-  (`Slim/Web/HTTP.pm`), not tried.
+  (`Slim/Web/HTTP.pm`), not tried. Range requests are supported there too.
+- **`mpv`, on the image for radio, decodes it straight from the network** to
+  11 kHz mono with nothing written to the card (sofapi, nice 19, made-up
+  240 s songs from a server on the player itself): FLAC 1.8 s, MP3 2.0 s,
+  AAC 1.8 s, Apple Lossless 2.3 s, 96 kHz 24-bit FLAC 2.9 s; 2.5 to 4.7 s of
+  one core, 70 MB while it runs. An M4A with its index at the end needs Range
+  requests: it failed from a server without them and played from the disk.
+  Preferred to libsndfile: every format, and a damaged file cannot take the
+  core down.
 
 **Outcomes, from George's answers (2026-12-25):**
 1. For music from Lyrion's library, the progress bar is the song's waveform:
