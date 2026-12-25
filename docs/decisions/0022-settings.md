@@ -393,6 +393,14 @@ Confirmed by George, 2026-10-21 (*"2. Yes"*), [ADR-0156](0156-home-assistant-das
 | Dashboard instead of the idle screen | [N] | Off by default; on, during its times (the standby times' grid of hours, quarters and days) the dashboard stands where the idle screen would |
 | Dashboard button on the panel | [N] | On by default once an address is set: in the bar's tray, beside the visualiser elsewhere, and on the phone page |
 
+### Appended 2026-12-25 — the progress bar's look
+
+Confirmed by George, 2026-12-25, [ADR-0201](0201-the-songs-waveform-as-the-progress-bar.md):
+
+| Setting | Mark | Notes |
+|---|---|---|
+| Progress bar (*Display → Panel*) | [N] | *Solid shape* (default), *Separate bars* or *Plain bar* (`progress_bar`): the waveform's two looks, for music from Lyrion's library, on the player's screen and the phone together. *Plain bar* works no waveform out |
+
 ## Settled by prior records
 
 - **Output mode switching is not instantaneous.** Confirmation dialogue, and the

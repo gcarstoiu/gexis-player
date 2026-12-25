@@ -221,6 +221,7 @@ been written properly. **0098 has no record either.**
 | [0198](0198-fixes-from-the-full-check.md) | Fixes from the full check of 2026-12-15 | **Accepted** 2026-12-16 (George: every high and medium finding fixed together): F1-F26, volume safety, groups, hardening, Phase 42's three |
 | [0199](0199-the-full-check-s-low-findings.md) | The full check's low findings | **Accepted** 2026-12-16 (George: they ship with Phase 42; plugins keep the device's API): five groups, A-E |
 | [0200](0200-moving-through-a-track-and-one-set-of-icons.md) | Moving through a track on the player, and one set of icons | **Accepted** 2026-12-25 (George): a tap or drag on Now Playing's bar seeks; Home is a house, Home Assistant a light bulb |
+| [0201](0201-the-songs-waveform-as-the-progress-bar.md) | The song's waveform as the progress bar | **Accepted** 2026-12-25 (George): for Lyrion's library, worked out on the player by `mpv`; two looks and the plain bar in one setting |
 
 ## Cross-cutting rules
 
