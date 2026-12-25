@@ -29,6 +29,8 @@
   import { sendTransport, fixedMute, fixedOutput, meters } from '../lib/state.js';
   import { playhead, mmss } from '../lib/playhead.svelte.js';
   import { seekBar, STEP_S } from '../lib/seekBar.svelte.js';
+  import WaveBar from '../lib/WaveBar.svelte';
+  import { waveform, waveLook } from '../lib/waveform.js';
   import { playToggle } from '../lib/playToggle.svelte.js';
 
   // `rootless` is ADR-0079: with LMS off this screen *is* the home screen, so
@@ -793,9 +795,14 @@
     <div class="footer" bind:this={footerEl}>
       <div class="progress">
         {#snippet track()}
-          <div class="progress__track" data-dpad-box>
-            <div class="progress__fill" class:is-held={bar.held} style:--pos={`${bar.percent}%`}></div>
-          </div>
+          {#if $waveLook && head.hasPosition}
+            <!-- ADR-0201: the song's waveform, the plain bar until it is there. -->
+            <WaveBar values={$waveform} look={$waveLook} percent={bar.percent} held={bar.held} height={52} plain={12} lift={13} />
+          {:else}
+            <div class="progress__track" data-dpad-box>
+              <div class="progress__fill" class:is-held={bar.held} style:--pos={`${bar.percent}%`}></div>
+            </div>
+          {/if}
         {/snippet}
         {#if bar.can}
           <div class="progress__rail progress__rail--seek" bind:this={railEl}

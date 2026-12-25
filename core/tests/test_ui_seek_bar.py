@@ -9,14 +9,16 @@ import pytest
 UI = Path(__file__).parents[2] / "ui" / "src"
 PLAYER = [UI / "screens" / "NowPlaying.svelte", UI / "screens" / "bar" / "BarNowPlaying.svelte"]
 PHONE = UI / "screens" / "remote" / "RemoteNoScreen.svelte"
+REMOTE = UI / "screens" / "remote" / "RemoteScreen.svelte"
 
 
-@pytest.mark.parametrize("path", [*PLAYER, PHONE], ids=lambda p: p.name)
+@pytest.mark.parametrize("path", [*PLAYER, PHONE, REMOTE], ids=lambda p: p.name)
 def test_the_bar_takes_every_touch_from_the_shared_code(path):
     text = path.read_text()
+    name = "seek" if path == REMOTE else "bar"
     for event, call in (("pointerdown", "down"), ("pointermove", "move"), ("pointerup", "up"),
                         ("pointercancel", "cancel"), ("dpadstep", "step")):
-        assert f"on{event}={{bar.{call}}}" in text
+        assert f"on{event}={{{name}.{call}}}" in text
     assert "transport/seek" not in text and "'seek'," not in text
 
 

@@ -74,6 +74,21 @@ it is with George.
   Lyrion's address for the track names.
 - **C10 — *Plain bar* works nothing out.** What is kept stays.
 
+## Built: the screens (2026-12-25)
+
+- Every screen draws one component; where a look, a height or the growth is
+  Claude's, it is the mock-up's: 52 px on a panel, 54 on a bar (32 grouped),
+  40 on the phone's remote (30 on a short screen), 52 on its page without a
+  screen.
+- The remote's line takes a tap and a drag for every source that seeks, not
+  Lyrion's alone.
+- **The remote fits one screen without scrolling** (George, for a Pixel 10
+  above all) from 412 x 640 and 360 x 640.
+- Checked on a mocked player with made-up values, real touches: the growth,
+  a drag, the next song, no waveform, each setting, in all four places; the
+  fit at 640 to 923 px, alone, grouped, trackpad and D-pad. Not on a player
+  yet; the animation waits for George.
+
 ## Open
 
 - **Not tried against a Lyrion server.** The download, its Range requests and
