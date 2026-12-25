@@ -42,17 +42,17 @@ search and play in Home Assistant would reverse part of ADR-0160 D3.
 
 **1.23.3** (Testing 2026-12-25, serial 88; notes approved by George): seeking
 on Now Playing and the icons (ADR-0200). Tag on 78360f3f, release run
-51846098929; its pull request waits for George's merge, then the post-merge
-steps and the clean-up (branch `seek-and-icons`, worktree
-`~/projects/gexis-fix-seek`). sofapi runs the preview 1.23.2+git9. After: the
-integration's idle switch uses a moon, Standby's symbol on the phone. Picture
-kit: `~/projects/scratch/seek-ui/man.sh`.
+51846098929; PR #132 merged by George the same day, its branches and worktree
+removed. sofapi runs the preview 1.23.2+git9, the other players older
+releases. After: the integration's idle switch uses a moon, Standby's symbol
+on the phone. Picture kit: `~/projects/scratch/seek-ui/man.sh`.
 
-**Phase 43, the song's waveform as the progress bar** (`ph-waveform`, started
-2026-12-25): outcomes, targets and measurements are in `docs/DEVELOPMENT.md`,
-confirmed by George. Mock-ups of both looks with him (copy in
-`~/projects/scratch/waveform/mock/`); his pick is next. Then ADR-0201 and the
-core's part, decoding with `mpv` from Lyrion's `/music/<id>/download`.
+**Phase 43, the song's waveform as the progress bar** (`ph-waveform` in
+`~/projects/gexis-player-waveform`, started 2026-12-25): outcomes, targets and
+measurements in `docs/DEVELOPMENT.md`. Decided: both looks, by a setting
+(Solid shape, Separate bars, Plain bar). The growing animation is with George
+(mock-up, copy in `~/projects/scratch/waveform/mock/`). The core's part
+(ADR-0201) is being built; then the screens.
 
 **Voice, 2026-12-23:** pause, resume and volume work typed in Assist (George);
 he has installed Whisper. The phase's scope still waits for his word.

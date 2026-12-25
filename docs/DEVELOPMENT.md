@@ -4848,9 +4848,13 @@ with George, then an ADR. Found so far:
 3. A song without a waveform yet starts with the plain bar, which works at
    once and grows into the waveform when it is ready.
 4. Each song fills the height: its loudest moment reaches the top.
-5. One setting turns it off, on by default, for the player's screen and the
-   phone together.
-6. The look, a solid shape or separate bars, from mock-ups of both.
+5. One setting for the player's screen and the phone together: a solid shape
+   (the default), separate bars, or the plain bar.
+6. **The phone's remote fits one screen without scrolling**, on a Pixel 10
+   above all. Measured in the mocked page at 412 px wide: today it fits from
+   about 735 px of height, with the waveform's 44 px from about 770 (the touch
+   area's floor is 312 px), without the grouped mark. To be made to fit from
+   640 px, grouped and with the D-pad too.
 
 **Confirmed by George the same day:** on a home network a 4-minute CD-quality song
 shows its waveform within 5 s of its first start, the next song in the queue
