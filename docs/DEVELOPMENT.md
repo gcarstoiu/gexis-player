@@ -4844,7 +4844,7 @@ with George, then an ADR. Found so far:
    phone together.
 6. The look, a solid shape or separate bars, from mock-ups of both.
 
-**Draft, for George to confirm:** on a home network a 4-minute CD-quality song
+**Confirmed by George the same day:** on a home network a 4-minute CD-quality song
 shows its waveform within 5 s of its first start, the next song in the queue
 at once, a song played before at once also after a restart; preparing it
 never interrupts the music.
