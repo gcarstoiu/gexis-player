@@ -23,6 +23,7 @@
 
 -->
 <script>
+  import NavIcon from '../lib/NavIcon.svelte';
   import { onMount } from 'svelte';
   import Backdrop from './Backdrop.svelte';
   import WaitingServices from './WaitingServices.svelte';
@@ -125,7 +126,7 @@
     onpointercancel={press.up}
     onclick={() => press.act(onsettings)}
   >
-    <span class="i-sliders"><i></i><b></b><i></i><b></b></span>
+    <NavIcon name="settings" color="currentColor" />
   </button>
   {#if onradio}
     <span class="corner-radio"><RadioCornerButton onopen={onradio} /></span>
@@ -301,45 +302,6 @@
     right: calc(26px + 64px + 14px);
     z-index: 2;
     display: flex;
-  }
-  .i-sliders {
-    position: relative;
-    width: 26px;
-    height: 18px;
-    display: block;
-  }
-  .i-sliders i,
-  .i-sliders b {
-    position: absolute;
-    display: block;
-  }
-  .i-sliders i {
-    left: 0;
-    width: 26px;
-    height: 2px;
-    border-radius: 1px;
-    background: currentColor;
-    opacity: 0.55;
-  }
-  .i-sliders i:first-child {
-    top: 4px;
-  }
-  .i-sliders i:nth-child(3) {
-    top: 12px;
-  }
-  .i-sliders b {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: currentColor;
-  }
-  .i-sliders b:nth-child(2) {
-    top: 1.5px;
-    left: 6px;
-  }
-  .i-sliders b:nth-child(4) {
-    top: 9.5px;
-    left: 15px;
   }
 
   /* ---- the clock ---- */

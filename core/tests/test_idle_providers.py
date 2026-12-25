@@ -565,10 +565,13 @@ async def test_the_wallpaper_route_serves_the_file_it_named(tmp_path):
     session = FakeSession(pixabay({"nature": [hit(1, "nature")]}))
     source = Wallpapers(session, tmp_path / "pics")
     settings, client = client_for(tmp_path, wallpapers=source)
+    settings._wired["wallpaper_holidays"] = None
     async with client:
         settings.set("idle_background", "Wallpapers online")
         settings.set("wallpaper_key", "key")
         settings.set("wallpaper_topics", ["Nature"])
+        # On a holiday that holiday is asked for in the topics' place.
+        settings.set("wallpaper_holidays", False)
         body = await (await client.get("/idle/wallpaper")).json()
         assert body["url"] == "/idle/wallpaper/1.jpg"
         picture = await client.get(body["url"])

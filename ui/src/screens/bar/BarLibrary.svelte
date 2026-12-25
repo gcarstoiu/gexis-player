@@ -27,6 +27,7 @@
   to playlist opens Library.svelte's playlist picker, drawn as a bar's sheet.
 -->
 <script>
+  import NavIcon from '../../lib/NavIcon.svelte';
   import { failures } from '../../lib/failures.svelte.js';
   import RadioGlyph from '../../lib/RadioGlyph.svelte';
   import { untrack } from 'svelte';
@@ -949,7 +950,7 @@
           onpointerup={lift}
           onpointercancel={lift}
           onclick={() => opening(home)}
-        ><span class="i-tiles"><i></i><i></i><i></i><i></i></span></button>
+        ><NavIcon name="home" /></button>
       {/if}
     </div>
   {/snippet}
@@ -1092,7 +1093,7 @@
             {#if tileFor('apps')}{@render menuCard(tileFor('apps'), 'apps')}{/if}
             <button class="card card--settings" class:is-pressed={pressed === 'settings'} type="button"
               onpointerdown={() => press('settings')} onpointerup={lift} onpointercancel={lift} onclick={() => opening(openSettingsHere)}>
-              <span class="glyph glyph--sliders"><b></b><b></b><i></i><i></i></span>
+              <span class="glyph glyph--gear"><NavIcon name="settings" size={44} color="var(--c-ink-85)" /></span>
               <span class="card__text">
                 <span class="card__name">Settings</span>
                 <span class="card__count">Device and sources</span>
@@ -1561,18 +1562,6 @@
     transform: scale(0.95);
     background: var(--ink-fill-press);
   }
-  .i-tiles {
-    width: 22px;
-    height: 22px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
-    gap: 3.5px;
-  }
-  .i-tiles i {
-    border-radius: 2px;
-    background: var(--ink-strong);
-  }
   /* The panel's chevron, its ink centred after the turn (Library.svelte). */
   .i-back {
     width: 14px;
@@ -1875,27 +1864,8 @@
     border-radius: 0 var(--r-38) var(--r-38) 0;
     margin-left: -2px;
   }
-  .glyph--sliders { display: block; position: relative; width: 30px; }
-  .glyph--sliders b {
-    position: absolute;
-    left: 0;
-    right: 0;
-    height: 3px;
-    border-radius: 2px;
-    background: var(--c-ink-38);
-  }
-  .glyph--sliders b:nth-of-type(1) { top: 14px; }
-  .glyph--sliders b:nth-of-type(2) { top: 27px; }
-  .glyph--sliders i {
-    position: absolute;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--c-ink-92);
-    z-index: 1;
-  }
-  .glyph--sliders i:nth-of-type(1) { left: 17px; top: 11px; }
-  .glyph--sliders i:nth-of-type(2) { left: 4px; top: 24px; }
+  /* The gear's ink starts 5px into its box: lined up with the name under it. */
+  .glyph--gear { margin-left: -5px; }
 
   /* ---- Settings in the content area ---- */
   .settings {
