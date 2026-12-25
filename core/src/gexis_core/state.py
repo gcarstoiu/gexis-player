@@ -96,6 +96,9 @@ class StateStore:
         #: long as the next lookup took, and a wrong cover on screen is worse
         #: than none (ADR-0012).
         self._found_artwork: dict[str, tuple[tuple[str, str, str], str]] = {}
+        #: ADR-0201: `(renderer, track, key)` of the waveform that is ready,
+        #: published only while that track is what plays.
+        self._waveform: tuple[str, tuple[str, str, str], str] | None = None
         self._subscribers: list[Callable[[PlaybackState], None]] = []
         #: Subscribers that raised at their last call, by id: logged once.
         self._failing: set[int] = set()
@@ -133,6 +136,9 @@ class StateStore:
             elif metadata.fallback_artwork:
                 # ADR-0180 item 4: a station's logo, where no cover is found.
                 metadata = replace(metadata, artwork=metadata.fallback_artwork)
+        waveform = None
+        if self._waveform is not None and self._waveform[:2] == (self._active, self._track_of(metadata)):
+            waveform = {"key": self._waveform[2]}
         return PlaybackState(
             active=self._active,
             queue=self._queues.get(self._active) if self._active else None,
@@ -164,6 +170,7 @@ class StateStore:
             room=self._room,
             group=self._group,
             radio=self._radio,
+            waveform=waveform,
         )
 
     def _mirrored(self, own: PlaybackState) -> PlaybackState:
@@ -171,8 +178,8 @@ class StateStore:
         this player's own plays, and the leader's playback is published as
         if it were - its source, track, controls and queue, and a station's
         state."""
-        active, metadata, capabilities, source, queue, radio = self._mirror
-        mine = replace(own, active=active, metadata=metadata, queue=queue,
+        active, metadata, capabilities, source, queue, radio, waveform = self._mirror
+        mine = replace(own, active=active, metadata=metadata, queue=queue, waveform=waveform,
                        capabilities={**self._capabilities, active: capabilities})
         if source and not any(s.get("id") == active for s in self._sources):
             mine = replace(mine, sources=(*self._sources, dict(source)))
@@ -192,7 +199,7 @@ class StateStore:
 
     def set_mirror(self, mirror: tuple | None) -> None:
         """ADR-0166 D5: `(active, metadata, capabilities, source, queue,
-        radio)` of the leader's playback, shown while this player has nothing of its
+        radio, waveform)` of the leader's playback, shown while this player has nothing of its
         own active; None to show this player's own again."""
         if mirror == self._mirror:
             return
@@ -303,6 +310,16 @@ class StateStore:
             track[2] or "nothing playing",
             url or "",
         )
+        if renderer_id == self._active:
+            self._notify()
+
+    def set_waveform(self, renderer_id: str, metadata: TrackMetadata, key: str | None) -> None:
+        """ADR-0201: the waveform of `metadata`'s track is ready, under
+        `key`; None that there is none."""
+        ready = (renderer_id, self._track_of(metadata), key) if key else None
+        if ready == self._waveform:
+            return
+        self._waveform = ready
         if renderer_id == self._active:
             self._notify()
 

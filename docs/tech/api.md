@@ -67,7 +67,8 @@ commands go over HTTP. Its JSON is the schema `State` in the file:
 artist, album, artwork, position), `volume`, `controls` (which transport
 commands work now; `seek` only with a known duration, ADR-0164), `sources`, `queue`, `pairing` (a Bluetooth request
 waiting for an answer), `panel` (standby, what the screen shows), `radio`
-(internet radio's station and how it is doing, below), and the
+(internet radio's station and how it is doing, below), `waveform` (a key once
+the playing song has one, its 400 values at `GET /waveform`; ADR-0201), and the
 first-use and update fields the player's own pages use.
 
 ## The touchpad: `GET /touchpad`

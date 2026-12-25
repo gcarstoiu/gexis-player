@@ -1009,6 +1009,42 @@
         ]
       }
     },
+    "/waveform": {
+      "get": {
+        "operationId": "waveform",
+        "tags": [
+          "Playback"
+        ],
+        "summary": "The playing song's waveform",
+        "description": "How loud the song playing now is from start to end (ADR-0201), for a song from the Lyrion library. A route rather than part of /state because the state is sent whole on every change. /state's waveform is not null once there is one, and its key is this answer's: a client asks when the key changes, and draws the values only while the keys agree. A group's member answers with its leader's.",
+        "responses": {
+          "200": {
+            "description": "The waveform.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaybackWaveform"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is none: another source plays or nothing does, it is not ready or could not be made, Progress bar is Plain bar, or a member's leader did not answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-gexis-stability": "internal",
+        "x-gexis-adr": [
+          "ADR-0201"
+        ]
+      }
+    },
     "/hardware-report": {
       "get": {
         "operationId": "hardware_report",
@@ -12340,6 +12376,31 @@
           }
         }
       },
+      "PlaybackWaveform": {
+        "type": "object",
+        "description": "One song's waveform (ADR-0201).",
+        "required": [
+          "key",
+          "values"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The same as /state's waveform.key."
+          },
+          "values": {
+            "type": "array",
+            "minItems": 400,
+            "maxItems": 400,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "description": "400 equal shares of the song in order, each one's loudness (RMS) with the loudest at 100; all 0 for silence."
+          }
+        }
+      },
       "PlaybackTransportSent": {
         "type": "object",
         "description": "The answer to a transport command that was sent.",
@@ -15191,6 +15252,22 @@
               },
               "favourites": {
                 "type": "integer"
+              }
+            }
+          },
+          "waveform": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "ADR-0201: set once the playing song has a waveform, at `GET /waveform`; null for every other source, while it is being made, and with Progress bar on Plain bar. A group's member has its leader's.",
+            "required": [
+              "key"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "description": "Which waveform: it changes with the song."
               }
             }
           }
