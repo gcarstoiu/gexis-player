@@ -45,7 +45,7 @@ branch `seek-and-icons`, worktree `~/projects/gexis-fix-seek`): a tap or drag
 on the progress bar seeks; Home is the house everywhere, Home Assistant the
 light bulb. Preview 1.23.2+git7 on sofapi since 21:06, core and kiosk
 restarted; checked from mocked data, not yet with music. Next: George's test;
-a second preview with Settings as the gear (his answer; 90289450) to install;
+a second preview, 1.23.2+git9 (90289450), has Settings as the gear (his answer);
 then `next` and a release. After: the integration's idle switch uses a moon,
 Standby's symbol on the phone.
 
@@ -53,7 +53,9 @@ Standby's symbol on the phone.
 for Lyrion's own library, as Plexamp's. Nothing built or measured. Curator's
 analysis decodes each track but keeps only tempo, key, moods and styles
 (its decision 0047), so it would need a new output; the other way is the
-player reading the file from Lyrion. No plugin for it found in one search.
+player working it out itself, which George wants checked once the current
+work is done. Start from the Lyrion plugin `nas963/lyrion-waveform`
+(waveforms of local tracks, computed in the background; found, not read).
 
 **Voice, 2026-12-23:** pause, resume and volume work typed in Assist (George);
 he has installed Whisper. The phase's scope still waits for his word.
