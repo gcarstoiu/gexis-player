@@ -37,6 +37,7 @@ import aiohttp
 
 from gexis_core import group as groups
 from gexis_core import outputs
+from gexis_core import waveform as waveforms
 from gexis_core.adapters.base import TRANSPORT_COMMANDS, Capabilities
 from gexis_core.group import Group, GroupError, Live, Member, Peers, Record, member_of
 from gexis_core.model import Queue, TrackMetadata
@@ -89,7 +90,8 @@ def absolute(url: str | None, base: str) -> str | None:
 
 def mirror_of(state: dict, base: str) -> tuple | None:
     """**The leader's playback, as this player publishes it** (D5):
-    (active, metadata, capabilities, source, queue, radio), from its `/state`."""
+    (active, metadata, capabilities, source, queue, radio, waveform), from its
+    `/state`."""
     active = state.get("active")
     if not active:
         return None
@@ -122,7 +124,11 @@ def mirror_of(state: dict, base: str) -> tuple | None:
         radio = dict(state["radio"])
         if isinstance(radio.get("station"), dict):
             radio["station"] = {**radio["station"], "logo": absolute(radio["station"].get("logo"), base)}
-    return (active, metadata, capabilities, source, queue, radio)
+    # ADR-0201: the leader's waveform, by its key; the member's `/waveform`
+    # fetches the values from the leader.
+    waveform = state.get("waveform")
+    key = waveform.get("key") if isinstance(waveform, dict) else None
+    return (active, metadata, capabilities, source, queue, radio, {"key": key} if isinstance(key, str) else None)
 
 
 class Multiroom:
@@ -827,7 +833,26 @@ class Multiroom:
             self._store.set_mirror(None)
             return
         host, port = self._address(leader)
-        self._store.set_mirror(mirror_of(state, f"http://{host}:{port}/"))
+        age = state.get("position_age")
+        self._store.set_mirror(mirror_of(state, f"http://{host}:{port}/"),
+                               position_age=age if isinstance(age, (int, float)) and age > 0 else 0.0)
+
+    async def leader_waveform(self) -> dict | None:
+        """ADR-0201: the leader's `/waveform`, for a member's screens; None
+        where it gives none."""
+        record = self.group.record
+        leader = record.member(record.leader) if record is not None else None
+        if leader is None or record.leader == self.group.me:
+            return None
+        host, port = self._address(leader)
+        try:
+            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=5)) as session:
+                async with session.get(f"http://{host}:{port}/waveform") as answer:
+                    body = await answer.json() if answer.status == 200 else None
+        except (aiohttp.ClientError, TimeoutError, ValueError) as exc:
+            logger.info("multiroom: the leader's waveform did not come: %s", exc)
+            return None
+        return body if waveforms.valid(body) else None
 
     async def _settle(self, record: Record) -> None:
         """**Only the leader's source plays** (C1, D4): a member's own source

@@ -341,6 +341,7 @@ class LmsAdapter(Adapter):
         self._device_idle = None
         self._artist_id: int | None = None
         self._album_id: int | None = None
+        self._track_id: int | None = None
         self._on_availability: Callable[[bool], None] | None = None
         #: ADR-0053. LMS's own 0-100, as the status push reports it. Kept so
         #: a push that repeats it is not republished as a change.
@@ -377,6 +378,12 @@ class LmsAdapter(Adapter):
         """LMS's album id for the track playing now, or None. A property, for
         the reason `current_artist_id` says."""
         return self._album_id
+
+    @property
+    def current_track_id(self) -> int | None:
+        """LMS's id for the library track playing now, or None (a stream).
+        Read by the waveform (ADR-0201)."""
+        return self._track_id
 
     @property
     def player_id(self) -> str | None:
@@ -729,6 +736,8 @@ class LmsAdapter(Adapter):
         # which is keyed on what a track *is* (ADR-0012).
         self._artist_id = _as_int(song.get("artist_id"))
         self._album_id = _as_int(song.get("album_id"))
+        # ADR-0201: the track itself, a library file's only.
+        self._track_id = None if result.get("remote") else _as_int(song.get("id"))
         if self._on_metadata is None:
             return
         self._on_metadata(

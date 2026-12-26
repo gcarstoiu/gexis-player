@@ -645,6 +645,21 @@ The core reads each screen's rows through `StateServer.IDLE_KEYS` and
 The root's data is loaded once at start-up, and its covers are decoded
 before it is shown, so that Home appears complete (`lib/library.js`).
 
+### The song's waveform (ADR-0201)
+
+`lib/waveform.js` follows `/state`'s `waveform.key`, reads `/waveform` once
+for each and gives the values (null while there are none) and the look the
+*Progress bar* setting asks for. `lib/WaveBar.svelte` draws it on Now Playing,
+its bar layout, the phone's remote and its page without a screen: one SVG path
+(`lib/wave.js`, plain functions), drawn again only while it changes; the
+played part is the same path uncovered by two transforms that cancel out. It
+grows from the plain bar in 900 ms, turns into the next song's in 500 ms, and
+with reduced motion changes at once.
+
+The remote fits one screen from 640 px of height, grouped and with the D-pad:
+the touch area shrinks to 226 px with the D-pad stepping down in size, then,
+at 740 and 700 px, the cover, the title's second line and the buttons.
+
 ### Now Playing structure
 
 `NowPlaying.svelte` has the cover, the transport, and four tabs: **Track,
@@ -760,7 +775,8 @@ and the volume row (`VolumeRow.svelte`: `POST /volume` one request at a time,
 `/volume/mute`; under Fixed output the panel's locked row, with mute while
 `fixed_mute` is not null, ADR-0165; the EQ button). **Without one**
 (`headless`): `RemoteNoScreen.svelte`, whose seek bar (`lib/seekBar.svelte.js`,
-shared with Now Playing on the panel and the bar, ADR-0200) sends `POST
+shared with Now Playing on the panel and the bar and with the remote,
+ADR-0200) sends `POST
 /transport/seek` on release while `controls.available` has `seek`. Behind
 both, the panel's background, with the blurred cover. The column fills a
 phone up to 480 px wide and is 412 px, centred, on a wider screen; the

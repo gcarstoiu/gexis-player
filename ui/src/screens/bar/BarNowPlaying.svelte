@@ -35,6 +35,8 @@
   import { sendTransport } from '../../lib/state.js';
   import { playhead, mmss } from '../../lib/playhead.svelte.js';
   import { seekBar, STEP_S } from '../../lib/seekBar.svelte.js';
+  import WaveBar from '../../lib/WaveBar.svelte';
+  import { waveform, waveLook } from '../../lib/waveform.js';
   import { playToggle } from '../../lib/playToggle.svelte.js';
   import { parseSynced, sungOf, activeAt, anchorOf } from '../../lib/lyrics.js';
   import { pull, bandDrag, TRAY_H, trayAsk } from './tray.svelte.js';
@@ -324,9 +326,14 @@
       <div class="progress">
         <span class="progress__time">{mmss(bar.elapsed)}</span>
         {#snippet track()}
-          <div class="progress__track" data-dpad-box>
-            <div class="progress__fill" class:is-held={bar.held} style:--pos={`${bar.percent}%`}></div>
-          </div>
+          {#if $waveLook && head.hasPosition}
+            <!-- ADR-0201: the song's waveform, the plain bar until it is there. -->
+            <WaveBar values={$waveform} look={$waveLook} percent={bar.percent} held={bar.held} height={$group ? 32 : 54} plain={10} />
+          {:else}
+            <div class="progress__track" data-dpad-box>
+              <div class="progress__fill" class:is-held={bar.held} style:--pos={`${bar.percent}%`}></div>
+            </div>
+          {/if}
         {/snippet}
         {#if bar.can}
           <div class="progress__rail progress__rail--seek"
@@ -865,6 +872,7 @@
   .progress__rail {
     flex: 1;
     position: relative;
+    height: 10px;
   }
   /* The touch area: taller than the line (ADR-0200). */
   .progress__rail--seek { cursor: pointer; touch-action: none; }
@@ -887,7 +895,7 @@
     border-radius: var(--r-pill);
     background: var(--src-accent);
     transform: translateX(calc(var(--pos, 0%) - 100%));
-    transition: transform 400ms linear;
+    transition: transform 500ms linear;
     will-change: transform;
   }
   .progress__fill.is-held { transition: none; }

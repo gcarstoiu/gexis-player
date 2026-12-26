@@ -38,6 +38,13 @@ function socketUrl() {
   return `${protocol}//${location.host}/state`;
 }
 
+/** The track's `position_at`: when it was at `position`, on this page's clock.
+ *  The core says how long ago that was (`position_age`). */
+function stamped(state) {
+  if (state?.metadata) state.metadata.position_at = performance.now() - (state.position_age ?? 0) * 1000;
+  return state;
+}
+
 export function connect() {
   clearTimeout(retryTimer);
   retryTimer = null;
@@ -53,7 +60,7 @@ export function connect() {
 
   ws.addEventListener('message', (event) => {
     try {
-      playback.set(JSON.parse(event.data));
+      playback.set(stamped(JSON.parse(event.data)));
     } catch {
       // A frame we cannot parse is a bug on the publishing side; dropping
       // it keeps the last good state on screen rather than blanking it.
