@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-23 (on R2D2).
+Last updated: 2026-12-26 (on R2D2).
 
 ## Start here
 
@@ -20,7 +20,7 @@ and the ideas as Must / Should / Could. It follows `docs/DEVELOPMENT.md`'s
 phases; change it when a phase opens, closes or moves, and show George first. History: `docs/HANDOFF-ARCHIVE.md`
 (search it; never read it whole).
 
-**Testing: 1.23.2** (2026-12-23: serial 87, read back from `gh release
+**1.23.2** (Testing 2026-12-23: serial 87, read back from `gh release
 download channels` with a good signature; notes approved by George
 2026-12-23): `fix-eq-reconnect` (ADR-0162 amended 2026-12-22) - on sofapi,
 Spotify through Soloist showed as playing with nothing heard (George,
@@ -46,17 +46,18 @@ on Now Playing and the icons (ADR-0200). Tag on 78360f3f, release run
 removed. No player is on 1.23.3 itself. After: the integration's idle switch uses a moon, Standby's symbol
 on the phone. Picture kit: `~/projects/scratch/seek-ui/man.sh`.
 
-**Phase 43, the song's waveform as the progress bar** (`ph-waveform` in
-`~/projects/gexis-player-waveform`, ADR-0201): core and screens built, both
-looks by the setting *Progress bar*, the phone's remote on one screen from
-640 px. **Preview 1.23.3+git6 (b3ef9efb) on sofapi since 2026-12-26 17:31**
-(the bar was 0.7 s behind the sound, now within 0.15 s on a mocked player,
-and `/state` has `position_age`; still to compare on sofapi while it plays:
-Lyrion's own position, `scratch/waveform/lag.py`),
-core and kiosk restarted. Next: George plays from Lyrion there; read the
-core's `waveform: made in` lines against the targets in
-`docs/DEVELOPMENT.md`; measure while playing, hi-res included. The animation
-waits for his word. Kits: `~/projects/scratch/seek-ui/wave.sh`, `fit2.sh`.
+**Testing: 1.24.0** (2026-12-26: serial 89, read back from `gh release
+download channels` with a good signature; notes approved by George the same
+day): Phase 43, the song's waveform as the progress bar (`ph-waveform` in
+`~/projects/gexis-player-waveform`, ADR-0201), George happy with the preview,
+its animation included. Tag on 18cd8227, release run 52014899923. **Its PR
+waits for George's merge**; then the post-merge steps and the clean-up. No
+player is on 1.24.0; sofapi has the preview 1.23.3+git6 (b3ef9efb).
+**Open before Stable:** on sofapi while it plays, Lyrion's own position
+against the bar (`scratch/waveform/lag.py`), hi-res, DSD, very long songs,
+cue sheets; the first waveform within 5 s (four real songs: 2.8, 4.2, 4.4,
+5.2 s). Later: the Home Assistant card, in the integration's own release.
+Kits: `~/projects/scratch/seek-ui/wave.sh`, `fit2.sh`, `man43.sh` (pictures).
 
 **Voice, 2026-12-23:** pause, resume and volume work typed in Assist (George);
 he has installed Whisper. The phase's scope still waits for his word.
@@ -242,7 +243,8 @@ until Phase 42 closes.
 ## Phases
 
 **Now: 39**, the equaliser and multiroom through the amplifiers (above),
-George present; **42** on Testing (1.23.0), closing at Stable; MPD parked.
+George present; **42** (1.23.0) and **43**
+(1.24.0) on Testing, closing at Stable; MPD parked.
 Closed: 0-32, 34, 35, 37, 38, 40 and 41 - 40 and 41 on 2026-12-17 with
 1.22.1 on Stable (renumbered from 33 and 36 on 2026-12-07 so that the
 numbers follow the order; 33 and 36 left unused), 38 on 2026-12-07 (George; its later steps not at hand
