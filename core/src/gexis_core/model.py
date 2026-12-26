@@ -360,6 +360,12 @@ class PlaybackState:
     #: connecting, playing, reconnecting, stopped or not answering - or None
     #: before a station has been played.
     radio: dict | None = None
+    #: **ADR-0201: the playing track's waveform is ready** - `{"key": ...}`,
+    #: its values at `GET /waveform` - or None.
+    waveform: dict | None = None
+    #: How many seconds ago `metadata.position` was so, while it plays: it is
+    #: told only when something changes, and a page may open long after.
+    position_age: float | None = None
 
     @property
     def controls(self) -> dict | None:
@@ -419,4 +425,6 @@ class PlaybackState:
             "room": dict(self.room) if self.room else None,
             "group": dict(self.group) if self.group else None,
             "radio": dict(self.radio) if self.radio else None,
+            "waveform": dict(self.waveform) if self.waveform else None,
+            "position_age": self.position_age,
         }

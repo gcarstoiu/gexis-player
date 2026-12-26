@@ -17,6 +17,8 @@
   import { active, available, metadata } from '../../lib/state.js';
   import { playhead, mmss } from '../../lib/playhead.svelte.js';
   import { seekBar, STEP_S } from '../../lib/seekBar.svelte.js';
+  import WaveBar from '../../lib/WaveBar.svelte';
+  import { waveform, waveLook } from '../../lib/waveform.js';
   import RemoteCover from './RemoteCover.svelte';
   import RemoteTransport from './RemoteTransport.svelte';
   import VolumeRow from './VolumeRow.svelte';
@@ -39,6 +41,8 @@
   const status = $derived(station && ['reconnecting', 'not_answering'].includes($radio?.state) ? $radio.state : null);
 
   const bar = seekBar(head, () => canSeek, () => $metadata);
+  //: ADR-0201: the song's waveform, where the setting asks for it.
+  const wave = $derived(!!$waveLook && hasTrack && head.hasPosition);
 </script>
 
 <div class="page">
@@ -64,14 +68,19 @@
     </div>
   {/if}
   <div class="played" class:is-idle={!hasTrack} inert={!hasTrack}>
-    <div class="seek" class:can-seek={canSeek} role="slider" tabindex="-1" aria-label="Position"
+    <div class="seek" class:can-seek={canSeek} class:is-wave={wave} role="slider" tabindex="-1" aria-label="Position"
          aria-valuemin="0" aria-valuemax={Math.round(head.duration ?? 0)} aria-valuenow={Math.round(bar.elapsed)}
          aria-disabled={!canSeek} data-step={STEP_S} ondpadstep={bar.step}
          onpointerdown={bar.down} onpointermove={bar.move} onpointerup={bar.up} onpointercancel={bar.cancel}>
-      <span class="seek__track" class:is-live={hasTrack && !head.hasPosition}>
-        {#if hasTrack && head.hasPosition}<span class="seek__fill" style:width={`${bar.percent}%`}></span>{/if}
-      </span>
-      {#if canSeek}<span class="seek__knob" style:left={`${bar.percent}%`}></span>{/if}
+      {#if wave}
+        <WaveBar values={$waveform} look={$waveLook} percent={bar.percent} held={bar.held} height={52} plain={6} bar={3} gap={2}
+                 accent="var(--accent-lms)" ground="var(--c-ink-26)" />
+      {:else}
+        <span class="seek__track" class:is-live={hasTrack && !head.hasPosition}>
+          {#if hasTrack && head.hasPosition}<span class="seek__fill" class:is-held={bar.held} style:width={`${bar.percent}%`}></span>{/if}
+        </span>
+        {#if canSeek}<span class="seek__knob" class:is-held={bar.held} style:left={`${bar.percent}%`}></span>{/if}
+      {/if}
     </div>
     <div class="times">
       <span>{!hasTrack ? '0:00' : head.hasPosition ? mmss(bar.elapsed) : mmss($metadata?.position ?? 0)}</span>
@@ -211,6 +220,9 @@
     touch-action: none;
     cursor: default;
   }
+  .seek.is-wave {
+    height: 52px;
+  }
   .seek.can-seek {
     cursor: pointer;
   }
@@ -233,6 +245,7 @@
     bottom: 0;
     background: var(--accent-lms);
     display: block;
+    transition: width 500ms linear;
   }
   .seek__knob {
     position: absolute;
@@ -245,7 +258,9 @@
     box-shadow: 0 1px 4px var(--c-black-40);
     display: block;
     pointer-events: none;
+    transition: left 500ms linear;
   }
+  .is-held { transition: none; }
   .times {
     flex-shrink: 0;
     display: flex;

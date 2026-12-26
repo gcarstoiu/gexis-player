@@ -11,8 +11,11 @@
   the artist, and the heart at the transport's right.
 -->
 <script>
-  import { active, metadata } from '../../lib/state.js';
+  import { active, available, metadata } from '../../lib/state.js';
   import { playhead, mmss } from '../../lib/playhead.svelte.js';
+  import { seekBar, STEP_S } from '../../lib/seekBar.svelte.js';
+  import WaveBar from '../../lib/WaveBar.svelte';
+  import { waveform, waveLook } from '../../lib/waveform.js';
   import RemoteCover from './RemoteCover.svelte';
   import RemoteTransport from './RemoteTransport.svelte';
   import TouchArea from './TouchArea.svelte';
@@ -24,11 +27,21 @@
 
   const hasTrack = $derived(!!$active);
   const head = playhead(() => $metadata);
+  //: ADR-0201: the bar moves the track here too, and is the song's waveform
+  //: where the setting asks for it.
+  const seek = seekBar(head, () => hasTrack && $available.includes('seek'), () => $metadata);
+  const wave = $derived(!!$waveLook && hasTrack && head.hasPosition);
+  let screenHeight = $state(0);
+  //: Lower on a short screen, as the page's other parts are (below).
+  const short = $derived(screenHeight > 0 && screenHeight <= 700);
+  const waveHeight = $derived(short ? 30 : 40);
   //: The station goes on the album line; it is the title when it sends nothing.
   const byline = $derived($active === 'radio'
     ? [$metadata?.artist, $metadata?.album !== $metadata?.title ? $metadata?.album : null].filter(Boolean).join(' · ')
     : $metadata?.artist);
 </script>
+
+<svelte:window bind:innerHeight={screenHeight} />
 
 <div class="page">
   <div class="now">
@@ -44,13 +57,30 @@
 
   <!-- ADR-0166 (3a): the grouped mark, under the transport row, above the
        progress bar. -->
-  <GroupMark onopen={onmark} gap={12} after={-2} height={18} />
+  <GroupMark onopen={onmark} gap={short ? 6 : 12} after={-2} height={18} />
   <div class="progress" class:is-idle={!hasTrack}>
-    <div class="bar" class:is-live={hasTrack && !head.hasPosition}>
-      {#if hasTrack && head.hasPosition}<div class="bar__fill" style:width={`${head.percent}%`}></div>{/if}
-    </div>
+    {#snippet line()}
+      {#if wave}
+        <WaveBar values={$waveform} look={$waveLook} percent={seek.percent} held={seek.held} height={waveHeight} plain={4} bar={3} gap={2}
+                 accent="var(--accent-lms)" />
+      {:else}
+        <div class="bar" class:is-live={hasTrack && !head.hasPosition}>
+          {#if hasTrack && head.hasPosition}<div class="bar__fill" class:is-held={seek.held} style:width={`${seek.percent}%`}></div>{/if}
+        </div>
+      {/if}
+    {/snippet}
+    {#if seek.can}
+      <div class="rail rail--seek" class:is-wave={wave} role="slider" tabindex="-1" aria-label="Position"
+           aria-valuemin="0" aria-valuemax={Math.round(head.duration ?? 0)} aria-valuenow={Math.round(seek.elapsed)}
+           aria-valuetext={mmss(seek.elapsed)} data-step={STEP_S} ondpadstep={seek.step}
+           onpointerdown={seek.down} onpointermove={seek.move} onpointerup={seek.up} onpointercancel={seek.cancel}>
+        {@render line()}
+      </div>
+    {:else}
+      <div class="rail" class:is-wave={wave}>{@render line()}</div>
+    {/if}
     <div class="times">
-      <span>{!hasTrack ? '0:00' : head.hasPosition ? mmss(head.elapsed) : mmss($metadata?.position ?? 0)}</span>
+      <span>{!hasTrack ? '0:00' : head.hasPosition ? mmss(seek.elapsed) : mmss($metadata?.position ?? 0)}</span>
       <span>{!hasTrack ? '0:00' : head.hasPosition ? mmss(head.duration) : 'live'}</span>
     </div>
   </div>
@@ -139,6 +169,22 @@
   .progress.is-idle {
     opacity: 0.38;
   }
+  .rail {
+    position: relative;
+  }
+  .rail.is-wave {
+    height: 40px;
+  }
+  .rail--seek {
+    cursor: pointer;
+    touch-action: none;
+  }
+  /* The plain line's touch area, over the gaps around it. */
+  .rail--seek:not(.is-wave)::before {
+    content: '';
+    position: absolute;
+    inset: -12px 0 -16px;
+  }
   .bar {
     position: relative;
     height: 4px;
@@ -156,7 +202,9 @@
     top: 0;
     bottom: 0;
     background: var(--accent-lms);
+    transition: width 500ms linear;
   }
+  .bar__fill.is-held { transition: none; }
   .times {
     display: flex;
     justify-content: space-between;
@@ -168,5 +216,31 @@
   .volume {
     margin-top: 12px;
     flex-shrink: 0;
+  }
+  /* **One screen, no scrolling** (George, 2026-12-25, on a Pixel 10 above
+     all): the touch area gives way first (TouchArea), then these. */
+  @media (max-height: 740px) {
+    .now {
+      --remote-cover: 112px;
+    }
+    .title {
+      -webkit-line-clamp: 1;
+    }
+  }
+  @media (max-height: 700px) {
+    .page {
+      --remote-button: 48px;
+      padding-bottom: 10px;
+    }
+    .volume {
+      margin-top: 8px;
+    }
+    .rail.is-wave {
+      height: 30px;
+    }
+    .progress {
+      margin-top: 8px;
+      gap: 2px;
+    }
   }
 </style>

@@ -192,6 +192,9 @@ def test_registry_keys_are_the_designs_keys_apart_from_recorded_deviations():
         "meter_gain", "meter_follow",
         # ADR-0148 (George, 2026-10-14): the size of the screen's writing.
         "text_size",
+        # ADR-0201 (George, 2026-12-25): the waveform's two looks, or the
+        # plain bar.
+        "progress_bar",
         # ADR-0149 (George, 2026-10-18, appended to ADR-0022's inventory on
         # his confirmation): the library on the screen, and first use's
         # part 2 asked again.
@@ -731,8 +734,9 @@ def test_the_shipped_registry_hides_the_inventoried_rows_and_shows_the_rest():
     # fall time and the spectrum smoothing ended with Glass (ADR-0195,
     # 2026-12-09). **134**: Skins in rotation (ADR-0195 C18). **137**: Balance,
     # Loudness and Crossfeed (ADR-0197, 2026-12-13). **139**: where loudness
-    # starts and its strength (ADR-0197 G8, 2026-12-14).
-    assert len(rows) == 139
+    # starts and its strength (ADR-0197 G8, 2026-12-14). **140**: Progress bar
+    # (ADR-0201, 2026-12-25).
+    assert len(rows) == 140
     # 59 since 2026-09-25: `backup` was surfaced and `restore` arrived with
     # it (ADR-0083), so the shown count gains two while the hidden one loses
     # one. **58 since 2026-09-26**, less the threshold row. **60 since
@@ -752,7 +756,7 @@ def test_the_shipped_registry_hides_the_inventoried_rows_and_shows_the_rest():
     # 82 with Report this hardware (ADR-0126).
     # **81**: Software volume merged into Volume (ADR-0127). **80**: Pexels
     # removed.
-    assert len(rows) - len(kept) == 121  # 121: where loudness starts and its strength (ADR-0197 G8); 119: Balance, Loudness and Crossfeed (ADR-0197); 116: Skins in rotation (ADR-0195 C18); 115: needle fall time and spectrum smoothing ended (ADR-0195); 117: Internet radio's two (ADR-0180); 115: Pages from Home Assistant (ADR-0176); 114: Room correction (ADR-0175); 113: the Theme (ADR-0171); 112: the Equaliser (ADR-0162); 111: Screen brightness (ADR-0158 D5); 110: the Home Assistant dashboard's four rows (ADR-0156); 106: Navigation shown, its two switches hidden; 107: API explorer (ADR-0152); 106: the waiting screen's hint removed (2026-10-18); 107: Library on the screen and Personalise (ADR-0149); 105: Text size (ADR-0148); 104: Needles follow the volume (ADR-0146 amended); 103: Gain (ADR-0146); 102: Screen port and its one-port tile (ADR-0141); 100: display standby (ADR-0135); 97: the idle switch and the home background (ADR-0133, 2026-10-11); 88: Weather icon motion (Finding 118); 87: Version hidden, it repeated Release; 88: the waiting screen's two rows (ADR-0133); 86: the own wallpapers (ADR-0133); 82: the factory reset (ADR-0132); 81: Cable (ADR-0123)
+    assert len(rows) - len(kept) == 122  # 122: Progress bar (ADR-0201); 121: where loudness starts and its strength (ADR-0197 G8); 119: Balance, Loudness and Crossfeed (ADR-0197); 116: Skins in rotation (ADR-0195 C18); 115: needle fall time and spectrum smoothing ended (ADR-0195); 117: Internet radio's two (ADR-0180); 115: Pages from Home Assistant (ADR-0176); 114: Room correction (ADR-0175); 113: the Theme (ADR-0171); 112: the Equaliser (ADR-0162); 111: Screen brightness (ADR-0158 D5); 110: the Home Assistant dashboard's four rows (ADR-0156); 106: Navigation shown, its two switches hidden; 107: API explorer (ADR-0152); 106: the waiting screen's hint removed (2026-10-18); 107: Library on the screen and Personalise (ADR-0149); 105: Text size (ADR-0148); 104: Needles follow the volume (ADR-0146 amended); 103: Gain (ADR-0146); 102: Screen port and its one-port tile (ADR-0141); 100: display standby (ADR-0135); 97: the idle switch and the home background (ADR-0133, 2026-10-11); 88: Weather icon motion (Finding 118); 87: Version hidden, it repeated Release; 88: the waiting screen's two rows (ADR-0133); 86: the own wallpapers (ADR-0133); 82: the factory reset (ADR-0132); 81: Cable (ADR-0123)
 
 
 def test_the_clock_can_be_turned_off_without_taking_the_screen_with_it():

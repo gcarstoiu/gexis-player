@@ -82,7 +82,7 @@ letter to jump there.
 | Chevron (top left) | Minimise: back to the library where you left it; with the Lyrion client off, to Radio. |
 | Tabs | **Track**, **Lyrics**, **Artist**, **Release** (below). |
 | Visualiser button (top right) | Shows the visualiser (section 7). |
-| Progress bar | Elapsed and remaining time. Tap or drag to move through the track with Lyrion, Spotify and Roon; Bluetooth, AirPlay, Plexamp and radio do not offer it. |
+| Progress bar | Elapsed and remaining time. Tap or drag to move through the track with Lyrion, Spotify and Roon; Bluetooth, AirPlay, Plexamp and radio do not offer it. For music from the Lyrion library it shows how loud the song is from start to end; a song played for the first time starts with a plain bar, which grows into that shape. *Progress bar* in Settings, Display, chooses a solid shape, separate bars or a plain bar. |
 | Home (bottom left, a house) | The library, at Home. |
 | Home Assistant (a light bulb, once an address is set) | Your dashboard (section 7). |
 | Shuffle, previous, play/pause, next, repeat | As offered by the source playing. A source that cannot do something has that button greyed out. |
@@ -809,8 +809,9 @@ for each player's own level.
 For a player with a screen, the remote has, from the top:
 
 - **what is playing**: the cover, the track and the artist, beside them
-  previous, play or pause and next, and under them how far into the track it
-  is. Shuffle and repeat are on the player's own screen.
+  previous, play or pause and next, and under them the progress bar: tap or
+  drag it to move through the track, as on the screen (section 2). Shuffle
+  and repeat are on the player's own screen.
 - **the touch area**, which drives the player's screen from across the room.
   Its corners are **Home**, **Lyrics**, **Back** and **Meters** (the
   visualiser); the one the screen shows is lit. The switch at its top
@@ -856,8 +857,8 @@ on the screen.
 ![Phone: the remote for a player without a screen](images/phone-remote-noscreen.webp)
 
 For a player without a screen there is nothing to drive, so the remote has
-a large cover, the track, a bar to move through it (drag or tap; with Lyrion
-and Spotify), larger controls and the volume.
+a large cover, the track, a bar to move through it (drag or tap; with Lyrion,
+Spotify and Roon), larger controls and the volume.
 
 ### The equaliser
 
@@ -1359,6 +1360,7 @@ On its page:
 | Personalise | Asks again, on your phone, how you listen, whether the phone's touchpad works the screen, and what the screen shows - the questions after first-time setup - starting from what the player has now. The player's screen shows a code to the page. |
 | Attached screen | The display in use, by its name (a TV by the name it gives). **Change** picks the screen's model from the list, by maker; it sets the layout, Standard or Bar, and which visualiser skins are offered. A screen not in the list is shown as *Other screen* with its size. A DSI screen the Pi finds by itself - the Raspberry Pi Touch Display and those built to answer as one - is shown as *Raspberry Pi Touch Display or compatible* until its model is picked. Another DSI model needs a line in the Pi's boot settings, which choosing it writes: the player restarts and asks *Keep this screen?*, and goes back by itself if the screen stays dark. A four-lane DSI model is listed only on a Pi 5 or a Compute Module (the JDI 7" on a Compute Module only): a Pi 4's display connector carries two lanes. |
 | Screen port | Which port the screen is on: *DSI*, the Pi's own display connector, when a DSI screen is connected or was left black by choosing an HDMI port here, and the HDMI ports. A DSI screen is the screen unless an HDMI port is chosen here, which leaves the DSI screen black. The tile and its list show what is plugged into each port - the screen, another device by its name (a sound bar or receiver), *sound* when the sound goes to that port; a port with nothing connected is greyed. A change that alters the picture restarts the player and asks *Keep this screen?*. The port chosen stays the screen, even with a touch panel on the other port, and a TV chosen stays the screen while it is off: its picture comes when it is switched on. Choosing a port again brings back the screen kept there, with its model and rotation. A screen moved to the other HDMI port is moved there at the next start, once; if it is not kept, the player stays as it went back until a screen or port is chosen. **A TV can be the screen**: it runs at 1920 x 1080 (or the largest 16:9 size below it that it offers), and since it has no touch, *Keep this screen?* is answered on the phone page, as for any screen not in the list. A listed touch screen is answered on itself, and on the phone page too when the player cannot tell that its touch works. A touch panel left on the other port is switched off. A port that is not the screen shows black. If the TV crops the edges of the picture, set its picture size to *Just Scan* or *Original*. When the TV's port also carries the sound, display standby only blacks the picture, so the music goes on. On a board with one HDMI port, the row only says what is on it. |
+| Progress bar | How the progress bar looks for music from the Lyrion library, on the screen and on phones: **Solid shape** or **Separate bars** show how loud the song is from start to end; **Plain bar** does not. Shown while the Lyrion client is on. |
 | Text size | How large the writing on the player's screen is: 90 % to 130 %, 100 % as it comes. The screen changes at once; Home's tiles grow with larger text. Pictures, buttons and the layout keep their size, so long titles are cut short sooner at large sizes. A phone keeps its own size. |
 | Theme | How the player looks: Deep Teal, as it comes, or one of five others - Bauhaus and Sage (light), Velvet, Ink and Gauge (dark). A theme changes the colours, the corners and the typeface of figures and labels; nothing moves or changes size. It applies at once, on the player's screen and on every phone showing this player; each player has its own. The idle screen keeps its own look, white over its picture, as do the visualiser's skins and the boot screen. |
 | Screen rotation | For a screen mounted the other way up. |

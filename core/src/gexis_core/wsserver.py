@@ -229,6 +229,7 @@ class StateServer:
         store_view=None,
         store_add=None,
         store_remove=None,
+        waveforms=None,
     ) -> None:
         """`activate(renderer_id) -> bool` and `set_volume(percent) -> bool`
         are injected by `__main__.py` (ADR-0028's command surface). Both are
@@ -282,6 +283,8 @@ class StateServer:
         self._room = room
         #: ADR-0166: multiroom (`multiroom.Multiroom`).
         self._multiroom = multiroom
+        #: ADR-0201: `Waveforms`.
+        self._waveforms = waveforms
         #: ADR-0136: the other players on the network, for the phone's switcher.
         #: This core, as the others see it in its status: a player whose mDNS
         #: name was changed by a conflict (`guestpi-2.local`, 2026-10-12) is
@@ -1685,6 +1688,21 @@ class StateServer:
             if len(rows) == POPULAR_ROWS:
                 break
         return rows
+
+    async def _handle_waveform(self, request: web.Request) -> web.Response:
+        """**The playing track's waveform** (ADR-0201), a member's from its
+        leader. `/state` says when there is one."""
+        state = self._store.state
+        key = (state.waveform or {}).get("key")
+        body = None
+        if key is not None and self._store.mirrored:
+            body = await self._multiroom.leader_waveform() if self._multiroom is not None else None
+        elif key is not None and self._waveforms is not None:
+            values = self._waveforms.values(key)
+            body = {"key": key, "values": values} if values is not None else None
+        if body is None:
+            return web.json_response({"error": "no waveform for what is playing"}, status=404)
+        return web.json_response({"key": body["key"], "values": body["values"]})
 
     async def _handle_enrichment(self, request: web.Request) -> web.Response:
         """What is known about what is playing, beyond what the renderer said
@@ -4357,6 +4375,7 @@ class StateServer:
         app.router.add_get("/library/artist-photos", self._handle_artist_photos)
         app.router.add_get("/library/artist-info", self._handle_artist_info)
         app.router.add_get("/enrichment", self._handle_enrichment)
+        app.router.add_get("/waveform", self._handle_waveform)
         app.router.add_post("/library/action", self._handle_library_action)
         app.router.add_get("/library/{what}", self._handle_library)
         app.router.add_get("/library/{what}/{id}", self._handle_library)

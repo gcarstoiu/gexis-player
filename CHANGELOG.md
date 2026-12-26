@@ -6,6 +6,19 @@
 Every release of Gexis Player and its notes, newest first. The player
 shows the last 10 under Settings → System → Change logs.
 
+## 1.24.0 — 26 December 2026
+
+### New
+
+- For music from the Lyrion library, the progress bar shows how loud the song is from start to end, on the player's screen and on the phone.
+- Progress bar in Settings, Display, chooses a solid shape, separate bars or the plain bar.
+- The progress bar on the phone's remote moves through the song with a tap or a drag.
+
+### Fixed
+
+- The progress bar ran slightly behind the music.
+- The phone's remote fits on one screen without scrolling on most phones.
+
 ## 1.23.3 — 25 December 2026
 
 ### New
