@@ -15270,6 +15270,13 @@
                 "description": "Which waveform: it changes with the song."
               }
             }
+          },
+          "position_age": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "How many seconds ago metadata.position was so, when this message was sent. The position is told only when something changes, so while the track plays it is now at position + position_age. Null when nothing plays or there is no position."
           }
         }
       },

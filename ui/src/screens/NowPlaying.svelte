@@ -1851,7 +1851,7 @@
     border-radius: var(--r-pill);
     background: var(--src-accent);
     transform: translateX(calc(var(--pos, 0%) - 100%));
-    transition: transform 400ms linear;
+    transition: transform 500ms linear;
     will-change: transform;
   }
   .progress__fill.is-held { transition: none; }

@@ -89,6 +89,20 @@ it is with George.
   fit at 640 to 923 px, alone, grouped, trackpad and D-pad. Not on a player
   yet; the animation waits for George.
 
+## Amended 2026-12-26: the bar with the sound
+
+George found the waveform behind the sound. Measured in a browser on a mocked
+player: 0.65-0.80 s. The bars took a new place every 500 ms and glided to it
+for 400 ms, and a page counted from when it drew, not from when the position
+was told; one opened later in a song began at the last position told.
+
+- The bars glide for the whole 500 ms to where the song will be then.
+- `/state` has `position_age`, how old `metadata.position` is; the pages
+  count from there, and a group's member keeps its leader's.
+
+After: within 0.15 s on the panel, the bar and the phone's page, also when
+opened later. Not measured yet: Lyrion's own position against what is heard.
+
 ## Open
 
 - **Not tried against a Lyrion server.** The download, its Range requests and

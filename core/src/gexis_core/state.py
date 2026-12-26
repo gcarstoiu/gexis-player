@@ -35,6 +35,7 @@ class StateStore:
         capabilities: Mapping[str, Capabilities],
         *,
         sources: tuple[dict, ...] = (),
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         """`capabilities` is the single source of truth for which
         renderers exist (Phase 3 criterion 2) - one dict, not a separate
@@ -43,6 +44,7 @@ class StateStore:
         configuration, so this is captured once here rather than re-read
         per broadcast.
         """
+        self._clock = clock
         self._capabilities = dict(capabilities)
         #: **ADR-0086.** How each source presents itself - name, accent,
         #: status line, mark - read from the manifests at startup. Beside
@@ -53,6 +55,9 @@ class StateStore:
         self._sources = tuple(sources)
         self._available: dict[str, bool] = {rid: False for rid in capabilities}
         self._metadata: dict[str, TrackMetadata] = {}
+        #: When each renderer's position was told (monotonic), and the
+        #: leader's under None: `position_age` in `/state`.
+        self._positions: dict[str | None, tuple[tuple, float]] = {}
         self._queues: dict[str, object] = {}
         self._active: str | None = None
         self._handoff: Handoff | None = None
@@ -117,6 +122,18 @@ class StateStore:
         the same track" and nothing that ticks while it plays."""
         return (metadata.artist or "", metadata.album or "", metadata.title or "")
 
+    def _position_told(self, whose: str | None, metadata: TrackMetadata, age: float = 0.0) -> None:
+        """A position counts from when it was told: the same one sent again
+        with a cover added keeps its time."""
+        told = (self._track_of(metadata), metadata.duration, metadata.position, metadata.transport)
+        if whose not in self._positions or self._positions[whose][0] != told:
+            self._positions[whose] = (told, self._clock() - age)
+
+    def _position_age(self, whose: str | None, metadata: TrackMetadata) -> float | None:
+        if metadata.position is None or metadata.transport != "playing" or whose not in self._positions:
+            return None
+        return round(max(0.0, self._clock() - self._positions[whose][1]), 3)
+
     @property
     def state(self) -> PlaybackState:
         own = self.own()
@@ -171,6 +188,7 @@ class StateStore:
             group=self._group,
             radio=self._radio,
             waveform=waveform,
+            position_age=self._position_age(self._active, metadata) if self._active else None,
         )
 
     def _mirrored(self, own: PlaybackState) -> PlaybackState:
@@ -180,6 +198,7 @@ class StateStore:
         state."""
         active, metadata, capabilities, source, queue, radio, waveform = self._mirror
         mine = replace(own, active=active, metadata=metadata, queue=queue, waveform=waveform,
+                       position_age=self._position_age(None, metadata),
                        capabilities={**self._capabilities, active: capabilities})
         if source and not any(s.get("id") == active for s in self._sources):
             mine = replace(mine, sources=(*self._sources, dict(source)))
@@ -197,12 +216,15 @@ class StateStore:
             led["station"] = {**station, "favourite": bool(self.is_favourite and self.is_favourite(station.get("id")))}
         return led
 
-    def set_mirror(self, mirror: tuple | None) -> None:
+    def set_mirror(self, mirror: tuple | None, position_age: float = 0.0) -> None:
         """ADR-0166 D5: `(active, metadata, capabilities, source, queue,
         radio, waveform)` of the leader's playback, shown while this player has nothing of its
-        own active; None to show this player's own again."""
+        own active; None to show this player's own again. `position_age`: how
+        old the leader said its position was."""
         if mirror == self._mirror:
             return
+        if mirror is not None:
+            self._position_told(None, mirror[1], position_age)
         self._mirror = mirror
         if self._active is None:
             self._notify()
@@ -262,6 +284,7 @@ class StateStore:
             return
         self._available.pop(renderer_id, None)
         self._metadata.pop(renderer_id, None)
+        self._positions.pop(renderer_id, None)
         self._queues.pop(renderer_id, None)
         logger.info("state: %s no longer has a slot", renderer_id)
         self._notify()
@@ -340,6 +363,7 @@ class StateStore:
         if self._metadata.get(renderer_id) == metadata:
             return
         self._metadata[renderer_id] = metadata
+        self._position_told(renderer_id, metadata)
         if renderer_id == self._active:
             self._notify()
 

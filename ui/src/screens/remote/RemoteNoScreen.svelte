@@ -77,9 +77,9 @@
                  accent="var(--accent-lms)" ground="var(--c-ink-26)" />
       {:else}
         <span class="seek__track" class:is-live={hasTrack && !head.hasPosition}>
-          {#if hasTrack && head.hasPosition}<span class="seek__fill" style:width={`${bar.percent}%`}></span>{/if}
+          {#if hasTrack && head.hasPosition}<span class="seek__fill" class:is-held={bar.held} style:width={`${bar.percent}%`}></span>{/if}
         </span>
-        {#if canSeek}<span class="seek__knob" style:left={`${bar.percent}%`}></span>{/if}
+        {#if canSeek}<span class="seek__knob" class:is-held={bar.held} style:left={`${bar.percent}%`}></span>{/if}
       {/if}
     </div>
     <div class="times">
@@ -245,6 +245,7 @@
     bottom: 0;
     background: var(--accent-lms);
     display: block;
+    transition: width 500ms linear;
   }
   .seek__knob {
     position: absolute;
@@ -257,7 +258,9 @@
     box-shadow: 0 1px 4px var(--c-black-40);
     display: block;
     pointer-events: none;
+    transition: left 500ms linear;
   }
+  .is-held { transition: none; }
   .times {
     flex-shrink: 0;
     display: flex;

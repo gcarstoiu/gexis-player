@@ -98,7 +98,7 @@
     position: absolute;
     inset: 0;
     display: block;
-    transition: transform 400ms linear;
+    transition: transform 500ms linear;
     will-change: transform;
   }
   .played {

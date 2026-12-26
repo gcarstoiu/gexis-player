@@ -221,7 +221,7 @@
     background: var(--src-accent);
     opacity: 0.8;
     transform: translateY(calc(100% - var(--pos, 0%)));
-    transition: transform 400ms linear;
+    transition: transform 500ms linear;
     will-change: transform;
   }
 

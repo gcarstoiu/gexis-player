@@ -65,7 +65,7 @@
                  accent="var(--accent-lms)" />
       {:else}
         <div class="bar" class:is-live={hasTrack && !head.hasPosition}>
-          {#if hasTrack && head.hasPosition}<div class="bar__fill" style:width={`${seek.percent}%`}></div>{/if}
+          {#if hasTrack && head.hasPosition}<div class="bar__fill" class:is-held={seek.held} style:width={`${seek.percent}%`}></div>{/if}
         </div>
       {/if}
     {/snippet}
@@ -202,7 +202,9 @@
     top: 0;
     bottom: 0;
     background: var(--accent-lms);
+    transition: width 500ms linear;
   }
+  .bar__fill.is-held { transition: none; }
   .times {
     display: flex;
     justify-content: space-between;

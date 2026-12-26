@@ -833,7 +833,9 @@ class Multiroom:
             self._store.set_mirror(None)
             return
         host, port = self._address(leader)
-        self._store.set_mirror(mirror_of(state, f"http://{host}:{port}/"))
+        age = state.get("position_age")
+        self._store.set_mirror(mirror_of(state, f"http://{host}:{port}/"),
+                               position_age=age if isinstance(age, (int, float)) and age > 0 else 0.0)
 
     async def leader_waveform(self) -> dict | None:
         """ADR-0201: the leader's `/waveform`, for a member's screens; None
