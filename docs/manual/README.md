@@ -809,8 +809,9 @@ for each player's own level.
 For a player with a screen, the remote has, from the top:
 
 - **what is playing**: the cover, the track and the artist, beside them
-  previous, play or pause and next, and under them how far into the track it
-  is. Shuffle and repeat are on the player's own screen.
+  previous, play or pause and next, and under them the progress bar: tap or
+  drag it to move through the track, as on the screen (section 2). Shuffle
+  and repeat are on the player's own screen.
 - **the touch area**, which drives the player's screen from across the room.
   Its corners are **Home**, **Lyrics**, **Back** and **Meters** (the
   visualiser); the one the screen shows is lit. The switch at its top
@@ -856,8 +857,8 @@ on the screen.
 ![Phone: the remote for a player without a screen](images/phone-remote-noscreen.webp)
 
 For a player without a screen there is nothing to drive, so the remote has
-a large cover, the track, a bar to move through it (drag or tap; with Lyrion
-and Spotify), larger controls and the volume.
+a large cover, the track, a bar to move through it (drag or tap; with Lyrion,
+Spotify and Roon), larger controls and the volume.
 
 ### The equaliser
 
