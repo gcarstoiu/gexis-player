@@ -49,7 +49,10 @@ on the phone. Picture kit: `~/projects/scratch/seek-ui/man.sh`.
 **Phase 43, the song's waveform as the progress bar** (`ph-waveform` in
 `~/projects/gexis-player-waveform`, ADR-0201): core and screens built, both
 looks by the setting *Progress bar*, the phone's remote on one screen from
-640 px. **Preview 1.23.3+git5 (92ee1c64) on sofapi since 2026-12-25 23:14**,
+640 px. **Preview 1.23.3+git6 (b3ef9efb) on sofapi since 2026-12-26 17:31**
+(the bar was 0.7 s behind the sound, now within 0.15 s on a mocked player,
+and `/state` has `position_age`; still to compare on sofapi while it plays:
+Lyrion's own position, `scratch/waveform/lag.py`),
 core and kiosk restarted. Next: George plays from Lyrion there; read the
 core's `waveform: made in` lines against the targets in
 `docs/DEVELOPMENT.md`; measure while playing, hi-res included. The animation
