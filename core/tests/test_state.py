@@ -469,3 +469,31 @@ def test_a_subscriber_that_fails_does_not_stop_the_others(caplog):
     store.set_volume_raw(100)
     assert [s.active for s in seen] == ["lms", "lms"] and seen[-1].volume.raw == 100
     assert len([r for r in caplog.records if r.name == "gexis_core.state"]) == 1
+
+
+def test_a_page_opened_later_is_told_how_old_the_position_is():
+    now = [100.0]
+    store = StateStore({"lms": Capabilities.from_json({})}, clock=lambda: now[0])
+    age = lambda: store.state.to_json()["position_age"]
+    assert age() is None
+    song = TrackMetadata(title="t", position=1.5, duration=200.0, transport="playing")
+    store.set_metadata("lms", song)
+    store.set_active("lms")
+    now[0] = 160.0
+    assert age() == 60.0
+    # A cover found meanwhile is not a new position; the next one told is.
+    store.set_metadata("lms", replace(song, artwork="http://x/c.jpg"))
+    assert age() == 60.0
+    store.set_metadata("lms", replace(song, position=61.4))
+    assert age() == 0.0
+    store.set_metadata("lms", replace(song, position=61.4, transport="paused"))
+    assert age() is None
+
+
+def test_a_members_position_is_as_old_as_the_leader_says():
+    now = [100.0]
+    store = StateStore({"lms": Capabilities.from_json({})}, clock=lambda: now[0])
+    song = TrackMetadata(title="t", position=1.5, duration=200.0, transport="playing")
+    store.set_mirror(("lms", song, Capabilities.from_json({}), None, None, None, None), position_age=30.0)
+    now[0] = 105.0
+    assert store.state.to_json()["position_age"] == 35.0

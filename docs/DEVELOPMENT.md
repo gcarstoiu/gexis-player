@@ -4802,6 +4802,72 @@ notes approved by George).
 4. The manual, FAQ, technical guide and the API's documents updated.
 
 
+### Phase 43 — The song's waveform as the progress bar
+
+**ID:** `ph-waveform` · added 2026-12-25 as 43 (George).
+
+**Added and started 2026-12-25** (George), after seeing Plexamp's: Now
+Playing's progress bar drawn as the song's loudness from start to end, for
+music from Lyrion's library, over the seeking of ADR-0200.
+
+First step (2026-12-25): what exists and what it costs, then the outcomes
+with George, then an ADR. Found so far:
+- **The player can work it out itself.** On sofapi (Pi 4, nothing playing),
+  one core at nice 19, made-up audio of 240 s: a 44.1 kHz FLAC took 0.8 s, a
+  320 kb/s MP3 1.0 s, a 96 kHz 24-bit FLAC 1.7 s, 25 MB of memory, through
+  libsndfile, which the image carries. AAC through Lyrion's `faad` 1.6 s for
+  the decoding alone. Not measured: while playing, DSD, the file read from a
+  Lyrion on another machine.
+- **A Lyrion plugin does it already**: `nas963/lyrion-waveform` (GPL-2.0,
+  first published 2026-11-27, read at 0.6.12): 400 peak and RMS values a
+  track, the playing and the next track first, the library in the
+  background, answered over Lyrion's JSON-RPC (`waveform get`). It needs
+  installing on the server, and does not run on Windows. Not tried.
+- **Curator** decodes each track for its sound analysis and keeps no loudness
+  over time.
+- **Plex** answers `/library/streams/<id>/levels` (Finding 153: 10 of 10).
+- **Lyrion serves the file itself** at `/music/<id>/download`, and converts it
+  when the address names a format (`download.<ext>`): read in 9.1.1's source
+  (`Slim/Web/HTTP.pm`), not tried. Range requests are supported there too.
+- **`mpv`, on the image for radio, decodes it straight from the network** to
+  11 kHz mono with nothing written to the card (sofapi, nice 19, made-up
+  240 s songs from a server on the player itself): FLAC 1.8 s, MP3 2.0 s,
+  AAC 1.8 s, Apple Lossless 2.3 s, 96 kHz 24-bit FLAC 2.9 s; 2.5 to 4.7 s of
+  one core, 70 MB while it runs. An M4A with its index at the end needs Range
+  requests: it failed from a server without them and played from the disk.
+  Preferred to libsndfile: every format, and a damaged file cannot take the
+  core down.
+
+**Outcomes, from George's answers (2026-12-25):**
+1. For music from Lyrion's library, the progress bar is the song's waveform:
+   on Now Playing (normal screens and bars), the phone's remote and its page
+   without a screen, and later the Home Assistant card, in the integration's
+   own release. Other sources keep the plain bar.
+2. A tap or a drag on it moves through the song everywhere it shows; the
+   phone's remote, whose line takes no touch today, gains that.
+3. A song without a waveform yet starts with the plain bar, which works at
+   once and grows into the waveform when it is ready.
+4. Each song fills the height: its loudest moment reaches the top.
+5. One setting for the player's screen and the phone together: a solid shape
+   (the default), separate bars, or the plain bar.
+6. **The phone's remote fits one screen without scrolling**, on a Pixel 10
+   above all. Measured in the mocked page at 412 px wide: today it fits from
+   about 735 px of height, with the waveform's 44 px from about 770 (the touch
+   area's floor is 312 px), without the grouped mark. To be made to fit from
+   640 px, grouped and with the D-pad too.
+
+**Confirmed by George the same day:** on a home network a 4-minute CD-quality song
+shows its waveform within 5 s of its first start, the next song in the queue
+at once, a song played before at once also after a restart; preparing it
+never interrupts the music.
+
+**Plan:** mock-ups; ADR-0201; the core (the file from Lyrion, the values
+worked out at the lowest priority, the next song ahead, kept on the player,
+handed to every screen); the screens; measured on sofapi while playing,
+hi-res included; George's test and the release; the Home Assistant card.
+The Lyrion plugin is not needed; its values could be used later where it is
+installed.
+
 ### Parked
 
 Phases taken out of the order. Each keeps its ID and its record; picked up

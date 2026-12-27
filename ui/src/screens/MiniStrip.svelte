@@ -172,7 +172,7 @@
     background: var(--src-accent);
     opacity: 0.6;
     transform: translateX(calc(var(--pos, 0%) - 100%));
-    transition: transform 400ms linear;
+    transition: transform 500ms linear;
     will-change: transform;
   }
   .is-hidden {

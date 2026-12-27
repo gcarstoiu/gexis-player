@@ -40,22 +40,23 @@ by 2026-12-23 08:07; George's Spotify test is the check by ear.
 Draft plan and evidence: `~/projects/scratch/ph43-voice/PLAN.md`. Library
 search and play in Home Assistant would reverse part of ADR-0160 D3.
 
-**In hand: seeking on Now Playing and the icons** (2026-12-25, ADR-0200 on
-branch `seek-and-icons`, worktree `~/projects/gexis-fix-seek`): a tap or drag
-on the progress bar seeks; Home is the house everywhere, Home Assistant the
-light bulb. Preview 1.23.2+git7 on sofapi since 21:06, core and kiosk
-restarted; checked from mocked data, not yet with music. Next: George's test;
-a second preview, 1.23.2+git9 (90289450), has Settings as the gear (his answer);
-then `next` and a release. After: the integration's idle switch uses a moon,
-Standby's symbol on the phone.
+**1.23.3** (Testing 2026-12-25, serial 88; notes approved by George): seeking
+on Now Playing and the icons (ADR-0200). Tag on 78360f3f, release run
+51846098929; PR #132 merged by George the same day, its branches and worktree
+removed. No player is on 1.23.3 itself. After: the integration's idle switch uses a moon, Standby's symbol
+on the phone. Picture kit: `~/projects/scratch/seek-ui/man.sh`.
 
-**Asked for after this: a waveform as the progress bar** (George, 2026-12-25)
-for Lyrion's own library, as Plexamp's. Nothing built or measured. Curator's
-analysis decodes each track but keeps only tempo, key, moods and styles
-(its decision 0047), so it would need a new output; the other way is the
-player working it out itself, which George wants checked once the current
-work is done. Start from the Lyrion plugin `nas963/lyrion-waveform`
-(waveforms of local tracks, computed in the background; found, not read).
+**Phase 43, the song's waveform as the progress bar** (`ph-waveform` in
+`~/projects/gexis-player-waveform`, ADR-0201): core and screens built, both
+looks by the setting *Progress bar*, the phone's remote on one screen from
+640 px. **Preview 1.23.3+git6 (b3ef9efb) on sofapi since 2026-12-26 17:31**
+(the bar was 0.7 s behind the sound, now within 0.15 s on a mocked player,
+and `/state` has `position_age`; still to compare on sofapi while it plays:
+Lyrion's own position, `scratch/waveform/lag.py`),
+core and kiosk restarted. Next: George plays from Lyrion there; read the
+core's `waveform: made in` lines against the targets in
+`docs/DEVELOPMENT.md`; measure while playing, hi-res included. The animation
+waits for his word. Kits: `~/projects/scratch/seek-ui/wave.sh`, `fit2.sh`.
 
 **Voice, 2026-12-23:** pause, resume and volume work typed in Assist (George);
 he has installed Whisper. The phase's scope still waits for his word.
