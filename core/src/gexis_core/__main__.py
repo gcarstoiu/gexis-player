@@ -92,6 +92,7 @@ from gexis_core.dashboard import Dashboard, DashboardSchedule, explain as explai
 from gexis_core.ha_page import PRELOAD_PATH as PAGE_PRELOAD_PATH, Page as HaPage, read_heat
 from gexis_core.panel_input import PanelInput
 from gexis_core import standby as standby_module
+from gexis_core import waveform as waveform_module
 from gexis_core.standby import Schedule, Standby
 from gexis_core.settings import SettingsStore
 # ADR-0127's `output_mode` row and ADR-0124's remembered software level, kept
@@ -3419,6 +3420,8 @@ async def main() -> None:
                "pointer_style": None, "listenbrainz_token": None,
                # Text size: read by the panel as it draws (George, 2026-10-14).
                "text_size": None,
+               # ADR-0201: read as a song starts, and by the screens.
+               "progress_bar": lambda _value: waveforms.refresh(state_store.own()),
                # ADR-0171: the theme, read by the panel and phones as they draw.
                "theme": None,
                # ADR-0158 D5: the DSI panel's backlight, at once.
@@ -4789,6 +4792,17 @@ async def main() -> None:
 
     state_store.subscribe(warm_enrichment)
 
+    # ADR-0201: the playing song's waveform, and the next one's, for the
+    # progress bar. This player's own playback only: a member's is its leader's.
+    waveforms = waveform_module.Waveforms(
+        rpc=library.rpc, base_url=lambda: library.base_url,
+        current=lambda: lms.current_track_id,
+        publish=lambda metadata, key: state_store.set_waveform("lms", metadata, key),
+        enabled=lambda: settings.value("progress_bar") != "Plain bar",
+    )
+    state_store.subscribe(lambda _state: waveforms.follow(state_store.own()))
+    asyncio.ensure_future(waveforms.run())
+
     async def _check_lms_volume_control() -> None:
         """**Say so when LMS's player is on fixed volume** (Phase 9 criterion
         4, from the handoff's issues list).
@@ -5544,6 +5558,7 @@ async def main() -> None:
         library=library,
         artistinfo=artistinfo,
         enrichment=enrichment,
+        waveforms=waveforms,
         # ADR-0059: where the artwork sweep leaves what it found.
         notes=enrichment_cache,
         # ADR-0038 §8: the one SlimBrowse subtree, browsed by handles the

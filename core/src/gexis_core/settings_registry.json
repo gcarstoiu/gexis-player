@@ -669,6 +669,23 @@
         "default": "Deep Teal"
       },
       {
+        "key": "progress_bar",
+        "type": "choice",
+        "label": "Progress bar",
+        "marks": "N",
+        "note": "How the progress bar looks for music from the Lyrion library, on the screen and on phones. The solid shape and the separate bars show how loud the song is from start to end. Other sources have the plain bar.",
+        "options": [
+          "Solid shape",
+          "Separate bars",
+          "Plain bar"
+        ],
+        "default": "Solid shape",
+        "onlyWhen": [
+          "lms_enabled",
+          true
+        ]
+      },
+      {
         "key": "brightness",
         "type": "number",
         "label": "Screen brightness",

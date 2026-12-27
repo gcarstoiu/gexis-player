@@ -290,12 +290,14 @@
 
 <style>
   /* C10: the drawing's height and more; shorter, down to where the D-pad
-     still clears the pad switch, before the page scrolls. */
+     still clears the pad switch, before the page scrolls. Lower than the
+     drawing's 312 the D-pad steps down in size (ADR-0201). */
   .area {
     flex: 1 1 0;
-    min-height: 312px;
+    min-height: 226px;
     margin-top: 12px;
     display: flex;
+    container-type: size;
   }
   .pad {
     position: relative;
@@ -330,6 +332,16 @@
     border: 1px solid var(--remote-touch-line);
     box-sizing: border-box;
     flex-shrink: 0;
+  }
+  @container (max-height: 311px) {
+    .dpad-wrap {
+      align-items: flex-end;
+      padding: 0 0 8px;
+    }
+    .dpad {
+      width: clamp(156px, calc(100cqh - 70px), 216px);
+      height: clamp(156px, calc(100cqh - 70px), 216px);
+    }
   }
   .arrow {
     position: absolute;

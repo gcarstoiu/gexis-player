@@ -113,7 +113,7 @@ export function seekBar(head, can, read) {
       clearTimeout(giveUp);
       clearTimeout(steps);
       wanted = null;
-      held = clamp((held ?? head.percent / 100) + (event.detail.step * STEP_S) / duration());
+      held = clamp((held ?? head.elapsed / duration()) + (event.detail.step * STEP_S) / duration());
       steps = setTimeout(() => {
         steps = null;
         send();

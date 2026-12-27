@@ -716,6 +716,34 @@ Related modules:
   the same artist - every other folder goes, all of them for another server.
   A fetch under way when the ids change hands keeps nothing.
 
+## The waveform (ADR-0201)
+
+`waveform.py` works out how loud a song of Lyrion's library is from start to
+end, for the progress bar. `Waveforms.follow` subscribes to the store with
+this player's own state and keeps two tracks: the one playing
+(`LmsAdapter.current_track_id`) and the next in the queue. One worker
+(`run`) takes the first of them without an answer:
+
+1. `songinfo` for the file's address, change time, size and length. Only a
+   `file://` address goes on; `#start-end` is a cue sheet's track.
+2. `Store` (`waveforms.db`) by a hash of the first three: a song played
+   before is ready at once.
+3. Else `mpv` reads `<Lyrion>/music/<id>/download` and writes 11,025 Hz mono
+   samples to a pipe, at nice 19 and as `gexis-radio` - mpv opens the pipe by
+   name, so the pipe is made that account's. `Loudness` keeps one number for
+   each 23 ms and makes 400 values of them, 0 to 100.
+
+The next song waits 5 s, the playing one 0.5 s; a song that is neither any
+more has its mpv stopped. A song that fails twice, or decodes short of its
+length, has no waveform until the core restarts. Nothing here reaches
+playback.
+
+`StateStore.set_waveform` publishes the key with the track it belongs to, as
+a found cover is: `/state`'s `waveform` is null the moment the track changes.
+On a group's member the key comes with the leader's state (`mirror_of`) and
+`/waveform` fetches the values from the leader
+(`Multiroom.leader_waveform`). *Progress bar* on *Plain bar* stops the work.
+
 ## Plugins
 
 A plugin is a separate process speaking a line protocol to the core
@@ -943,6 +971,7 @@ connection and at each change; ADR-0137).
 | `/etc/gexis/settings-seed.json` | Flash-time settings seed |
 | `/var/lib/gexis-core/settings.db` | User settings (SQLite) |
 | `/var/lib/gexis-core/enrichment.db` | Enrichment cache and notes (SQLite) |
+| `/var/lib/gexis-core/waveforms.db` | The songs' waveforms (SQLite, at most 50,000; ADR-0201) |
 | `/var/cache/gexis-core/fanart/` | The visualiser's artist photos |
 | `/var/cache/gexis-core/radio/`, `/var/cache/gexis-core/radio-logos/` | Internet radio's directory lists (a day) and station logos (30 days) |
 | `/var/local/www/currentsong.txt` | moOde-compatible metadata file |
