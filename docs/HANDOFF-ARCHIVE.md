@@ -34,6 +34,50 @@ If you are reading this to answer "has this been tried before", search here
 first and then `docs/findings/`.
 
 
+## Moved 2026-12-27, after 1.24.0
+
+**1.23.2** (Testing 2026-12-23: serial 87, read back from `gh release
+download channels` with a good signature; notes approved by George
+2026-12-23): `fix-eq-reconnect` (ADR-0162 amended 2026-12-22) - on sofapi,
+Spotify through Soloist showed as playing with nothing heard (George,
+2026-12-22) after a CamillaDSP restarted with the core running. The client
+now sends a failed command once more on a new connection, and the check
+every 2 s makes a failed start again. Release run 51266849201, the tag on
+the notes commit; core suite 4042 passed on `next` after the merge.
+**PR #131** merged by George 2026-12-23 (Vite 8.3.7 with it); `main`
+merged into `docs` and `next`, `fix-eq-reconnect` and `fix-vite` and their
+worktrees removed. No player is on 1.23.2 yet; of the system's packages only
+Chromium changed since 1.23.1 (156.0.8078.159). **Not yet heard:** the preview is on sofapi,
+CamillaDSP restarted alone there 2026-12-22 22:14, and nothing had played
+by 2026-12-23 08:07; George's Spotify test is the check by ear.
+
+**1.23.3** (Testing 2026-12-25, serial 88; notes approved by George): seeking
+on Now Playing and the icons (ADR-0200). Tag on 78360f3f, release run
+51846098929; PR #132 merged by George the same day, its branches and worktree
+removed. No player is on 1.23.3 itself. After: the integration's idle switch uses a moon, Standby's symbol
+on the phone. Picture kit: `~/projects/scratch/seek-ui/man.sh`.
+
+**1.23.2's Spotify check:** the first sound on sofapi after the equaliser's
+restart was Spotify (2026-12-23 16:10); the equaliser took the stream at the
+first attempt, by the log. Whether it was heard: George's.
+
+**The feature-request review** (2026-12-03) is done: every decision in
+`~/projects/scratch/room-research/feature-review-decisions.md`, the ideas
+on the wiki Roadmap (Should and Could), FAQ answers added. Left: Music
+Assistant over AirPlay (blocked: R2D2 lets only SSH in), Lyrion add-on
+trials (George's OK at the time), George's hardware checks (a WPA3-only
+router, a USB SSD).
+
+**Routine clean-up** (`docs/ROUTINE-CLEANUP.md`, George 2026-10-12): after
+every merged release PR, otherwise weekly on Sunday evening. **Last run:
+2026-12-23, after 1.23.2's PR #131**: `fix-eq-reconnect`, `fix-vite` and
+their worktrees removed, on GitHub too; 1.23.1's and Vite's blocks here moved
+to the archive; the preview downloads of 2026-12-22 removed. Nothing in
+`image/deploy/` or `packaging/out/`; two dangling Docker images left (used by
+stopped containers, or another project's); the ADR indexes complete (192);
+nothing to replace in tracked files. Kept: `ph-eq-balance` and its worktree
+until Phase 42 closes.
+
 ## Dated session logs, Phases 2a-2d (2026-09-06 to 2026-09-12)
 
 ### Hardware session, 2026-09-06: reflashed with the Phase 2b build

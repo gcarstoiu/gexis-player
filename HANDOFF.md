@@ -20,51 +20,28 @@ and the ideas as Must / Should / Could. It follows `docs/DEVELOPMENT.md`'s
 phases; change it when a phase opens, closes or moves, and show George first. History: `docs/HANDOFF-ARCHIVE.md`
 (search it; never read it whole).
 
-**1.23.2** (Testing 2026-12-23: serial 87, read back from `gh release
-download channels` with a good signature; notes approved by George
-2026-12-23): `fix-eq-reconnect` (ADR-0162 amended 2026-12-22) - on sofapi,
-Spotify through Soloist showed as playing with nothing heard (George,
-2026-12-22) after a CamillaDSP restarted with the core running. The client
-now sends a failed command once more on a new connection, and the check
-every 2 s makes a failed start again. Release run 51266849201, the tag on
-the notes commit; core suite 4042 passed on `next` after the merge.
-**PR #131** merged by George 2026-12-23 (Vite 8.3.7 with it); `main`
-merged into `docs` and `next`, `fix-eq-reconnect` and `fix-vite` and their
-worktrees removed. No player is on 1.23.2 yet; of the system's packages only
-Chromium changed since 1.23.1 (156.0.8078.159). **Not yet heard:** the preview is on sofapi,
-CamillaDSP restarted alone there 2026-12-22 22:14, and nothing had played
-by 2026-12-23 08:07; George's Spotify test is the check by ear.
-
-**Next, proposed: voice control through Home Assistant** (George,
-2026-12-23: the next step; its scope not yet approved, no phase number).
-Draft plan and evidence: `~/projects/scratch/ph43-voice/PLAN.md`. Library
-search and play in Home Assistant would reverse part of ADR-0160 D3.
-
-**1.23.3** (Testing 2026-12-25, serial 88; notes approved by George): seeking
-on Now Playing and the icons (ADR-0200). Tag on 78360f3f, release run
-51846098929; PR #132 merged by George the same day, its branches and worktree
-removed. No player is on 1.23.3 itself. After: the integration's idle switch uses a moon, Standby's symbol
-on the phone. Picture kit: `~/projects/scratch/seek-ui/man.sh`.
-
 **Testing: 1.24.0** (2026-12-26: serial 89, read back from `gh release
 download channels` with a good signature; notes approved by George the same
-day): Phase 43, the song's waveform as the progress bar (`ph-waveform` in
-`~/projects/gexis-player-waveform`, ADR-0201), George happy with the preview,
-its animation included. Tag on 18cd8227, release run 52014899923. **Its PR
-waits for George's merge**; then the post-merge steps and the clean-up. No
-player is on 1.24.0; sofapi has the preview 1.23.3+git6 (b3ef9efb).
+day): Phase 43, the song's waveform as the progress bar (ADR-0201), George happy with the preview,
+its animation included. Tag on 18cd8227, release run 52014899923. PR #133
+merged by George 2026-12-27; branch and worktree removed. No player is on
+1.24.0; sofapi has the preview 1.23.3+git6 (b3ef9efb).
 **Open before Stable:** on sofapi while it plays, Lyrion's own position
 against the bar (`scratch/waveform/lag.py`), hi-res, DSD, very long songs,
 cue sheets; the first waveform within 5 s (four real songs: 2.8, 4.2, 4.4,
 5.2 s). Later: the Home Assistant card, in the integration's own release.
 Kits: `~/projects/scratch/seek-ui/wave.sh`, `fit2.sh`, `man43.sh` (pictures).
 
+**Next, proposed: voice control through Home Assistant** (George,
+2026-12-23: the next step; its scope not yet approved, no phase number).
+Draft plan and evidence: `~/projects/scratch/ph43-voice/PLAN.md`. Library
+search and play in Home Assistant would reverse part of ADR-0160 D3.
+
+**Owed by George from 1.23.2:** whether Spotify's first sound on sofapi,
+2026-12-23 16:10, was heard (the log says the equaliser took it).
+
 **Voice, 2026-12-23:** pause, resume and volume work typed in Assist (George);
 he has installed Whisper. The phase's scope still waits for his word.
-
-**1.23.2's Spotify check:** the first sound on sofapi after the equaliser's
-restart was Spotify (2026-12-23 16:10); the equaliser took the stream at the
-first attempt, by the log. Whether it was heard: George's.
 
 **1.23.0** (Testing 2026-12-18, at George's word: serial 85, read back
 from `gh release download channels` with a good signature; notes approved
@@ -84,13 +61,6 @@ with a good signature; `releases/latest` is r1.22.1, its image's checksum
 file there matches and its signature is attached). It carries 1.21.0 and
 1.22.0, so Phases 40 and 41 are closed. README's *Download and install* on
 `main` names 1.22.1 since PR #128.
-
-**The feature-request review** (2026-12-03) is done: every decision in
-`~/projects/scratch/room-research/feature-review-decisions.md`, the ideas
-on the wiki Roadmap (Should and Could), FAQ answers added. Left: Music
-Assistant over AirPlay (blocked: R2D2 lets only SSH in), Lyrion add-on
-trials (George's OK at the time), George's hardware checks (a WPA3-only
-router, a USB SSD).
 
 **Phase 39, the equaliser and multiroom through the amplifiers**
 (`ph-amp-measure`, added 2026-12-06 by George): Phase 37's acceptance 5
@@ -232,19 +202,15 @@ in Claude's memory, not here) holds the open items with their detail.
 
 **Routine clean-up** (`docs/ROUTINE-CLEANUP.md`, George 2026-10-12): after
 every merged release PR, otherwise weekly on Sunday evening. **Last run:
-2026-12-23, after 1.23.2's PR #131**: `fix-eq-reconnect`, `fix-vite` and
-their worktrees removed, on GitHub too; 1.23.1's and Vite's blocks here moved
-to the archive; the preview downloads of 2026-12-22 removed. Nothing in
-`image/deploy/` or `packaging/out/`; two dangling Docker images left (used by
-stopped containers, or another project's); the ADR indexes complete (192);
-nothing to replace in tracked files. Kept: `ph-eq-balance` and its worktree
-until Phase 42 closes.
+2026-12-27, after 1.24.0's PR #133.** Kept: `ph-eq-balance` and its worktree
+until Phase 42 closes; two dangling Docker images of stopped containers or
+another project. R2D2's `/` was at 95 % (3.4 GB free), its cause not looked at.
 
 ## Phases
 
 **Now: 39**, the equaliser and multiroom through the amplifiers (above),
-George present; **42** (1.23.0) and **43**
-(1.24.0) on Testing, closing at Stable; MPD parked.
+George present; **42** (1.23.0) and **43** (1.24.0) on
+Testing, closing at Stable; MPD parked.
 Closed: 0-32, 34, 35, 37, 38, 40 and 41 - 40 and 41 on 2026-12-17 with
 1.22.1 on Stable (renumbered from 33 and 36 on 2026-12-07 so that the
 numbers follow the order; 33 and 36 left unused), 38 on 2026-12-07 (George; its later steps not at hand
