@@ -48,6 +48,7 @@ player's hands. Read from Home Assistant's documentation, not tried here.
      changing tracks does not take it down;
    - **it stays until dismissed**: the idle timeout and the takeover
      animation do not replace it;
+   - **another source taking over takes it down** (amended 2026-12-29, below);
    - **the visualiser takes over** (amended 2026-10-22, George: *"If the user
      deliberately opens the visualizer then it should take over. Also if the
      timeout triggers it."*): a show asked for, or the visualiser's own
@@ -130,3 +131,22 @@ the frame no longer allows pop-ups. Such a window opened over the player,
 with no way back by touch
 ([ADR-0178](0178-fixes-from-the-review-of-1-16-1-that-change-what-is-seen.md)
 decision 3, George).
+
+## Amended 2026-12-29: another source takes it down (George)
+
+On sofapi, Spotify took over from Lyrion while the dashboard was up, and
+the dashboard stayed. That was decision 3 as built; the idle screen has gone
+away on a takeover since 2026-09-26. George chose, of four options, that the
+dashboard does the same:
+
+- **Another source taking the device takes the dashboard down**, whether a
+  person or the schedule put it up, and the transition screen and what the
+  panel shows for the new source follow.
+- **The same source does not**: starting, pausing, changing tracks, or
+  stopping and coming back leaves it up.
+- In one of the dashboard's times it comes back as the idle screen would,
+  once nothing plays and the idle timeout has passed.
+
+Accepted with it: somebody using the dashboard loses it when another person
+starts another source. Not chosen: giving way whenever music starts, giving
+way only when the schedule put it up, and leaving it as it was.

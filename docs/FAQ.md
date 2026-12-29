@@ -507,8 +507,8 @@ comes up from the dashboard button (the bar's pull-down controls, beside the
 visualiser on Now Playing, and the phone page), from Home Assistant itself
 through the player's API, or in place of the idle screen at the times you
 set. Everything on it works by touch, the music plays on, and the tab on the
-right edge takes it away. Home Assistant has to allow it to be shown inside
-another page and let the player in; the player changes nothing there - see
+right edge takes it away, as does another source taking over. Home Assistant
+has to allow it to be shown inside another page and let the player in; the player changes nothing there - see
 the manual's *A Home Assistant dashboard*.
 
 **The panel says the dashboard can't be shown.**
