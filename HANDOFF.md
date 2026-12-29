@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-26 (on R2D2).
+Last updated: 2026-12-29 (on R2D2).
 
 ## Start here
 
@@ -24,8 +24,18 @@ phases; change it when a phase opens, closes or moves, and show George first. Hi
 download channels` with a good signature; notes approved by George the same
 day): Phase 43, the song's waveform as the progress bar (ADR-0201), George happy with the preview,
 its animation included. Tag on 18cd8227, release run 52014899923. PR #133
-merged by George 2026-12-27; branch and worktree removed. No player is on
-1.24.0; sofapi has the preview 1.23.3+git6 (b3ef9efb).
+merged by George 2026-12-27; branch and worktree removed. guestpi
+installed 1.24.0 by itself (automatic updates, 2026-12-27 03:27); sofapi has
+the preview 1.24.0+git6 (c9647845) since 2026-12-29.
+**Waiting for George's check: another source takes the Home Assistant
+dashboard down** (ADR-0156 amended 2026-12-29, his choice): branch
+`fix-dashboard-takeover`, worktree `~/projects/gexis-player-dash`, GitHub
+tests 4097 passed, preview run 52485911301. Try it: dashboard up, connect
+Spotify, it goes; pause and resume, it stays. Then merge into `next`.
+**guestpi's screen, 2026-12-27:** backlight on, no picture, while the player
+sent a live idle screen and HDMI reported the display connected. Output
+switched off and on at 15:08; whether the picture came back, and the cause,
+not known: ask George.
 **Open before Stable:** on sofapi while it plays, Lyrion's own position
 against the bar (`scratch/waveform/lag.py`), hi-res, DSD, very long songs,
 cue sheets; the first waveform within 5 s (four real songs: 2.8, 4.2, 4.4,
