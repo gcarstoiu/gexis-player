@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-29 (on R2D2).
+Last updated: 2026-12-30 (on R2D2).
 
 ## Start here
 
@@ -20,18 +20,20 @@ and the ideas as Must / Should / Could. It follows `docs/DEVELOPMENT.md`'s
 phases; change it when a phase opens, closes or moves, and show George first. History: `docs/HANDOFF-ARCHIVE.md`
 (search it; never read it whole).
 
-**Testing: 1.24.0** (2026-12-26: serial 89, read back from `gh release
+**Testing: 1.24.1** (2026-12-30: serial 90, read back with a good signature;
+notes approved by George the same day): another source taking over takes the
+Home Assistant dashboard down (ADR-0156 amended 2026-12-29). Tag on e0e29ca4,
+release run 52765306806. The release PR waits for George's merge; then
+the post-merge clean-up, with branch `fix-dashboard-takeover` and worktree
+`~/projects/gexis-player-dash`. **Not seen on a screen yet:** dashboard up,
+connect Spotify, it goes; pause and resume, it stays.
+**1.24.0** (2026-12-26: serial 89, read back from `gh release
 download channels` with a good signature; notes approved by George the same
 day): Phase 43, the song's waveform as the progress bar (ADR-0201), George happy with the preview,
 its animation included. Tag on 18cd8227, release run 52014899923. PR #133
 merged by George 2026-12-27; branch and worktree removed. guestpi
 installed 1.24.0 by itself (automatic updates, 2026-12-27 03:27); sofapi has
 the preview 1.24.0+git6 (c9647845) since 2026-12-29.
-**Waiting for George's check: another source takes the Home Assistant
-dashboard down** (ADR-0156 amended 2026-12-29, his choice): branch
-`fix-dashboard-takeover`, worktree `~/projects/gexis-player-dash`, GitHub
-tests 4097 passed, preview run 52485911301. Try it: dashboard up, connect
-Spotify, it goes; pause and resume, it stays. Then merge into `next`.
 **guestpi's screen, 2026-12-27:** backlight on, no picture, while the player
 sent a live idle screen and HDMI reported the display connected. Output
 switched off and on at 15:08; whether the picture came back, and the cause,
