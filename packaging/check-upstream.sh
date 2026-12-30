@@ -105,4 +105,9 @@ for part in shairport-sync:"Shairport Sync" nqptp:NQPTP; do
 	report "$id" "${part#*:}" "$(pin "packaging/$id/build.sh" TAG)" "$latest" "$(gh_page "mikebrady/$id" "$latest")"
 done
 
+# Glass (ADR-0195): the release's archives, its LICENSEs and the skins' check
+# are lines of packaging/inputs.tsv; moved by hand, with every skin drawn again.
+glass_latest=$(gh_latest foonerd/glass)
+report glass Glass "v$(pin packaging/glass/build.sh GLASS_VERSION)" "$glass_latest" "$(gh_page foonerd/glass "$glass_latest")"
+
 exit $status
