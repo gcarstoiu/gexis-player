@@ -6,6 +6,12 @@
 Every release of Gexis Player and its notes, newest first. The player
 shows the last 10 under Settings → System → Change logs.
 
+## 1.24.1 — 30 December 2026
+
+### Fixed
+
+- The Home Assistant dashboard now goes away when another source takes over, as the idle screen does.
+
 ## 1.24.0 — 26 December 2026
 
 ### New
