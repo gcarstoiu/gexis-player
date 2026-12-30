@@ -149,6 +149,48 @@ async def test_the_timer_s_show_takes_over_from_the_dashboard_too():
     assert screen.visible and not dashboard.shown
 
 
+def test_another_source_taking_over_takes_it_down_whoever_put_it_up():
+    """Decision 3 as amended 2026-12-29 (George)."""
+    for by in ("asked", "schedule"):
+        dashboard, told = _dashboard()
+        dashboard.source_changed("lms")
+        dashboard.show(by)
+        dashboard.source_changed("soloist")
+        assert not dashboard.shown and told == [(True, by), (False, None)]
+
+
+def test_the_same_source_stopping_and_coming_back_leaves_it_up():
+    dashboard, _ = _dashboard()
+    dashboard.source_changed("lms")
+    dashboard.show()
+    dashboard.source_changed(None)
+    assert dashboard.shown
+    dashboard.source_changed("lms")
+    assert dashboard.shown
+    dashboard.source_changed(None)
+    dashboard.source_changed("soloist")
+    assert not dashboard.shown, "another source after nobody is a takeover too"
+
+
+async def test_a_takeover_through_the_supervisor_takes_it_down():
+    from gexis_core.arbitration import Supervisor
+    from test_arbitration import FakeAdapter
+
+    dashboard, _ = _dashboard()
+    holder = {"who": None}
+    supervisor = Supervisor({rid: FakeAdapter(rid, "stop", holder) for rid in ("lms", "soloist")},
+                            device_busy=lambda _: False,
+                            on_active_change=dashboard.source_changed)
+    await supervisor.acquire("lms")
+    dashboard.show()
+    await supervisor.acquire("lms")
+    await supervisor.relinquish("lms")
+    await supervisor.acquire("lms")
+    assert dashboard.shown
+    await supervisor.acquire("soloist")
+    assert not dashboard.shown
+
+
 async def test_the_phone_input_over_a_frame_is_made_real_by_the_core():
     """ADR-0157: the panel hands the phone's tap, text and keys over the
     dashboard's frame to the core, which checks them before making them."""

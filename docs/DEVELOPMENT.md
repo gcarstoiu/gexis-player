@@ -4868,6 +4868,10 @@ hi-res included; George's test and the release; the Home Assistant card.
 The Lyrion plugin is not needed; its values could be used later where it is
 installed.
 
+**On Testing in 1.24.0** (2026-12-26). It closes at Stable; still to check on a
+player: hi-res while playing, DSD, very long songs, cue sheets, the 5 s target.
+The Home Assistant card follows in the integration's own release.
+
 ### Parked
 
 Phases taken out of the order. Each keeps its ID and its record; picked up

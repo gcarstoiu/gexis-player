@@ -7343,7 +7343,7 @@
           "Panel"
         ],
         "summary": "Put the Home Assistant dashboard up or take it down",
-        "description": "From the panel's button and edge tab, a phone, or Home Assistant itself - a `rest_command` or automation (ADR-0156). Music is not touched; the dashboard stays until it is taken down. A person's `show` counts as attention, so the visualiser goes down. `?by=schedule` is the panel putting it up in place of the idle screen during the dashboard's times; the schedule takes down only what it put up, and a person's `show` over it makes it theirs.",
+        "description": "From the panel's button and edge tab, a phone, or Home Assistant itself - a `rest_command` or automation (ADR-0156). Music is not touched; the dashboard stays until it is taken down or another source takes over. A person's `show` counts as attention, so the visualiser goes down. `?by=schedule` is the panel putting it up in place of the idle screen during the dashboard's times; the schedule takes down only what it put up, and a person's `show` over it makes it theirs.",
         "x-gexis-stability": "stable",
         "x-gexis-adr": [
           "ADR-0156"

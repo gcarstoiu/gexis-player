@@ -1,6 +1,10 @@
 {
  "_about": "Every release's notes, newest first, exactly as published and signed (ADR-0116). publish.sh reads a release's notes from here; Settings -> Change logs shows the last 10.",
  "releases": {
+  "1.24.1": {
+   "date": "2026-12-30",
+   "notes": "Fixed\n• The Home Assistant dashboard now goes away when another source takes over, as the idle screen does."
+  },
   "1.24.0": {
    "date": "2026-12-26",
    "notes": "New\n• For music from the Lyrion library, the progress bar shows how loud the song is from start to end, on the player's screen and on the phone.\n• Progress bar in Settings, Display, chooses a solid shape, separate bars or the plain bar.\n• The progress bar on the phone's remote moves through the song with a tap or a drag.\n\nFixed\n• The progress bar ran slightly behind the music.\n• The phone's remote fits on one screen without scrolling on most phones."
