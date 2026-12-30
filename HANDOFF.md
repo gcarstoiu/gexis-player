@@ -23,9 +23,8 @@ phases; change it when a phase opens, closes or moves, and show George first. Hi
 **Testing: 1.24.1** (2026-12-30: serial 90, read back with a good signature;
 notes approved by George the same day): another source taking over takes the
 Home Assistant dashboard down (ADR-0156 amended 2026-12-29). Tag on e0e29ca4,
-release run 52765306806. The release PR waits for George's merge; then
-the post-merge clean-up, with branch `fix-dashboard-takeover` and worktree
-`~/projects/gexis-player-dash`. **Not seen on a screen yet:** dashboard up,
+release run 52765306806. PR #135 merged by George 2026-12-30, clean-up done.
+**Not seen on a screen yet:** dashboard up,
 connect Spotify, it goes; pause and resume, it stays.
 **1.24.0** (2026-12-26: serial 89, read back from `gh release
 download channels` with a good signature; notes approved by George the same
@@ -34,6 +33,15 @@ its animation included. Tag on 18cd8227, release run 52014899923. PR #133
 merged by George 2026-12-27; branch and worktree removed. guestpi
 installed 1.24.0 by itself (automatic updates, 2026-12-27 03:27); sofapi has
 the preview 1.24.0+git6 (c9647845) since 2026-12-29.
+**Shairport Sync 5.9** (George, 2026-12-30; #129): branch `up-shairport-5.9`,
+worktree `~/projects/gexis-player-up` (the daily upstream check watches Glass
+there too), tests green, preview 1.24.1+git4 on guestpi since 2026-12-30
+19:34 (AirPlay on there, announced, no warnings). Waits for an AirPlay play
+by George, then `next`. A lone part's package removes `gexis-player`: install
+core and player of the same set with it.
+**Beszel 0.22.0** (#134): gexis-beszel v0.22.0-1 released; gexis-plugins PR
+#23 waits for George's merge, then `tools/publish.sh`.
+**Glass 0.12.1** is out, ours 0.11.80: left for the next visualiser work.
 **guestpi's screen, 2026-12-27:** backlight on, no picture, while the player
 sent a live idle screen and HDMI reported the display connected. Output
 switched off and on at 15:08; whether the picture came back, and the cause,
