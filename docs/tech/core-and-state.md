@@ -1022,7 +1022,10 @@ from the panel) and `GET /panel/dashboard`, which runs the idle page's probe
 `reason` (`dashboard.explain`). A visualiser show - a person's or the
 timer's - takes it down first (`PeppyController(before_show=...)`, ADR-0156
 as amended 2026-10-22), and the dashboard's own `show` takes the visualiser
-down. The panel draws it
+down. Another source taking the device takes it down too
+(`Dashboard.source_changed`, from `on_active_change`; amended 2026-12-29); it
+remembers the last source, so the same one coming back after a stop does not.
+The panel draws it
 (`DashboardScreen.svelte`, an `<iframe>` at z-index 11, under the volume
 drawer, sandboxed without `allow-popups`: a link that would open a new window
 does nothing, ADR-0178 decision 3); at the idle timeout inside a dashboard time it asks for the

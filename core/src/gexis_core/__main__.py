@@ -782,6 +782,7 @@ async def main() -> None:
     outputs.group_in_path = lambda: group_chain["value"]
     #: Multiroom (ADR-0166), made once the server it answers through exists.
     multiroom = None
+    dashboard: Dashboard | None = None  # on_active_change reads it; built further down
 
     # A server chosen from the Settings sheet (ADR-0044 §1's `kind: server`)
     # wins over the deployment's own address - but only from here, at
@@ -2144,6 +2145,9 @@ async def main() -> None:
 
     def on_active_change(renderer_id: str | None) -> None:
         state_store.set_active(renderer_id)
+        # ADR-0156 as amended 2026-12-29: another source takes the dashboard down.
+        if dashboard is not None:
+            dashboard.source_changed(renderer_id)
         # ADR-0193: until its takeover's volume step runs, a renderer that
         # reports its app's level has that level kept, not applied.
         app_levels.took(renderer_id if (renderer_id is not None

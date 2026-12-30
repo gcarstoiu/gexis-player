@@ -5,8 +5,8 @@ One dashboard per player, its room's, shown full screen by the panel in its
 own page and every part of it usable. It comes up from a button on the panel
 or a phone, from Home Assistant through the API, or - at the times set - in
 place of the idle screen. Music is not touched, and it stays until it is
-dismissed: by the panel's edge tab, a phone or the API, or by its scheduled
-time ending when the schedule put it up.
+dismissed: by the panel's edge tab, a phone or the API, by another source
+taking over, or by its scheduled time ending when the schedule put it up.
 
 The core holds whether it is up and who asked, and whether a scheduled time
 is on now, in the panel state; the panel draws it. The player changes nothing
@@ -37,6 +37,8 @@ class Dashboard:
         self._publish = publish
         self.shown = False
         self.by: str | None = None
+        #: The last source that held the device, kept while nobody does.
+        self._source: str | None = None
 
     def show(self, by: str = ASKED) -> bool:
         # A person's ask over the schedule's makes it theirs: the schedule's
@@ -55,6 +57,16 @@ class Dashboard:
         self._publish(False, None)
         logger.info("dashboard: down (%s)", by)
         return True
+
+    def source_changed(self, renderer_id: str | None) -> None:
+        """**Another source taking over takes it down** (ADR-0156 as amended
+        2026-12-29), whoever put it up. The same source coming back after a
+        pause or a stop is not another one, and nobody holding the device
+        changes nothing."""
+        if renderer_id is None or renderer_id == self._source:
+            return
+        self._source = renderer_id
+        self.hide("takeover")
 
 
 class DashboardSchedule:

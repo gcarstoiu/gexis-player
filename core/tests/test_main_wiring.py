@@ -663,7 +663,7 @@ def test_lyrion_is_reclaimed_only_when_another_source_s_session_ended():
         "app_levels": types.SimpleNamespace(took=lambda *a: None),
         "_app_level": lambda adapter: False, "adapters": {},
         "volume_fixed_output": lambda: False, "time": types.SimpleNamespace(monotonic=lambda: 0.0),
-        "multiroom": None, "publish_volume": lambda: None,
+        "multiroom": None, "dashboard": None, "publish_volume": lambda: None,
         "settings": types.SimpleNamespace(value=lambda key: key == "reclaim_lms"),
         "asyncio": types.SimpleNamespace(ensure_future=lambda coro: reclaimed.append(coro)),
         "_reclaim_lms": lambda: "reclaim",
@@ -679,3 +679,11 @@ def test_lyrion_is_reclaimed_only_when_another_source_s_session_ended():
     supervisor = next(n for n in ast.walk(ast.Module(body=_main_body(), type_ignores=[]))
                       if isinstance(n, ast.Call) and ast.unparse(n.func) == "Supervisor")
     assert "on_session_end" in {k.arg for k in supervisor.keywords}
+
+
+def test_a_change_of_source_reaches_the_dashboard():
+    """ADR-0156 as amended 2026-12-29. The dashboard is built after the
+    supervisor, so the name has to be bound before a change can ask for it."""
+    assert "dashboard.source_changed(renderer_id)" in _closure("on_active_change")
+    source = MAIN.read_text()
+    assert source.index("    dashboard: Dashboard | None = None") < source.index("def on_active_change(")
