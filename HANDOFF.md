@@ -40,10 +40,12 @@ core and player of the same set with it.
 sent a live idle screen and HDMI reported the display connected. Output
 switched off and on at 15:08; whether the picture came back, and the cause,
 not known: ask George.
-**Loudness, for George to decide** (Finding 171, computed, not heard): the
-filter does little for 100-500 Hz, where the curves ask for 1-6 dB, and adds
-treble they do not ask for. A broader bass shelf and less treble would follow
-them; nothing changed.
+**Loudness follows the hearing curves** (George, 2026-12-31; ADR-0197
+G13-G15, Finding 171, LESSONS 103): branch `loudness-curves`, worktree
+`~/projects/gexis-player-loud`, tests green, preview 1.24.1+git11 on sofapi
+since 2026-12-31 15:28 (up, no warnings, his settings kept: start 80 %,
+10.5 dB). Nothing has played through it on a player yet; waits for his
+listening, then `next` and a Testing release.
 
 **Left from Phase 43:** no measurement recorded for hi-res while playing, DSD,
 very long songs or cue sheets; the Home Assistant card, in the integration's
