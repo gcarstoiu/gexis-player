@@ -40,6 +40,11 @@ core and player of the same set with it.
 sent a live idle screen and HDMI reported the display connected. Output
 switched off and on at 15:08; whether the picture came back, and the cause,
 not known: ask George.
+**Loudness, for George to decide** (Finding 171, computed, not heard): the
+filter does little for 100-500 Hz, where the curves ask for 1-6 dB, and adds
+treble they do not ask for. A broader bass shelf and less treble would follow
+them; nothing changed.
+
 **Left from Phase 43:** no measurement recorded for hi-res while playing, DSD,
 very long songs or cue sheets; the Home Assistant card, in the integration's
 own release.
