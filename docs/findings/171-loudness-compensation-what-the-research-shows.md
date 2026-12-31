@@ -88,6 +88,23 @@
   them better than CamillaDSP 4.1.3's Loudness filter. Either changes how
   loudness sounds, so both are George's.
 
+**How the filter was chosen.** Phase 42 took CamillaDSP's own Loudness filter
+because it follows the volume by itself; it copies RME's, whose two shelves
+sit at 70 Hz and 3.5 kHz. ADR-0197 C7 set 7 dB and 4 dB for tuning by ear. The
+curves were not compared then, and that was not put to George. The research
+notes of 2026-12-13 did record that FusionDSP builds its own on ISO 226:2003.
+
+**A filter that would follow the curves (computed, 2026-12-31):** one
+first-order low shelf at 150 Hz with 9.5 dB, no treble filter, stays within
+0.4 dB of the need from 31.5 Hz to 1 kHz for music 20 dB lower, and within
+0.8 dB up to 8 kHz. CamillaDSP 4.1.3 has the shelf, but not one that follows
+the volume, so the core would set its gain as the volume moves; whether that
+is free of clicks is not measured. 5.0, a beta (beta 3, 2026-12-07), lets the
+Loudness filter's corners be set.
+
+**Texts to correct with it:** the manual, the FAQ and the setting's note say
+the ear needs more treble too, or promise it.
+
 ## Sources
 
 - ISO 226:2023, preview: https://cdn.standards.iteh.ai/samples/83117/7d18fe0f9ae04beaa6f5567980201e7f/ISO-PRF-226.pdf
