@@ -94,26 +94,28 @@ SIDES = ("l", "r")
 BALANCE_MAX = 12.0
 BALANCE_STEP = 0.5
 
-#: **Loudness** (G5): CamillaDSP's own (RME's model): shelves at 70 Hz and
-#: 3.5 kHz, 12 dB an octave, scaled with the player's level over 20 dB below
-#: the reference - none at or above it on the volume's dB scale, all of it
-#: 20 dB lower. **Where it starts and how strong it is are settings** (G8,
-#: George 2026-12-14), kept for each output: the start a position of the
-#: volume in per cent (turned into dB by the volume's own curve), the
-#: strength the bass added at its fullest, the treble following at
-#: `LOUDNESS_TREBLE` of it. The defaults are C7's: about −10 dB on the
-#: shipped curve, +7 dB bass and +4 dB treble.
+#: **Loudness** (G5, as amended by G13): one first-order low shelf at 150 Hz
+#: whose gain follows the player's level - none at or above the reference on
+#: the volume's dB scale, more for each dB below it - as the hearing curves
+#: ask (ISO 226; Finding 171: within 1 dB of them down to 40 dB lower, 31.5 Hz
+#: to 1 kHz, at `LOUDNESS_LOW_DB`). No treble: the curves ask for none.
+#: **Where it starts and how strong it is are settings** (G8, George
+#: 2026-12-14), kept for each output: the start a position of the volume in
+#: per cent (turned into dB by the volume's own curve), the strength the bass
+#: added `LOUDNESS_SPAN_DB` below it. Further down it goes on growing, up to
+#: `LOUDNESS_MAX_DB`.
 LOUDNESS_REF_DB = -10.0
 LOUDNESS_SPAN_DB = 20.0
 LOUDNESS_START = (10, 100)
 LOUDNESS_START_DEFAULT = 65
 LOUDNESS_STRENGTH = (1.0, 20.0)
 LOUDNESS_STRENGTH_STEP = 0.5
-LOUDNESS_LOW_DB = 7.0
-LOUDNESS_TREBLE = 4.0 / 7.0
-LOUDNESS_HIGH_DB = LOUDNESS_LOW_DB * LOUDNESS_TREBLE
-LOUDNESS_LOW_HZ = 70.0
-LOUDNESS_HIGH_HZ = 3500.0
+LOUDNESS_LOW_DB = 9.5
+LOUDNESS_MAX_DB = 20.0
+LOUDNESS_HZ = 150.0
+#: The largest change of its gain sent at once while music plays, one every
+#: `GLIDE_S` (Finding 171).
+LOUDNESS_PART_DB = 1.0
 SHELF_Q = 1 / math.sqrt(2)  # a 12 dB/oct RBJ shelf (slope 1)
 
 #: **Crossfeed** (G7): bs2b's three presets as CamillaDSP filters, after
@@ -254,26 +256,22 @@ def loudness_strength_from(value) -> float:
 
 
 def loudness_boost(level_db: float | None, ref_db: float = LOUDNESS_REF_DB,
-                   low_db: float = LOUDNESS_LOW_DB) -> tuple[float, float]:
-    """**Loudness's two boosts at the player's level** (dB on the volume's
-    scale), as CamillaDSP works them out: none at or above the reference
-    `ref_db`, all of it (`low_db` bass, the treble `LOUDNESS_TREBLE` of it)
-    20 dB lower, linear in dB between."""
+                   low_db: float = LOUDNESS_LOW_DB) -> float:
+    """**Loudness's gain at the player's level** (dB on the volume's scale):
+    none at or above the reference `ref_db`, `low_db` 20 dB below it, linear
+    in dB, and on past there up to `LOUDNESS_MAX_DB`."""
     if level_db is None:
-        return (0.0, 0.0)
-    rel = min(1.0, max(0.0, (ref_db - level_db) / LOUDNESS_SPAN_DB))
-    return (rel * low_db, rel * low_db * LOUDNESS_TREBLE)
+        return 0.0
+    return round(min(LOUDNESS_MAX_DB, max(0.0, (ref_db - level_db) / LOUDNESS_SPAN_DB * low_db)), 2)
 
 
 def loudness_filters(level_db: float | None, ref_db: float = LOUDNESS_REF_DB,
                      low_db: float = LOUDNESS_LOW_DB) -> tuple:
-    """Loudness's shelves at the player's level, **each boost rounded up to
-    0.5 dB** for the headroom: never less than CamillaDSP applies, and a
-    level that moves a little leaves the headroom where it was."""
-    low, high = loudness_boost(level_db, ref_db, low_db)
-    low, high = math.ceil(low * 2 - 1e-9) / 2, math.ceil(high * 2 - 1e-9) / 2
-    return tuple(f for f in (("low_shelf", LOUDNESS_LOW_HZ, low, SHELF_Q),
-                             ("high_shelf", LOUDNESS_HIGH_HZ, high, SHELF_Q)) if f[2])
+    """Loudness's shelf at the player's level, **its gain rounded up to
+    0.5 dB** for the headroom: never less than is played, and a level that
+    moves a little leaves the headroom where it was."""
+    gain = math.ceil(loudness_boost(level_db, ref_db, low_db) * 2 - 1e-9) / 2
+    return (("low_shelf_fo", LOUDNESS_HZ, gain, 0.0),) if gain else ()
 
 
 def gains_from(value) -> tuple[int, ...]:
@@ -408,12 +406,16 @@ _FREQS_WIDE = tuple(_FREQS[0] * 2 ** (-_STEP * k) for k in range(
 
 def _coeffs(kind: str, f0: float, gain: float, q: float, fs: float):
     """RBJ cookbook biquads, as CamillaDSP computes them; `lowpass_fo` is its
-    first-order lowpass (crossfeed's cross path)."""
+    first-order lowpass (crossfeed's cross path), `low_shelf_fo` its
+    first-order low shelf (loudness)."""
     w0 = 2 * math.pi * f0 / fs
     if kind == "lowpass_fo":
         k = math.tan(w0 / 2)
         return (k / (k + 1), k / (k + 1), 0.0), (1.0, (k - 1) / (k + 1), 0.0)
     a = 10 ** (gain / 40)
+    if kind == "low_shelf_fo":
+        k = math.tan(w0 / 2)
+        return (a * a * k + a, a * a * k - a, 0.0), (k + a, k - a, 0.0)
     c, s = math.cos(w0), math.sin(w0)
     alpha = s / (2 * q)
     if kind == "peak":
@@ -903,7 +905,7 @@ class StagePlay:
     #: worked out as it always was.
     gains: tuple | None = FLAT
     #: Loudness's reference (dB on the volume's scale, from where it starts)
-    #: and its bass at the fullest (G8).
+    #: and its bass 20 dB below it (G8).
     loudness_ref_db: float = LOUDNESS_REF_DB
     loudness_low_db: float = LOUDNESS_LOW_DB
 
@@ -943,7 +945,7 @@ def stage_headroom_db(play: StagePlay | None, lift: tuple | None = None, level_d
     """**How far the signal is lowered before the stage's filters** (ADR-0162
     D3, ADR-0197): ten bands with nothing else as they always were
     (`headroom_db`); otherwise the true curve of each side - the free bands,
-    room correction's filters as measured, loudness's shelves at the
+    room correction's filters as measured, loudness's shelf at the
     player's level - and crossfeed's bound, rounded up, and the margin
     whenever a filter is in the stage. Balance only cuts: nothing."""
     if play is None:
@@ -1019,12 +1021,9 @@ def slot_name(side: int, slot: int) -> str:
 
 
 #: **The faders** (ADR-0197 C2): the headroom on Aux1 as before; each side's
-#: balance on Aux2 and Aux3, a `Volume` filter that ramps; loudness follows
-#: the player's level on Aux4, which carries no `Volume` filter and is set
-#: with `SetFaderExternalVolume` (CamillaDSP 4.1.3: the only way a Loudness
-#: filter follows an Aux fader without one).
+#: balance on Aux2 and Aux3, a `Volume` filter that ramps. Loudness has none:
+#: the engine sets its shelf's gain (G13).
 BALANCE_FADERS = (2, 3)
-LOUDNESS_FADER = 4
 BALANCE_RAMP_MS = 200
 
 
@@ -1083,7 +1082,7 @@ def stage_moves(was: StagePlay, now: StagePlay, crossfeed_plays: bool = True) ->
     if was.loudness != now.loudness:
         return None
     if now.loudness and (was.loudness_ref_db, was.loudness_low_db) != (now.loudness_ref_db, now.loudness_low_db):
-        # Where it starts or how strong: a step in its shelves (G8, C22).
+        # Where it starts or how strong: a step in its shelf (G8, C22).
         return None
     if crossfeed_plays and was.crossfeed != now.crossfeed:
         return None
@@ -1117,15 +1116,15 @@ def slot_filter(slot) -> dict:
                                              "gain": float(gain), "q": float(q)}}
 
 
-def loudness_filter(play: StagePlay) -> dict:
-    """CamillaDSP's Loudness on Aux4: off is its boosts at 0, so switching it
-    changes values, not the pipeline; where it starts and its strength are
-    the output's (G8)."""
-    on, low = play.loudness, play.loudness_low_db
-    return {"type": "Loudness", "parameters": {
-        "fader": f"Aux{LOUDNESS_FADER}", "reference_level": play.loudness_ref_db,
-        "low_boost": low if on else 0.0, "high_boost": round(low * LOUDNESS_TREBLE, 2) if on else 0.0,
-        "attenuate_mid": False}}
+def loudness_gain(play: StagePlay, level_db: float | None) -> float:
+    """The gain loudness's shelf plays with at the player's level; off, 0."""
+    return loudness_boost(level_db, play.loudness_ref_db, play.loudness_low_db) if play.loudness else 0.0
+
+
+def loudness_filter(gain: float) -> dict:
+    """Loudness's shelf: off is 0 dB, so switching it and following the
+    volume change a value, not the pipeline."""
+    return {"type": "Biquad", "parameters": {"type": "LowshelfFO", "freq": LOUDNESS_HZ, "gain": float(gain)}}
 
 
 def crossfeed_filters(key: str) -> dict:
@@ -1256,14 +1255,14 @@ def room_lift(room) -> tuple | None:
 
 
 def camilla_config(rate: int, fmt: str, channels: int, gains, playback: str, room=None, delays=None,
-                   levels=None, ramps: bool = True) -> dict:
+                   levels=None, ramps: bool = True, loudness_db: float = 0.0) -> dict:
     """**CamillaDSP's configuration for one stream**: captured from the
     loopback at the stream's own rate, format and channels (the renderer
     opened it first and set them), lowered on the headroom fader, then each
     side's twelve band slots (`gains`: the ten bands, or a `StagePlay`), room
     correction's filters for each speaker (`room`, as `room_stage` takes it)
     after its delay (`delays`, ms, or `room`'s) and its level (`levels`, dB,
-    or `room`'s), loudness, crossfeed while it is on (two channels), and each
+    or `room`'s), loudness at `loudness_db` (`loudness_gain`), crossfeed while it is on (two channels), and each
     side's balance; played to `playback` (the rest of the output's chain).
 
     `ramps` False: the `Volume` filters made without their ramps, for a
@@ -1279,7 +1278,7 @@ def camilla_config(rate: int, fmt: str, channels: int, gains, playback: str, roo
                                                                 gains=gains_from(gains))
     filters = {"headroom": {"type": "Volume",
                             "parameters": {"ramp_time": HEADROOM_RAMP_MS, "fader": f"Aux{HEADROOM_FADER}"}},
-               "loudness": loudness_filter(play)}
+               "loudness": loudness_filter(loudness_db)}
     for side in (LEFT, RIGHT):
         for slot, value in enumerate(play.slots[side]):
             filters[slot_name(side, slot)] = slot_filter(value)

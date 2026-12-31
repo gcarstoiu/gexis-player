@@ -9337,13 +9337,13 @@
             "type": "integer",
             "minimum": 10,
             "maximum": 100,
-            "description": "Where loudness starts: a position of the volume in per cent, at and above which it adds nothing; all of it 20 dB lower. Kept for each output."
+            "description": "Where loudness starts: a position of the volume in per cent, at and above which it adds nothing; more the lower the volume. Kept for each output."
           },
           "loudness_strength": {
             "type": "number",
             "minimum": 1,
-            "maximum": 10,
-            "description": "dB of bass loudness adds at its fullest, in 0.5 dB steps; the treble follows at 4/7 of it. Kept for each output."
+            "maximum": 20,
+            "description": "dB of bass loudness adds 20 dB below where it starts, in 0.5 dB steps; less above, more below, up to 20 dB. Kept for each output."
           },
           "crossfeed": {
             "type": "string",

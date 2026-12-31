@@ -748,7 +748,7 @@ was: bit-perfect. Otherwise, for the output in use:
 renderer → pcm.output (evotap; integers only) → hw:Loopback,0,0
            hw:Loopback,1,0 → CamillaDSP → gexis_eq_out → card
 CamillaDSP: headroom (Aux1) → each side's 12 band slots → each speaker's room correction
-            → loudness (Aux4) → [crossfeed: 2→4 mixer, filters, 4→2] → each side's balance (Aux2, Aux3)
+            → loudness → [crossfeed: 2→4 mixer, filters, 4→2] → each side's balance (Aux2, Aux3)
 ```
 
 - **The loopback** is `snd-aloop` with one substream, by its id `Loopback`
@@ -825,20 +825,20 @@ CamillaDSP: headroom (Aux1) → each side's 12 band slots → each speaker's roo
   correction's level match (ADR-0187 D2) and adds to it; the Balance row's
   note names that match as the stage plays it (G11,
   `room_correction.level_note`).
-- **Loudness** (G5) is CamillaDSP's own `Loudness` filter on fader Aux4,
-  which carries no `Volume` filter: the core sends the player's level in dB
-  (the level control's scale, before the give-back) with
-  `SetFaderExternalVolume` at every change of volume, the only way a 4.1.3
-  Loudness filter follows such a fader. Shelves at 70 Hz and 3.5 kHz, 12 dB
-  an octave, none at its reference and above, all of it 20 dB lower, linear
-  in dB between. **Where it starts and how strong are each output's** (G8):
-  the start a position of the volume in per cent (65 by default), turned
-  into the reference in dB by the volume's curve and maximum
-  (`volume.percent_db`; the stage follows when either changes); the
-  strength the bass at its fullest (1-20 dB, 7 by default; 20 dB is
-  CamillaDSP's own most for the filter), the treble 4/7 of it. With the defaults and the shipped curve: none at about −10 dB
-  and above, +7 and +4 dB at about −30 dB and below. Off is its boosts at 0.
-  Not under Fixed volume, which has no level.
+- **Loudness** (G5, G13) is a `Biquad`, a first-order low shelf at 150 Hz,
+  whose gain the engine sets from the player's level in dB (the level
+  control's scale, before the give-back): none at its reference and above,
+  linear in dB below it, up to 20 dB. It follows ISO 226's curves within 1 dB
+  from 31.5 Hz to 1 kHz, down to 40 dB lower (Finding 171). **Where it starts
+  and how strong are each output's** (G8): the start a position of the volume
+  in per cent (65 by default), turned into the reference in dB by the volume's
+  curve and maximum (`volume.percent_db`; the stage follows when either
+  changes); the strength its gain 20 dB below the reference (1-20 dB, 9.5 by
+  default). A change of volume moves the gain by at most 1 dB every 30 ms, the
+  level read again before each part, its headroom raised before the first and
+  lowered after the last. Off is 0 dB. Not under Fixed volume, which has no
+  level. CamillaDSP's own `Loudness` filter is not used: its shelves (70 Hz,
+  3.5 kHz) are fixed and do not follow the curves.
 - **Crossfeed** (G7) is bs2b's three presets as CamillaDSP filters, after
   Wang-Yue's camilladsp-crossfeed: a mixer from two channels to four, a low
   shelf (Q 0.5) on each direct path, a first-order lowpass at 650 or 700 Hz
@@ -854,7 +854,7 @@ CamillaDSP: headroom (Aux1) → each side's 12 band slots → each speaker's roo
   sofapi with the curve alone), on the fader Aux1 of a `Volume` filter that
   ramps over 200 ms. **With free bands, loudness or crossfeed** it is the true
   curve of each side - shelves included, from 5 Hz, room correction's
-  filters as measured, loudness's shelves at the player's level (each boost
+  filters as measured, loudness's shelf at the player's level (each boost
   rounded up to 0.5 dB) - and crossfeed's bound (each ear's own side through
   the direct path plus the other side's through the cross path, in phase),
   at the worst rate (`equaliser.stage_headroom_db`), read on the curve's

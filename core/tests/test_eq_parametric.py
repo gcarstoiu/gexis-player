@@ -1,6 +1,7 @@
 """Phase 42 (ADR-0197): free bands, each side on its own, balance, loudness,
 crossfeed and headphone profiles - the model, the headroom, CamillaDSP's
 configuration, the engine's live changes and the controller."""
+import asyncio
 import json
 import math
 from dataclasses import replace
@@ -113,7 +114,7 @@ def test_where_loudness_starts_and_its_strength_are_kept_for_each_output():
     e = Equaliser().set_loudness_start("dac", 72.4).set_loudness_strength("dac", 9.3)
     assert e.output("dac").loudness_start == 72 and e.output("dac").loudness_strength == 9.5
     assert e.output("jack").loudness_start == eq.LOUDNESS_START_DEFAULT == 65
-    assert e.output("jack").loudness_strength == eq.LOUDNESS_LOW_DB == 7.0
+    assert e.output("jack").loudness_strength == eq.LOUDNESS_LOW_DB == 9.5
     assert "loudness_start" not in eq.OutputEq().as_dict() and "loudness_strength" not in eq.OutputEq().as_dict()
     for bad in (9, 101, "65", True, float("nan")):
         with pytest.raises(EqualiserError):
@@ -127,14 +128,15 @@ def test_where_loudness_starts_and_its_strength_are_kept_for_each_output():
     back = Equaliser.from_settings(json.loads(json.dumps(e.to_settings())))
     assert back == e
     odd = Equaliser.from_settings({"outputs": {"dac": {"loudness_start": 500, "loudness_strength": "x"}}})
-    assert (odd.output("dac").loudness_start, odd.output("dac").loudness_strength) == (65, 7.0), \
+    assert (odd.output("dac").loudness_start, odd.output("dac").loudness_strength) == (65, 9.5), \
         "read leniently: a bad value is the default"
 
 
 def test_where_loudness_starts_and_its_strength_shape_the_boost():
-    assert eq.loudness_boost(-30.0, -20.0, 10.0) == pytest.approx((5.0, 5.0 * 4 / 7))
-    assert eq.loudness_boost(-20.0, -20.0, 10.0) == (0.0, 0.0), "nothing at where it starts"
-    assert eq.loudness_boost(-60.0, -20.0, 3.0) == pytest.approx((3.0, 3.0 * 4 / 7))
+    assert eq.loudness_boost(-30.0, -20.0, 10.0) == 5.0
+    assert eq.loudness_boost(-20.0, -20.0, 10.0) == 0.0, "nothing at where it starts"
+    assert eq.loudness_boost(-60.0, -20.0, 3.0) == 6.0, "it goes on growing past 20 dB lower"
+    assert eq.loudness_boost(-60.0, -20.0, 15.0) == eq.LOUDNESS_MAX_DB == 20.0
     here = eq.OutputEq(loudness=True, loudness_strength=10.0)
     play = eq.stage_for(here, loudness_ref_db=-22.04)
     assert (play.loudness_ref_db, play.loudness_low_db) == (-22.0, 10.0)
@@ -142,11 +144,10 @@ def test_where_loudness_starts_and_its_strength_shape_the_boost():
     stronger = eq.stage_headroom_db(play, level_db=-50.0)
     assert stronger > eq.stage_headroom_db(eq.stage_for(eq.OutputEq(loudness=True), loudness_ref_db=-22.0),
                                            level_db=-50.0)
-    loud = eq.camilla_config(44100, "S32_LE", 2, play, "x")["filters"]["loudness"]["parameters"]
-    assert loud["reference_level"] == -22.0 and loud["low_boost"] == 10.0 and loud["high_boost"] == 5.71
+    loud = eq.camilla_config(44100, "S32_LE", 2, play, "x", loudness_db=eq.loudness_gain(play, -32.0))["filters"]
+    assert loud["loudness"] == {"type": "Biquad", "parameters": {"type": "LowshelfFO", "freq": 150.0, "gain": 5.0}}
+    assert eq.loudness_gain(eq.stage_for(eq.OutputEq(), loudness_ref_db=-22.0), -50.0) == 0.0, "off"
     strongest = eq.stage_for(eq.OutputEq(loudness=True, loudness_strength=20.0), loudness_ref_db=-22.0)
-    most = eq.camilla_config(44100, "S32_LE", 2, strongest, "x")["filters"]["loudness"]["parameters"]
-    assert (most["low_boost"], most["high_boost"]) == (20.0, 11.43), "within CamillaDSP's 20 dB"
     assert eq.stage_headroom_db(strongest, level_db=-50.0) >= 20.0 + eq.MARGIN_DB, \
         "the headroom holds the whole boost at its fullest"
 
@@ -236,12 +237,29 @@ def test_cuts_only_still_take_the_margin_and_balance_takes_nothing():
     assert eq.stage_headroom_db(eq.stage_for(eq.OutputEq(balance=6.0))) == 0.0
 
 
+#: ISO 226:2023's need (Finding 171): dB more than 1 kHz, for music so many
+#: dB below 80.
+NEED = {10: {31.5: 4.7, 63: 3.7, 125: 2.7, 250: 1.6, 500: 0.6}, 20: {31.5: 9.4, 63: 7.5, 125: 5.3, 250: 3.1, 500: 1.2},
+        30: {31.5: 14.0, 63: 11.1, 125: 7.9, 250: 4.6, 500: 1.8}, 40: {31.5: 18.5, 63: 14.6, 125: 10.4, 250: 6.0, 500: 2.3}}
+
+
+def test_loudness_follows_the_hearing_curves():
+    """G13: at the default strength, within 1 dB of what the curves ask for
+    from 31.5 Hz to 1 kHz, down to 40 dB lower, and next to nothing above."""
+    for down, need in NEED.items():
+        gain = eq.loudness_boost(eq.LOUDNESS_REF_DB - down)
+        for fs in (44100, 192000):
+            shelf = lambda f: eq.filter_db("low_shelf_fo", eq.LOUDNESS_HZ, gain, 0.0, f, fs)
+            assert all(abs(shelf(f) - db) <= 1.0 for f, db in need.items()), (down, fs)
+            assert shelf(1000) < 1.0 and shelf(5000) < 0.2
+
+
 def test_loudness_needs_room_only_where_the_volume_is_low():
     """G5: the boost, and its headroom, follow the level: none at or above
     the reference, all of it 20 dB lower."""
-    assert eq.loudness_boost(-5.0) == (0.0, 0.0)
-    assert eq.loudness_boost(eq.LOUDNESS_REF_DB - 10) == pytest.approx((3.5, 2.0))
-    assert eq.loudness_boost(-60.0) == (eq.LOUDNESS_LOW_DB, eq.LOUDNESS_HIGH_DB)
+    assert eq.loudness_boost(-5.0) == 0.0
+    assert eq.loudness_boost(eq.LOUDNESS_REF_DB - 10) == 4.75
+    assert eq.loudness_boost(eq.LOUDNESS_REF_DB - 20) == eq.LOUDNESS_LOW_DB
     play = eq.stage_for(eq.OutputEq(loudness=True))
     assert eq.stage_headroom_db(play, level_db=-5.0) == 0.0, "loud: nothing to make room for"
     low = eq.stage_headroom_db(play, level_db=-40.0)
@@ -272,7 +290,7 @@ def test_free_bands_fill_each_sides_slots():
     assert c["filters"]["band_r_1"]["parameters"]["type"] == "Highshelf"
     assert c["filters"]["band_l_2"]["parameters"]["gain"] == 0.0
     loud = c["filters"]["loudness"]["parameters"]
-    assert loud["fader"] == "Aux4" and loud["low_boost"] == 0.0 and loud["attenuate_mid"] is False
+    assert loud == {"type": "LowshelfFO", "freq": 150.0, "gain": 0.0}
     assert [c["filters"][f"balance_{s}"]["parameters"]["fader"] for s in "lr"] == ["Aux2", "Aux3"]
 
 
@@ -311,8 +329,7 @@ async def test_balance_moves_on_its_faders_alone(monkeypatch, tmp_path):
     rig = await _playing(monkeypatch, tmp_path, eq.stage_for(eq.OutputEq()))
     await rig.engine.configure("sndrpihifiberry", eq.stage_for(eq.OutputEq(balance=-2.5)))
     await rig.settle()
-    assert rig.camilla.sent == [("SetFaderVolume", [2, -0.0]), ("SetFaderVolume", [3, -2.5]),
-                                ("SetFaderExternalVolume", [4, eq.LOUDNESS_REF_DB])], "a cut: no headroom, no patch"
+    assert rig.camilla.sent == [("SetFaderVolume", [2, -0.0]), ("SetFaderVolume", [3, -2.5])], "a cut: no headroom, no patch"
 
 
 async def test_a_bands_type_and_frequency_change_in_place(monkeypatch, tmp_path):
@@ -330,20 +347,52 @@ async def test_a_bands_type_and_frequency_change_in_place(monkeypatch, tmp_path)
         "a type is a step: ducked (Finding 169)"
 
 
+def _gains(rig):
+    """The gains loudness's shelf was sent, in turn."""
+    return [a["filters"]["loudness"]["parameters"]["gain"] for n, a in rig.camilla.sent
+            if n == "PatchConfig" and "loudness" in a["filters"]]
+
+
 async def test_loudness_follows_the_level_and_its_room_comes_first(monkeypatch, tmp_path):
     rig = await _playing(monkeypatch, tmp_path, eq.stage_for(eq.OutputEq()))
-    rig.engine.set_level(-5.0)
+    monkeypatch.setattr(eq, "GLIDE_S", 0)
+    rig.engine.set_level(-12.0)
     await rig.engine.configure("sndrpihifiberry", eq.stage_for(eq.OutputEq(loudness=True)))
     await rig.settle()
-    patch = next(a for n, a in rig.camilla.sent if n == "PatchConfig")["filters"]
-    assert patch["loudness"]["parameters"]["low_boost"] == eq.LOUDNESS_LOW_DB
-    assert ("SetFaderExternalVolume", [4, -5.0]) in rig.camilla.sent
+    assert _gains(rig) == [0.95], "switched on at its level, in one go: that is ducked"
+    before = -[a for n, a in rig.camilla.sent if n == "SetFaderVolume"][-1][1]
     rig.camilla.sent.clear()
     rig.engine.set_level(-40.0)
     await rig.settle()
-    room = eq.stage_headroom_db(eq.stage_for(eq.OutputEq(loudness=True)), level_db=-40.0)
+    play = eq.stage_for(eq.OutputEq(loudness=True))
+    room = eq.stage_headroom_db(play, level_db=-40.0)
     assert rig.camilla.sent[0] == ("SetFaderVolume", [1, -room]), "the room before the boost"
-    assert rig.camilla.sent.index(("SetFaderExternalVolume", [4, -40.0])) > 0
+    up = _gains(rig)
+    assert up[-1] == eq.loudness_gain(play, -40.0) == 14.25
+    assert max(b - a for a, b in zip([0.95] + up, up)) <= eq.LOUDNESS_PART_DB + 1e-9, "in parts: no click"
+    rig.camilla.sent.clear()
+    rig.engine.set_level(-12.0)
+    await rig.settle()
+    down = _gains(rig)
+    assert down[-1] == 0.95 and down == sorted(down, reverse=True)
+    last = max(i for i, (n, a) in enumerate(rig.camilla.sent) if n == "PatchConfig")
+    raised = [i for i, (n, a) in enumerate(rig.camilla.sent) if n == "SetFaderVolume" and a[1] > -room]
+    assert raised and min(raised) > last, "the room stays until the boost is gone"
+    assert rig.camilla.sent[-1] == ("SetFaderVolume", [1, -before])
+
+
+async def test_loudness_turns_round_when_the_volume_does(monkeypatch, tmp_path):
+    """The level is read again before each part: a volume put back while the
+    boost still moves takes it back from where it is."""
+    rig = await _playing(monkeypatch, tmp_path, eq.stage_for(eq.OutputEq(loudness=True)))
+    monkeypatch.setattr(eq, "GLIDE_S", 0.001)
+    rig.engine.set_level(-40.0)
+    while len(_gains(rig)) < 3:
+        await asyncio.sleep(0.001)
+    rig.engine.set_level(-10.0)
+    await rig.settle()
+    gains = _gains(rig)
+    assert max(gains) < 8 and gains[-1] == 0.0, gains
 
 
 async def test_the_level_sends_nothing_while_loudness_is_off(monkeypatch, tmp_path):

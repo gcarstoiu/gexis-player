@@ -25,7 +25,7 @@
   const amount = (v) => String(Number(Number(v).toFixed(1)));
   const valueText = (k) => (k === 0 ? 'Off' : `${amount(dbOf(k))} dB`);
 
-  const said = $derived({ on: !!eq?.loudness, db: Number(eq?.loudness_strength ?? 7) });
+  const said = $derived({ on: !!eq?.loudness, db: Number(eq?.loudness_strength ?? 9.5) });
   const core = $derived(stepOf(said.on, said.db));
   //: C25: the number follows the finger (`draft`); the setting is written
   //: when it lets go, and shown as sent (`wanted`) until the core says so.
@@ -96,10 +96,10 @@
 {/snippet}
 
 {#snippet glyph(size)}
-  <!-- The bass and the treble raised: a bowl over the flat line. -->
+  <!-- The bass raised: a shelf coming down to the flat line's right. -->
   <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" stroke-width="2"
        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M3 6c2.5 9 15.5 9 18 0"></path><path d="M3 19h18" opacity="0.55"></path>
+    <path d="M3 6c7 0 6 7 12 7h6"></path><path d="M3 19h18" opacity="0.55"></path>
   </svg>
 {/snippet}
 

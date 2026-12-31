@@ -157,8 +157,8 @@ async def test_a_stream_starts_it_at_its_own_rate_lowered_first(monkeypatch, tmp
     rig.amixer = contents(rate=96000, fmt=6)
     await rig.look()
     names = [s[0] for s in rig.camilla.sent if s[0] != "close"]
-    assert names[:5] == ["SetFaderVolume"] * 3 + ["SetFaderExternalVolume", "SetConfigJson"], \
-        "the room before the boost; balance's faders and loudness's level before the stage runs"
+    assert names[:4] == ["SetFaderVolume"] * 3 + ["SetConfigJson"], \
+        "the room before the boost; balance's faders before the stage runs"
     assert rig.camilla.sent[1] == ("SetFaderVolume", [1, -8.0]), "Rock's 5 dB and the margin"
     assert rig.camilla.sent[2:4] == [("SetFaderVolume", [2, -0.0]), ("SetFaderVolume", [3, -0.0])], "centred"
     config = json.loads(next(a for n, a in rig.camilla.sent if n == "SetConfigJson"))
@@ -363,8 +363,8 @@ async def test_a_stream_starts_with_the_headroom_already_given_back(monkeypatch,
     rig.amixer = contents()
     await rig.look()
     sent = [s for s in rig.camilla.sent if s[0] != "close"]
-    assert sent[0] == ("give", 8.0) and [s[0] for s in sent[1:6]] == [
-        "SetFaderVolume"] * 3 + ["SetFaderExternalVolume", "SetConfigJson"]
+    assert sent[0] == ("give", 8.0) and [s[0] for s in sent[1:5]] == [
+        "SetFaderVolume"] * 3 + ["SetConfigJson"]
     assert [s for s in sent if s[0] == "give"] == [("give", 8.0)]
 
 
@@ -900,10 +900,11 @@ async def test_loudness_and_crossfeed_s_strength_are_ducked(monkeypatch, tmp_pat
     rig = Rig(monkeypatch, tmp_path)
     monkeypatch.setattr(eq_engine, "RAMP_S", 0)
     await rig.engine.configure("sndrpihifiberry", _one_band(crossfeed="light"))
+    rig.engine.set_level(-30.0)
     rig.amixer = contents()
     await rig.look()
     for play in (_one_band(crossfeed="strong"), _one_band(crossfeed="strong", loudness=True),
-                 _one_band(crossfeed="strong", loudness=True, loudness_low_db=9.5)):
+                 _one_band(crossfeed="strong", loudness=True, loudness_low_db=12.0)):
         rig.camilla.sent.clear()
         await rig.engine.configure("sndrpihifiberry", play)
         await rig.settle()
@@ -911,7 +912,7 @@ async def test_loudness_and_crossfeed_s_strength_are_ducked(monkeypatch, tmp_pat
         assert faders[0][1] < -60 and faders[-1][1] > -60, rig.camilla.sent
         assert [n for n, _ in rig.camilla.sent].count("PatchConfig") == 1
     patch = next(a for n, a in rig.camilla.sent if n == "PatchConfig")["filters"]
-    assert patch["loudness"]["parameters"]["low_boost"] == 9.5, "G8: its strength, under the duck"
+    assert patch["loudness"]["parameters"]["gain"] == 12.0, "G8: its strength, under the duck"
 
 
 async def test_crossfeed_on_is_built_again_under_the_duck(monkeypatch, tmp_path):

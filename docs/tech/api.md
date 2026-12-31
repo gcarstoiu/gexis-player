@@ -105,8 +105,8 @@ ADR-0197 (Phase 42, *internal* until it closes) adds to the same object
 `kind` (`ten` or `parametric`), `pbands` (each side's free bands: `type`
 peak, low_shelf or high_shelf, `freq`, `gain`, `q`), `limits`, `balance`
 (dB, above 0 leaning right), `loudness`, `loudness_start` (where it
-starts, a per cent of the volume, 10-100), `loudness_strength` (dB of bass at
-its fullest, 1-10), `crossfeed` (`off`, `light`, `medium`, `strong`) and
+starts, a per cent of the volume, 10-100), `loudness_strength` (dB of bass
+20 dB below where it starts, 1-20), `crossfeed` (`off`, `light`, `medium`, `strong`) and
 `stage_kept_by` (what keeps the stage in the path with the equaliser off);
 and to `PUT /equaliser` `make_parametric`, `pbands` (`{"left": [...],
 "right": [...]}` or `{"both": [...]}`), `balance`, `loudness`,

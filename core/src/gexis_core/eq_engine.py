@@ -31,8 +31,8 @@ until the next PCM one.
 
 **Balance, loudness and crossfeed share it** (ADR-0197): the stage is in
 the path for any of them; each side's twelve band slots take the ten bands
-or free ones, balance moves on two ramped faders, loudness follows the
-player's level (`set_level`) on the fourth, and crossfeed's mixers enter
+or free ones, balance moves on two ramped faders, loudness's shelf
+follows the player's level (`set_level`), and crossfeed's mixers enter
 the stage only while it is on - switching it rebuilds the stage (a moment
 of silence), a change of strength is heard at once.
 
@@ -48,6 +48,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 import re
 import time
 from dataclasses import dataclass
@@ -285,7 +286,8 @@ class EqEngine:
         self._watch: asyncio.Task | None = None
         self._stream: Stream | None = None
         #: What CamillaDSP has now: (play, headroom, room, delays, levels,
-        #: level) - the level as sent to loudness's fader.
+        #: loudness's gain) - on its way to the level's while it moves in
+        #: parts (`_pushing`).
         self._applied: tuple | None = None
         #: How the running configuration was built, to build it again when
         #: crossfeed comes or goes (a pipeline of another shape).
@@ -614,9 +616,9 @@ class EqEngine:
                                self._clips, (now - self._clips_since) / 60)
             self._clips, self._clips_since = 0, now
 
-    def _config(self, stream: Stream, play, room, delays, levels, ramps: bool = True) -> dict:
+    def _config(self, stream: Stream, play, room, delays, levels, loud, ramps: bool = True) -> dict:
         config = eq.camilla_config(stream.rate, stream.fmt, stream.channels, play, outputs.EQ_OUT, room, delays,
-                                   levels, ramps)
+                                   levels, ramps, loud)
         to = playing_rate(self._card, stream.rate, self._takes_rate)
         if to != stream.rate:
             config["devices"].update(samplerate=to, capture_samplerate=stream.rate,
@@ -624,12 +626,10 @@ class EqEngine:
                                      resampler={"type": "AsyncSinc", "profile": "Balanced"})
         return config
 
-    async def _faders(self, play, level) -> None:
-        """Balance's two faders (ramped) and loudness's level."""
+    async def _balance(self, play) -> None:
+        """Balance's two faders (ramped)."""
         for side, cut in zip((eq.LEFT, eq.RIGHT), eq.balance_cuts(play.balance)):
             await self._camilla.cmd("SetFaderVolume", [eq.BALANCE_FADERS[side], -cut])
-        await self._camilla.cmd("SetFaderExternalVolume",
-                                [eq.LOUDNESS_FADER, play.loudness_ref_db if level is None else level])
 
     async def _start_stream(self, stream: Stream) -> None:
         self._starting = True
@@ -641,10 +641,10 @@ class EqEngine:
 
     async def _load_stream(self, stream: Stream) -> None:
         play = self._play
-        level = self._level_db if play.loudness else None
+        loud = eq.loudness_gain(play, self._level_db)
         headroom = self._headroom()
         room, delays, levels = self._room, self._delays, self._levels
-        config = self._config(stream, play, room, delays, levels, ramps=False)
+        config = self._config(stream, play, room, delays, levels, loud, ramps=False)
         if config["devices"]["samplerate"] != stream.rate:
             logger.info("equaliser: %d Hz converted to %d Hz for %s", stream.rate,
                         config["devices"]["samplerate"], self._card)
@@ -655,9 +655,9 @@ class EqEngine:
         self._stop_ramping()
         try:
             await self._camilla.cmd("SetFaderVolume", [eq.HEADROOM_FADER, -headroom])
-            await self._faders(play, level)
+            await self._balance(play)
             await self._camilla.cmd("SetConfigJson", json.dumps(config))
-            self._applied = (play, headroom, room, delays, levels, level)
+            self._applied = (play, headroom, room, delays, levels, loud)
             self._built = (stream, play.crossfeed)
             self._ramping = asyncio.create_task(self._ramps_on())
             logger.info("equaliser: %d Hz %s, %d channels, lowered %.1f dB",
@@ -740,11 +740,10 @@ class EqEngine:
             delays, levels = self._delays, self._levels
             # The level matters only to loudness: a volume moved without it
             # sends CamillaDSP nothing.
-            level = self._level_db if play.loudness else None
-            wanted = (play, headroom, room, delays, levels, level)
-            if wanted == self._applied:
+            loud = eq.loudness_gain(play, self._level_db)
+            if (play, headroom, room, delays, levels, loud) == self._applied:
                 return
-            old_play, old_headroom, old_room, old_delays, old_levels, old_level = self._applied
+            old_play, old_headroom, old_room, old_delays, old_levels, old_loud = self._applied
             channels = self._stream.channels
             xf_on = play.crossfeed != "off" and channels == 2
             was_on = old_play.crossfeed != "off" and channels == 2
@@ -753,8 +752,16 @@ class EqEngine:
             # needs until the last is in.
             moves = eq.stage_moves(old_play, play, channels == 2)
             duck = moves is None
+            part = False
             if duck:
                 moves = (play,)
+            elif abs(loud - old_loud) > eq.LOUDNESS_PART_DB + 1e-9:
+                # **Loudness follows the volume in parts** (Finding 171), the
+                # level read again before each; the headroom comes down only
+                # after the last.
+                part = True
+                loud = round(old_loud + math.copysign(eq.LOUDNESS_PART_DB, loud - old_loud), 2)
+                headroom = max(headroom, old_headroom)
             low = max([old_headroom, headroom] + [self._headroom(m) for m in moves[:-1]])
             if duck:
                 low += DUCK_DB
@@ -769,7 +776,7 @@ class EqEngine:
                     # Crossfeed's mixers come or go: another pipeline, built
                     # again, under the duck (ADR-0197 G7).
                     await self._camilla.cmd("SetConfigJson",
-                                            json.dumps(self._config(self._stream, play, room, delays, levels)))
+                                            json.dumps(self._config(self._stream, play, room, delays, levels, loud)))
                     self._built = (self._stream, play.crossfeed)
                 else:
                     before = old_play
@@ -783,24 +790,27 @@ class EqEngine:
                                         "parameters": eq.slot_filter(now)["parameters"]}
                         if last:
                             changed.update(self._others(old_play, play, room, old_room, delays, old_delays,
-                                                        levels, old_levels, channels, xf_on))
+                                                        levels, old_levels, loud, old_loud, channels, xf_on))
                         if changed:
                             await self._camilla.cmd("PatchConfig", {"filters": changed})
                         before = move
                         if not last:
                             await asyncio.sleep(eq.GLIDE_S)
-                if play.balance != old_play.balance or level != old_level:
-                    await self._faders(play, level)
+                if play.balance != old_play.balance:
+                    await self._balance(play)
                 if low != headroom:
                     await self._camilla.cmd("SetFaderVolume", [eq.HEADROOM_FADER, -headroom])
                 await self._give(headroom)
-                self._applied = wanted
+                self._applied = (play, headroom, room, delays, levels, loud)
+                if part:
+                    await asyncio.sleep(eq.GLIDE_S)
             except (ConnectionError, RuntimeError) as exc:
                 logger.warning("equaliser: a change did not reach CamillaDSP (%s)", exc)
                 return
 
     @staticmethod
-    def _others(old_play, play, room, old_room, delays, old_delays, levels, old_levels, channels, xf_on) -> dict:
+    def _others(old_play, play, room, old_room, delays, old_delays, levels, old_levels, loud, old_loud, channels,
+                xf_on) -> dict:
         """PatchConfig's filters for room correction, loudness and crossfeed's
         strength: what changed beside the band slots."""
         changed = {}
@@ -813,8 +823,8 @@ class EqEngine:
                 changed[eq.room_delay_name(channel)] = {"parameters": {"delay": delays[channel]}}
             if levels[channel] != old_levels[channel]:
                 changed[eq.room_level_name(channel)] = {"parameters": {"gain": levels[channel]}}
-        if eq.loudness_filter(play) != eq.loudness_filter(old_play):
-            changed["loudness"] = {"parameters": eq.loudness_filter(play)["parameters"]}
+        if loud != old_loud:
+            changed["loudness"] = {"parameters": eq.loudness_filter(loud)["parameters"]}
         if xf_on and play.crossfeed != old_play.crossfeed:
             changed.update({k: {"parameters": v["parameters"]} for k, v in eq.crossfeed_filters(play.crossfeed).items()})
         return changed

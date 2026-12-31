@@ -82,15 +82,16 @@ be changed like any other. For a more speaker-like stereo picture on
 headphones, *Settings → Audio → Crossfeed* (Light, Medium or Strong).
 
 **Is there a loudness control?**
-Yes: *Settings → Audio → Loudness* adds bass and treble as the volume goes
-down, as ears hear less of both when it is quiet, and nothing at high volume.
-It follows the player's volume, so it is not offered with *Volume* on
-*Fixed*. Where it starts and how strong it is are set under it (*Loudness
-starts below*, *Loudness strength*): play at the loudest you usually listen
-and use that volume as the start. It adds its full strength only 20 dB
-below the start, a share of it in between. It also has one slider, from
-*Off* to 20 dB, in the volume drawer, the bar's equaliser band and the phone's
-Loudness sheet. The *Late
+Yes: *Settings → Audio → Loudness* adds bass as the volume goes down, and
+nothing at high volume. Ears hear less bass when music is quiet, and it gives
+that back as the international standard for hearing (ISO 226) describes; the
+treble needs next to nothing, so it is left alone. It follows the player's
+volume, so it is not offered with *Volume* on *Fixed*. Where it starts and how
+strong it is are set under it (*Loudness starts below*, *Loudness strength*):
+play at the loudest you usually listen and use that volume as the start. Just
+below the start it adds little, as ears ask for little there; the quieter the
+music, the more. It also has one slider, from *Off* to 20 dB, in the volume
+drawer, the bar's equaliser band and the phone's Loudness sheet. The *Late
 night* preset is a fixed version of the same idea.
 
 **Does the equaliser make the music quieter?**
