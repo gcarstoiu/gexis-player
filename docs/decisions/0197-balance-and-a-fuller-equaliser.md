@@ -10,8 +10,8 @@ settings. **Amended** 2026-12-15 (George, G9): a Loudness switch beside
 the equaliser's and room correction's quick controls; the same day (G10)
 a slider from Off to 10 dB in its place, and (G11) Balance names room
 correction's level match. **Amended** 2026-12-16 (George, G12): loudness's
-strength up to 20 dB. **Amended** 2026-12-31 (George, G13): loudness follows
-the hearing curves.
+strength up to 20 dB. **Amended** 2026-12-31 (George, G13-G15): loudness
+follows the hearing curves.
 **Amends:** [ADR-0162](0162-a-simple-equaliser.md) (a second kind of setting;
 the stage in the path for balance, loudness and crossfeed). Phase 42
 (`ph-eq-balance`).
@@ -395,10 +395,12 @@ Told on 2026-12-31, he chose to have the filter replaced.
 - **G13 - Loudness is one gentle bass shelf, no treble**: first-order, 150 Hz,
   its gain following the volume. In place of CamillaDSP's own `Loudness`
   filter (G5, C7), and of the treble at 4/7 (G8, G12).
-- **Waiting for George** (built as recommended, for the preview): the default
-  strength at 9.5 dB, where the filter meets the curves, in place of 7; and
-  the boost growing on past 20 dB below the start, to at most 20 dB, where it
-  used to stop.
+- **G14 - The default strength is 9.5 dB**, where the filter meets the curves,
+  in place of 7 (George, 2026-12-31). It reaches everyone who uses loudness
+  and never set the strength.
+- **G15 - The boost goes on growing past 20 dB below the start**, to at most
+  20 dB, where it used to stop (George, 2026-12-31, told that it means more
+  bass at very low volume).
 - **C29 - The engine sets the shelf's gain** at each change of level, by at
   most 1 dB every 30 ms, the level read again before each part (Finding 171's
   measurement). Aux4 and `SetFaderExternalVolume` are no longer used.
