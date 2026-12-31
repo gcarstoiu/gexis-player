@@ -183,8 +183,8 @@ in Claude's memory, not here) holds the open items with their detail.
 
 **Routine clean-up** (`docs/ROUTINE-CLEANUP.md`, George 2026-10-12): after
 every merged release PR, otherwise weekly on Sunday evening. **Last run:
-2026-12-27, after 1.24.0's PR #133.** Kept: `ph-eq-balance` and its worktree
-until Phase 42 closes; two dangling Docker images of stopped containers or
+2026-12-27, after 1.24.0's PR #133.** Phase 42's branch and
+worktree removed 2026-12-31. Kept: two dangling Docker images of stopped containers or
 another project. R2D2's `/` was at 95 % (3.4 GB free), its cause not looked at.
 
 ## Phases
