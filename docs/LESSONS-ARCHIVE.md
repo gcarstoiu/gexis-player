@@ -1950,3 +1950,25 @@ on the spare loopback, a frame counter as its signal (Finding 163).
 **Rule:** a chain is checked through every way its stream can pause and
 resume - a seek, a skip, a pause, a change of track - not only through a
 play, and with a signal whose every frame can be traced.
+
+**103. A gap in the research known and not told** (2026-12-31, Phase 42,
+Finding 171). Phase 42's research (2026-12-13) read how loudness works in
+CamillaDSP, RME, moOde and Volumio, and recorded that Volumio's FusionDSP
+builds its own filters on ISO 226, the hearing curves. CamillaDSP's filter
+was taken because it follows the volume by itself. Nobody compared it with
+the curves, and neither the choice nor the missing comparison was put to
+George: the decision he was given (ADR-0197 G5) was about headroom.
+On 2026-12-16, listening on sofapi, he said he could not tell a difference
+and asked whether the slider worked. The check read the filter on the
+player, found it in the stage adding 2.9 dB of bass as designed, and
+offered three ways to make it stronger; he took a slider to 20 dB. That the
+filter leaves 100-500 Hz nearly alone, where most of what is missing lies,
+was not looked at, so no strength could have fixed it. It came out only when
+an article about the research was written, two weeks later, and George read
+there what he should have been told before either decision.
+**Rule:** when research is done for a decision, what George gets includes:
+what the research says; what the proposal does beside it, in numbers; every
+place where they differ, the proposal's own weak points included; what was
+not checked; the other ways and what they cost. A limit found later is
+reported when it is found. And a report that nothing is heard is first a
+question to the design against the research, not only whether it runs.

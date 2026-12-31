@@ -94,13 +94,37 @@ sit at 70 Hz and 3.5 kHz. ADR-0197 C7 set 7 dB and 4 dB for tuning by ear. The
 curves were not compared then, and that was not put to George. The research
 notes of 2026-12-13 did record that FusionDSP builds its own on ISO 226:2003.
 
-**A filter that would follow the curves (computed, 2026-12-31):** one
-first-order low shelf at 150 Hz with 9.5 dB, no treble filter, stays within
-0.4 dB of the need from 31.5 Hz to 1 kHz for music 20 dB lower, and within
-0.8 dB up to 8 kHz. CamillaDSP 4.1.3 has the shelf, but not one that follows
-the volume, so the core would set its gain as the volume moves; whether that
-is free of clicks is not measured. 5.0, a beta (beta 3, 2026-12-07), lets the
-Loudness filter's corners be set.
+**A filter that follows the curves (computed, 2026-12-31):** one first-order
+low shelf at 150 Hz, no treble filter, raised by 0.475 dB for each dB the
+volume is below the start (9.5 dB at 20 dB lower). Largest error against the
+need, 31.5 Hz-1 kHz: 0.2 dB at 5 dB lower, 0.3 at 10, 0.5 at 20, 0.6 at 30
+and 0.9 at 40 (corrected: this said 0.4 at 20). CamillaDSP 4.1.3 has the
+shelf, but not one that follows the volume, so the core sets its gain.
+5.0, a beta (beta 3, 2026-12-07), lets the Loudness filter's corners be set.
+
+**Moved with the volume (measured, 2026-12-31).** CamillaDSP 4.1.3 (upstream's
+x86-64 build) on the development computer, standard input to a file at the
+stream's pace, twelve bands in the stage, a tone at 50, 100 or 1000 Hz at
+44.1 kHz and at 100 Hz at 192 kHz. The highest left above 1 kHz (3 kHz for
+the 1 kHz tone), against the tone, over the four; the filter in use at its
+default strength:
+
+| Volume moved by | The shelf | The filter in use |
+|---|---|---|
+| Not moved | −70 dB | −70 dB |
+| 0.5 dB every 30 ms, 0-40 dB and back | −52 dB | −36 dB |
+| 2 dB at once | −46 dB | −25 dB |
+| 10 dB at once | −30 dB | −10 dB |
+| 20 dB at once, sent as 1 dB of gain every 30 ms | −43 dB | - |
+
+**Through the core's own engine** (branch `loudness-curves`, the same day): the
+volume from the start to 35 dB lower and back by 0.5 dB, then jumps of 10, 20
+and 40 dB: −54 dB (50 Hz), −50 dB (100 Hz at 192 kHz), −66 dB (1 kHz); nothing
+clipped with the tone at −1 dBFS. For scale, Finding 169 took a band's 2 dB
+jump, −43 dB below its tone, as clean.
+
+Not tested: a player, music, any judgement by ear. The filter in use is
+switched out at its start, so its figures include crossing it.
 
 **Texts to correct with it:** the manual, the FAQ and the setting's note say
 the ear needs more treble too, or promise it.

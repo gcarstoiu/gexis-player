@@ -542,6 +542,17 @@ priority 6 (info), whatever the line's own level. Count the core's
 warnings by the level in the line (` WARNING `, ` ERROR `), never by
 `-p`.
 
+**103. A gap in the research known and not told** (2026-12-16 and 31,
+Phase 42, Finding 171). Loudness took CamillaDSP's own filter without
+comparing it with the hearing curves, and George was not told it had not
+been. When he reported hearing no difference, only the mechanism was
+checked (the filter was in the stage, a share of its strength by design) and
+he was offered a stronger slider; the filter does almost nothing at
+100-500 Hz. Before a decision, George gets what the research says, what the
+proposal does beside it in numbers, where they differ, what was not checked
+and the other ways. A report of "no difference" questions the design, not
+only whether it runs.
+
 ## Common shape
 
 Every case had a *plausible* substitute for the real target, the check quietly
