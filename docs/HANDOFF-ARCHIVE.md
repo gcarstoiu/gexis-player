@@ -10601,3 +10601,64 @@ Claude's left; two dangling Docker images left (one used by stopped
 containers, one of another project's); the ADR indexes complete (192);
 nothing to replace in tracked files. Kept: `ph-eq-balance` and its
 worktree until Phase 42 closes, `fix-vite` until it reaches `main`.
+
+## Moved 2026-12-31: 1.23.0 to 1.24.1 on Testing, Phase 42, the players on 1.22.1
+
+**Testing: 1.24.1** (2026-12-30: serial 90, read back with a good signature;
+notes approved by George the same day): another source taking over takes the
+Home Assistant dashboard down (ADR-0156 amended 2026-12-29). Tag on e0e29ca4,
+release run 52765306806. PR #135 merged by George 2026-12-30, clean-up done.
+**Not seen on a screen yet:** dashboard up,
+connect Spotify, it goes; pause and resume, it stays.
+**1.24.0** (2026-12-26: serial 89, read back from `gh release
+download channels` with a good signature; notes approved by George the same
+day): Phase 43, the song's waveform as the progress bar (ADR-0201), George happy with the preview,
+its animation included. Tag on 18cd8227, release run 52014899923. PR #133
+merged by George 2026-12-27; branch and worktree removed. guestpi
+installed 1.24.0 by itself (automatic updates, 2026-12-27 03:27); sofapi has
+the preview 1.24.0+git6 (c9647845) since 2026-12-29.
+
+**Open before Stable:** on sofapi while it plays, Lyrion's own position
+against the bar (`scratch/waveform/lag.py`), hi-res, DSD, very long songs,
+cue sheets; the first waveform within 5 s (four real songs: 2.8, 4.2, 4.4,
+5.2 s). Later: the Home Assistant card, in the integration's own release.
+Kits: `~/projects/scratch/seek-ui/wave.sh`, `fit2.sh`, `man43.sh` (pictures).
+
+
+**1.23.0** (Testing 2026-12-18, at George's word: serial 85, read back
+from `gh release download channels` with a good signature; notes approved
+by George 2026-12-18): Phase 42 (ADR-0197: balance, free bands and shelves
+for each channel, OPRA's headphone profiles, crossfeed, loudness),
+ADR-0198's fixes (F1-F26), ADR-0199's low findings, a skin's own controls
+reaching the core (ADR-0195 C4), and the visualiser's host restarted by an
+update unless it is on the screen (seen on sofapi 2026-12-18). Release run
+50268591833, the tag on the notes commit (d59045c2); core suite 4026
+passed on the release branch. **PR #128** merged by George 2026-12-19,
+with one commit after the tag: README's *Download and install* names
+1.22.1; `main` merged into `docs` and `next`.
+
+**Stable: 1.22.1** (2026-12-17, at George's word: `publish.sh --promote
+r1.22.1`, Stable serial 23, read back from `gh release download channels`
+with a good signature; `releases/latest` is r1.22.1, its image's checksum
+file there matches and its signature is attached). It carries 1.21.0 and
+1.22.0, so Phases 40 and 41 are closed. README's *Download and install* on
+`main` names 1.22.1 since PR #128.
+
+
+**Phase 42, balance and a fuller equaliser** (`ph-eq-balance` in
+`~/projects/gexis-player-ph42`; ADR-0197, Finding 169): in 1.23.0 on
+Testing (1.23.2 on top), closing at Stable; the branch and its worktree
+kept until then.
+**Open:** the defaults by George's ear, the visualiser beside the stage.
+Kit `~/projects/scratch/ph42/meas/`; research notes
+`~/projects/scratch/ph42/research.md`.
+
+
+**The players** (2026-12-12): all four on 1.22.1 through their updaters
+(George: all players; 13:23-13:29, each gated and dry-run first: 2
+upgrades on sofapi and guestpi, from the preview, 5 on shelvespi and
+bedroompi, nothing removed, no Debian package, no reboot); dpkg clean, the
+core and meter up, NRestarts 0, no warning but the old core's one lost
+go-librespot connection during its upgrade (back in 5 s), no failed unit
+but bedroompi's backlight (#119: its backlight refused a brightness write
+at the core's start; cause not looked into).

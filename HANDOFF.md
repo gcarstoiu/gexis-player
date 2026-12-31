@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-30 (on R2D2).
+Last updated: 2026-12-31 (on R2D2).
 
 ## Start here
 
@@ -20,19 +20,13 @@ and the ideas as Must / Should / Could. It follows `docs/DEVELOPMENT.md`'s
 phases; change it when a phase opens, closes or moves, and show George first. History: `docs/HANDOFF-ARCHIVE.md`
 (search it; never read it whole).
 
-**Testing: 1.24.1** (2026-12-30: serial 90, read back with a good signature;
-notes approved by George the same day): another source taking over takes the
-Home Assistant dashboard down (ADR-0156 amended 2026-12-29). Tag on e0e29ca4,
-release run 52765306806. PR #135 merged by George 2026-12-30, clean-up done.
-**Not seen on a screen yet:** dashboard up,
-connect Spotify, it goes; pause and resume, it stays.
-**1.24.0** (2026-12-26: serial 89, read back from `gh release
-download channels` with a good signature; notes approved by George the same
-day): Phase 43, the song's waveform as the progress bar (ADR-0201), George happy with the preview,
-its animation included. Tag on 18cd8227, release run 52014899923. PR #133
-merged by George 2026-12-27; branch and worktree removed. guestpi
-installed 1.24.0 by itself (automatic updates, 2026-12-27 03:27); sofapi has
-the preview 1.24.0+git6 (c9647845) since 2026-12-29.
+**Stable and Testing: 1.24.1** (Stable 2026-12-31, at George's word, the open
+checks his: `publish.sh --promote r1.24.1`, serial 24, read back from `gh
+release download channels` with a good signature; `releases/latest` is
+r1.24.1, its image's checksum matches and its signature is attached; Testing
+serial 90 since 2026-12-30). It carries 1.23.0-1.24.1, so Phases 42 and 43 are
+closed. README on `docs` names 1.24.1; `main` still says 1.22.1 until the next
+release PR.
 **Shairport Sync 5.9** (George, 2026-12-30; #129): branch `up-shairport-5.9`,
 worktree `~/projects/gexis-player-up` (the daily upstream check watches Glass
 there too), tests green, preview 1.24.1+git4 on guestpi since 2026-12-30
@@ -46,11 +40,9 @@ core and player of the same set with it.
 sent a live idle screen and HDMI reported the display connected. Output
 switched off and on at 15:08; whether the picture came back, and the cause,
 not known: ask George.
-**Open before Stable:** on sofapi while it plays, Lyrion's own position
-against the bar (`scratch/waveform/lag.py`), hi-res, DSD, very long songs,
-cue sheets; the first waveform within 5 s (four real songs: 2.8, 4.2, 4.4,
-5.2 s). Later: the Home Assistant card, in the integration's own release.
-Kits: `~/projects/scratch/seek-ui/wave.sh`, `fit2.sh`, `man43.sh` (pictures).
+**Left from Phase 43:** no measurement recorded for hi-res while playing, DSD,
+very long songs or cue sheets; the Home Assistant card, in the integration's
+own release.
 
 **Next, proposed: voice control through Home Assistant** (George,
 2026-12-23: the next step; its scope not yet approved, no phase number).
@@ -62,25 +54,6 @@ search and play in Home Assistant would reverse part of ADR-0160 D3.
 
 **Voice, 2026-12-23:** pause, resume and volume work typed in Assist (George);
 he has installed Whisper. The phase's scope still waits for his word.
-
-**1.23.0** (Testing 2026-12-18, at George's word: serial 85, read back
-from `gh release download channels` with a good signature; notes approved
-by George 2026-12-18): Phase 42 (ADR-0197: balance, free bands and shelves
-for each channel, OPRA's headphone profiles, crossfeed, loudness),
-ADR-0198's fixes (F1-F26), ADR-0199's low findings, a skin's own controls
-reaching the core (ADR-0195 C4), and the visualiser's host restarted by an
-update unless it is on the screen (seen on sofapi 2026-12-18). Release run
-50268591833, the tag on the notes commit (d59045c2); core suite 4026
-passed on the release branch. **PR #128** merged by George 2026-12-19,
-with one commit after the tag: README's *Download and install* names
-1.22.1; `main` merged into `docs` and `next`.
-
-**Stable: 1.22.1** (2026-12-17, at George's word: `publish.sh --promote
-r1.22.1`, Stable serial 23, read back from `gh release download channels`
-with a good signature; `releases/latest` is r1.22.1, its image's checksum
-file there matches and its signature is attached). It carries 1.21.0 and
-1.22.0, so Phases 40 and 41 are closed. README's *Download and install* on
-`main` names 1.22.1 since PR #128.
 
 **Phase 39, the equaliser and multiroom through the amplifiers**
 (`ph-amp-measure`, added 2026-12-06 by George): Phase 37's acceptance 5
@@ -95,14 +68,6 @@ shelvespi for an hour of radio - prepared in
 left is in its *Closed* paragraph in `docs/DEVELOPMENT.md`. Phase 41's,
 for George later: 39 skin folders carry upstream's own brand format icons;
 placements left as upstream drew them.
-
-**Phase 42, balance and a fuller equaliser** (`ph-eq-balance` in
-`~/projects/gexis-player-ph42`; ADR-0197, Finding 169): in 1.23.0 on
-Testing (1.23.2 on top), closing at Stable; the branch and its worktree
-kept until then.
-**Open:** the defaults by George's ear, the visualiser beside the stage.
-Kit `~/projects/scratch/ph42/meas/`; research notes
-`~/projects/scratch/ph42/research.md`.
 
 **ADR-0182 in `main`**: `.github/workflows/upstream.yml` runs
 `packaging/upstream-daily.sh` daily (a bump branch for a part packaged here,
@@ -136,14 +101,10 @@ a group, the plugin off and on, Roon Bridge's own update.
 
 **sofapi runs hot** (2026-11-21): 78 °C with no page; a Home Assistant page with one camera was closed for the heat twice (Finding 157). ADR-0176 P8 kept as it is; George is bringing the temperature down.
 
-**The players** (2026-12-12): all four on 1.22.1 through their updaters
-(George: all players; 13:23-13:29, each gated and dry-run first: 2
-upgrades on sofapi and guestpi, from the preview, 5 on shelvespi and
-bedroompi, nothing removed, no Debian package, no reboot); dpkg clean, the
-core and meter up, NRestarts 0, no warning but the old core's one lost
-go-librespot connection during its upgrade (back in 5 s), no failed unit
-but bedroompi's backlight (#119: its backlight refused a brightness write
-at the core's start; cause not looked into). bedroompi is headless, its
+**The players** (2026-12-31): shelvespi on 1.24.1; guestpi on 1.24.1 with the
+preview of Shairport 5.9; sofapi on the preview 1.24.0+git6 (the same change
+as 1.24.1); bedroompi not reachable that night. bedroompi's backlight: #119.
+bedroompi is headless, its
 visualiser off by design. sofapi: room correction on, Spotify Soloist
 0.1.8 on with George's key, a USB isolator on its DAC's cable, the DAC's
 PCM filter *Sharp roll-off*; once fell silent after an install while a
@@ -229,10 +190,9 @@ another project. R2D2's `/` was at 95 % (3.4 GB free), its cause not looked at.
 ## Phases
 
 **Now: 39**, the equaliser and multiroom through the amplifiers (above),
-George present; **42** (1.23.0) and **43** (1.24.0) on
-Testing, closing at Stable; MPD parked.
-Closed: 0-32, 34, 35, 37, 38, 40 and 41 - 40 and 41 on 2026-12-17 with
-1.22.1 on Stable (renumbered from 33 and 36 on 2026-12-07 so that the
+George present; MPD parked.
+Closed: 0-32, 34, 35, 37, 38 and 40-43 - 42 and 43 on 2026-12-31 with 1.24.1
+on Stable, 40 and 41 on 2026-12-17 with 1.22.1 on Stable (renumbered from 33 and 36 on 2026-12-07 so that the
 numbers follow the order; 33 and 36 left unused), 38 on 2026-12-07 (George; its later steps not at hand
 but the hand-over to the phone), 37 the same day with 1.20.0 on Stable, 32 on 2026-11-21 with
 1.18.1, 34 the same day without being built (Finding 155). Each phase has a stable ID; what a closed

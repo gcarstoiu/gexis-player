@@ -4743,6 +4743,10 @@ GPL-3.0) and how a fix made upstream would reach us.
 
 **ID:** `ph-eq-balance` · added 2026-12-13 as 42 (George).
 
+**Closed 2026-12-31** (George: Testing to Stable, the open checks his): on
+Stable in 1.24.1, first in 1.23.0. Not measured: the visualiser beside the
+stage with everything on.
+
 **Added and started 2026-12-13** (George), beside Phase 39, whose sessions
 wait for him: the Roadmap's ideas *Balance* (Should) and *A fuller
 equaliser* (Could, 2026-12-03's review of Volumio's and moOde's requests)
@@ -4806,6 +4810,12 @@ notes approved by George).
 
 **ID:** `ph-waveform` · added 2026-12-25 as 43 (George).
 
+**Closed 2026-12-31** (George: Testing to Stable, the open checks his): on
+Stable in 1.24.1, first in 1.24.0. No measurement recorded here for hi-res
+while playing, DSD, very long songs or cue sheets; the first waveform took
+2.8 to 5.2 s on four songs against the 5 s target. Left: the Home Assistant
+card, in the integration's own release.
+
 **Added and started 2026-12-25** (George), after seeing Plexamp's: Now
 Playing's progress bar drawn as the song's loudness from start to end, for
 music from Lyrion's library, over the seeking of ADR-0200.
@@ -4868,9 +4878,7 @@ hi-res included; George's test and the release; the Home Assistant card.
 The Lyrion plugin is not needed; its values could be used later where it is
 installed.
 
-**On Testing in 1.24.0** (2026-12-26). It closes at Stable; still to check on a
-player: hi-res while playing, DSD, very long songs, cue sheets, the 5 s target.
-The Home Assistant card follows in the integration's own release.
+**On Testing in 1.24.0** (2026-12-26).
 
 ### Parked
 
